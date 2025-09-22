@@ -1,4 +1,4 @@
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createBrowserClient } from '@supabase/ssr';
 import { format } from 'date-fns';
 
 export interface BackupMetadata {
@@ -26,7 +26,10 @@ export interface BackupData {
 }
 
 export class BackupManager {
-  private supabase = createClientComponentClient();
+  private supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
   // 创建备份
   async createBackup(name?: string): Promise<BackupData> {

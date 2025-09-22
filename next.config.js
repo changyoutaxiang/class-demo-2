@@ -15,7 +15,7 @@ const nextConfig = {
   },
   // 禁用静态优化
   experimental: {
-    isrMemoryCacheSize: 0,
+    // isrMemoryCacheSize 在新版本中已移除
   }
 }
 
