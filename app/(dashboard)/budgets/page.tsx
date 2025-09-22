@@ -3,7 +3,7 @@
 // 强制动态渲染，解决 useSearchParams Suspense 问题
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useBudgetStore } from '@/store/budgetStore';
 import { useProjectStore } from '@/store/project-store';
@@ -43,7 +43,8 @@ import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2 } f
 import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
 
-export default function BudgetsPage() {
+// 使用useSearchParams的内部组件
+function BudgetsContent() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id');
 
@@ -512,5 +513,16 @@ export default function BudgetsPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+// 主页面组件，使用Suspense包装
+export default function BudgetsPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen">
+      <div className="text-white">加载中...</div>
+    </div>}>
+      <BudgetsContent />
+    </Suspense>
   );
 }
