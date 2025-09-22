@@ -1,5 +1,8 @@
 "use client";
 
+// 强制动态渲染，解决 useSearchParams Suspense 问题
+export const dynamic = 'force-dynamic';
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

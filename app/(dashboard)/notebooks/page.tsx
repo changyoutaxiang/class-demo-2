@@ -1,5 +1,8 @@
 'use client';
 
+// 强制动态渲染，解决 useSearchParams Suspense 问题
+export const dynamic = 'force-dynamic';
+
 import { useSearchParams, useRouter } from 'next/navigation';
 import { NotebookHierarchyView } from '@/components/notebook/NotebookHierarchyView';
 import { NotebookFavoriteView } from '@/components/notebook/NotebookFavoriteView';
