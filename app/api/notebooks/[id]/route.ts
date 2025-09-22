@@ -1,0 +1,149 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { UpdateNotebookInput } from '@/types/notebook';
+
+// GET /api/notebooks/[id] - 获取单个记事本
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = await createClient();
+
+    const { data, error } = await supabase
+      .from('notebooks')
+      .select(`
+        *,
+        project:projects!notebooks_project_id_fkey (
+          id,
+          name
+        ),
+        task:tasks!notebooks_task_id_fkey (
+          id,
+          name,
+          project_id
+        ),
+        versions:notebook_versions (
+          id,
+          version,
+          title,
+          change_summary,
+          created_at
+        )
+      `)
+      .eq('id', params.id)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
+      }
+      console.error('Error fetching notebook:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT /api/notebooks/[id] - 更新记事本
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = await createClient();
+    const body: UpdateNotebookInput = await request.json();
+
+    // 获取当前记事本信息
+    const { data: currentNotebook, error: fetchError } = await supabase
+      .from('notebooks')
+      .select('version, title, content')
+      .eq('id', params.id)
+      .single();
+
+    if (fetchError) {
+      if (fetchError.code === 'PGRST116') {
+        return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
+      }
+      return NextResponse.json({ error: fetchError.message }, { status: 500 });
+    }
+
+    // 如果内容有变化，创建版本历史
+    if (body.content && body.content !== currentNotebook.content) {
+      const newVersion = (currentNotebook.version || 1) + 1;
+
+      // 保存当前版本到历史
+      await supabase
+        .from('notebook_versions')
+        .insert({
+          notebook_id: params.id,
+          version: currentNotebook.version || 1,
+          title: currentNotebook.title,
+          content: currentNotebook.content,
+          change_summary: 'Auto-saved version before update',
+        });
+
+      // 更新版本号
+      body.version = newVersion;
+    }
+
+    // 更新记事本
+    const { data, error } = await supabase
+      .from('notebooks')
+      .update(body)
+      .eq('id', params.id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating notebook:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE /api/notebooks/[id] - 删除记事本
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = await createClient();
+
+    const { error } = await supabase
+      .from('notebooks')
+      .delete()
+      .eq('id', params.id);
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
+      }
+      console.error('Error deleting notebook:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,215 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabase } from "@/lib/supabase/client";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { data, error } = await supabase
+      .from("tasks")
+      .select(`
+        *,
+        project:projects(id, name, project_group_id),
+        subtasks(
+          *,
+          dependencies:subtask_dependencies!subtask_id(
+            *,
+            depends_on:subtasks!dependency_id(id, title, status)
+          )
+        ),
+        tags(*),
+        attachments(*),
+        time_entries(
+          *,
+          user:profiles(*)
+        )
+      `)
+      .eq("id", params.id)
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 404 }
+      );
+    }
+
+    const subtaskStats = {
+      total: data.subtasks?.length || 0,
+      completed: data.subtasks?.filter((s: any) => s.status === "已完成").length || 0,
+      inProgress: data.subtasks?.filter((s: any) => s.status === "进行中").length || 0,
+      blocked: data.subtasks?.filter((s: any) => s.status === "阻塞中").length || 0,
+    };
+
+    const totalTimeMinutes = data.time_entries?.reduce(
+      (sum: number, entry: any) => sum + (entry.duration_minutes || 0), 0
+    ) || 0;
+
+    const enrichedTask = {
+      ...data,
+      progress: subtaskStats.total
+        ? Math.round((subtaskStats.completed / subtaskStats.total) * 100)
+        : 0,
+      subtaskStats,
+      timeTracking: {
+        totalHours: Math.round(totalTimeMinutes / 60 * 10) / 10,
+        totalDays: Math.round(totalTimeMinutes / 480 * 10) / 10,
+        entries: data.time_entries?.length || 0,
+        lastTracked: data.time_entries?.[0]?.created_at || null
+      },
+      dependencies: {
+        hasBlockedDependencies: data.subtasks?.some((s: any) =>
+          s.dependencies?.some((d: any) => d.depends_on?.status !== "已完成")
+        ) || false,
+        totalDependencies: data.subtasks?.reduce(
+          (sum: number, s: any) => sum + (s.dependencies?.length || 0), 0
+        ) || 0
+      }
+    };
+
+    return NextResponse.json(enrichedTask);
+  } catch (error) {
+    console.error("Error fetching task:", error);
+    return NextResponse.json(
+      { error: "获取任务详情失败" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const body = await req.json();
+    const updateData = { ...body };
+    delete updateData.id;
+    delete updateData.created_at;
+    delete updateData.project;
+    delete updateData.subtasks;
+    delete updateData.tags;
+    delete updateData.attachments;
+    delete updateData.time_entries;
+
+    updateData.updated_at = new Date().toISOString();
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .update(updateData)
+      .eq("id", params.id)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 500 }
+      );
+    }
+
+    if (body.tags && Array.isArray(body.tags)) {
+      await supabase
+        .from("task_tags")
+        .delete()
+        .eq("task_id", params.id);
+
+      if (body.tags.length > 0) {
+        const taskTags = body.tags.map((tagId: string) => ({
+          task_id: params.id,
+          tag_id: tagId
+        }));
+
+        await supabase
+          .from("task_tags")
+          .insert(taskTags);
+      }
+    }
+
+    if (data.project_id) {
+      await updateProjectProgress(data.project_id);
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error("Error updating task:", error);
+    return NextResponse.json(
+      { error: "更新任务失败" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { data: task } = await supabase
+      .from("tasks")
+      .select("project_id")
+      .eq("id", params.id)
+      .single();
+
+    await supabase
+      .from("subtasks")
+      .delete()
+      .eq("task_id", params.id);
+
+    await supabase
+      .from("task_tags")
+      .delete()
+      .eq("task_id", params.id);
+
+    await supabase
+      .from("time_entries")
+      .delete()
+      .eq("task_id", params.id);
+
+    const { error } = await supabase
+      .from("tasks")
+      .delete()
+      .eq("id", params.id);
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 500 }
+      );
+    }
+
+    if (task?.project_id) {
+      await updateProjectProgress(task.project_id);
+    }
+
+    return NextResponse.json({ message: "任务删除成功" });
+  } catch (error) {
+    console.error("Error deleting task:", error);
+    return NextResponse.json(
+      { error: "删除任务失败" },
+      { status: 500 }
+    );
+  }
+}
+
+async function updateProjectProgress(projectId: string) {
+  const { data: project } = await supabase
+    .from("projects")
+    .select("tasks(*)")
+    .eq("id", projectId)
+    .single();
+
+  if (project) {
+    const tasks = project.tasks || [];
+    const completedTasks = tasks.filter((t: any) => t.status === "已完成").length;
+    const progress = tasks.length > 0
+      ? Math.round((completedTasks / tasks.length) * 100)
+      : 0;
+
+    await supabase
+      .from("projects")
+      .update({ progress, updated_at: new Date().toISOString() })
+      .eq("id", projectId);
+  }
+}

@@ -1,0 +1,309 @@
+import { supabase } from '@/lib/supabase/client'
+import type { Project, ProjectGroup } from '@/types/database'
+import { calculateBudgetSummary } from '@/lib/utils/budget'
+
+// 获取所有项目组
+export async function getProjectGroups() {
+
+  const { data, error } = await supabase
+    .from('project_groups')
+    .select('*')
+    .order('display_order')
+
+  if (error) {
+    console.error('获取项目组失败:', error.message)
+    return []
+  }
+
+  return data || []
+}
+
+// 获取所有项目
+export async function getProjects() {
+  const { data, error } = await supabase
+    .from('projects')
+    .select(`
+      *,
+      project_groups!inner(
+        id,
+        name,
+        description
+      ),
+      tasks(
+        id,
+        status,
+        estimated_cost,
+        actual_cost
+      ),
+      project_budgets(
+        id,
+        total_budget,
+        currency
+      )
+    `)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('获取项目失败:', error)
+    return []
+  }
+
+  // 计算项目进度和预算信息
+  const projectsWithProgress = (data || []).map(project => {
+    const tasks = project.tasks || []
+    const totalTasks = tasks.length
+    const completedTasks = tasks.filter((t: any) => t.status === 'done').length
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
+
+    // 获取预算信息
+    const budget = project.project_budgets?.[0]
+    const totalBudget = budget?.total_budget || 0
+    const projectActualCost = budget?.actual_cost || 0
+
+    // 计算预算汇总信息
+    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+
+    return {
+      ...project,
+      task_count: totalTasks,
+      completed_tasks: completedTasks,
+      progress,
+      group_name: project.project_groups?.name || '',
+      budget: totalBudget,
+      total_budget: totalBudget,
+      actual_cost: projectActualCost,
+      // 预算汇总信息
+      allocated_budget: budgetSummary.allocatedBudget,
+      unallocated_budget: budgetSummary.unallocatedBudget,
+      tasks_estimated_cost: budgetSummary.tasksEstimatedCost,
+      tasks_actual_cost: budgetSummary.tasksActualCost,
+      budget_utilization: budgetSummary.budgetUtilization,
+      cost_performance: budgetSummary.costPerformance,
+    }
+  })
+
+  return projectsWithProgress
+}
+
+// 创建项目
+export async function createProject(project: {
+  name: string
+  description?: string
+  group_id: string
+  status: string
+  priority: string
+  start_date?: string
+  end_date?: string
+  owner?: string
+  budget?: string
+  actual_cost?: string
+}) {
+
+  try {
+    // 创建项目
+    const { data: projectData, error: projectError } = await supabase
+      .from('projects')
+      .insert({
+        name: project.name,
+        description: project.description,
+        project_group_id: project.group_id,  // 修正字段名
+        status: project.status,
+        priority: project.priority,
+        start_date: project.start_date || null,
+        estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
+        owner: project.owner || null,
+      })
+      .select()
+      .single()
+
+    if (projectError) {
+      console.error('创建项目失败:', projectError.message)
+      throw projectError
+    }
+
+    // 如果有预算信息，创建项目预算记录
+    if ((project.budget && project.budget !== "" && parseFloat(project.budget) > 0) ||
+        (project.actual_cost && project.actual_cost !== "" && parseFloat(project.actual_cost) > 0)) {
+      const budgetData: any = {
+        project_id: projectData.id,
+        currency: 'CNY'
+      }
+
+      if (project.budget && project.budget !== "" && parseFloat(project.budget) > 0) {
+        budgetData.total_budget = parseFloat(project.budget)
+      }
+
+      if (project.actual_cost && project.actual_cost !== "" && parseFloat(project.actual_cost) > 0) {
+        budgetData.actual_cost = parseFloat(project.actual_cost)
+      }
+
+      const { error: budgetError } = await supabase
+        .from('project_budgets')
+        .insert(budgetData)
+
+      if (budgetError) {
+        console.error('创建项目预算失败:', budgetError.message)
+        // 预算创建失败不影响项目创建，只记录错误
+      }
+    }
+
+    return projectData
+  } catch (err) {
+    console.error('创建项目失败:', err)
+    throw err
+  }
+}
+
+// 更新项目
+export async function updateProject(id: string, updates: any) {
+
+  // 转换字段名以匹配数据库
+  const dbUpdates: any = {}
+  if (updates.name !== undefined) dbUpdates.name = updates.name
+  if (updates.description !== undefined) dbUpdates.description = updates.description
+  if (updates.group_id !== undefined) dbUpdates.project_group_id = updates.group_id
+  if (updates.status !== undefined) dbUpdates.status = updates.status
+  if (updates.priority !== undefined) dbUpdates.priority = updates.priority
+  if (updates.start_date !== undefined) dbUpdates.start_date = updates.start_date
+  if (updates.end_date !== undefined) dbUpdates.estimated_end_date = updates.end_date
+  if (updates.owner !== undefined) dbUpdates.owner = updates.owner
+
+  const { data, error } = await supabase
+    .from('projects')
+    .update(dbUpdates)
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) {
+    console.error('更新项目失败:', error)
+    throw error
+  }
+
+  // 如果有预算或实际成本更新，处理项目预算
+  if (updates.budget !== undefined || updates.actual_cost !== undefined) {
+    const budgetValue = updates.budget === "" ? null : parseFloat(updates.budget)
+    const actualCostValue = updates.actual_cost === "" ? null : parseFloat(updates.actual_cost)
+
+    if ((budgetValue && budgetValue > 0) || (actualCostValue && actualCostValue > 0)) {
+      // 检查是否已存在预算记录
+      const { data: existingBudget, error: checkError } = await supabase
+        .from('project_budgets')
+        .select('id')
+        .eq('project_id', id)
+        .single()
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('检查预算记录失败:', checkError)
+      }
+
+      if (existingBudget) {
+        // 更新现有预算记录
+        const updateData: any = {}
+        if (updates.budget !== undefined) {
+          updateData.total_budget = budgetValue
+        }
+        if (updates.actual_cost !== undefined) {
+          updateData.actual_cost = actualCostValue
+        }
+
+        const { error: updateBudgetError } = await supabase
+          .from('project_budgets')
+          .update(updateData)
+          .eq('project_id', id)
+
+        if (updateBudgetError) {
+          console.error('更新项目预算失败:', updateBudgetError)
+        }
+      } else {
+        // 创建新的预算记录
+        const insertData: any = {
+          project_id: id,
+          currency: 'CNY'
+        }
+        if (budgetValue && budgetValue > 0) {
+          insertData.total_budget = budgetValue
+        }
+        if (actualCostValue && actualCostValue > 0) {
+          insertData.actual_cost = actualCostValue
+        }
+
+        const { error: createBudgetError } = await supabase
+          .from('project_budgets')
+          .insert(insertData)
+
+        if (createBudgetError) {
+          console.error('创建项目预算失败:', createBudgetError)
+        }
+      }
+    } else if (updates.budget === "" && updates.actual_cost === "") {
+      // 删除预算记录（如果预算和实际成本都为空）
+      const { error: deleteBudgetError } = await supabase
+        .from('project_budgets')
+        .delete()
+        .eq('project_id', id)
+
+      if (deleteBudgetError) {
+        console.error('删除项目预算失败:', deleteBudgetError)
+      }
+    }
+  }
+
+  return data
+}
+
+// 删除项目
+export async function deleteProject(id: string) {
+  
+  const { error } = await supabase
+    .from('projects')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    console.error('删除项目失败:', error)
+    throw error
+  }
+
+  return true
+}
+
+// 获取单个项目详情
+export async function getProject(id: string) {
+
+  const { data, error } = await supabase
+    .from('projects')
+    .select(`
+      *,
+      project_groups!inner(
+        id,
+        name,
+        description
+      ),
+      tasks(
+        *,
+        subtasks(
+          *
+        )
+      ),
+      project_budgets(
+        *
+      )
+    `)
+    .eq('id', id)
+    .single()
+
+  if (error) {
+    console.error('获取项目详情失败:', error)
+    return null
+  }
+
+  // 添加预算信息到项目对象
+  const budget = data.project_budgets?.[0]
+  return {
+    ...data,
+    budget: budget?.total_budget || null,
+    total_budget: budget?.total_budget || null,
+    actual_cost: budget?.actual_cost || null,
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "id": "template-ui-design",
+  "name": "UI设计项目",
+  "description": "完整的UI设计项目模板，包含用户研究、设计、原型、交付等阶段",
+  "category": "design",
+  "icon": "Palette",
+  "color": "purple",
+  "structure": {
+    "tasks": [
+      {
+        "name": "用户研究",
+        "description": "了解用户需求和痛点",
+        "status": "todo",
+        "estimatedHours": 24,
+        "subtasks": [
+          {
+            "title": "用户访谈",
+            "description": "进行深度用户访谈",
+            "estimatedHours": 8
+          },
+          {
+            "title": "竞品分析",
+            "description": "分析竞争对手产品",
+            "estimatedHours": 8
+          },
+          {
+            "title": "用户画像",
+            "description": "创建目标用户画像",
+            "estimatedHours": 4
+          },
+          {
+            "title": "用户旅程图",
+            "description": "绘制用户旅程地图",
+            "estimatedHours": 4
+          }
+        ],
+        "tags": ["研究", "用户体验"]
+      },
+      {
+        "name": "概念设计",
+        "description": "创建设计概念和方向",
+        "status": "planning",
+        "estimatedHours": 16,
+        "subtasks": [
+          {
+            "title": "情绪版",
+            "description": "创建设计情绪版",
+            "estimatedHours": 4
+          },
+          {
+            "title": "设计风格定义",
+            "description": "定义视觉风格",
+            "estimatedHours": 4
+          },
+          {
+            "title": "色彩方案",
+            "description": "制定色彩系统",
+            "estimatedHours": 4
+          },
+          {
+            "title": "排版系统",
+            "description": "设计字体和排版规范",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["用户研究"],
+        "tags": ["设计", "概念"]
+      },
+      {
+        "name": "原型设计",
+        "description": "创建交互原型",
+        "status": "planning",
+        "estimatedHours": 32,
+        "subtasks": [
+          {
+            "title": "低保真原型",
+            "description": "创建线框图",
+            "estimatedHours": 8
+          },
+          {
+            "title": "高保真原型",
+            "description": "创建详细的视觉设计稿",
+            "estimatedHours": 16
+          },
+          {
+            "title": "交互动效",
+            "description": "设计交互动画",
+            "estimatedHours": 8
+          }
+        ],
+        "dependencies": ["概念设计"],
+        "tags": ["原型", "交互"]
+      },
+      {
+        "name": "设计系统",
+        "description": "构建设计系统和组件库",
+        "status": "planning",
+        "estimatedHours": 24,
+        "subtasks": [
+          {
+            "title": "组件设计",
+            "description": "设计UI组件库",
+            "estimatedHours": 12
+          },
+          {
+            "title": "设计规范文档",
+            "description": "编写设计规范",
+            "estimatedHours": 8
+          },
+          {
+            "title": "设计令牌",
+            "description": "定义设计令牌系统",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["原型设计"],
+        "tags": ["设计系统", "组件"]
+      },
+      {
+        "name": "设计交付",
+        "description": "向开发团队交付设计",
+        "status": "planning",
+        "estimatedHours": 16,
+        "subtasks": [
+          {
+            "title": "切图标注",
+            "description": "提供开发所需的切图和标注",
+            "estimatedHours": 8
+          },
+          {
+            "title": "设计走查",
+            "description": "与开发团队进行设计走查",
+            "estimatedHours": 4
+          },
+          {
+            "title": "设计验收",
+            "description": "验收开发实现效果",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["设计系统"],
+        "tags": ["交付", "协作"]
+      }
+    ],
+    "defaultSettings": {
+      "priority": "high",
+      "estimatedHours": 112,
+      "tags": ["UI设计", "用户体验"]
+    }
+  },
+  "createdAt": "2025-01-21T00:00:00Z",
+  "updatedAt": "2025-01-21T00:00:00Z",
+  "isPublic": true
+}

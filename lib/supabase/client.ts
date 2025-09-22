@@ -1,20 +1,20 @@
-// Supabase客户端配置（浏览器端）
-import { createBrowserClient } from '@supabase/ssr'
-import type { Database } from './database.types'
+import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@/types/supabase'
 
-export function createClient() {
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+// 从环境变量获取配置，确保安全性
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables. Please check your .env.local file.')
 }
 
-// 单例客户端（可选）
-let client: ReturnType<typeof createClient> | null = null
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey)
 
-export function getClient() {
-  if (!client) {
-    client = createClient()
+// 创建函数形式的客户端，供组件使用
+export function createSupabaseClient() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Missing Supabase environment variables. Please check your .env.local file.')
   }
-  return client
+  return createClient<Database>(supabaseUrl, supabaseAnonKey)
 }

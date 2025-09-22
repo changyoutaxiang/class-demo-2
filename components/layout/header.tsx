@@ -1,8 +1,8 @@
 "use client";
 
-import { Search, Bot, User } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Bot, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GlobalSearch } from "./global-search";
 
 // Header组件 - PRD 3.2.2定义：高度60px
 export function Header() {
@@ -14,16 +14,9 @@ export function Header() {
           <h1 className="text-xl font-bold text-white">项目管理系统</h1>
         </div>
 
-        {/* 搜索框 */}
+        {/* 全局搜索 */}
         <div className="flex-1 max-w-xl mx-8">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              type="search"
-              placeholder="搜索项目、任务..."
-              className="pl-10 bg-[#0f172a] border-[#475569] text-white placeholder-gray-400 focus:border-[#3b82f6]"
-            />
-          </div>
+          <GlobalSearch />
         </div>
 
         {/* 右侧功能按钮 */}

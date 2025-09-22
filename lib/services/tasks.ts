@@ -1,0 +1,205 @@
+import { supabase } from '@/lib/supabase/client'
+import { Task, TaskStatus, Priority } from '@/types'
+
+export const taskService = {
+  // 获取项目的所有任务
+  async getProjectTasks(projectId: string) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('position', { ascending: true })
+
+    if (error) throw error
+    return data
+  },
+
+  // 获取单个任务
+  async getTask(taskId: string) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('id', taskId)
+      .single()
+
+    if (error) throw error
+    return data
+  },
+
+  // 创建任务
+  async createTask(task: {
+    project_id: string
+    name: string
+    description?: string
+    status?: TaskStatus
+    priority?: Priority
+    owner?: string
+    estimated_hours?: number
+    start_date?: string
+    due_date?: string
+    doc_url?: string
+    estimated_cost?: number
+    actual_cost?: number
+  }) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert([{
+        ...task,
+        status: task.status || 'todo',
+        priority: task.priority || 'medium'
+      }])
+      .select()
+      .single()
+
+    if (error) throw error
+    return data
+  },
+
+  // 更新任务
+  async updateTask(taskId: string, updates: Partial<Task>) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .update(updates)
+      .eq('id', taskId)
+      .select()
+      .single()
+
+    if (error) throw error
+    return data
+  },
+
+  // 更新任务状态
+  async updateTaskStatus(taskId: string, status: TaskStatus) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .update({ status })
+      .eq('id', taskId)
+      .select()
+      .single()
+
+    if (error) throw error
+    return data
+  },
+
+  // 更新任务位置（用于拖拽排序）
+  async updateTaskPosition(taskId: string, newPosition: number, newStatus?: TaskStatus) {
+    const updates: any = { position: newPosition }
+    if (newStatus) {
+      updates.status = newStatus
+    }
+
+    const { data, error } = await supabase
+      .from('tasks')
+      .update(updates)
+      .eq('id', taskId)
+      .select()
+      .single()
+
+    if (error) throw error
+    return data
+  },
+
+  // 批量更新任务位置
+  async batchUpdatePositions(updates: Array<{ id: string; position: number }>) {
+    const promises = updates.map(({ id, position }) =>
+      supabase
+        .from('tasks')
+        .update({ position })
+        .eq('id', id)
+    )
+
+    const results = await Promise.all(promises)
+
+    // 检查是否有错误
+    const errors = results.filter(r => r.error).map(r => r.error)
+    if (errors.length > 0) {
+      throw new Error('Failed to update some task positions')
+    }
+
+    return true
+  },
+
+  // 删除任务
+  async deleteTask(taskId: string) {
+    const { error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', taskId)
+
+    if (error) throw error
+    return true
+  },
+
+  // 获取看板数据（按状态分组）
+  async getKanbanData(projectId: string) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('position', { ascending: true })
+
+    if (error) throw error
+
+    // 按状态分组
+    const kanbanData: Record<TaskStatus, any[]> = {
+      planning: [],
+      todo: [],
+      in_progress: [],
+      done: [],
+      blocked: [],
+      pending: []
+    }
+
+    data?.forEach(task => {
+      if (kanbanData[task.status as TaskStatus]) {
+        kanbanData[task.status as TaskStatus].push(task)
+      }
+    })
+
+    return kanbanData
+  },
+
+  // 搜索任务
+  async searchTasks(projectId: string, searchTerm: string) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('project_id', projectId)
+      .ilike('name', `%${searchTerm}%`)
+      .order('position', { ascending: true })
+
+    if (error) throw error
+    return data
+  },
+
+  // 获取任务统计
+  async getTaskStats(projectId: string) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('status, priority')
+      .eq('project_id', projectId)
+
+    if (error) throw error
+
+    const stats = {
+      total: data?.length || 0,
+      byStatus: {} as Record<string, number>,
+      byPriority: {} as Record<string, number>,
+      completionRate: 0
+    }
+
+    data?.forEach(task => {
+      // 统计状态
+      stats.byStatus[task.status] = (stats.byStatus[task.status] || 0) + 1
+      // 统计优先级
+      stats.byPriority[task.priority] = (stats.byPriority[task.priority] || 0) + 1
+    })
+
+    // 计算完成率
+    stats.completionRate = stats.total > 0
+      ? (stats.byStatus['done'] || 0) / stats.total * 100
+      : 0
+
+    return stats
+  }
+}

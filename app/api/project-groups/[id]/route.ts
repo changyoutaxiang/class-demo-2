@@ -1,0 +1,89 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = await createClient();
+    const body = await request.json();
+    const { id } = params;
+
+    const { name, description, display_order } = body;
+
+    if (!name) {
+      return NextResponse.json({ error: '项目组名称不能为空' }, { status: 400 });
+    }
+
+    const { data, error } = await supabase
+      .from('project_groups')
+      .update({
+        name,
+        description: description || null,
+        display_order: display_order || 0,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('更新项目组失败:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    if (!data) {
+      return NextResponse.json({ error: '项目组不存在' }, { status: 404 });
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('更新项目组错误:', error);
+    return NextResponse.json({ error: '服务器错误' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = await createClient();
+    const { id } = params;
+
+    // 检查是否有关联的项目
+    const { data: projects, error: projectsError } = await supabase
+      .from('projects')
+      .select('id')
+      .eq('project_group_id', id)
+      .limit(1);
+
+    if (projectsError) {
+      console.error('检查关联项目失败:', projectsError);
+      return NextResponse.json({ error: projectsError.message }, { status: 500 });
+    }
+
+    if (projects && projects.length > 0) {
+      return NextResponse.json(
+        { error: '该项目组下还有项目，无法删除' },
+        { status: 400 }
+      );
+    }
+
+    const { error } = await supabase
+      .from('project_groups')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error('删除项目组失败:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ message: '项目组删除成功' });
+  } catch (error) {
+    console.error('删除项目组错误:', error);
+    return NextResponse.json({ error: '服务器错误' }, { status: 500 });
+  }
+}

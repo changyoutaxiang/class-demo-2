@@ -1,0 +1,513 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useBudgetStore } from '@/store/budgetStore';
+import { useProjectStore } from '@/store/project-store';
+import { EVMChart } from '@/components/budget/EVMChart';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2 } from 'lucide-react';
+import { ProjectBudget } from '@/types/professional';
+import { toast } from 'sonner';
+
+export default function BudgetsPage() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get('project_id');
+
+  const {
+    budgets,
+    fetchBudgets,
+    createBudget,
+    updateBudget,
+    deleteBudget,
+    getBudgetStatistics,
+    getEVMMetrics,
+    isLoading
+  } = useBudgetStore();
+
+  const { projects, fetchProjects } = useProjectStore();
+
+  const [selectedProject, setSelectedProject] = useState<string>(projectId || 'all');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingBudget, setEditingBudget] = useState<ProjectBudget | null>(null);
+  const [formData, setFormData] = useState<Partial<ProjectBudget>>({
+    budget_name: '',
+    description: '',
+    category: 'development',
+    planned_value: 0,
+    actual_cost: 0,
+    earned_value: 0,
+    status: 'draft',
+  });
+
+  useEffect(() => {
+    fetchProjects();
+    if (projectId) {
+      fetchBudgets(projectId);
+    } else {
+      fetchBudgets();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedProject && selectedProject !== 'all') {
+      fetchBudgets(selectedProject);
+    } else {
+      fetchBudgets();
+    }
+  }, [selectedProject]);
+
+  const handleCreateBudget = async () => {
+    if (!selectedProject || selectedProject === 'all') {
+      toast.error('请选择具体项目');
+      return;
+    }
+
+    if (!formData.budget_name) {
+      toast.error('请输入预算名称');
+      return;
+    }
+
+    try {
+      await createBudget({
+        ...formData,
+        project_id: selectedProject,
+      });
+      toast.success('预算创建成功');
+      setIsCreateDialogOpen(false);
+      resetForm();
+    } catch (error) {
+      toast.error('创建预算失败');
+    }
+  };
+
+  const handleUpdateBudget = async () => {
+    if (!editingBudget) return;
+
+    try {
+      await updateBudget(editingBudget.id, formData);
+      toast.success('预算更新成功');
+      setEditingBudget(null);
+      resetForm();
+    } catch (error) {
+      toast.error('更新预算失败');
+    }
+  };
+
+  const handleDeleteBudget = async (id: string) => {
+    if (!confirm('确定要删除这个预算吗？')) return;
+
+    try {
+      await deleteBudget(id);
+      toast.success('预算删除成功');
+    } catch (error) {
+      toast.error('删除预算失败');
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      budget_name: '',
+      description: '',
+      category: 'development',
+      planned_value: 0,
+      actual_cost: 0,
+      earned_value: 0,
+      status: 'draft',
+    });
+  };
+
+  const startEdit = (budget: ProjectBudget) => {
+    setEditingBudget(budget);
+    setFormData({
+      budget_name: budget.budget_name,
+      description: budget.description,
+      category: budget.category,
+      planned_value: budget.planned_value,
+      actual_cost: budget.actual_cost,
+      earned_value: budget.earned_value,
+      status: budget.status,
+    });
+    setIsCreateDialogOpen(true);
+  };
+
+  const stats = getBudgetStatistics(selectedProject === 'all' ? undefined : selectedProject);
+  const evmMetrics = getEVMMetrics(selectedProject === 'all' ? undefined : selectedProject);
+
+  const getCategoryColor = (category: string) => {
+    const colors: Record<string, string> = {
+      development: 'bg-blue-100 text-blue-800',
+      design: 'bg-purple-100 text-purple-800',
+      marketing: 'bg-green-100 text-green-800',
+      operations: 'bg-yellow-100 text-yellow-800',
+      infrastructure: 'bg-red-100 text-red-800',
+      other: 'bg-gray-100 text-gray-800',
+    };
+    return colors[category] || 'bg-gray-100 text-gray-800';
+  };
+
+  const getStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      draft: 'bg-gray-100 text-gray-800',
+      approved: 'bg-blue-100 text-blue-800',
+      active: 'bg-green-100 text-green-800',
+      completed: 'bg-purple-100 text-purple-800',
+      cancelled: 'bg-red-100 text-red-800',
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  };
+
+  const formatCurrency = (amount: number) => {
+    return `¥${amount.toLocaleString('zh-CN')}`;
+  };
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <DollarSign className="h-8 w-8 text-primary" />
+          <div>
+            <h1 className="text-3xl font-bold">成本管理</h1>
+            <p className="text-muted-foreground">预算管理和挣值分析</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Select value={selectedProject} onValueChange={setSelectedProject}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="选择项目" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">所有项目</SelectItem>
+              {projects.map(project => (
+                <SelectItem key={project.id} value={project.id}>
+                  {project.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={() => { resetForm(); setEditingBudget(null); }}>
+                <Plus className="h-4 w-4 mr-2" />
+                新建预算
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>{editingBudget ? '编辑预算' : '创建新预算'}</DialogTitle>
+                <DialogDescription>
+                  {editingBudget ? '修改预算信息' : '添加新的项目预算'}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="budget_name">预算名称</Label>
+                    <Input
+                      id="budget_name"
+                      value={formData.budget_name}
+                      onChange={(e) => setFormData({ ...formData, budget_name: e.target.value })}
+                      placeholder="输入预算名称"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="category">预算类别</Label>
+                    <Select
+                      value={formData.category}
+                      onValueChange={(value) => setFormData({ ...formData, category: value as any })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="development">开发费用</SelectItem>
+                        <SelectItem value="design">设计费用</SelectItem>
+                        <SelectItem value="marketing">营销费用</SelectItem>
+                        <SelectItem value="operations">运营费用</SelectItem>
+                        <SelectItem value="infrastructure">基础设施</SelectItem>
+                        <SelectItem value="other">其他费用</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="description">预算描述</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="详细描述预算内容"
+                    rows={3}
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="planned_value">计划价值 (¥)</Label>
+                    <Input
+                      id="planned_value"
+                      type="number"
+                      value={formData.planned_value}
+                      onChange={(e) => setFormData({ ...formData, planned_value: parseFloat(e.target.value) || 0 })}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="actual_cost">实际成本 (¥)</Label>
+                    <Input
+                      id="actual_cost"
+                      type="number"
+                      value={formData.actual_cost}
+                      onChange={(e) => setFormData({ ...formData, actual_cost: parseFloat(e.target.value) || 0 })}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="earned_value">挣得价值 (¥)</Label>
+                    <Input
+                      id="earned_value"
+                      type="number"
+                      value={formData.earned_value}
+                      onChange={(e) => setFormData({ ...formData, earned_value: parseFloat(e.target.value) || 0 })}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="status">状态</Label>
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value) => setFormData({ ...formData, status: value as any })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">草稿</SelectItem>
+                      <SelectItem value="approved">已批准</SelectItem>
+                      <SelectItem value="active">执行中</SelectItem>
+                      <SelectItem value="completed">已完成</SelectItem>
+                      <SelectItem value="cancelled">已取消</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                  取消
+                </Button>
+                <Button onClick={editingBudget ? handleUpdateBudget : handleCreateBudget}>
+                  {editingBudget ? '更新' : '创建'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* 统计卡片 */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">总预算数</CardTitle>
+            <PieChart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.total}</div>
+            <p className="text-xs text-muted-foreground">项目预算项目</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">总预算额</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(stats.totalBudget)}</div>
+            <p className="text-xs text-muted-foreground">计划价值总和</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">实际支出</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(stats.totalActual)}</div>
+            <p className="text-xs text-muted-foreground">实际成本总和</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">成本绩效</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {stats.costPerformanceIndex.toFixed(2)}
+            </div>
+            <p className="text-xs text-muted-foreground">CPI 指数</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 主要内容区域 */}
+      <Tabs defaultValue="evm" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="evm">挣值分析</TabsTrigger>
+          <TabsTrigger value="budgets">预算列表</TabsTrigger>
+          <TabsTrigger value="analysis">成本分析</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="evm" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>挣值管理分析</CardTitle>
+              <CardDescription>
+                基于EVM方法的项目成本和进度绩效分析
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EVMChart metrics={evmMetrics} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="budgets" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>预算登记册</CardTitle>
+              <CardDescription>
+                所有项目预算的详细列表
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>编号</TableHead>
+                    <TableHead>预算名称</TableHead>
+                    <TableHead>类别</TableHead>
+                    <TableHead>计划价值</TableHead>
+                    <TableHead>实际成本</TableHead>
+                    <TableHead>挣得价值</TableHead>
+                    <TableHead>状态</TableHead>
+                    <TableHead>操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {budgets.map(budget => (
+                    <TableRow key={budget.id}>
+                      <TableCell>{budget.budget_id}</TableCell>
+                      <TableCell className="font-medium">{budget.budget_name}</TableCell>
+                      <TableCell>
+                        <Badge className={getCategoryColor(budget.category)}>
+                          {budget.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{formatCurrency(budget.planned_value || 0)}</TableCell>
+                      <TableCell>{formatCurrency(budget.actual_cost || 0)}</TableCell>
+                      <TableCell>{formatCurrency(budget.earned_value || 0)}</TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(budget.status)}>
+                          {budget.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEdit(budget)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteBudget(budget.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analysis" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>按类别分布</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {Object.entries(stats.byCategory).map(([category, count]) => (
+                    <div key={category} className="flex items-center justify-between">
+                      <Badge className={getCategoryColor(category)}>
+                        {category}
+                      </Badge>
+                      <span className="font-medium">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>按状态分布</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {Object.entries(stats.byStatus).map(([status, count]) => (
+                    <div key={status} className="flex items-center justify-between">
+                      <Badge className={getStatusColor(status)}>
+                        {status}
+                      </Badge>
+                      <span className="font-medium">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

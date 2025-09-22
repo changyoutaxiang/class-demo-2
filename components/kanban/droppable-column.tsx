@@ -1,0 +1,89 @@
+"use client";
+
+import { useDroppable } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { KanbanCard } from "./kanban-card";
+import { TaskStatus } from "@/types";
+
+interface DroppableColumnProps {
+  id: TaskStatus;
+  title: string;
+  color: string;
+  icon: any;
+  tasks: any[];
+  getPriorityColor: (priority: string) => string;
+  onEditTask?: (task: any) => void;
+  onDeleteTask?: (taskId: string) => void;
+  onTaskClick?: (taskId: string) => void;
+  onNotebookClick?: (taskId: string) => void;
+}
+
+export function DroppableColumn({
+  id,
+  title,
+  color,
+  icon: Icon,
+  tasks,
+  getPriorityColor,
+  onEditTask,
+  onDeleteTask,
+  onTaskClick,
+  onNotebookClick
+}: DroppableColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: id,
+  });
+
+  return (
+    <div className="flex-shrink-0 w-[320px]">
+      <Card className={`bg-[#1e293b] border-[#475569] h-full ${isOver ? 'border-blue-500' : ''}`}>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full ${color}`} />
+              <CardTitle className="text-white text-base flex items-center gap-2">
+                <Icon className="h-4 w-4" />
+                {title}
+              </CardTitle>
+            </div>
+            <Badge className="bg-[#475569] text-gray-300">
+              {tasks.length}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <SortableContext
+            items={tasks.map((t) => t.id)}
+            strategy={verticalListSortingStrategy}
+            id={id}
+          >
+            <div
+              ref={setNodeRef}
+              className={`space-y-2 min-h-[200px] p-1 ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
+              data-column={id}
+            >
+              {tasks.map((task) => (
+                <KanbanCard
+                  key={task.id}
+                  task={task}
+                  getPriorityColor={getPriorityColor}
+                  onEdit={onEditTask}
+                  onDelete={onDeleteTask}
+                  onClick={onTaskClick}
+                  onNotebook={onNotebookClick}
+                />
+              ))}
+              {tasks.length === 0 && (
+                <div className="text-center py-8 text-gray-500 text-sm">
+                  暂无任务
+                </div>
+              )}
+            </div>
+          </SortableContext>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

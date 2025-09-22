@@ -1,0 +1,266 @@
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+import {
+  Notebook,
+  NotebookTemplate,
+  CreateNotebookInput,
+  UpdateNotebookInput,
+  NotebookFilters,
+  NotebookWithRelations
+} from '@/types/notebook';
+
+interface NotebookState {
+  // 数据
+  notebooks: NotebookWithRelations[];
+  currentNotebook: NotebookWithRelations | null;
+  templates: NotebookTemplate[];
+
+  // UI状态
+  isLoading: boolean;
+  error: string | null;
+  filters: NotebookFilters;
+  searchQuery: string;
+
+  // Actions
+  // 获取记事本列表
+  fetchNotebooks: (filters?: NotebookFilters) => Promise<void>;
+  // 智能搜索记事本
+  searchNotebooks: (query: string, filters?: NotebookFilters) => Promise<void>;
+  // 获取单个记事本
+  fetchNotebook: (id: string) => Promise<void>;
+  // 创建记事本
+  createNotebook: (input: CreateNotebookInput) => Promise<Notebook>;
+  // 更新记事本
+  updateNotebook: (id: string, input: UpdateNotebookInput) => Promise<void>;
+  // 删除记事本
+  deleteNotebook: (id: string) => Promise<void>;
+  // 切换收藏状态
+  toggleFavorite: (id: string) => Promise<void>;
+  // 获取模板列表
+  fetchTemplates: () => Promise<void>;
+
+  // UI Actions
+  setCurrentNotebook: (notebook: NotebookWithRelations | null) => void;
+  setFilters: (filters: NotebookFilters) => void;
+  setSearchQuery: (query: string) => void;
+  clearError: () => void;
+}
+
+export const useNotebookStore = create<NotebookState>()(
+  devtools(
+    (set, get) => ({
+        // 初始状态
+        notebooks: [],
+        currentNotebook: null,
+        templates: [],
+        isLoading: false,
+        error: null,
+        filters: {},
+        searchQuery: '',
+
+        // 获取记事本列表
+        fetchNotebooks: async (filters?: NotebookFilters) => {
+          set({ isLoading: true, error: null });
+          try {
+            const params = new URLSearchParams();
+            const activeFilters = filters || get().filters;
+
+            if (activeFilters.project_id) params.append('project_id', activeFilters.project_id);
+            if (activeFilters.task_id) params.append('task_id', activeFilters.task_id);
+            if (activeFilters.type) params.append('type', activeFilters.type);
+            if (activeFilters.tags?.length) params.append('tags', activeFilters.tags.join(','));
+            if (activeFilters.is_archived !== undefined) params.append('is_archived', String(activeFilters.is_archived));
+            if (activeFilters.is_favorite !== undefined) params.append('is_favorite', String(activeFilters.is_favorite));
+            if (activeFilters.search) params.append('search', activeFilters.search);
+
+            const response = await fetch(`/api/notebooks?${params}`);
+            if (!response.ok) {
+              throw new Error('Failed to fetch notebooks');
+            }
+            const data = await response.json();
+            set({ notebooks: data, isLoading: false });
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+          }
+        },
+
+        // 智能搜索记事本
+        searchNotebooks: async (query: string, filters?: NotebookFilters) => {
+          if (!query.trim()) {
+            // 如果搜索为空，使用普通获取
+            return get().fetchNotebooks(filters);
+          }
+
+          set({ isLoading: true, error: null, searchQuery: query });
+          try {
+            const params = new URLSearchParams();
+            params.append('q', query);
+
+            const activeFilters = filters || get().filters;
+            if (activeFilters.project_id) params.append('project_id', activeFilters.project_id);
+            if (activeFilters.task_id) params.append('task_id', activeFilters.task_id);
+            if (activeFilters.type) params.append('type', activeFilters.type);
+            if (activeFilters.tags?.length) params.append('tags', activeFilters.tags.join(','));
+            if (activeFilters.is_archived !== undefined) params.append('is_archived', String(activeFilters.is_archived));
+
+            const response = await fetch(`/api/notebooks/search?${params}`);
+            if (!response.ok) {
+              throw new Error('Failed to search notebooks');
+            }
+            const data = await response.json();
+            set({ notebooks: data.notebooks || [], isLoading: false });
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+          }
+        },
+
+        // 获取单个记事本
+        fetchNotebook: async (id: string) => {
+          set({ isLoading: true, error: null });
+          try {
+            const response = await fetch(`/api/notebooks/${id}`);
+            if (!response.ok) {
+              throw new Error('Failed to fetch notebook');
+            }
+            const data = await response.json();
+            set({ currentNotebook: data, isLoading: false });
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+          }
+        },
+
+        // 创建记事本
+        createNotebook: async (input: CreateNotebookInput) => {
+          set({ isLoading: true, error: null });
+          try {
+            const response = await fetch('/api/notebooks', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(input),
+            });
+            if (!response.ok) {
+              throw new Error('Failed to create notebook');
+            }
+            const data = await response.json();
+
+            // 刷新列表
+            await get().fetchNotebooks();
+            set({ isLoading: false });
+            return data;
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+            throw error;
+          }
+        },
+
+        // 更新记事本
+        updateNotebook: async (id: string, input: UpdateNotebookInput) => {
+          set({ isLoading: true, error: null });
+          try {
+            const response = await fetch(`/api/notebooks/${id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(input),
+            });
+            if (!response.ok) {
+              throw new Error('Failed to update notebook');
+            }
+            const data = await response.json();
+
+            // 更新当前记事本
+            if (get().currentNotebook?.id === id) {
+              set({ currentNotebook: data });
+            }
+
+            // 更新列表中的记事本
+            set(state => ({
+              notebooks: state.notebooks.map(n => n.id === id ? data : n),
+              isLoading: false,
+            }));
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+          }
+        },
+
+        // 删除记事本
+        deleteNotebook: async (id: string) => {
+          set({ isLoading: true, error: null });
+          try {
+            const response = await fetch(`/api/notebooks/${id}`, {
+              method: 'DELETE',
+            });
+            if (!response.ok) {
+              throw new Error('Failed to delete notebook');
+            }
+
+            // 从列表中移除
+            set(state => ({
+              notebooks: state.notebooks.filter(n => n.id !== id),
+              currentNotebook: state.currentNotebook?.id === id ? null : state.currentNotebook,
+              isLoading: false,
+            }));
+          } catch (error) {
+            set({ error: (error as Error).message, isLoading: false });
+          }
+        },
+
+        // 切换收藏状态
+        toggleFavorite: async (id: string) => {
+          try {
+            // 先找到当前记事本
+            const notebook = get().notebooks.find(n => n.id === id);
+            if (!notebook) return;
+
+            // 更新收藏状态
+            const newFavoriteStatus = !notebook.is_favorite;
+
+            const response = await fetch(`/api/notebooks/${id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                is_favorite: newFavoriteStatus,
+              }),
+            });
+
+            if (!response.ok) {
+              throw new Error('Failed to toggle favorite');
+            }
+
+            // 更新本地状态
+            set(state => ({
+              notebooks: state.notebooks.map(n =>
+                n.id === id ? { ...n, is_favorite: newFavoriteStatus } : n
+              ),
+              currentNotebook: state.currentNotebook?.id === id
+                ? { ...state.currentNotebook, is_favorite: newFavoriteStatus }
+                : state.currentNotebook,
+            }));
+          } catch (error) {
+            set({ error: (error as Error).message });
+          }
+        },
+
+        // 获取模板列表
+        fetchTemplates: async () => {
+          try {
+            const response = await fetch('/api/notebooks/templates');
+            if (!response.ok) {
+              throw new Error('Failed to fetch templates');
+            }
+            const data = await response.json();
+            set({ templates: data });
+          } catch (error) {
+            set({ error: (error as Error).message });
+          }
+        },
+
+        // UI Actions
+        setCurrentNotebook: (notebook) => set({ currentNotebook: notebook }),
+        setFilters: (filters) => set({ filters }),
+        setSearchQuery: (query) => set({ searchQuery: query }),
+        clearError: () => set({ error: null }),
+      })
+  )
+);

@@ -36,6 +36,12 @@ yarn-error.log*
 # sensitive parameter file
 参数临时存储.md
 
+# test files with sensitive data
+test-*.js
+test-connections.js
+test-ai-connection.js
+test-specified-models.js
+
 # vercel
 .vercel
 

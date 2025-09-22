@@ -1,0 +1,281 @@
+"use client";
+
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { User, Calendar, Folder, MoreVertical, Edit, Trash2, Check, BookOpen, DollarSign } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useContextMenu, getTaskContextMenuItems } from "@/components/ui/context-menu";
+import { useCallback } from "react";
+
+interface KanbanCardProps {
+  task: {
+    id: string;
+    name?: string;  // 数据库中使用name字段
+    title?: string;  // 兼容旧代码
+    project?: string;  // 项目名称（可选）
+    priority: string;
+    owner?: string;  // 数据库中使用owner字段
+    assignee?: string;  // 兼容旧代码
+    due_date?: string;
+    description?: string;
+    subtask_count?: number;
+    completed_subtasks?: number;
+    blocked_reason?: string;
+    estimated_cost?: number;  // 预估成本
+    actual_cost?: number;     // 实际成本
+  };
+  getPriorityColor: (priority: string) => string;
+  onEdit?: (task: any) => void;
+  onDelete?: (taskId: string) => void;
+  onClick?: (taskId: string) => void;  // 新增点击事件处理
+  onNotebook?: (taskId: string) => void;  // 记事本事件
+  isSelectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (taskId: string) => void;
+}
+
+export function KanbanCard({
+  task,
+  getPriorityColor,
+  onEdit,
+  onDelete,
+  onClick,
+  onNotebook,
+  isSelectionMode,
+  isSelected,
+  onToggleSelect
+}: KanbanCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id });
+
+  const { showContextMenu } = useContextMenu();
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const getPriorityName = (priority: string) => {
+    const names: Record<string, string> = {
+      urgent: "紧急",
+      high: "高",
+      medium: "中",
+      low: "低",
+    };
+    return names[priority] || priority;
+  };
+
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const menuItems = getTaskContextMenuItems(
+      task.id,
+      () => onEdit?.(task),
+      () => onDelete?.(task.id),
+      (status) => {
+        // TODO: 实现状态变更
+        console.log('Change status to:', status);
+      },
+      (priority) => {
+        // TODO: 实现优先级变更
+        console.log('Change priority to:', priority);
+      },
+      () => {
+        // TODO: 实现复制任务
+        console.log('Duplicate task');
+      }
+    );
+
+    showContextMenu(e, menuItems);
+  }, [task, onEdit, onDelete, showContextMenu]);
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      <Card
+        className="bg-[#0f172a] border-[#475569] hover:border-[#3b82f6] transition-colors cursor-move"
+        onClick={() => onClick?.(task.id)}
+        onContextMenu={handleContextMenu}
+      >
+        <CardContent className="p-3 space-y-2">
+          {/* 选择框和标题 */}
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 flex-1">
+              {isSelectionMode && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleSelect?.(task.id);
+                  }}
+                  className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? "bg-[#3b82f6] border-[#3b82f6]"
+                      : "border-[#475569] hover:border-[#3b82f6]"
+                  }`}
+                >
+                  {isSelected && <Check className="h-3 w-3 text-white" />}
+                </button>
+              )}
+              <h4 className="text-white text-sm font-medium line-clamp-2 flex-1">
+                {task.name || task.title || '未命名任务'}
+              </h4>
+            </div>
+            <div className="flex items-center gap-1">
+              <Badge className={`${getPriorityColor(task.priority)} text-xs shrink-0`}>
+                {getPriorityName(task.priority)}
+              </Badge>
+              {(onEdit || onDelete) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-gray-400 hover:text-white"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreVertical className="h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
+                    {onEdit && (
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(task);
+                        }}
+                        className="text-white hover:bg-[#475569]"
+                      >
+                        <Edit className="h-3 w-3 mr-2" />
+                        编辑
+                      </DropdownMenuItem>
+                    )}
+                    {onNotebook && (
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNotebook(task.id);
+                        }}
+                        className="text-white hover:bg-[#475569]"
+                      >
+                        <BookOpen className="h-3 w-3 mr-2" />
+                        记事本
+                      </DropdownMenuItem>
+                    )}
+                    {onDelete && (
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(task.id);
+                        }}
+                        className="text-red-400 hover:bg-[#475569]"
+                      >
+                        <Trash2 className="h-3 w-3 mr-2" />
+                        删除
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+
+          {/* 项目名称 */}
+          {task.project && (
+            <div className="flex items-center gap-1 text-xs text-gray-400">
+              <Folder className="h-3 w-3" />
+              <span className="truncate">{task.project}</span>
+            </div>
+          )}
+
+          {/* 描述 */}
+          {task.description && (
+            <p className="text-xs text-gray-400 line-clamp-2">
+              {task.description}
+            </p>
+          )}
+
+          {/* 底部信息 */}
+          <div className="space-y-1 pt-1">
+            <div className="flex items-center justify-between">
+              {(task.owner || task.assignee) && (
+                <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <User className="h-3 w-3" />
+                  <span>{task.owner || task.assignee || '未分配'}</span>
+                </div>
+              )}
+
+              {task.due_date && (
+                <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <Calendar className="h-3 w-3" />
+                  <span>{task.due_date}</span>
+                </div>
+              )}
+            </div>
+
+            {/* 预算/成本信息 */}
+            {(task.estimated_cost || task.actual_cost) && (
+              <div className="flex items-center justify-between text-xs">
+                {task.estimated_cost && (
+                  <div className="flex items-center gap-1 text-blue-400">
+                    <DollarSign className="h-3 w-3" />
+                    <span>预估: ¥{task.estimated_cost.toLocaleString()}</span>
+                  </div>
+                )}
+                {task.actual_cost && (
+                  <div className="flex items-center gap-1 text-green-400">
+                    <DollarSign className="h-3 w-3" />
+                    <span>实际: ¥{task.actual_cost.toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 子任务进度 */}
+          {task.subtask_count && task.subtask_count > 0 && (
+            <div className="pt-1">
+              <div className="flex items-center justify-between text-xs mb-1">
+                <span className="text-gray-400">子任务</span>
+                <span className="text-gray-300">
+                  {task.completed_subtasks}/{task.subtask_count}
+                </span>
+              </div>
+              <div className="h-1 bg-[#1e293b] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#3b82f6] transition-all"
+                  style={{
+                    width: `${(task.completed_subtasks! / task.subtask_count) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 阻塞原因 */}
+          {task.blocked_reason && (
+            <div className="pt-1">
+              <p className="text-xs text-red-400 line-clamp-2">
+                阻塞: {task.blocked_reason}
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,164 @@
+{
+  "id": "template-software-dev",
+  "name": "软件开发项目",
+  "description": "标准的软件开发项目模板，包含需求分析、设计、开发、测试等阶段",
+  "category": "development",
+  "icon": "Code",
+  "color": "blue",
+  "structure": {
+    "tasks": [
+      {
+        "name": "需求分析",
+        "description": "收集和分析项目需求",
+        "status": "todo",
+        "estimatedHours": 16,
+        "subtasks": [
+          {
+            "title": "业务需求调研",
+            "description": "与业务方沟通，了解需求背景",
+            "estimatedHours": 4
+          },
+          {
+            "title": "需求文档编写",
+            "description": "编写详细的需求规格文档",
+            "estimatedHours": 8
+          },
+          {
+            "title": "需求评审",
+            "description": "组织需求评审会议",
+            "estimatedHours": 4
+          }
+        ],
+        "tags": ["需求", "分析"]
+      },
+      {
+        "name": "系统设计",
+        "description": "完成系统架构和详细设计",
+        "status": "planning",
+        "estimatedHours": 24,
+        "subtasks": [
+          {
+            "title": "架构设计",
+            "description": "设计系统整体架构",
+            "estimatedHours": 8
+          },
+          {
+            "title": "数据库设计",
+            "description": "设计数据库表结构",
+            "estimatedHours": 6
+          },
+          {
+            "title": "接口设计",
+            "description": "定义API接口规范",
+            "estimatedHours": 6
+          },
+          {
+            "title": "设计评审",
+            "description": "组织设计评审会议",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["需求分析"],
+        "tags": ["设计", "架构"]
+      },
+      {
+        "name": "开发实现",
+        "description": "编码实现功能",
+        "status": "planning",
+        "estimatedHours": 80,
+        "subtasks": [
+          {
+            "title": "环境搭建",
+            "description": "搭建开发环境",
+            "estimatedHours": 4
+          },
+          {
+            "title": "后端开发",
+            "description": "实现后端业务逻辑",
+            "estimatedHours": 32
+          },
+          {
+            "title": "前端开发",
+            "description": "实现前端界面和交互",
+            "estimatedHours": 32
+          },
+          {
+            "title": "接口联调",
+            "description": "前后端接口联调",
+            "estimatedHours": 12
+          }
+        ],
+        "dependencies": ["系统设计"],
+        "tags": ["开发", "编码"]
+      },
+      {
+        "name": "测试验证",
+        "description": "系统测试和验证",
+        "status": "planning",
+        "estimatedHours": 32,
+        "subtasks": [
+          {
+            "title": "单元测试",
+            "description": "编写和执行单元测试",
+            "estimatedHours": 8
+          },
+          {
+            "title": "集成测试",
+            "description": "执行集成测试",
+            "estimatedHours": 8
+          },
+          {
+            "title": "系统测试",
+            "description": "执行完整的系统测试",
+            "estimatedHours": 8
+          },
+          {
+            "title": "UAT测试",
+            "description": "用户验收测试",
+            "estimatedHours": 8
+          }
+        ],
+        "dependencies": ["开发实现"],
+        "tags": ["测试", "质量"]
+      },
+      {
+        "name": "部署上线",
+        "description": "系统部署和上线",
+        "status": "planning",
+        "estimatedHours": 16,
+        "subtasks": [
+          {
+            "title": "部署准备",
+            "description": "准备部署环境和资源",
+            "estimatedHours": 4
+          },
+          {
+            "title": "生产部署",
+            "description": "部署到生产环境",
+            "estimatedHours": 4
+          },
+          {
+            "title": "上线验证",
+            "description": "验证生产环境功能",
+            "estimatedHours": 4
+          },
+          {
+            "title": "文档交付",
+            "description": "交付用户手册和维护文档",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["测试验证"],
+        "tags": ["部署", "上线"]
+      }
+    ],
+    "defaultSettings": {
+      "priority": "medium",
+      "estimatedHours": 168,
+      "tags": ["软件开发", "敏捷开发"]
+    }
+  },
+  "createdAt": "2025-01-21T00:00:00Z",
+  "updatedAt": "2025-01-21T00:00:00Z",
+  "isPublic": true
+}

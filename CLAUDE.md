@@ -83,9 +83,8 @@ project-manager/
 ## AI功能设计
 
 ### 使用的模型
-- **主模型**: openai/gpt-5 (通过OpenRouter)
-- **备用模型**: anthropic/claude-sonnet-4
-- **快速模型**: google/gemini-2.5-flash
+- **通用旗舰模型**: anthropic/claude-sonnet-4 (通过OpenRouter)
+- **快速经济模型**: google/gemini-2.5-flash (通过OpenRouter)
 
 ### AI功能列表
 1. **智能项目分解**: 输入项目描述，自动生成任务结构
@@ -197,4 +196,3 @@ A: 使用subtask_dependencies表管理依赖关系，支持四种依赖类型。
 - 维护者: Claude Code
 
 ---
-最后更新: 2025-01-20

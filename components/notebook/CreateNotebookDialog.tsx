@@ -1,0 +1,198 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { useNotebookStore } from '@/store/notebookStore';
+import { NotebookType, NotebookCategory } from '@/types/notebook';
+import { NOTEBOOK_CATEGORIES } from '@/lib/constants/notebook-categories';
+import { Loader2 } from 'lucide-react';
+
+interface CreateNotebookDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  projectId?: string;
+  taskId?: string;
+  categoryId?: string;
+}
+
+const typeOptions: { value: NotebookType; label: string }[] = [
+  { value: 'project_overview', label: '项目概览' },
+  { value: 'meeting', label: '会议纪要' },
+  { value: 'decision', label: '决策记录' },
+  { value: 'risk', label: '风险记录' },
+  { value: 'lesson', label: '经验教训' },
+  { value: 'task_detail', label: '任务详情' },
+  { value: 'problem_solving', label: '问题解决' },
+  { value: 'technical_spec', label: '技术方案' },
+  { value: 'progress_report', label: '进度报告' },
+];
+
+export function CreateNotebookDialog({
+  open,
+  onOpenChange,
+  projectId,
+  taskId,
+  categoryId,
+}: CreateNotebookDialogProps) {
+  const router = useRouter();
+  const { createNotebook, fetchTemplates, templates, isLoading } = useNotebookStore();
+  const [title, setTitle] = useState('');
+  const [type, setType] = useState<NotebookType>('project_overview');
+  const [category, setCategory] = useState<string>(categoryId || '');
+  const [templateId, setTemplateId] = useState<string>('');
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      fetchTemplates();
+      // 设置默认分类
+      if (categoryId) {
+        setCategory(categoryId);
+      }
+    }
+  }, [open, fetchTemplates, categoryId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    setCreating(true);
+    try {
+      const notebook = await createNotebook({
+        category: category as NotebookCategory,
+        title: title.trim(),
+        type,
+        template_id: templateId && templateId !== 'none' ? templateId : undefined,
+        project_id: projectId,
+        task_id: taskId,
+      });
+
+      // 跳转到编辑页面
+      router.push(`/notebooks/${notebook.id}`);
+      onOpenChange(false);
+
+      // 重置表单
+      setTitle('');
+      setType('project_overview');
+      setTemplateId('');
+    } catch (error) {
+      console.error('Failed to create notebook:', error);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[525px]">
+        <DialogHeader>
+          <DialogTitle>新建记事本</DialogTitle>
+          <DialogDescription>
+            创建一个新的记事本来记录项目或任务相关的信息
+            {projectId && taskId && ' (任务记事本)'}
+            {projectId && !taskId && ' (项目记事本)'}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="category">分类</Label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger id="category">
+                <SelectValue placeholder="选择分类" />
+              </SelectTrigger>
+              <SelectContent>
+                {NOTEBOOK_CATEGORIES.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    <div className="flex items-center gap-2">
+                      <span>{cat.icon}</span>
+                      <span>{cat.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="title">标题</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="输入记事本标题"
+              required
+              autoFocus
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="type">类型</Label>
+            <Select value={type} onValueChange={(value) => setType(value as NotebookType)}>
+              <SelectTrigger id="type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {typeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="template">模板（可选）</Label>
+            <Select value={templateId} onValueChange={setTemplateId}>
+              <SelectTrigger id="template">
+                <SelectValue placeholder="选择一个模板" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">不使用模板</SelectItem>
+                {templates
+                  .filter((t) => !t.type || t.type === type)
+                  .map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={creating}
+            >
+              取消
+            </Button>
+            <Button type="submit" disabled={creating || !title.trim()}>
+              {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              创建
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

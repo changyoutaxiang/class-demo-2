@@ -1,0 +1,495 @@
+'use client';
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { NotebookType, NotebookFilters } from '@/types/notebook';
+import {
+  Search,
+  Filter,
+  X,
+  Calendar,
+  Tag,
+  FileText,
+  Archive,
+  Sparkles,
+  Hash,
+  Clock,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface SearchAndFilterProps {
+  filters: NotebookFilters;
+  onFiltersChange: (filters: NotebookFilters) => void;
+  onSearch: (query: string) => void;
+  projectId?: string;
+  taskId?: string;
+}
+
+const typeOptions: { value: NotebookType; label: string }[] = [
+  { value: 'project_overview', label: '项目概览' },
+  { value: 'meeting', label: '会议纪要' },
+  { value: 'decision', label: '决策记录' },
+  { value: 'risk', label: '风险记录' },
+  { value: 'lesson', label: '经验教训' },
+  { value: 'task_detail', label: '任务详情' },
+  { value: 'problem_solving', label: '问题解决' },
+  { value: 'technical_spec', label: '技术方案' },
+  { value: 'progress_report', label: '进度报告' },
+];
+
+interface SearchSuggestion {
+  suggestion: string;
+  suggestion_type: 'title' | 'tag' | 'keyword';
+  usage_count: number;
+}
+
+export function SearchAndFilter({
+  filters,
+  onFiltersChange,
+  onSearch,
+  projectId,
+  taskId,
+}: SearchAndFilterProps) {
+  const [searchQuery, setSearchQuery] = useState(filters.search || '');
+  const [selectedTags, setSelectedTags] = useState<string[]>(filters.tags || []);
+  const [showFilters, setShowFilters] = useState(false);
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  // 获取搜索建议
+  const fetchSuggestions = useCallback(async (query: string) => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoadingSuggestions(true);
+    try {
+      const response = await fetch('/api/notebooks/search/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSuggestions(data.suggestions || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch suggestions:', error);
+    } finally {
+      setIsLoadingSuggestions(false);
+    }
+  }, []);
+
+  // 防抖搜索和获取建议
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onSearch(searchQuery);
+      if (searchQuery.trim()) {
+        fetchSuggestions(searchQuery);
+      } else {
+        setSuggestions([]);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, onSearch, fetchSuggestions]);
+
+  // 处理键盘导航
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSelectedSuggestionIndex((prev) =>
+          prev < suggestions.length - 1 ? prev + 1 : 0
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSelectedSuggestionIndex((prev) =>
+          prev > 0 ? prev - 1 : suggestions.length - 1
+        );
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (selectedSuggestionIndex >= 0) {
+          const suggestion = suggestions[selectedSuggestionIndex];
+          setSearchQuery(suggestion.suggestion);
+          setShowSuggestions(false);
+          setSelectedSuggestionIndex(-1);
+        }
+        break;
+      case 'Escape':
+        setShowSuggestions(false);
+        setSelectedSuggestionIndex(-1);
+        break;
+    }
+  };
+
+  // 处理建议选择
+  const handleSuggestionClick = (suggestion: SearchSuggestion) => {
+    setSearchQuery(suggestion.suggestion);
+    setShowSuggestions(false);
+    setSelectedSuggestionIndex(-1);
+    searchInputRef.current?.focus();
+  };
+
+  // 点击外部关闭建议
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(event.target as Node) &&
+        !searchInputRef.current?.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleTypeChange = (type: string) => {
+    onFiltersChange({
+      ...filters,
+      type: type === 'all' ? undefined : (type as NotebookType),
+    });
+  };
+
+  const handleArchivedChange = (value: string) => {
+    onFiltersChange({
+      ...filters,
+      is_archived: value === 'archived' ? true : value === 'active' ? false : undefined,
+    });
+  };
+
+  const handleTagToggle = (tag: string) => {
+    const newTags = selectedTags.includes(tag)
+      ? selectedTags.filter((t) => t !== tag)
+      : [...selectedTags, tag];
+    
+    setSelectedTags(newTags);
+    onFiltersChange({
+      ...filters,
+      tags: newTags.length > 0 ? newTags : undefined,
+    });
+  };
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedTags([]);
+    onFiltersChange({
+      project_id: projectId,
+      task_id: taskId,
+    });
+    onSearch('');
+  };
+
+  const activeFilterCount = [
+    filters.type,
+    filters.tags?.length,
+    filters.is_archived !== undefined,
+    searchQuery,
+  ].filter(Boolean).length;
+
+  const availableTags = [
+    '重要',
+    '紧急',
+    '待办',
+    '已完成',
+    '会议',
+    '决策',
+    '技术',
+    '需求',
+    '设计',
+    'Bug',
+    '优化',
+    '文档',
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* 搜索栏 */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchInputRef}
+            type="search"
+            placeholder="搜索记事本标题、内容或标签..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setShowSuggestions(true);
+              setSelectedSuggestionIndex(-1);
+            }}
+            onFocus={() => {
+              if (searchQuery && suggestions.length > 0) {
+                setShowSuggestions(true);
+              }
+            }}
+            onKeyDown={handleKeyDown}
+            className="pl-9 pr-10"
+          />
+          {searchQuery && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {isLoadingSuggestions && (
+                <Sparkles className="h-4 w-4 animate-pulse text-primary" />
+              )}
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSuggestions([]);
+                  setShowSuggestions(false);
+                }}
+                className="hover:text-destructive"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* 搜索建议下拉框 */}
+          {showSuggestions && suggestions.length > 0 && (
+            <div
+              ref={suggestionsRef}
+              className="absolute top-full left-0 right-0 mt-1 bg-popover border rounded-md shadow-lg z-50 max-h-80 overflow-y-auto"
+            >
+              <div className="p-2 border-b">
+                <p className="text-xs text-muted-foreground font-medium">搜索建议</p>
+              </div>
+              {suggestions.map((suggestion, index) => (
+                <button
+                  key={`${suggestion.suggestion_type}-${suggestion.suggestion}`}
+                  className={cn(
+                    "w-full px-3 py-2 text-left hover:bg-accent flex items-center justify-between group",
+                    selectedSuggestionIndex === index && "bg-accent"
+                  )}
+                  onClick={() => handleSuggestionClick(suggestion)}
+                  onMouseEnter={() => setSelectedSuggestionIndex(index)}
+                >
+                  <div className="flex items-center gap-2">
+                    {suggestion.suggestion_type === 'title' && (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    {suggestion.suggestion_type === 'tag' && (
+                      <Tag className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    {suggestion.suggestion_type === 'keyword' && (
+                      <Hash className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span className="truncate">{suggestion.suggestion}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {suggestion.usage_count > 0 && (
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {suggestion.usage_count}
+                      </span>
+                    )}
+                    <span className="opacity-0 group-hover:opacity-100">
+                      选择
+                    </span>
+                  </div>
+                </button>
+              ))}
+              <div className="p-2 border-t bg-muted/50">
+                <p className="text-xs text-muted-foreground">
+                  按 ↑↓ 导航，Enter 选择，Esc 关闭
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        <Popover open={showFilters} onOpenChange={setShowFilters}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              <Filter className="h-4 w-4" />
+              筛选
+              {activeFilterCount > 0 && (
+                <Badge variant="secondary" className="ml-1">
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-96" align="end">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-semibold">筛选条件</h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="h-8 px-2 text-xs"
+                >
+                  清除全部
+                </Button>
+              </div>
+
+              {/* 类型筛选 */}
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <FileText className="h-4 w-4" />
+                  类型
+                </label>
+                <Select
+                  value={filters.type || 'all'}
+                  onValueChange={handleTypeChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">所有类型</SelectItem>
+                    {typeOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 归档状态 */}
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Archive className="h-4 w-4" />
+                  状态
+                </label>
+                <Select
+                  value={
+                    filters.is_archived === true
+                      ? 'archived'
+                      : filters.is_archived === false
+                      ? 'active'
+                      : 'all'
+                  }
+                  onValueChange={handleArchivedChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">所有状态</SelectItem>
+                    <SelectItem value="active">活跃</SelectItem>
+                    <SelectItem value="archived">已归档</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 标签筛选 */}
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Tag className="h-4 w-4" />
+                  标签
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {availableTags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant={selectedTags.includes(tag) ? 'default' : 'outline'}
+                      className="cursor-pointer transition-colors"
+                      onClick={() => handleTagToggle(tag)}
+                    >
+                      {tag}
+                      {selectedTags.includes(tag) && (
+                        <X className="ml-1 h-3 w-3" />
+                      )}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* 活动筛选标签 */}
+      {(activeFilterCount > 0 || searchQuery) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">当前筛选：</span>
+          
+          {searchQuery && (
+            <Badge variant="secondary" className="gap-1">
+              搜索: {searchQuery}
+              <button
+                onClick={() => setSearchQuery('')}
+                className="ml-1 hover:text-destructive"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          )}
+          
+          {filters.type && (
+            <Badge variant="secondary" className="gap-1">
+              类型: {typeOptions.find((o) => o.value === filters.type)?.label}
+              <button
+                onClick={() => handleTypeChange('all')}
+                className="ml-1 hover:text-destructive"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          )}
+          
+          {filters.is_archived !== undefined && (
+            <Badge variant="secondary" className="gap-1">
+              {filters.is_archived ? '已归档' : '活跃'}
+              <button
+                onClick={() => handleArchivedChange('all')}
+                className="ml-1 hover:text-destructive"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          )}
+          
+          {selectedTags.map((tag) => (
+            <Badge key={tag} variant="secondary" className="gap-1">
+              {tag}
+              <button
+                onClick={() => handleTagToggle(tag)}
+                className="ml-1 hover:text-destructive"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="h-7 text-xs"
+          >
+            清除全部
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

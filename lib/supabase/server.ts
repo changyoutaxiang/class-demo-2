@@ -28,8 +28,8 @@ export async function createServerSupabaseClient() {
 }
 
 // 用于API路由的Supabase客户端
-export function createRouteHandlerClient() {
-  const cookieStore = cookies()
+export async function createRouteHandlerClient() {
+  const cookieStore = await cookies()
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -52,3 +52,6 @@ export function createRouteHandlerClient() {
     }
   )
 }
+
+// 通用的createClient导出（用于API路由）
+export const createClient = createRouteHandlerClient

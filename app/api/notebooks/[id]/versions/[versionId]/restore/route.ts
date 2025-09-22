@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+
+// POST /api/notebooks/[id]/versions/[versionId]/restore - 恢复到指定版本
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string; versionId: string } }
+) {
+  try {
+    const supabase = await createClient();
+
+    // 获取要恢复的版本
+    const { data: version, error: versionError } = await supabase
+      .from('notebook_versions')
+      .select('*')
+      .eq('id', params.versionId)
+      .eq('notebook_id', params.id)
+      .single();
+
+    if (versionError || !version) {
+      return NextResponse.json(
+        { error: 'Version not found' },
+        { status: 404 }
+      );
+    }
+
+    // 获取当前记事本状态
+    const { data: currentNotebook, error: currentError } = await supabase
+      .from('notebooks')
+      .select('version, title, content')
+      .eq('id', params.id)
+      .single();
+
+    if (currentError || !currentNotebook) {
+      return NextResponse.json(
+        { error: 'Notebook not found' },
+        { status: 404 }
+      );
+    }
+
+    // 保存当前版本到历史
+    await supabase
+      .from('notebook_versions')
+      .insert({
+        notebook_id: params.id,
+        version: currentNotebook.version || 1,
+        title: currentNotebook.title,
+        content: currentNotebook.content,
+        change_summary: `Before restoring to version ${version.version}`,
+      });
+
+    // 更新记事本为指定版本的内容
+    const newVersion = (currentNotebook.version || 1) + 1;
+    const { data, error } = await supabase
+      .from('notebooks')
+      .update({
+        title: version.title,
+        content: version.content,
+        version: newVersion,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', params.id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error restoring version:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      notebook: data,
+      message: `成功恢复到版本 ${version.version}`,
+    });
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}

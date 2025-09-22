@@ -1,0 +1,159 @@
+{
+  "id": "template-marketing",
+  "name": "营销活动项目",
+  "description": "市场营销活动项目模板，包含策划、执行、推广、分析等环节",
+  "category": "marketing",
+  "icon": "TrendingUp",
+  "color": "green",
+  "structure": {
+    "tasks": [
+      {
+        "name": "市场调研",
+        "description": "了解市场情况和目标受众",
+        "status": "todo",
+        "estimatedHours": 20,
+        "subtasks": [
+          {
+            "title": "市场分析",
+            "description": "分析市场趋势和机会",
+            "estimatedHours": 8
+          },
+          {
+            "title": "受众分析",
+            "description": "定义目标受众画像",
+            "estimatedHours": 6
+          },
+          {
+            "title": "竞争分析",
+            "description": "分析竞争对手营销策略",
+            "estimatedHours": 6
+          }
+        ],
+        "tags": ["调研", "分析"]
+      },
+      {
+        "name": "营销策划",
+        "description": "制定营销策略和方案",
+        "status": "planning",
+        "estimatedHours": 24,
+        "subtasks": [
+          {
+            "title": "目标设定",
+            "description": "设定营销目标和KPI",
+            "estimatedHours": 4
+          },
+          {
+            "title": "策略制定",
+            "description": "制定营销策略",
+            "estimatedHours": 8
+          },
+          {
+            "title": "预算规划",
+            "description": "制定营销预算",
+            "estimatedHours": 4
+          },
+          {
+            "title": "活动方案",
+            "description": "设计具体活动方案",
+            "estimatedHours": 8
+          }
+        ],
+        "dependencies": ["市场调研"],
+        "tags": ["策划", "策略"]
+      },
+      {
+        "name": "内容创作",
+        "description": "创作营销内容和素材",
+        "status": "planning",
+        "estimatedHours": 40,
+        "subtasks": [
+          {
+            "title": "文案创作",
+            "description": "撰写营销文案",
+            "estimatedHours": 12
+          },
+          {
+            "title": "视觉设计",
+            "description": "设计视觉素材",
+            "estimatedHours": 16
+          },
+          {
+            "title": "视频制作",
+            "description": "制作营销视频",
+            "estimatedHours": 12
+          }
+        ],
+        "dependencies": ["营销策划"],
+        "tags": ["内容", "创意"]
+      },
+      {
+        "name": "渠道推广",
+        "description": "在各渠道进行推广",
+        "status": "planning",
+        "estimatedHours": 32,
+        "subtasks": [
+          {
+            "title": "社交媒体推广",
+            "description": "在社交媒体平台推广",
+            "estimatedHours": 12
+          },
+          {
+            "title": "内容营销",
+            "description": "发布内容营销材料",
+            "estimatedHours": 8
+          },
+          {
+            "title": "广告投放",
+            "description": "进行付费广告投放",
+            "estimatedHours": 8
+          },
+          {
+            "title": "合作推广",
+            "description": "与合作伙伴联合推广",
+            "estimatedHours": 4
+          }
+        ],
+        "dependencies": ["内容创作"],
+        "tags": ["推广", "渠道"]
+      },
+      {
+        "name": "效果分析",
+        "description": "分析营销效果并优化",
+        "status": "planning",
+        "estimatedHours": 16,
+        "subtasks": [
+          {
+            "title": "数据收集",
+            "description": "收集营销数据",
+            "estimatedHours": 4
+          },
+          {
+            "title": "效果评估",
+            "description": "评估营销效果",
+            "estimatedHours": 6
+          },
+          {
+            "title": "优化建议",
+            "description": "提出优化建议",
+            "estimatedHours": 4
+          },
+          {
+            "title": "报告撰写",
+            "description": "撰写营销报告",
+            "estimatedHours": 2
+          }
+        ],
+        "dependencies": ["渠道推广"],
+        "tags": ["分析", "优化"]
+      }
+    ],
+    "defaultSettings": {
+      "priority": "high",
+      "estimatedHours": 132,
+      "tags": ["营销", "推广"]
+    }
+  },
+  "createdAt": "2025-01-21T00:00:00Z",
+  "updatedAt": "2025-01-21T00:00:00Z",
+  "isPublic": true
+}

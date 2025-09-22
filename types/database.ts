@@ -24,6 +24,8 @@ export interface Project {
   estimated_end_date?: string;
   actual_end_date?: string;
   progress_percentage: number;
+  budget?: number;
+  currency?: string;
   doc_url?: string;
   created_at: string;
   updated_at: string;
@@ -40,6 +42,7 @@ export interface Task {
   owner?: string;
   estimated_hours: number;
   actual_hours: number;
+  budget?: number;
   start_date?: string;
   due_date?: string;
   position: number;
@@ -59,6 +62,7 @@ export interface Subtask {
   owner?: string;
   estimated_hours: number;
   actual_hours: number;
+  budget?: number;
   start_date?: string;
   due_date?: string;
   position: number;
@@ -110,12 +114,33 @@ export interface Attachment {
 }
 
 // 固定的项目组列表（PRD 2.2.1）
+// 使用数据库中实际的UUID来确保数据一致性
 export const FIXED_PROJECT_GROUPS = [
-  { name: 'AI训战营', description: 'AI相关培训和实战项目' },
-  { name: '团队建设', description: '团队管理和组织建设相关项目' },
-  { name: 'FSD原子场景', description: 'FSD原子场景开发项目' },
-  { name: 'FSD基建', description: 'FSD基础设施建设项目' },
-  { name: '日常项目', description: '其他日常工作项目' }
+  {
+    id: '0e4ac155-0274-4d7b-b7e5-0875949a112a',
+    name: 'AI训战营',
+    description: 'AI相关培训和实战项目'
+  },
+  {
+    id: 'd34bff25-ecc5-45b9-a5d4-9953e25dfafb',
+    name: '团队建设',
+    description: '团队管理和组织建设相关项目'
+  },
+  {
+    id: '7e46112c-ca09-451a-a74c-890e3ecbbbf7',
+    name: 'FSD原子场景',
+    description: 'FSD原子场景开发项目'
+  },
+  {
+    id: 'c9295761-72de-49d5-b417-f12811c428c2',
+    name: 'FSD基建',
+    description: 'FSD基础设施建设项目'
+  },
+  {
+    id: 'cf140996-0364-4d9b-85fb-07a8962f6313',
+    name: '日常项目',
+    description: '其他日常工作项目'
+  }
 ] as const;
 
 // 任务状态配置
