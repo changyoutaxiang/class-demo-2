@@ -3,7 +3,7 @@
 // 强制动态渲染，解决 useSearchParams Suspense 问题
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRiskStore } from '@/store/riskStore';
 import { useProjectStore } from '@/store/project-store';
@@ -43,7 +43,8 @@ import { Plus, Shield, AlertTriangle, TrendingUp, Edit, Trash2 } from 'lucide-re
 import { ProjectRisk } from '@/types/professional';
 import { toast } from 'sonner';
 
-export default function RisksPage() {
+// 使用useSearchParams的内部组件
+function RisksContent() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id');
 
@@ -581,5 +582,19 @@ export default function RisksPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+// 主页面组件，使用Suspense包装
+export default function RisksPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen">
+      <div className="text-muted-foreground flex items-center gap-2">
+        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        加载中...
+      </div>
+    </div>}>
+      <RisksContent />
+    </Suspense>
   );
 }

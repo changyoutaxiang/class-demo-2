@@ -3,7 +3,7 @@
 // 强制动态渲染，解决 useSearchParams Suspense 问题
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Gantt, Task as GanttTask, ViewMode } from "gantt-task-react";
 import "gantt-task-react/dist/index.css";
@@ -37,7 +37,8 @@ import { calculateCriticalPath, isTaskCritical } from "@/lib/gantt/critical-path
 import { generateGanttCalendarMarkers, isNonWorkingDay } from "@/lib/gantt/calendar-config";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export default function GanttPage() {
+// 使用useSearchParams的内部组件
+function GanttContent() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("projectId");
   const ganttRef = useRef<HTMLDivElement>(null);
@@ -647,5 +648,21 @@ export default function GanttPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+// 主页面组件，使用Suspense包装
+export default function GanttPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center h-[calc(100vh-60px)]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+          <p className="text-gray-400">加载甘特图...</p>
+        </div>
+      </div>
+    }>
+      <GanttContent />
+    </Suspense>
   );
 }

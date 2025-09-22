@@ -3,7 +3,7 @@
 // 强制动态渲染，解决 useSearchParams Suspense 问题
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   DndContext,
@@ -72,8 +72,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 
-// 看板视图页面 - PRD 3.3.3定义
-export default function KanbanPage() {
+// 使用useSearchParams的内部组件
+function KanbanContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = searchParams.get('projectId');
@@ -946,5 +946,19 @@ export default function KanbanPage() {
       )}
       </div>
     </ContextMenuProvider>
+  );
+}
+
+// 主页面组件，使用Suspense包装
+export default function KanbanPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen">
+      <div className="text-white flex items-center gap-2">
+        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        加载中...
+      </div>
+    </div>}>
+      <KanbanContent />
+    </Suspense>
   );
 }

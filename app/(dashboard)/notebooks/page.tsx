@@ -8,7 +8,7 @@ import { NotebookHierarchyView } from '@/components/notebook/NotebookHierarchyVi
 import { NotebookFavoriteView } from '@/components/notebook/NotebookFavoriteView';
 import { Button } from '@/components/ui/button';
 import { Plus, FileText, Layout, Heart, FolderTree } from 'lucide-react';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { CreateNotebookDialog } from '@/components/notebook/CreateNotebookDialog';
 import { SearchAndFilter } from '@/components/notebook/SearchAndFilter';
 import { TemplateSelector } from '@/components/notebook/template-selector';
@@ -21,7 +21,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function NotebooksPage() {
+// 使用useSearchParams的内部组件
+function NotebooksContent() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id') || undefined;
   const taskId = searchParams.get('task_id') || undefined;
@@ -232,5 +233,19 @@ export default function NotebooksPage() {
         taskId={taskId}
       />
     </div>
+  );
+}
+
+// 主页面组件，使用Suspense包装
+export default function NotebooksPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen">
+      <div className="text-muted-foreground flex items-center gap-2">
+        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        加载中...
+      </div>
+    </div>}>
+      <NotebooksContent />
+    </Suspense>
   );
 }
