@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>记事本层级测试</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .category {
+            margin: 20px 0;
+            padding: 15px;
+            border: 2px solid #4fc3f7;
+            border-radius: 8px;
+            background: #263238;
+        }
+        .category-header {
+            color: #4fc3f7;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .project {
+            margin: 10px 0 10px 20px;
+            padding: 10px;
+            border-left: 3px solid #ffd54f;
+            background: #37474f;
+        }
+        .project-name {
+            color: #ffd54f;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .task {
+            margin: 8px 0 8px 40px;
+            padding: 8px;
+            border-left: 3px solid #81c784;
+            background: #455a64;
+        }
+        .task-name {
+            color: #81c784;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .notebook {
+            margin: 5px 0 5px 20px;
+            padding: 5px 10px;
+            background: #546e7a;
+            border-radius: 4px;
+        }
+        .notebook-title {
+            color: #90caf9;
+        }
+        .empty {
+            color: #757575;
+            font-style: italic;
+            margin-left: 20px;
+        }
+        .stats {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .error { color: #ff5252; }
+        .success { color: #4caf50; }
+        .warning { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <h1>📊 记事本层级测试</h1>
+    <div id="stats" class="stats">加载中...</div>
+    <div id="hierarchy">加载中...</div>
+
+    <script>
+    // 项目组到分类的映射关系
+    const projectGroupMapping = {
+        '0e4ac155-0274-4d7b-b7e5-0875949a112a': 'ai-training',
+        'c9295761-72de-49d5-b417-f12811c428c2': 'team-building',
+        '7e46112c-ca09-451a-a74c-890e3ecbbbf7': 'fsd-atomic',
+        'cf140996-0364-4d9b-85fb-07a8962f6313': 'fsd-infra',
+        '5': 'daily-project'
+    };
+
+    const categoryNames = {
+        'ai-training': 'AI训战营',
+        'team-building': '团队建设',
+        'fsd-atomic': 'FSD原子场景',
+        'fsd-infra': 'FSD基建',
+        'daily-project': '日常项目'
+    };
+
+    async function loadHierarchy() {
+        try {
+            // 并行获取所有数据
+            const [notebooksRes, projectsRes, tasksRes] = await Promise.all([
+                fetch('/api/notebooks'),
+                fetch('/api/projects'),
+                fetch('/api/tasks')
+            ]);
+
+            const notebooksData = await notebooksRes.json();
+            const projectsData = await projectsRes.json();
+            const tasksData = await tasksRes.json();
+
+            // 处理包装的API响应格式
+            const notebooks = notebooksData.data?.notebooks || notebooksData.notebooks || [];
+            const projects = projectsData.data?.projects || projectsData.projects || projectsData.data || projectsData || [];
+            const tasks = tasksData.data?.tasks || tasksData.tasks || tasksData.data || tasksData || [];
+
+            // 显示统计信息
+            const statsHtml = `
+                <div>📚 记事本总数: ${notebooks.length}</div>
+                <div>📁 项目总数: ${projects.length}</div>
+                <div>📝 任务总数: ${tasks.length}</div>
+            `;
+            document.getElementById('stats').innerHTML = statsHtml;
+
+            // 构建层级结构
+            let hierarchyHtml = '';
+
+            // 遍历每个分类
+            for (const [groupId, categoryId] of Object.entries(projectGroupMapping)) {
+                const categoryName = categoryNames[categoryId] || categoryId;
+
+                // 获取该分类下的项目
+                const categoryProjects = projects.filter(p => p.project_group_id === groupId);
+
+                // 获取该分类下的记事本
+                const categoryNotebooks = notebooks.filter(n => n.category === categoryId);
+
+                hierarchyHtml += `<div class="category">`;
+                hierarchyHtml += `<div class="category-header">🏷️ ${categoryName} (${categoryNotebooks.length} 个记事本)</div>`;
+
+                if (categoryProjects.length === 0 && categoryNotebooks.length === 0) {
+                    hierarchyHtml += `<div class="empty">该分类下暂无内容</div>`;
+                } else {
+                    // 遍历该分类下的项目
+                    categoryProjects.forEach(project => {
+                        // 获取项目级记事本（有project_id但无task_id）
+                        const projectNotebooks = categoryNotebooks.filter(n =>
+                            n.project_id === project.id && !n.task_id
+                        );
+
+                        // 获取项目下的任务
+                        const projectTasks = tasks.filter(t => t.project_id === project.id);
+
+                        hierarchyHtml += `<div class="project">`;
+                        hierarchyHtml += `<div class="project-name">📁 ${project.name}</div>`;
+
+                        // 显示项目级记事本
+                        if (projectNotebooks.length > 0) {
+                            projectNotebooks.forEach(nb => {
+                                hierarchyHtml += `<div class="notebook">`;
+                                hierarchyHtml += `<span class="notebook-title">📄 ${nb.title}</span>`;
+                                hierarchyHtml += `</div>`;
+                            });
+                        }
+
+                        // 显示任务及其记事本
+                        projectTasks.forEach(task => {
+                            const taskNotebooks = categoryNotebooks.filter(n =>
+                                n.task_id === task.id
+                            );
+
+                            if (taskNotebooks.length > 0) {
+                                hierarchyHtml += `<div class="task">`;
+                                hierarchyHtml += `<div class="task-name">📋 ${task.name}</div>`;
+
+                                taskNotebooks.forEach(nb => {
+                                    hierarchyHtml += `<div class="notebook">`;
+                                    hierarchyHtml += `<span class="notebook-title">📄 ${nb.title}</span>`;
+                                    hierarchyHtml += `</div>`;
+                                });
+
+                                hierarchyHtml += `</div>`;
+                            } else {
+                                // 即使任务没有记事本也显示任务
+                                hierarchyHtml += `<div class="task">`;
+                                hierarchyHtml += `<div class="task-name">📋 ${task.name}</div>`;
+                                hierarchyHtml += `<div class="empty">暂无记事本</div>`;
+                                hierarchyHtml += `</div>`;
+                            }
+                        });
+
+                        // 如果项目没有任何内容
+                        if (projectNotebooks.length === 0 && projectTasks.length === 0) {
+                            hierarchyHtml += `<div class="empty">项目暂无内容</div>`;
+                        }
+
+                        hierarchyHtml += `</div>`;
+                    });
+
+                    // 显示未分配到项目的记事本
+                    const unassignedInCategory = categoryNotebooks.filter(n => {
+                        if (!n.project_id && !n.task_id) return true;
+
+                        const hasValidProject = categoryProjects.some(p => p.id === n.project_id);
+                        if (!hasValidProject && n.project_id) return true;
+
+                        const hasValidTask = tasks.some(t => t.id === n.task_id);
+                        if (!hasValidTask && n.task_id) return true;
+
+                        return false;
+                    });
+
+                    if (unassignedInCategory.length > 0) {
+                        hierarchyHtml += `<div class="warning" style="margin: 10px 0 10px 20px;">`;
+                        hierarchyHtml += `<strong>⚠️ 未分配的记事本 (${unassignedInCategory.length}):</strong>`;
+                        unassignedInCategory.forEach(nb => {
+                            hierarchyHtml += `<div class="notebook">`;
+                            hierarchyHtml += `<span class="notebook-title">📄 ${nb.title}</span>`;
+                            hierarchyHtml += ` <span style="color: #999;">(project_id: ${nb.project_id || 'null'}, task_id: ${nb.task_id || 'null'})</span>`;
+                            hierarchyHtml += `</div>`;
+                        });
+                        hierarchyHtml += `</div>`;
+                    }
+                }
+
+                hierarchyHtml += `</div>`;
+            }
+
+            // 显示没有分类的记事本
+            const uncategorizedNotebooks = notebooks.filter(n => !n.category);
+            if (uncategorizedNotebooks.length > 0) {
+                hierarchyHtml += `<div class="category">`;
+                hierarchyHtml += `<div class="category-header error">❗ 未分类记事本 (${uncategorizedNotebooks.length})</div>`;
+                uncategorizedNotebooks.forEach(nb => {
+                    hierarchyHtml += `<div class="notebook">`;
+                    hierarchyHtml += `<span class="notebook-title">📄 ${nb.title}</span>`;
+                    hierarchyHtml += ` <span style="color: #999;">(project_id: ${nb.project_id || 'null'}, task_id: ${nb.task_id || 'null'})</span>`;
+                    hierarchyHtml += `</div>`;
+                });
+                hierarchyHtml += `</div>`;
+            }
+
+            document.getElementById('hierarchy').innerHTML = hierarchyHtml;
+
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('hierarchy').innerHTML = `<div class="error">加载失败: ${error.message}</div>`;
+        }
+    }
+
+    // 页面加载后执行
+    loadHierarchy();
+
+    // 每5秒刷新一次
+    setInterval(loadHierarchy, 5000);
+    </script>
+</body>
+</html>

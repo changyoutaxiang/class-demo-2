@@ -73,13 +73,22 @@ export const useNotebookStore = create<NotebookState>()(
             if (activeFilters.is_favorite !== undefined) params.append('is_favorite', String(activeFilters.is_favorite));
             if (activeFilters.search) params.append('search', activeFilters.search);
 
+            console.log('📋 Fetching notebooks with params:', params.toString());
             const response = await fetch(`/api/notebooks?${params}`);
             if (!response.ok) {
               throw new Error('Failed to fetch notebooks');
             }
             const data = await response.json();
-            set({ notebooks: data, isLoading: false });
+            console.log('📦 API Response:', data);
+
+            // API返回 { success: true, data: { notebooks: [...], pagination: {...} } } 格式
+            const notebooks = data.data?.notebooks || data.notebooks || [];
+            console.log('📚 Notebooks array:', notebooks);
+            console.log('📊 Notebooks count:', notebooks.length);
+
+            set({ notebooks, isLoading: false });
           } catch (error) {
+            console.error('❌ Error fetching notebooks:', error);
             set({ error: (error as Error).message, isLoading: false });
           }
         },
@@ -108,7 +117,9 @@ export const useNotebookStore = create<NotebookState>()(
               throw new Error('Failed to search notebooks');
             }
             const data = await response.json();
-            set({ notebooks: data.notebooks || [], isLoading: false });
+            // 处理包装的数据格式
+            const notebooks = data.data?.notebooks || data.notebooks || [];
+            set({ notebooks, isLoading: false });
           } catch (error) {
             set({ error: (error as Error).message, isLoading: false });
           }
@@ -141,12 +152,17 @@ export const useNotebookStore = create<NotebookState>()(
             if (!response.ok) {
               throw new Error('Failed to create notebook');
             }
-            const data = await response.json();
+            const responseData = await response.json();
+
+            // 处理包装的API响应格式
+            const notebook = responseData.data || responseData;
+            console.log('创建记事本API响应:', responseData);
+            console.log('提取的记事本数据:', notebook);
 
             // 刷新列表
             await get().fetchNotebooks();
             set({ isLoading: false });
-            return data;
+            return notebook;
           } catch (error) {
             set({ error: (error as Error).message, isLoading: false });
             throw error;

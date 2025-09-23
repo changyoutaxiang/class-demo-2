@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid task ID' }, { status: 400 });
+    }
+
+    const supabase = await createClient();
     const { data, error } = await supabase
       .from("tasks")
       .select(`
@@ -25,7 +33,7 @@ export async function GET(
           user:profiles(*)
         )
       `)
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     if (error) {
@@ -80,9 +88,17 @@ export async function GET(
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid task ID' }, { status: 400 });
+    }
+
+    const supabase = await createClient();
     const body = await req.json();
     const updateData = { ...body };
     delete updateData.id;
@@ -98,7 +114,7 @@ export async function PUT(
     const { data, error } = await supabase
       .from("tasks")
       .update(updateData)
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single();
 
@@ -113,11 +129,11 @@ export async function PUT(
       await supabase
         .from("task_tags")
         .delete()
-        .eq("task_id", params.id);
+        .eq("task_id", id);
 
       if (body.tags.length > 0) {
         const taskTags = body.tags.map((tagId: string) => ({
-          task_id: params.id,
+          task_id: id,
           tag_id: tagId
         }));
 
@@ -143,34 +159,42 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid task ID' }, { status: 400 });
+    }
+
+    const supabase = await createClient();
     const { data: task } = await supabase
       .from("tasks")
       .select("project_id")
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     await supabase
       .from("subtasks")
       .delete()
-      .eq("task_id", params.id);
+      .eq("task_id", id);
 
     await supabase
       .from("task_tags")
       .delete()
-      .eq("task_id", params.id);
+      .eq("task_id", id);
 
     await supabase
       .from("time_entries")
       .delete()
-      .eq("task_id", params.id);
+      .eq("task_id", id);
 
     const { error } = await supabase
       .from("tasks")
       .delete()
-      .eq("id", params.id);
+      .eq("id", id);
 
     if (error) {
       return NextResponse.json(
@@ -194,6 +218,7 @@ export async function DELETE(
 }
 
 async function updateProjectProgress(projectId: string) {
+  const supabase = await createClient();
   const { data: project } = await supabase
     .from("projects")
     .select("tasks(*)")

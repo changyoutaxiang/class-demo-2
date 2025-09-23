@@ -304,10 +304,11 @@ function TaskGroup({
   );
 }
 
-// 项目分组组件
+// 项目分组组件 - 修改参数接收分组后的记事本
 function ProjectGroup({
   project,
-  notebooks,
+  projectNotebooks,
+  taskNotebooks,
   tasks,
   isExpanded,
   onToggle,
@@ -318,7 +319,8 @@ function ProjectGroup({
   onDeleteNotebook,
 }: {
   project: Project;
-  notebooks: NotebookWithRelations[];
+  projectNotebooks: NotebookWithRelations[];  // 只包含项目级记事本
+  taskNotebooks: Record<string, NotebookWithRelations[]>;  // 按任务ID分组的记事本
   tasks: Task[];
   isExpanded: boolean;
   onToggle: () => void;
@@ -333,13 +335,13 @@ function ProjectGroup({
     data: { type: 'project', projectId: project.id }
   });
 
-  // 将记事本按任务分组
-  const projectNotebooks = notebooks.filter(n => !n.task_id);
-  const taskNotebooks = notebooks.filter(n => n.task_id);
-
   const getTaskNotebooks = (taskId: string) => {
-    return taskNotebooks.filter(n => n.task_id === taskId);
+    return taskNotebooks[taskId] || [];
   };
+
+  // 计算项目的总记事本数量
+  const totalNotebooks = projectNotebooks.length +
+    Object.values(taskNotebooks).reduce((sum, nbs) => sum + nbs.length, 0);
 
   return (
     <Card
@@ -373,7 +375,7 @@ function ProjectGroup({
             <Folder className="h-5 w-5 text-yellow-500" />
             <h4 className="text-sm font-medium text-white">{project.name}</h4>
             <Badge variant="secondary" className="text-xs">
-              {notebooks.length} 个记事本
+              {totalNotebooks} 个记事本
             </Badge>
           </div>
           <Button
@@ -429,8 +431,8 @@ function ProjectGroup({
             );
           })}
 
-          {/* 空状态 */}
-          {notebooks.length === 0 && (
+          {/* 空状态 - 显示项目文件夹但无记事本 */}
+          {totalNotebooks === 0 && (
             <div className={cn(
               "text-center py-6 border-2 border-dashed rounded-lg",
               (isOver || isDragOver) ? "border-[#3b82f6] bg-[#3b82f6]/10" : "border-gray-600"
@@ -439,6 +441,15 @@ function ProjectGroup({
               <p className="text-sm text-gray-400">
                 {(isOver || isDragOver) ? "松开以添加到此项目" : "该项目暂无记事本"}
               </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-2"
+                onClick={() => onCreateNotebook?.(project.id)}
+              >
+                <Plus className="h-3 w-3 mr-1" />
+                创建项目记事本
+              </Button>
             </div>
           )}
         </CardContent>
@@ -451,6 +462,9 @@ export function NotebookHierarchyView({
   notebooks,
   onCreateNotebook
 }: NotebookHierarchyViewProps) {
+  // 确保notebooks是数组，提供默认值
+  const safeNotebooks = Array.isArray(notebooks) ? notebooks : [];
+
   const router = useRouter();
   const { updateNotebook, fetchNotebooks } = useNotebookStore();
 
@@ -471,69 +485,57 @@ export function NotebookHierarchyView({
 
   useEffect(() => {
     const fetchHierarchyData = async () => {
+      console.log('开始加载层级数据...');
       try {
-        // 先检查缓存
-        const cachedProjects = hierarchyCache.get<Project[]>('projects');
-        const cachedTasks = hierarchyCache.get<Task[]>('tasks');
+        // 清除可能损坏的缓存
+        hierarchyCache.clear();
 
-        if (cachedProjects && cachedTasks) {
-          // 如果有缓存，立即使用缓存数据
-          setProjects(cachedProjects);
-          setTasks(cachedTasks);
-          setIsLoading(false);
-
-          // 在后台静默更新数据
-          Promise.all([
-            fetch('/api/projects').then(res => res.ok ? res.json() : null),
-            fetch('/api/tasks').then(res => res.ok ? res.json() : null)
-          ]).then(([projectsData, tasksData]) => {
-            if (projectsData) {
-              const projectsList = projectsData.data || projectsData;
-              const validProjects = Array.isArray(projectsList) ? projectsList : [];
-              setProjects(validProjects);
-              hierarchyCache.set('projects', validProjects, 10 * 60 * 1000); // 10分钟缓存
-            }
-            if (tasksData) {
-              const tasksList = tasksData.data || tasksData;
-              const validTasks = Array.isArray(tasksList) ? tasksList : [];
-              setTasks(validTasks);
-              hierarchyCache.set('tasks', validTasks, 10 * 60 * 1000); // 10分钟缓存
-            }
-          }).catch(console.error);
-
-          return;
-        }
-
-        // 如果没有缓存，并行加载数据
+        // 直接加载数据，不使用缓存（暂时）
         const [projectsRes, tasksRes] = await Promise.all([
           fetch('/api/projects'),
           fetch('/api/tasks')
         ]);
+
+        console.log('API响应状态:', { projects: projectsRes.ok, tasks: tasksRes.ok });
 
         const [projectsData, tasksData] = await Promise.all([
           projectsRes.ok ? projectsRes.json() : null,
           tasksRes.ok ? tasksRes.json() : null
         ]);
 
+        console.log('原始API数据:', { projectsData, tasksData });
+
+        // 处理项目数据 - API返回格式: {success: true, data: {projects: [...], pagination: {...}}}
         if (projectsData) {
-          const projectsList = projectsData.data || projectsData;
+          const projectsList = projectsData.data?.projects || projectsData.projects || projectsData.data || projectsData;
           const validProjects = Array.isArray(projectsList) ? projectsList : [];
+          console.log('处理后的项目数据:', validProjects.length, '个项目');
           setProjects(validProjects);
-          hierarchyCache.set('projects', validProjects, 10 * 60 * 1000); // 10分钟缓存
+          // 恢复缓存
+          if (validProjects.length > 0) {
+            hierarchyCache.set('projects', validProjects, 10 * 60 * 1000);
+          }
         } else {
+          console.warn('项目数据为空');
           setProjects([]);
         }
 
+        // 处理任务数据 - API返回格式: {success: true, data: {tasks: [...], pagination: {...}}}
         if (tasksData) {
-          const tasksList = tasksData.data || tasksData;
+          const tasksList = tasksData.data?.tasks || tasksData.tasks || tasksData.data || tasksData;
           const validTasks = Array.isArray(tasksList) ? tasksList : [];
+          console.log('处理后的任务数据:', validTasks.length, '个任务');
           setTasks(validTasks);
-          hierarchyCache.set('tasks', validTasks, 10 * 60 * 1000); // 10分钟缓存
+          // 恢复缓存
+          if (validTasks.length > 0) {
+            hierarchyCache.set('tasks', validTasks, 10 * 60 * 1000);
+          }
         } else {
+          console.warn('任务数据为空');
           setTasks([]);
         }
       } catch (error) {
-        console.error('Failed to fetch hierarchy data:', error);
+        console.error('加载层级数据失败:', error);
         setProjects([]);
         setTasks([]);
       } finally {
@@ -590,7 +592,7 @@ export function NotebookHierarchyView({
     'ai-training': '0e4ac155-0274-4d7b-b7e5-0875949a112a',
     'team-building': 'c9295761-72de-49d5-b417-f12811c428c2',
     'fsd-atomic': '7e46112c-ca09-451a-a74c-890e3ecbbbf7',
-    'fsd-infrastructure': 'cf140996-0364-4d9b-85fb-07a8962f6313',
+    'fsd-infra': 'cf140996-0364-4d9b-85fb-07a8962f6313',  // 修正为与NotebookButton一致
     'daily-project': '5'  // 需要确认这个ID
   }), []);
 
@@ -600,29 +602,95 @@ export function NotebookHierarchyView({
       notebooks: NotebookWithRelations[];
       projects: Project[];
       tasksByProject: Record<string, Task[]>;
+      notebooksByProject: Record<string, NotebookWithRelations[]>;
+      notebooksByTask: Record<string, NotebookWithRelations[]>;
+      unassignedNotebooks: NotebookWithRelations[];
     }> = {};
 
     NOTEBOOK_CATEGORIES.forEach(category => {
-      const categoryNotebooks = notebooks.filter(n => n.category === category.id);
+      const categoryNotebooks = safeNotebooks.filter(n => n.category === category.id);
       const projectGroupId = projectGroupMapping[category.id];
       const categoryProjects = projectGroupId && Array.isArray(projects)
         ? projects.filter(p => p.project_group_id === projectGroupId)
         : [];
 
+      // 调试日志
+      if (category.id === 'ai-training') {
+        console.log('AI训练营调试:', {
+          categoryId: category.id,
+          projectGroupId,
+          totalProjects: projects.length,
+          categoryProjects: categoryProjects.length,
+          categoryNotebooks: categoryNotebooks.length,
+          notebookDetails: categoryNotebooks.map(n => ({ id: n.id, title: n.title, project_id: n.project_id, task_id: n.task_id }))
+        });
+      }
+
       const tasksByProject: Record<string, Task[]> = {};
+      const notebooksByProject: Record<string, NotebookWithRelations[]> = {};
+      const notebooksByTask: Record<string, NotebookWithRelations[]> = {};
+
+      // 初始化项目和任务的映射
       categoryProjects.forEach(project => {
         tasksByProject[project.id] = tasks.filter(t => t.project_id === project.id);
+        notebooksByProject[project.id] = [];
+
+        // 初始化任务的记事本映射
+        tasksByProject[project.id].forEach(task => {
+          notebooksByTask[task.id] = [];
+        });
+      });
+
+      // 分配记事本到对应的项目或任务
+      const unassignedNotebooks: NotebookWithRelations[] = [];
+      categoryNotebooks.forEach(notebook => {
+        if (notebook.task_id) {
+          // 如果有任务ID，添加到任务记事本映射
+          if (notebooksByTask[notebook.task_id]) {
+            notebooksByTask[notebook.task_id].push(notebook);
+          } else {
+            unassignedNotebooks.push(notebook);
+          }
+        } else if (notebook.project_id) {
+          // 如果只有项目ID，添加到项目记事本映射
+          if (notebooksByProject[notebook.project_id]) {
+            notebooksByProject[notebook.project_id].push(notebook);
+          } else {
+            unassignedNotebooks.push(notebook);
+          }
+        } else {
+          // 没有项目或任务ID的记事本
+          unassignedNotebooks.push(notebook);
+        }
       });
 
       result[category.id] = {
         notebooks: categoryNotebooks,
         projects: categoryProjects,
-        tasksByProject
+        tasksByProject,
+        notebooksByProject,
+        notebooksByTask,
+        unassignedNotebooks
       };
     });
 
+    // 处理未分类的记事本 - 显示在第一个分类（AI训练营）中
+    const uncategorizedNotebooks = safeNotebooks.filter(n => !n.category);
+    if (uncategorizedNotebooks.length > 0 && result['ai-training']) {
+      uncategorizedNotebooks.forEach(notebook => {
+        result['ai-training'].notebooks.push(notebook);
+        if (notebook.task_id && result['ai-training'].notebooksByTask[notebook.task_id]) {
+          result['ai-training'].notebooksByTask[notebook.task_id].push(notebook);
+        } else if (notebook.project_id && result['ai-training'].notebooksByProject[notebook.project_id]) {
+          result['ai-training'].notebooksByProject[notebook.project_id].push(notebook);
+        } else {
+          result['ai-training'].unassignedNotebooks.push(notebook);
+        }
+      });
+    }
+
     return result;
-  }, [notebooks, projects, tasks, projectGroupMapping]);
+  }, [safeNotebooks, projects, tasks, projectGroupMapping]);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(event.active.id as string);
@@ -709,9 +777,19 @@ export function NotebookHierarchyView({
           const categoryData = categorizedData[category.id] || {
             notebooks: [],
             projects: [],
-            tasksByProject: {}
+            tasksByProject: {},
+            notebooksByProject: {},
+            notebooksByTask: {},
+            unassignedNotebooks: []
           };
-          const { notebooks: categoryNotebooks, projects: categoryProjects, tasksByProject } = categoryData;
+          const {
+            notebooks: categoryNotebooks,
+            projects: categoryProjects,
+            tasksByProject,
+            notebooksByProject,
+            notebooksByTask,
+            unassignedNotebooks
+          } = categoryData;
           const isExpanded = expandedCategories.has(category.id);
 
           return (
@@ -768,18 +846,23 @@ export function NotebookHierarchyView({
 
               {isExpanded && (
                 <CardContent className="border-t border-[#475569] p-4">
-                  {categoryProjects && categoryProjects.length > 0 && categoryProjects.map(project => {
-                    const projectNotebooks = categoryNotebooks.filter(n => n.project_id === project.id);
+                  {/* 显示所有项目 - 即使没有记事本也要显示项目文件夹 */}
+                  {categoryProjects && categoryProjects.length > 0 ? categoryProjects.map(project => {
+                    const projectOnlyNotebooks = notebooksByProject[project.id] || [];
                     const projectTasks = tasksByProject[project.id] || [];
 
-                    // 显示所有有记事本的项目
-                    if (projectNotebooks.length === 0) return null;
+                    // 为每个项目创建任务记事本映射
+                    const projectTaskNotebooks: Record<string, NotebookWithRelations[]> = {};
+                    projectTasks.forEach(task => {
+                      projectTaskNotebooks[task.id] = notebooksByTask[task.id] || [];
+                    });
 
                     return (
                       <ProjectGroup
                         key={project.id}
                         project={project}
-                        notebooks={projectNotebooks}
+                        projectNotebooks={projectOnlyNotebooks}
+                        taskNotebooks={projectTaskNotebooks}
                         tasks={projectTasks}
                         isExpanded={expandedProjects.has(project.id)}
                         onToggle={() => toggleProject(project.id)}
@@ -792,51 +875,34 @@ export function NotebookHierarchyView({
                         onDeleteNotebook={handleNotebookDeleted}
                       />
                     );
-                  })}
-
-                  {/* 显示所有关联到项目但不在上述项目中的记事本 */}
-                  {categoryNotebooks.filter(n => n.project_id && !categoryProjects.some(p => p.id === n.project_id)).length > 0 && (
-                    <Card className="mb-3 bg-[#1e293b]/50 border-[#475569]/50">
-                      <CardHeader className="py-2 px-3">
-                        <div className="flex items-center gap-2">
-                          <Folder className="h-5 w-5 text-orange-500" />
-                          <h4 className="text-sm font-medium text-gray-300">其他关联项目</h4>
-                          <Badge variant="secondary" className="text-xs">
-                            {categoryNotebooks.filter(n => n.project_id && !categoryProjects.some(p => p.id === n.project_id)).length}
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0 pb-3 px-3">
-                        <div className="pl-4 space-y-1">
-                          {categoryNotebooks
-                            .filter(n => n.project_id && !categoryProjects.some(p => p.id === n.project_id))
-                            .map((notebook) => (
-                              <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
-                            ))}
-                        </div>
-                      </CardContent>
-                    </Card>
+                  }) : (
+                    <div className="text-center py-4 text-gray-400">
+                      <p className="text-sm">该分类下暂无项目</p>
+                    </div>
                   )}
 
-                  {/* 无项目关联的记事本 */}
-                  {categoryNotebooks.filter(n => !n.project_id).length > 0 && (
+                  {/* 未分配到项目的记事本 */}
+                  {unassignedNotebooks.length > 0 && (
                     <Card className="mb-3 bg-[#1e293b]/50 border-[#475569]/50">
                       <CardHeader className="py-2 px-3">
                         <div className="flex items-center gap-2">
                           <Folder className="h-5 w-5 text-gray-500" />
-                          <h4 className="text-sm font-medium text-gray-300">未关联项目</h4>
+                          <h4 className="text-sm font-medium text-gray-300">未分配记事本</h4>
                           <Badge variant="secondary" className="text-xs">
-                            {categoryNotebooks.filter(n => !n.project_id).length}
+                            {unassignedNotebooks.length}
                           </Badge>
                         </div>
                       </CardHeader>
                       <CardContent className="pt-0 pb-3 px-3">
                         <div className="pl-4 space-y-1">
-                          {categoryNotebooks
-                            .filter(n => !n.project_id)
-                            .map((notebook) => (
+                          <SortableContext
+                            items={unassignedNotebooks.map(n => n.id)}
+                            strategy={verticalListSortingStrategy}
+                          >
+                            {unassignedNotebooks.map((notebook) => (
                               <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
                             ))}
+                          </SortableContext>
                         </div>
                       </CardContent>
                     </Card>

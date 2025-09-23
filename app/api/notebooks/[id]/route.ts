@@ -5,9 +5,16 @@ import { UpdateNotebookInput } from '@/types/notebook';
 // GET /api/notebooks/[id] - 获取单个记事本
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid notebook ID' }, { status: 400 });
+    }
+
     const supabase = await createClient();
 
     const { data, error } = await supabase
@@ -31,7 +38,7 @@ export async function GET(
           created_at
         )
       `)
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (error) {
@@ -55,9 +62,16 @@ export async function GET(
 // PUT /api/notebooks/[id] - 更新记事本
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid notebook ID' }, { status: 400 });
+    }
+
     const supabase = await createClient();
     const body: UpdateNotebookInput = await request.json();
 
@@ -65,7 +79,7 @@ export async function PUT(
     const { data: currentNotebook, error: fetchError } = await supabase
       .from('notebooks')
       .select('version, title, content')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (fetchError) {
@@ -83,7 +97,7 @@ export async function PUT(
       await supabase
         .from('notebook_versions')
         .insert({
-          notebook_id: params.id,
+          notebook_id: id,
           version: currentNotebook.version || 1,
           title: currentNotebook.title,
           content: currentNotebook.content,
@@ -98,7 +112,7 @@ export async function PUT(
     const { data, error } = await supabase
       .from('notebooks')
       .update(body)
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
 
@@ -120,15 +134,22 @@ export async function PUT(
 // DELETE /api/notebooks/[id] - 删除记事本
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
+    // 验证ID是否有效
+    if (!id || id === 'undefined' || id === 'null') {
+      return NextResponse.json({ error: 'Invalid notebook ID' }, { status: 400 });
+    }
+
     const supabase = await createClient();
 
     const { error } = await supabase
       .from('notebooks')
       .delete()
-      .eq('id', params.id);
+      .eq('id', id);
 
     if (error) {
       if (error.code === 'PGRST116') {

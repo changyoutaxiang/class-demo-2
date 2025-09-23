@@ -1,28 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const supabase = await createClient();
+    // 简化查询，只获取项目基础信息
     const { data, error } = await supabase
       .from("projects")
-      .select(`
-        *,
-        tasks(
-          *,
-          subtasks(
-            *,
-            dependencies:subtask_dependencies!subtask_id(
-              *,
-              depends_on:subtask_dependencies!dependency_id(*)
-            )
-          )
-        ),
-        tags(*),
-        attachments(*)
-      `)
+      .select("*")
       .eq("id", params.id)
       .single();
 
@@ -33,32 +21,8 @@ export async function GET(
       );
     }
 
-    const taskStats = {
-      total: data.tasks?.length || 0,
-      completed: data.tasks?.filter((t: any) => t.status === "已完成").length || 0,
-      inProgress: data.tasks?.filter((t: any) => t.status === "进行中").length || 0,
-      blocked: data.tasks?.filter((t: any) => t.status === "阻塞中").length || 0,
-    };
-
-    const enrichedProject = {
-      ...data,
-      progress: taskStats.total
-        ? Math.round((taskStats.completed / taskStats.total) * 100)
-        : 0,
-      taskStats,
-      timeline: {
-        start: data.start_date,
-        end: data.end_date,
-        duration: data.start_date && data.end_date
-          ? Math.ceil((new Date(data.end_date).getTime() - new Date(data.start_date).getTime()) / (1000 * 60 * 60 * 24))
-          : null,
-        daysRemaining: data.end_date
-          ? Math.ceil((new Date(data.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-          : null
-      }
-    };
-
-    return NextResponse.json(enrichedProject);
+    // 返回简化的项目数据
+    return NextResponse.json({ data });
   } catch (error) {
     console.error("Error fetching project:", error);
     return NextResponse.json(
@@ -73,6 +37,7 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const supabase = await createClient();
     const body = await req.json();
     const updateData = { ...body };
     delete updateData.id;
@@ -112,6 +77,7 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const supabase = await createClient();
     const { data: tasks } = await supabase
       .from("tasks")
       .select("id")

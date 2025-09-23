@@ -84,9 +84,18 @@ function NotebooksContent() {
               });
 
               if (response.ok) {
-                const newNotebook = await response.json();
-                // 直接跳转到编辑页
-                router.push(`/notebooks/${newNotebook.id}`);
+                const responseData = await response.json();
+                // 处理包装的API响应格式
+                const newNotebook = responseData.data || responseData;
+                console.log('自动创建记事本响应:', responseData);
+                console.log('提取的记事本:', newNotebook);
+
+                if (newNotebook.id) {
+                  // 直接跳转到编辑页
+                  router.push(`/notebooks/${newNotebook.id}`);
+                } else {
+                  console.error('创建的记事本没有ID:', newNotebook);
+                }
               }
             } catch (error) {
               console.error('自动创建记事本失败:', error);
@@ -125,8 +134,50 @@ function NotebooksContent() {
     fetchNotebooks(filtersRef.current);
   }, [fetchNotebooks]); // 移除 filters 依赖
 
+  // 调试信息组件
+  const DebugInfo = () => {
+    if (process.env.NODE_ENV !== 'development') return null;
+
+    return (
+      <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-4 mb-4">
+        <h3 className="text-yellow-400 font-semibold mb-2">🔍 调试信息</h3>
+        <div className="text-xs text-gray-400 space-y-1">
+          <p>记事本总数: {notebooks.length}</p>
+          <p>正在加载: {isLoading ? '是' : '否'}</p>
+          <p>当前过滤器: {JSON.stringify(filters)}</p>
+          <p className="text-red-400">请检查浏览器控制台的网络请求和console.log输出</p>
+          {notebooks.length > 0 ? (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-yellow-400">查看记事本详情</summary>
+              <pre className="mt-2 text-[10px] overflow-auto max-h-40">
+                {JSON.stringify(notebooks.map(n => ({
+                  id: n.id,
+                  title: n.title,
+                  category: n.category,
+                  project_id: n.project_id,
+                  task_id: n.task_id
+                })), null, 2)}
+              </pre>
+            </details>
+          ) : (
+            <div className="mt-2 p-2 bg-red-900/20 border border-red-600/50 rounded">
+              <p className="text-red-400">⚠️ notebooks 数组为空！</p>
+              <p className="text-red-300 text-[10px] mt-1">
+                可能原因：
+                <br />1. API 返回的数据格式不正确
+                <br />2. Store 中的数据处理有问题
+                <br />3. 数据被过滤掉了
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="container mx-auto p-6">
+      <DebugInfo />
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <FileText className="h-8 w-8 text-primary" />

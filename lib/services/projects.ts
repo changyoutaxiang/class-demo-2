@@ -142,7 +142,13 @@ export async function createProject(project: {
         .insert(budgetData)
 
       if (budgetError) {
-        console.error('创建项目预算失败:', budgetError.message)
+        console.error('创建项目预算失败:', {
+          message: budgetError.message,
+          code: budgetError.code,
+          details: budgetError.details,
+          hint: budgetError.hint,
+          budgetData
+        })
         // 预算创建失败不影响项目创建，只记录错误
       }
     }
@@ -233,7 +239,13 @@ export async function updateProject(id: string, updates: any) {
           .insert(insertData)
 
         if (createBudgetError) {
-          console.error('创建项目预算失败:', createBudgetError)
+          console.error('创建项目预算失败:', {
+            message: createBudgetError.message,
+            code: createBudgetError.code,
+            details: createBudgetError.details,
+            hint: createBudgetError.hint,
+            insertData
+          })
         }
       }
     } else if (updates.budget === "" && updates.actual_cost === "") {

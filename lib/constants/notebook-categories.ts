@@ -22,7 +22,7 @@ export const NOTEBOOK_CATEGORIES = [
     color: 'bg-green-500'
   },
   {
-    id: 'fsd-infrastructure',
+    id: 'fsd-infra',
     name: 'FSD基建',
     description: '基础设施、框架和工具链建设',
     icon: '🏗️',
