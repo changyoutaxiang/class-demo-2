@@ -471,7 +471,7 @@ function ProjectsContent() {
                 {/* 项目卡片区域 - 添加动画效果 */}
                 <div
                   className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                    isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
+                    isExpanded ? 'max-h-none opacity-100' : 'max-h-0 opacity-0'
                   }`}
                 >
                   <div className="border-t border-[#475569] p-4">
@@ -622,14 +622,14 @@ function ProjectsContent() {
                                     </div>
 
                                     {/* 预算详情 */}
-                                    <div className="grid grid-cols-2 gap-2 text-xs">
-                                      <div className="flex justify-between">
+                                    <div className="flex justify-between text-xs">
+                                      <div className="flex items-center gap-1">
                                         <span className="text-gray-500">已分配:</span>
                                         <span className="text-gray-300">
                                           {formatBudget(project.allocated_budget || 0)}
                                         </span>
                                       </div>
-                                      <div className="flex justify-between">
+                                      <div className="flex items-center gap-1">
                                         <span className="text-gray-500">未分配:</span>
                                         <span className="text-gray-300">
                                           {formatBudget(project.unallocated_budget || 0)}
