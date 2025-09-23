@@ -110,6 +110,7 @@ export default function DashboardPage() {
               ? Math.round((completedTasks / actualTasks) * 100)
               : 0;
 
+
             // 计算健康状态
             let healthStatus = 'good';
             if (blockedTasks > totalTasks * 0.3) {
@@ -121,11 +122,12 @@ export default function DashboardPage() {
             return {
               ...project,
               totalTasks,
+              actualTasks, // 添加实际任务数
               completedTasks,
               blockedTasks,
               healthStatus,
               // 使用计算出的进度，如果没有任务则使用数据库中的值
-              progress_percentage: calculatedProgress || project.progress_percentage || 0
+              progress_percentage: calculatedProgress
             };
           }) || []
         }));
@@ -510,7 +512,7 @@ export default function DashboardPage() {
                                   {project.name}
                                 </h5>
                                 <p className="text-xs text-gray-400 mt-1">
-                                  {project.completedTasks}/{project.totalTasks} 任务完成
+                                  {project.completedTasks}/{project.actualTasks || project.totalTasks} 任务完成
                                 </p>
                               </div>
                               {getHealthIcon(project.healthStatus)}
