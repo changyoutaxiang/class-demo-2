@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import {
   AlertTriangle,
   Clock,
@@ -517,10 +516,12 @@ export default function DashboardPage() {
                               </div>
                               {getHealthIcon(project.healthStatus)}
                             </div>
-                            <Progress
-                              value={project.progress_percentage || 0}
-                              className="h-2 bg-[#1e293b]"
-                            />
+                            <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#1e293b]">
+                              <div
+                                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-300"
+                                style={{ width: `${project.progress_percentage || 0}%` }}
+                              />
+                            </div>
                             <div className="flex items-center justify-between mt-2">
                               <span className="text-xs text-gray-400">
                                 进度 {project.progress_percentage || 0}%
