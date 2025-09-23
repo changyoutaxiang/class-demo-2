@@ -31,6 +31,7 @@ import {
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 
 // 仪表盘页面 - 重构版本
 export default function DashboardPage() {
@@ -42,6 +43,10 @@ export default function DashboardPage() {
   const [riskTasks, setRiskTasks] = useState<any[]>([]);
   const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
 
+  // 任务详情对话框状态
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+
   // 获取本周的起止日期
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 }); // 周一开始
   const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }); // 周日结束
@@ -52,6 +57,13 @@ export default function DashboardPage() {
     const interval = setInterval(fetchDashboardData, 6 * 60 * 60 * 1000); // 6小时刷新一次
     return () => clearInterval(interval);
   }, []);
+
+  // 处理任务点击，打开详情对话框
+  const handleTaskClick = (taskId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation(); // 阻止冒泡到项目卡片
+    setDetailTaskId(taskId);
+    setIsDetailDialogOpen(true);
+  };
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -422,7 +434,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'today')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} router={router} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
                         ))}
                     </div>
                   </div>
@@ -442,7 +454,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'tomorrow')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} router={router} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
                         ))}
                     </div>
                   </div>
@@ -462,7 +474,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'this_week')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} router={router} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
                         ))}
                     </div>
                   </div>
@@ -547,12 +559,22 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 任务详情对话框 */}
+      {detailTaskId && (
+        <TaskDetailDialog
+          open={isDetailDialogOpen}
+          onOpenChange={setIsDetailDialogOpen}
+          taskId={detailTaskId}
+          onUpdate={fetchDashboardData}
+        />
+      )}
     </div>
   );
 }
 
 // 任务卡片组件
-function TaskCard({ task, router }: { task: any; router: any }) {
+function TaskCard({ task, onTaskClick }: { task: any; onTaskClick: (taskId: string) => void }) {
   const priorityColors = {
     urgent: "bg-red-500",
     high: "bg-orange-500",
@@ -561,9 +583,7 @@ function TaskCard({ task, router }: { task: any; router: any }) {
   };
 
   const handleClick = () => {
-    if (task.project?.id) {
-      router.push(`/kanban?projectId=${task.project.id}`);
-    }
+    onTaskClick(task.id);
   };
 
   return (
