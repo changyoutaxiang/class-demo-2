@@ -569,7 +569,7 @@ function ProjectsContent() {
                                 </div>
                                 <div className="h-2 bg-[#1e293b] rounded-full overflow-hidden">
                                   <div
-                                    className="h-full bg-[#3b82f6] transition-all"
+                                    className="h-full bg-emerald-500 transition-all"
                                     style={{ width: `${project.progress || 0}%` }}
                                   />
                                 </div>
@@ -611,9 +611,9 @@ function ProjectsContent() {
                                       <div className="h-1.5 bg-[#1e293b] rounded-full overflow-hidden">
                                         <div
                                           className={`h-full transition-all ${
-                                            (project.budget_utilization || 0) <= 50 ? 'bg-green-500' :
-                                            (project.budget_utilization || 0) <= 80 ? 'bg-yellow-500' :
-                                            (project.budget_utilization || 0) <= 100 ? 'bg-orange-500' :
+                                            (project.budget_utilization || 0) <= 50 ? 'bg-slate-400' :
+                                            (project.budget_utilization || 0) <= 80 ? 'bg-slate-500' :
+                                            (project.budget_utilization || 0) <= 100 ? 'bg-indigo-500' :
                                             'bg-red-500'
                                           }`}
                                           style={{ width: `${Math.min(project.budget_utilization || 0, 100)}%` }}
