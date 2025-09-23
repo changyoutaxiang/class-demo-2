@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabase/client';
 import { Plus, Search, Filter } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { CreateTemplateDialog } from './create-template-dialog';
 
 // 导入预设模板
 import softwareDev from '@/templates/software-development.json';
@@ -41,13 +41,28 @@ export function TemplateManager() {
 
   const loadCustomTemplates = async () => {
     try {
-      // 从localStorage加载自定义模板（生产环境应该从数据库加载）
+      // 首先尝试从API加载
+      const response = await fetch('/api/project-templates');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.templates && data.templates.length > 0) {
+          setCustomTemplates(data.templates);
+          return;
+        }
+      }
+
+      // 如果API失败或没有数据，从localStorage加载
       const saved = localStorage.getItem('custom_templates');
       if (saved) {
         setCustomTemplates(JSON.parse(saved));
       }
     } catch (error) {
       console.error('Failed to load custom templates:', error);
+      // 失败时尝试从localStorage加载
+      const saved = localStorage.getItem('custom_templates');
+      if (saved) {
+        setCustomTemplates(JSON.parse(saved));
+      }
     }
   };
 
@@ -144,8 +159,15 @@ export function TemplateManager() {
   };
 
   const handleCreateTemplate = () => {
-    // 跳转到模板创建页面
-    router.push('/templates/create');
+    setIsCreateDialogOpen(true);
+  };
+
+  const handleTemplateCreated = (template: ProjectTemplate) => {
+    // 添加到自定义模板列表
+    const updatedTemplates = [...customTemplates, template];
+    setCustomTemplates(updatedTemplates);
+    // 同时保存到localStorage
+    localStorage.setItem('custom_templates', JSON.stringify(updatedTemplates));
   };
 
   const handleEditTemplate = (template: ProjectTemplate) => {
@@ -153,7 +175,21 @@ export function TemplateManager() {
     router.push(`/templates/edit?id=${template.id}`);
   };
 
-  const handleDeleteTemplate = (template: ProjectTemplate) => {
+  const handleDeleteTemplate = async (template: ProjectTemplate) => {
+    try {
+      // 尝试从API删除
+      const response = await fetch(`/api/project-templates?id=${template.id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete from API');
+      }
+    } catch (error) {
+      console.error('Error deleting from API:', error);
+    }
+
+    // 同时从本地删除
     const updatedTemplates = customTemplates.filter(t => t.id !== template.id);
     saveCustomTemplates(updatedTemplates);
     toast({
@@ -258,6 +294,13 @@ export function TemplateManager() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* 创建模板对话框 */}
+      <CreateTemplateDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onTemplateCreated={handleTemplateCreated}
+      />
     </div>
   );
 }
