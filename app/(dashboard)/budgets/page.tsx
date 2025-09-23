@@ -39,7 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2 } from 'lucide-react';
+import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2, RefreshCw } from 'lucide-react';
 import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
 
@@ -64,6 +64,7 @@ function BudgetsContent() {
   const [selectedProject, setSelectedProject] = useState<string>(projectId || 'all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<ProjectBudget | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [formData, setFormData] = useState<Partial<ProjectBudget>>({
     budget_name: '',
     description: '',
@@ -136,6 +137,38 @@ function BudgetsContent() {
       toast.success('预算删除成功');
     } catch (error) {
       toast.error('删除预算失败');
+    }
+  };
+
+  const handleSyncBudgets = async () => {
+    setIsSyncing(true);
+    try {
+      const response = await fetch('/api/budgets/sync', {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        throw new Error('同步失败');
+      }
+
+      const result = await response.json();
+
+      if (result.synced > 0 || result.updated > 0) {
+        toast.success(`同步成功！新增 ${result.synced} 条，更新 ${result.updated} 条预算记录`);
+        // 重新加载预算列表
+        if (selectedProject && selectedProject !== 'all') {
+          await fetchBudgets(selectedProject);
+        } else {
+          await fetchBudgets();
+        }
+      } else {
+        toast.info('所有项目预算已是最新状态');
+      }
+    } catch (error) {
+      console.error('同步预算失败:', error);
+      toast.error('同步预算失败');
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -219,6 +252,15 @@ function BudgetsContent() {
               ))}
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            onClick={handleSyncBudgets}
+            disabled={isSyncing}
+            title="同步项目预算到成本管理"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
+            {isSyncing ? '同步中...' : '同步预算'}
+          </Button>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => { resetForm(); setEditingBudget(null); }}>
