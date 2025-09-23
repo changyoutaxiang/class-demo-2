@@ -93,7 +93,7 @@ export default function DashboardPage() {
         .order("display_order");
 
       if (groups) {
-        // 计算每个项目的健康状态
+        // 计算每个项目的健康状态和实际进度
         const processedGroups = groups.map(group => ({
           ...group,
           projects: group.projects?.map((project: any) => {
@@ -101,11 +101,16 @@ export default function DashboardPage() {
             const completedTasks = project.tasks?.filter((t: any) => t.status === 'done').length || 0;
             const blockedTasks = project.tasks?.filter((t: any) => t.status === 'blocked').length || 0;
 
+            // 动态计算实际进度百分比
+            const calculatedProgress = totalTasks > 0
+              ? Math.round((completedTasks / totalTasks) * 100)
+              : 0;
+
             // 计算健康状态
             let healthStatus = 'good';
             if (blockedTasks > totalTasks * 0.3) {
               healthStatus = 'danger';
-            } else if (blockedTasks > 0 || project.progress_percentage < 50) {
+            } else if (blockedTasks > 0 || calculatedProgress < 50) {
               healthStatus = 'warning';
             }
 
@@ -114,7 +119,9 @@ export default function DashboardPage() {
               totalTasks,
               completedTasks,
               blockedTasks,
-              healthStatus
+              healthStatus,
+              // 使用计算出的进度，如果没有任务则使用数据库中的值
+              progress_percentage: calculatedProgress || project.progress_percentage || 0
             };
           }) || []
         }));
