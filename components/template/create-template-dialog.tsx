@@ -186,23 +186,10 @@ export function CreateTemplateDialog({
         throw new Error('Invalid response: missing template data');
       }
 
-      // 如果返回了警告（表示保存到本地），仍然处理为成功
-      if (data.warning) {
-        // 保存到localStorage作为备份
-        const savedTemplates = JSON.parse(localStorage.getItem('custom_templates') || '[]');
-        savedTemplates.push(data.template);
-        localStorage.setItem('custom_templates', JSON.stringify(savedTemplates));
-
-        toast({
-          title: '模板已创建',
-          description: '模板已保存到本地存储'
-        });
-      } else {
-        toast({
-          title: '成功',
-          description: '模板创建成功'
-        });
-      }
+      toast({
+        title: '成功',
+        description: '模板已成功创建并保存到云端'
+      });
 
       // 确保回调函数存在再调用
       if (onTemplateCreated && typeof onTemplateCreated === 'function') {

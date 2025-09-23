@@ -41,34 +41,18 @@ export function TemplateManager() {
 
   const loadCustomTemplates = async () => {
     try {
-      // 首先尝试从API加载
       const response = await fetch('/api/project-templates');
       if (response.ok) {
         const data = await response.json();
-        if (data.templates && data.templates.length > 0) {
-          setCustomTemplates(data.templates);
-          return;
-        }
-      }
-
-      // 如果API失败或没有数据，从localStorage加载
-      const saved = localStorage.getItem('custom_templates');
-      if (saved) {
-        setCustomTemplates(JSON.parse(saved));
+        setCustomTemplates(data.templates || []);
+      } else {
+        console.error('Failed to fetch templates');
+        setCustomTemplates([]);
       }
     } catch (error) {
       console.error('Failed to load custom templates:', error);
-      // 失败时尝试从localStorage加载
-      const saved = localStorage.getItem('custom_templates');
-      if (saved) {
-        setCustomTemplates(JSON.parse(saved));
-      }
+      setCustomTemplates([]);
     }
-  };
-
-  const saveCustomTemplates = (templates: ProjectTemplate[]) => {
-    localStorage.setItem('custom_templates', JSON.stringify(templates));
-    setCustomTemplates(templates);
   };
 
   const handleUseTemplate = async (template: ProjectTemplate) => {
@@ -166,8 +150,8 @@ export function TemplateManager() {
     // 添加到自定义模板列表
     const updatedTemplates = [...customTemplates, template];
     setCustomTemplates(updatedTemplates);
-    // 同时保存到localStorage
-    localStorage.setItem('custom_templates', JSON.stringify(updatedTemplates));
+    // 也可以重新加载以确保同步
+    loadCustomTemplates();
   };
 
   const handleEditTemplate = (template: ProjectTemplate) => {
@@ -177,25 +161,30 @@ export function TemplateManager() {
 
   const handleDeleteTemplate = async (template: ProjectTemplate) => {
     try {
-      // 尝试从API删除
       const response = await fetch(`/api/project-templates?id=${template.id}`, {
         method: 'DELETE'
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete from API');
+        throw new Error('Failed to delete template');
       }
-    } catch (error) {
-      console.error('Error deleting from API:', error);
-    }
 
-    // 同时从本地删除
-    const updatedTemplates = customTemplates.filter(t => t.id !== template.id);
-    saveCustomTemplates(updatedTemplates);
-    toast({
-      title: '成功',
-      description: '模板已删除',
-    });
+      // 从列表中移除
+      const updatedTemplates = customTemplates.filter(t => t.id !== template.id);
+      setCustomTemplates(updatedTemplates);
+
+      toast({
+        title: '成功',
+        description: '模板已删除',
+      });
+    } catch (error) {
+      console.error('Error deleting template:', error);
+      toast({
+        title: '错误',
+        description: '删除模板失败',
+        variant: 'destructive',
+      });
+    }
   };
 
   // 过滤模板
