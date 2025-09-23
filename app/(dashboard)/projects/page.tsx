@@ -227,7 +227,30 @@ function ProjectsContent() {
 
     setIsSubmitting(true);
     try {
-      await createProject(formData);
+      // 转换budget和actual_cost为数字
+      // 注意：parseFloat("")返回NaN，需要特殊处理
+      const budgetValue = formData.budget && formData.budget !== ""
+        ? parseFloat(formData.budget)
+        : undefined; // 使用undefined而不是0，让数据库使用默认值
+
+      const actualCostValue = formData.actual_cost && formData.actual_cost !== ""
+        ? parseFloat(formData.actual_cost)
+        : undefined;
+
+      const projectData = {
+        ...formData,
+        budget: budgetValue,
+        actual_cost: actualCostValue,
+      };
+
+      console.log('创建项目前的数据处理:', {
+        原始budget: formData.budget,
+        转换后budget: budgetValue,
+        原始actual_cost: formData.actual_cost,
+        转换后actual_cost: actualCostValue
+      });
+
+      await createProject(projectData);
       toast.success("项目创建成功");
       setIsCreateDialogOpen(false);
 
@@ -256,7 +279,30 @@ function ProjectsContent() {
 
     setIsSubmitting(true);
     try {
-      await updateProject(selectedProject.id, formData);
+      // 转换budget和actual_cost为数字
+      // 注意：parseFloat("")返回NaN，需要特殊处理
+      const budgetValue = formData.budget && formData.budget !== ""
+        ? parseFloat(formData.budget)
+        : undefined;
+
+      const actualCostValue = formData.actual_cost && formData.actual_cost !== ""
+        ? parseFloat(formData.actual_cost)
+        : undefined;
+
+      const projectData = {
+        ...formData,
+        budget: budgetValue,
+        actual_cost: actualCostValue,
+      };
+
+      console.log('更新项目前的数据处理:', {
+        原始budget: formData.budget,
+        转换后budget: budgetValue,
+        原始actual_cost: formData.actual_cost,
+        转换后actual_cost: actualCostValue
+      });
+
+      await updateProject(selectedProject.id, projectData);
       toast.success("项目更新成功");
       setIsEditDialogOpen(false);
       setSelectedProject(null);

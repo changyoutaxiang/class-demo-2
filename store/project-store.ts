@@ -100,6 +100,15 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   createProject: async (project: Partial<Project>) => {
     set({ loading: true, error: null });
     try {
+      // 调试日志：查看实际传递的数据
+      console.log('创建项目 - 传入数据:', {
+        name: project.name,
+        budget: project.budget,
+        budget_type: typeof project.budget,
+        actual_cost: project.actual_cost,
+        actual_cost_type: typeof project.actual_cost
+      });
+
       const { data, error } = await supabase
         .from('projects')
         .insert(project)
@@ -123,6 +132,16 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   updateProject: async (id: string, updates: Partial<Project>) => {
     set({ loading: true, error: null });
     try {
+      // 调试日志：查看实际更新的数据
+      console.log('更新项目 - 传入数据:', {
+        id: id,
+        budget: updates.budget,
+        budget_type: typeof updates.budget,
+        actual_cost: updates.actual_cost,
+        actual_cost_type: typeof updates.actual_cost,
+        全部更新: updates
+      });
+
       const { data, error } = await supabase
         .from('projects')
         .update(updates)

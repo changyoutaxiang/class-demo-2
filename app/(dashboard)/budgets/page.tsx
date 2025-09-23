@@ -7,6 +7,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useBudgetStore } from '@/store/budgetStore';
 import { useProjectStore } from '@/store/project-store';
+import { getProjectGroups } from '@/lib/services/projects';
 import { EVMChart } from '@/components/budget/EVMChart';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,6 +63,7 @@ function BudgetsContent() {
   const { projects, fetchProjects } = useProjectStore();
 
   const [selectedProject, setSelectedProject] = useState<string>(projectId || 'all');
+  const [projectGroups, setProjectGroups] = useState<any[]>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<ProjectBudget | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -77,6 +79,8 @@ function BudgetsContent() {
 
   useEffect(() => {
     fetchProjects();
+    // 获取项目组数据
+    getProjectGroups().then(setProjectGroups);
     if (projectId) {
       fetchBudgets(projectId);
     } else {
@@ -86,11 +90,21 @@ function BudgetsContent() {
 
   useEffect(() => {
     if (selectedProject && selectedProject !== 'all') {
-      fetchBudgets(selectedProject);
+      // 检查是否选择的是项目组
+      if (selectedProject.startsWith('group_')) {
+        // 获取该项目组下所有项目的ID
+        const groupId = selectedProject.replace('group_', '');
+        const groupProjects = projects.filter(p => p.project_group_id === groupId);
+        // 获取该项目组下所有项目的预算
+        fetchBudgets(); // 先获取所有预算
+      } else {
+        // 选择的是具体项目
+        fetchBudgets(selectedProject);
+      }
     } else {
       fetchBudgets();
     }
-  }, [selectedProject]);
+  }, [selectedProject, projects]);
 
   const handleCreateBudget = async () => {
     if (!selectedProject || selectedProject === 'all') {
@@ -198,8 +212,48 @@ function BudgetsContent() {
     setIsCreateDialogOpen(true);
   };
 
-  const stats = getBudgetStatistics(selectedProject === 'all' ? undefined : selectedProject);
-  const evmMetrics = getEVMMetrics(selectedProject === 'all' ? undefined : selectedProject);
+  // 根据选择获取筛选后的预算数据
+  const getFilteredBudgets = () => {
+    if (selectedProject === 'all') {
+      return budgets;
+    } else if (selectedProject.startsWith('group_')) {
+      const groupId = selectedProject.replace('group_', '');
+      const groupProjects = projects.filter(p => p.project_group_id === groupId);
+      const projectIds = groupProjects.map(p => p.id);
+      return budgets.filter(b => projectIds.includes(b.project_id));
+    } else {
+      return budgets.filter(b => b.project_id === selectedProject);
+    }
+  };
+
+  const filteredBudgets = getFilteredBudgets();
+
+  // 使用筛选后的预算计算统计数据
+  const stats = (() => {
+    if (selectedProject === 'all') {
+      return getBudgetStatistics();
+    } else if (selectedProject.startsWith('group_')) {
+      const groupId = selectedProject.replace('group_', '');
+      const groupProjects = projects.filter(p => p.project_group_id === groupId);
+      const projectIds = groupProjects.map(p => p.id);
+      return getBudgetStatistics(projectIds as any);
+    } else {
+      return getBudgetStatistics(selectedProject);
+    }
+  })();
+
+  const evmMetrics = (() => {
+    if (selectedProject === 'all') {
+      return getEVMMetrics();
+    } else if (selectedProject.startsWith('group_')) {
+      const groupId = selectedProject.replace('group_', '');
+      const groupProjects = projects.filter(p => p.project_group_id === groupId);
+      const projectIds = groupProjects.map(p => p.id);
+      return getEVMMetrics(projectIds as any);
+    } else {
+      return getEVMMetrics(selectedProject);
+    }
+  })();
 
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
@@ -240,23 +294,48 @@ function BudgetsContent() {
         </div>
         <div className="flex gap-2">
           <Select value={selectedProject} onValueChange={setSelectedProject}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="选择项目" />
+            <SelectTrigger className="w-[250px]">
+              <SelectValue placeholder="选择项目或项目组" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">所有项目</SelectItem>
-              {projects.map(project => (
-                <SelectItem key={project.id} value={project.id}>
-                  {project.name}
-                </SelectItem>
-              ))}
+
+              {/* 项目组选项 */}
+              {projectGroups.length > 0 && (
+                <>
+                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">项目组</div>
+                  {projectGroups.map(group => (
+                    <SelectItem key={`group_${group.id}`} value={`group_${group.id}`}>
+                      📁 {group.name}
+                    </SelectItem>
+                  ))}
+                </>
+              )}
+
+              {/* 项目选项（按项目组分组） */}
+              {projectGroups.map(group => {
+                const groupProjects = projects.filter(p => p.project_group_id === group.id);
+                if (groupProjects.length === 0) return null;
+                return (
+                  <div key={group.id}>
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
+                      {group.name}
+                    </div>
+                    {groupProjects.map(project => (
+                      <SelectItem key={project.id} value={project.id} className="pl-8">
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </div>
+                );
+              })}
             </SelectContent>
           </Select>
           <Button
             variant="outline"
             onClick={handleSyncBudgets}
             disabled={isSyncing}
-            title="同步项目预算到成本管理"
+            title="将项目预算同步为计划价值（PV）"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncing ? '同步中...' : '同步预算'}
@@ -471,7 +550,7 @@ function BudgetsContent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {budgets.map(budget => (
+                  {filteredBudgets.map(budget => (
                     <TableRow key={budget.id}>
                       <TableCell>{budget.budget_id}</TableCell>
                       <TableCell className="font-medium">{budget.budget_name}</TableCell>
@@ -480,7 +559,7 @@ function BudgetsContent() {
                           {budget.category}
                         </Badge>
                       </TableCell>
-                      <TableCell>{formatCurrency(budget.planned_value || 0)}</TableCell>
+                      <TableCell>{formatCurrency(budget.total_budget || budget.planned_value || 0)}</TableCell>
                       <TableCell>{formatCurrency(budget.actual_cost || 0)}</TableCell>
                       <TableCell>{formatCurrency(budget.earned_value || 0)}</TableCell>
                       <TableCell>

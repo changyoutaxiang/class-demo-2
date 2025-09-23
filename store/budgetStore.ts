@@ -15,9 +15,9 @@ interface BudgetStore {
   setSelectedBudget: (budget: ProjectBudget | null) => void;
 
   // Computed values
-  getBudgetStatistics: (projectId?: string) => BudgetStatistics;
+  getBudgetStatistics: (projectIdOrIds?: string | string[]) => BudgetStatistics;
   getBudgetsByStatus: (status: string) => ProjectBudget[];
-  getEVMMetrics: (projectId?: string) => EVMMetrics;
+  getEVMMetrics: (projectIdOrIds?: string | string[]) => EVMMetrics;
 }
 
 export const useBudgetStore = create<BudgetStore>((set, get) => ({
@@ -111,10 +111,18 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     set({ selectedBudget: budget });
   },
 
-  getBudgetStatistics: (projectId?: string) => {
-    const budgets = projectId && projectId !== 'all'
-      ? get().budgets.filter(b => b.project_id === projectId)
-      : get().budgets;
+  getBudgetStatistics: (projectIdOrIds?: string | string[]) => {
+    let budgets = get().budgets;
+
+    if (projectIdOrIds) {
+      if (Array.isArray(projectIdOrIds)) {
+        // 如果是数组，筛选所有匹配的项目
+        budgets = budgets.filter(b => projectIdOrIds.includes(b.project_id));
+      } else if (projectIdOrIds !== 'all') {
+        // 如果是单个项目ID
+        budgets = budgets.filter(b => b.project_id === projectIdOrIds);
+      }
+    }
 
     const byStatus: Record<string, number> = {};
     const byCategory: Record<string, number> = {};
@@ -132,7 +140,8 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       }
 
       // 累计金额
-      totalBudget += budget.planned_value || 0;
+      // 兼容两种字段名：total_budget (数据库) 和 planned_value (EVM术语)
+      totalBudget += budget.total_budget || budget.planned_value || 0;
       totalActual += budget.actual_cost || 0;
       totalEarned += budget.earned_value || 0;
     });
@@ -163,17 +172,26 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     return get().budgets.filter(b => b.status === status);
   },
 
-  getEVMMetrics: (projectId?: string) => {
-    const budgets = projectId && projectId !== 'all'
-      ? get().budgets.filter(b => b.project_id === projectId)
-      : get().budgets;
+  getEVMMetrics: (projectIdOrIds?: string | string[]) => {
+    let budgets = get().budgets;
+
+    if (projectIdOrIds) {
+      if (Array.isArray(projectIdOrIds)) {
+        // 如果是数组，筛选所有匹配的项目
+        budgets = budgets.filter(b => projectIdOrIds.includes(b.project_id));
+      } else if (projectIdOrIds !== 'all') {
+        // 如果是单个项目ID
+        budgets = budgets.filter(b => b.project_id === projectIdOrIds);
+      }
+    }
 
     let plannedValue = 0;
     let earnedValue = 0;
     let actualCost = 0;
 
     budgets.forEach(budget => {
-      plannedValue += budget.planned_value || 0;
+      // 兼容两种字段名：total_budget (数据库) 和 planned_value (EVM术语)
+      plannedValue += budget.total_budget || budget.planned_value || 0;
       earnedValue += budget.earned_value || 0;
       actualCost += budget.actual_cost || 0;
     });
