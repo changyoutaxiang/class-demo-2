@@ -236,16 +236,21 @@ export interface QAResponse {
 export interface ProjectBudget {
   id: string;
   project_id: string;
-  total_budget: number;
-  currency: string;
-  planned_value: number[];  // PV按月记录
-  earned_value: number[];   // EV按月记录
-  actual_cost: number[];    // AC按月记录
+  budget_id?: string;          // 预算编号
+  budget_name?: string;        // 预算名称
+  description?: string;        // 预算描述
+  category?: string;           // 预算类别
+  total_budget?: number;       // 总预算
+  currency?: string;           // 货币
+  planned_value?: number;      // 计划价值（单值）
+  earned_value?: number;       // 挣得价值（单值）
+  actual_cost?: number;        // 实际成本（单值）
+  status?: string;             // 状态
   baseline_budget?: number;
-  contingency_reserve: number;
-  management_reserve: number;
-  created_at: string;
-  updated_at: string;
+  contingency_reserve?: number;
+  management_reserve?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // 风险管理

@@ -64,7 +64,31 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // 生成编号的辅助函数
+    const generateBudgetId = (index: number) => {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const seq = String(index + 1).padStart(3, '0');
+      return `BUD-${year}${month}-${seq}`;
+    };
+
+    // 根据项目组智能判断预算类别
+    const getCategoryByProjectGroup = (groupId: string): string => {
+      // 获取项目组信息来判断类别
+      // 这里可以根据实际项目组名称或ID来判断
+      // 现在先使用默认值，后续可以根据实际情况优化
+      const groupCategories: Record<string, string> = {
+        'f446a011-e6ca-4422-bc39-3281c45e4f5d': 'development', // FSD基建
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890': 'design',      // 设计相关
+        'b2c3d4e5-f6a7-8901-bcde-f23456789012': 'marketing',   // 营销相关
+        // 可以添加更多映射
+      };
+      return groupCategories[groupId] || 'development';
+    };
+
     // 3. 同步每个项目的预算
+    let budgetIndex = 0;
     for (const project of projectsWithBudget) {
       try {
         if (existingProjectIds.has(project.id)) {
@@ -82,15 +106,33 @@ export async function POST(request: NextRequest) {
 
           console.log(`更新成本管理 - 项目: ${project.name}, 计划价值(项目预算): ¥${budgetValue}, 实际成本: ¥${actualCostValue}`);
 
+          // 获取现有的预算记录看是否已有编号
+          const { data: existingBudget } = await supabase
+            .from('project_budgets')
+            .select('budget_id')
+            .eq('project_id', project.id)
+            .single();
+
+          const updateData: any = {
+            planned_value: budgetValue,
+            total_budget: budgetValue,  // 确保两个字段都设置
+            actual_cost: actualCostValue,
+            budget_name: `${project.name}`,
+            description: `项目"${project.name}"的总体预算`,
+            category: getCategoryByProjectGroup(project.project_group_id),
+            status: 'active',
+            updated_at: new Date().toISOString()
+          };
+
+          // 如果没有编号，生成一个新的
+          if (!existingBudget?.budget_id) {
+            updateData.budget_id = generateBudgetId(budgetIndex);
+            budgetIndex++;
+          }
+
           const { error: updateError } = await supabase
             .from('project_budgets')
-            .update({
-              planned_value: budgetValue,
-              actual_cost: actualCostValue,
-              budget_name: `${project.name}`,
-              description: `项目"${project.name}"的总体预算（计划价值）`,
-              updated_at: new Date().toISOString()
-            })
+            .update(updateData)
             .eq('project_id', project.id);
 
           if (updateError) {
@@ -100,8 +142,8 @@ export async function POST(request: NextRequest) {
           }
         } else {
           // 创建新的预算记录
-          const budgetNumber = syncedCount + 1;
-          const budgetId = `B${String(budgetNumber).padStart(3, '0')}`;
+          const budgetId = generateBudgetId(budgetIndex);
+          budgetIndex++;
 
           // 支持多个可能的字段名：planned_budget 或 budget
           const rawBudget = project.planned_budget || project.budget || 0;
@@ -122,9 +164,10 @@ export async function POST(request: NextRequest) {
               project_id: project.id,
               budget_id: budgetId,
               budget_name: `${project.name}`,
-              description: `项目"${project.name}"的总体预算（计划价值）`,
-              category: 'development', // 默认类别
+              description: `项目"${project.name}"的总体预算`,
+              category: getCategoryByProjectGroup(project.project_group_id), // 智能判断类别
               planned_value: budgetValue,
+              total_budget: budgetValue,  // 确保两个字段都设置
               actual_cost: actualCostValue,
               earned_value: 0,
               status: 'active',

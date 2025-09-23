@@ -201,13 +201,13 @@ function BudgetsContent() {
   const startEdit = (budget: ProjectBudget) => {
     setEditingBudget(budget);
     setFormData({
-      budget_name: budget.budget_name,
-      description: budget.description,
-      category: budget.category,
-      planned_value: budget.planned_value,
-      actual_cost: budget.actual_cost,
-      earned_value: budget.earned_value,
-      status: budget.status,
+      budget_name: budget.budget_name || '',
+      description: budget.description || '',
+      category: budget.category || 'development',
+      planned_value: budget.planned_value || 0,
+      actual_cost: budget.actual_cost || 0,
+      earned_value: budget.earned_value || 0,
+      status: budget.status || 'active',
     });
     setIsCreateDialogOpen(true);
   };
@@ -265,6 +265,18 @@ function BudgetsContent() {
       other: 'bg-gray-100 text-gray-800',
     };
     return colors[category] || 'bg-gray-100 text-gray-800';
+  };
+
+  const getCategoryLabel = (category: string) => {
+    const labels: Record<string, string> = {
+      development: '开发费用',
+      design: '设计费用',
+      marketing: '营销费用',
+      operations: '运营费用',
+      infrastructure: '基础设施',
+      other: '其他费用',
+    };
+    return labels[category] || category;
   };
 
   const getStatusColor = (status: string) => {
@@ -360,7 +372,7 @@ function BudgetsContent() {
                     <Label htmlFor="budget_name">预算名称</Label>
                     <Input
                       id="budget_name"
-                      value={formData.budget_name}
+                      value={formData.budget_name || ''}
                       onChange={(e) => setFormData({ ...formData, budget_name: e.target.value })}
                       placeholder="输入预算名称"
                     />
@@ -389,7 +401,7 @@ function BudgetsContent() {
                   <Label htmlFor="description">预算描述</Label>
                   <Textarea
                     id="description"
-                    value={formData.description}
+                    value={formData.description || ''}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="详细描述预算内容"
                     rows={3}
@@ -555,9 +567,31 @@ function BudgetsContent() {
                       <TableCell>{budget.budget_id}</TableCell>
                       <TableCell className="font-medium">{budget.budget_name}</TableCell>
                       <TableCell>
-                        <Badge className={getCategoryColor(budget.category)}>
-                          {budget.category}
-                        </Badge>
+                        <Select
+                          value={budget.category}
+                          onValueChange={async (value) => {
+                            try {
+                              await updateBudget(budget.id, { category: value });
+                              toast.success('类别更新成功');
+                            } catch (error) {
+                              toast.error('更新类别失败');
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="h-auto border-0 p-0 focus:ring-0">
+                            <Badge className={getCategoryColor(budget.category)}>
+                              {getCategoryLabel(budget.category)}
+                            </Badge>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="development">开发费用</SelectItem>
+                            <SelectItem value="design">设计费用</SelectItem>
+                            <SelectItem value="marketing">营销费用</SelectItem>
+                            <SelectItem value="operations">运营费用</SelectItem>
+                            <SelectItem value="infrastructure">基础设施</SelectItem>
+                            <SelectItem value="other">其他费用</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </TableCell>
                       <TableCell>{formatCurrency(budget.total_budget || budget.planned_value || 0)}</TableCell>
                       <TableCell>{formatCurrency(budget.actual_cost || 0)}</TableCell>
@@ -604,7 +638,7 @@ function BudgetsContent() {
                   {Object.entries(stats.byCategory).map(([category, count]) => (
                     <div key={category} className="flex items-center justify-between">
                       <Badge className={getCategoryColor(category)}>
-                        {category}
+                        {getCategoryLabel(category)}
                       </Badge>
                       <span className="font-medium">{count}</span>
                     </div>
