@@ -100,10 +100,14 @@ export default function DashboardPage() {
             const totalTasks = project.tasks?.length || 0;
             const completedTasks = project.tasks?.filter((t: any) => t.status === 'done').length || 0;
             const blockedTasks = project.tasks?.filter((t: any) => t.status === 'blocked').length || 0;
+            const planningTasks = project.tasks?.filter((t: any) => t.status === 'planning').length || 0;
+            const pendingTasks = project.tasks?.filter((t: any) => t.status === 'pending').length || 0;
 
             // 动态计算实际进度百分比
-            const calculatedProgress = totalTasks > 0
-              ? Math.round((completedTasks / totalTasks) * 100)
+            // 分母：排除规划中和搁置的任务，只计算实际执行的任务
+            const actualTasks = totalTasks - planningTasks - pendingTasks;
+            const calculatedProgress = actualTasks > 0
+              ? Math.round((completedTasks / actualTasks) * 100)
               : 0;
 
             // 计算健康状态
