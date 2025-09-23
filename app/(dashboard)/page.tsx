@@ -1,62 +1,66 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import {
-  FolderOpen,
-  CheckCircle2,
+  AlertTriangle,
   Clock,
+  CheckCircle2,
   AlertCircle,
   TrendingUp,
-  Activity
+  Calendar,
+  ChevronRight,
+  Timer,
+  Target,
+  BarChart3
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 import { supabase } from "@/lib/supabase/client";
-import { format, subDays } from "date-fns";
+import {
+  format,
+  startOfWeek,
+  endOfWeek,
+  differenceInDays,
+  isToday,
+  isTomorrow,
+  isThisWeek,
+  addDays,
+  parseISO
+} from "date-fns";
 import { zhCN } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
-// 仪表盘页面 - PRD 3.3.1设计
+// 仪表盘页面 - 重构版本
 export default function DashboardPage() {
-  const [stats, setStats] = useState({
-    totalProjects: 0,
-    completedTasks: 0,
-    inProgressTasks: 0,
-    blockedTasks: 0,
-    completionRate: 0,
-    thisWeekCompleted: 0,
-  });
-
-  const [projectProgress, setProjectProgress] = useState<any[]>([]);
-  const [timeDistribution, setTimeDistribution] = useState<any[]>([]);
-  const [recentTasks, setRecentTasks] = useState<any[]>([]);
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [projectGroups, setProjectGroups] = useState<any[]>([]);
+  const [weekTasks, setWeekTasks] = useState<any[]>([]);
+  const [overdueTasks, setOverdueTasks] = useState<any[]>([]);
+  const [riskTasks, setRiskTasks] = useState<any[]>([]);
+  const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
+
+  // 获取本周的起止日期
+  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 }); // 周一开始
+  const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }); // 周日结束
 
   useEffect(() => {
     fetchDashboardData();
+    // 设置自动刷新
+    const interval = setInterval(fetchDashboardData, 6 * 60 * 60 * 1000); // 6小时刷新一次
+    return () => clearInterval(interval);
   }, []);
 
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
       await Promise.all([
-        fetchStats(),
-        fetchProjectProgress(),
-        fetchTimeDistribution(),
-        fetchRecentTasks(),
+        fetchProjectsWithProgress(),
+        fetchCurrentWeekTasks(),
+        fetchOverdueAndRiskTasks(),
       ]);
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
@@ -65,122 +69,65 @@ export default function DashboardPage() {
     }
   };
 
-  const fetchStats = async () => {
+  // 获取所有项目及其进度
+  const fetchProjectsWithProgress = async () => {
     try {
-      // 获取项目总数
-      const { count: projectCount } = await supabase
-        .from("projects")
-        .select("*", { count: "exact", head: true })
-        .neq("status", "archived");
-
-      // 获取任务统计
-      const { data: tasks } = await supabase.from("tasks").select("status");
-
-      const taskStats = tasks?.reduce(
-        (acc, task) => {
-          if (task.status === "done") acc.completedTasks++;
-          else if (task.status === "in_progress") acc.inProgressTasks++;
-          else if (task.status === "blocked") acc.blockedTasks++;
-          return acc;
-        },
-        { completedTasks: 0, inProgressTasks: 0, blockedTasks: 0 }
-      ) || { completedTasks: 0, inProgressTasks: 0, blockedTasks: 0 };
-
-      // 获取本周完成的任务
-      const weekAgo = subDays(new Date(), 7);
-      const { count: weekCompleted } = await supabase
-        .from("tasks")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "done")
-        .gte("updated_at", weekAgo.toISOString());
-
-      // 计算完成率
-      const totalTasks = tasks?.length || 0;
-      const completionRate = totalTasks > 0
-        ? Math.round((taskStats.completedTasks / totalTasks) * 100)
-        : 0;
-
-      setStats({
-        totalProjects: projectCount || 0,
-        completedTasks: taskStats.completedTasks,
-        inProgressTasks: taskStats.inProgressTasks,
-        blockedTasks: taskStats.blockedTasks,
-        completionRate,
-        thisWeekCompleted: weekCompleted || 0,
-      });
-    } catch (error) {
-      console.error("Error fetching stats:", error);
-    }
-  };
-
-  const fetchProjectProgress = async () => {
-    try {
-      const { data: projects } = await supabase
-        .from("projects")
+      const { data: groups } = await supabase
+        .from("project_groups")
         .select(`
           id,
           name,
-          progress_percentage,
-          project_group:project_groups(name)
+          description,
+          projects (
+            id,
+            name,
+            status,
+            progress_percentage,
+            estimated_end_date,
+            tasks (
+              id,
+              status
+            )
+          )
         `)
-        .neq("status", "archived")
-        .order("progress_percentage", { ascending: false })
-        .limit(5);
+        .order("display_order");
 
-      if (projects) {
-        const chartData = projects.map((project) => ({
-          name: project.name.length > 15
-            ? project.name.substring(0, 15) + "..."
-            : project.name,
-          进度: project.progress_percentage || 0,
-          项目组: project.project_group?.name || "未分组",
+      if (groups) {
+        // 计算每个项目的健康状态
+        const processedGroups = groups.map(group => ({
+          ...group,
+          projects: group.projects?.map((project: any) => {
+            const totalTasks = project.tasks?.length || 0;
+            const completedTasks = project.tasks?.filter((t: any) => t.status === 'done').length || 0;
+            const blockedTasks = project.tasks?.filter((t: any) => t.status === 'blocked').length || 0;
+
+            // 计算健康状态
+            let healthStatus = 'good';
+            if (blockedTasks > totalTasks * 0.3) {
+              healthStatus = 'danger';
+            } else if (blockedTasks > 0 || project.progress_percentage < 50) {
+              healthStatus = 'warning';
+            }
+
+            return {
+              ...project,
+              totalTasks,
+              completedTasks,
+              blockedTasks,
+              healthStatus
+            };
+          }) || []
         }));
-        setProjectProgress(chartData);
+
+        setProjectGroups(processedGroups);
       }
     } catch (error) {
-      console.error("Error fetching project progress:", error);
+      console.error("Error fetching projects:", error);
     }
   };
 
-  const fetchTimeDistribution = async () => {
-    try {
-      // 获取最近7天的时间分布
-      const days = Array.from({ length: 7 }, (_, i) => {
-        const date = subDays(new Date(), 6 - i);
-        return {
-          date: format(date, "MM-dd"),
-          day: format(date, "EEE", { locale: zhCN }),
-        };
-      });
-
-      const { data: timeLogs } = await supabase
-        .from("time_entries")
-        .select("*")
-        .gte("created_at", subDays(new Date(), 7).toISOString());
-
-      const timeByDay = days.map((day) => {
-        const dayLogs = timeLogs?.filter((log) => {
-          const logDate = format(new Date(log.created_at), "MM-dd");
-          return logDate === day.date;
-        }) || [];
-
-        const totalMinutes = dayLogs.reduce((sum, log) => {
-          return sum + (log.duration_minutes || 0);
-        }, 0);
-
-        return {
-          日期: day.day,
-          工时: Math.round(totalMinutes / 60 * 10) / 10,
-        };
-      });
-
-      setTimeDistribution(timeByDay);
-    } catch (error) {
-      console.error("Error fetching time distribution:", error);
-    }
-  };
-
-  const fetchRecentTasks = async () => {
+  // 获取本周任务
+  const fetchCurrentWeekTasks = async () => {
     try {
       const { data: tasks } = await supabase
         .from("tasks")
@@ -189,254 +136,516 @@ export default function DashboardPage() {
           name,
           status,
           priority,
-          updated_at,
-          project:projects(name)
+          due_date,
+          estimated_hours,
+          project:projects (
+            id,
+            name,
+            project_group:project_groups (
+              name
+            )
+          )
         `)
-        .order("updated_at", { ascending: false })
-        .limit(5);
+        .in("status", ["todo", "in_progress"])
+        .gte("due_date", weekStart.toISOString())
+        .lte("due_date", weekEnd.toISOString())
+        .order("priority", { ascending: false })
+        .order("due_date", { ascending: true });
 
-      setRecentTasks(tasks || []);
+      if (tasks) {
+        // 分类任务
+        const todayTasks = tasks.filter(task =>
+          task.due_date && isToday(parseISO(task.due_date))
+        );
+        const tomorrowTasks = tasks.filter(task =>
+          task.due_date && isTomorrow(parseISO(task.due_date))
+        );
+        const otherWeekTasks = tasks.filter(task =>
+          task.due_date &&
+          !isToday(parseISO(task.due_date)) &&
+          !isTomorrow(parseISO(task.due_date))
+        );
+
+        setWeekTasks([
+          ...todayTasks.map(t => ({ ...t, category: 'today' })),
+          ...tomorrowTasks.map(t => ({ ...t, category: 'tomorrow' })),
+          ...otherWeekTasks.map(t => ({ ...t, category: 'this_week' }))
+        ]);
+      }
     } catch (error) {
-      console.error("Error fetching recent tasks:", error);
+      console.error("Error fetching week tasks:", error);
     }
   };
 
-  const statusMap: Record<string, string> = {
-    todo: "待办",
-    in_progress: "进行中",
-    done: "已完成",
-    blocked: "阻塞中",
+  // 获取超期任务（只获取真正超期的）
+  const fetchOverdueAndRiskTasks = async () => {
+    try {
+      const today = new Date();
+
+      const { data: allTasks } = await supabase
+        .from("tasks")
+        .select(`
+          id,
+          name,
+          status,
+          priority,
+          due_date,
+          owner,
+          project:projects (
+            id,
+            name
+          ),
+          subtasks (
+            id,
+            name,
+            status,
+            due_date,
+            owner
+          )
+        `)
+        .not("status", "eq", "done")
+        .not("due_date", "is", null)
+        .order("due_date", { ascending: true });
+
+      if (allTasks) {
+        const overdue: any[] = [];
+
+        allTasks.forEach(task => {
+          if (task.due_date) {
+            const dueDate = parseISO(task.due_date);
+            const daysUntilDue = differenceInDays(dueDate, today);
+
+            if (daysUntilDue < 0) {
+              // 已超期
+              overdue.push({
+                ...task,
+                type: 'task',
+                daysOverdue: Math.abs(daysUntilDue)
+              });
+            }
+          }
+
+          // 检查子任务
+          task.subtasks?.forEach((subtask: any) => {
+            if (subtask.due_date && subtask.status !== 'done') {
+              const dueDate = parseISO(subtask.due_date);
+              const daysUntilDue = differenceInDays(dueDate, today);
+
+              if (daysUntilDue < 0) {
+                overdue.push({
+                  ...subtask,
+                  type: 'subtask',
+                  parentTask: task.name,
+                  project: task.project,
+                  daysOverdue: Math.abs(daysUntilDue)
+                });
+              }
+            }
+          });
+        });
+
+        // 按超期天数排序，超期最久的在前
+        overdue.sort((a, b) => b.daysOverdue - a.daysOverdue);
+
+        setOverdueTasks(overdue);
+        setRiskTasks([]); // 不再需要风险任务
+        setUpcomingTasks([]); // 不再需要即将到期任务
+      }
+    } catch (error) {
+      console.error("Error fetching overdue tasks:", error);
+    }
   };
 
-  const priorityColors: Record<string, string> = {
-    low: "bg-[#10b981]",
-    medium: "bg-[#f59e0b]",
-    high: "bg-[#ef4444]",
-    urgent: "bg-[#dc2626]",
+  // 健康状态图标
+  const getHealthIcon = (status: string) => {
+    switch (status) {
+      case 'good':
+        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+      case 'warning':
+        return <AlertCircle className="h-4 w-4 text-yellow-500" />;
+      case 'danger':
+        return <AlertTriangle className="h-4 w-4 text-red-500" />;
+      default:
+        return null;
+    }
   };
 
   return (
     <div className="space-y-6">
       {/* 页面标题 */}
-      <div>
-        <h2 className="text-3xl font-bold text-white">仪表盘</h2>
-        <p className="text-gray-400 mt-1">项目管理概览</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-bold text-white">仪表盘</h2>
+          <p className="text-gray-400 mt-1">
+            {format(new Date(), "yyyy年MM月dd日 EEEE", { locale: zhCN })}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Clock className="h-4 w-4" />
+          <span>自动刷新：6小时</span>
+        </div>
       </div>
 
-      {/* 统计卡片区域 - 4个卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+      {/* 统计摘要 - 移到顶部 */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-300">
-              活跃项目
-            </CardTitle>
-            <FolderOpen className="h-4 w-4 text-[#3b82f6]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.totalProjects}</div>
-            <p className="text-xs text-gray-400 mt-1">
-              5个项目组
-            </p>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-400">活跃项目</p>
+                <p className="text-2xl font-bold text-white">
+                  {projectGroups.reduce((acc, g) => acc + g.projects.length, 0)}
+                </p>
+              </div>
+              <TrendingUp className="h-8 w-8 text-blue-500 opacity-50" />
+            </div>
           </CardContent>
         </Card>
 
         <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-300">
-              已完成任务
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-[#10b981]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.completedTasks}</div>
-            <p className="text-xs text-gray-400 mt-1">
-              本周完成 {stats.thisWeekCompleted} 个
-            </p>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-400">本周任务</p>
+                <p className="text-2xl font-bold text-white">{weekTasks.length}</p>
+              </div>
+              <Calendar className="h-8 w-8 text-green-500 opacity-50" />
+            </div>
           </CardContent>
         </Card>
 
         <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-300">
-              进行中任务
-            </CardTitle>
-            <Clock className="h-4 w-4 text-[#f59e0b]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.inProgressTasks}</div>
-            <p className="text-xs text-gray-400 mt-1">
-              {stats.blockedTasks} 个阻塞中
-            </p>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-400">超期任务</p>
+                <p className="text-2xl font-bold text-red-500">{overdueTasks.length}</p>
+              </div>
+              <AlertTriangle className="h-8 w-8 text-red-500 opacity-50" />
+            </div>
           </CardContent>
         </Card>
 
         <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-300">
-              完成率
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-[#3b82f6]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.completionRate}%</div>
-            <div className="mt-2 h-2 bg-[#0f172a] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#3b82f6] transition-all"
-                style={{ width: `${stats.completionRate}%` }}
-              />
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-400">今日待办</p>
+                <p className="text-2xl font-bold text-yellow-500">
+                  {weekTasks.filter(t => t.category === 'today').length}
+                </p>
+              </div>
+              <Target className="h-8 w-8 text-yellow-500 opacity-50" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* 图表区域 */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* 项目进度图表 */}
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader>
-            <CardTitle className="text-white flex items-center">
-              <Activity className="h-5 w-5 mr-2" />
-              项目进度
+      {/* 超期警告 - 放在统计后面，只显示真正超期的 */}
+      {overdueTasks.length > 0 && (
+        <Card className="bg-[#1e293b] border-red-500/30">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-red-500" />
+                <span className="text-red-500">超期警告</span>
+              </div>
+              <Badge variant="destructive" className="font-normal">
+                {overdueTasks.length} 项超期
+              </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
-              <div className="h-[300px] flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
-              </div>
-            ) : projectProgress.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={projectProgress}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
-                  <XAxis
-                    dataKey="name"
-                    stroke="#94a3b8"
-                    tick={{ fill: "#94a3b8", fontSize: 12 }}
-                  />
-                  <YAxis
-                    stroke="#94a3b8"
-                    tick={{ fill: "#94a3b8", fontSize: 12 }}
-                    domain={[0, 100]}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1e293b",
-                      border: "1px solid #475569",
-                      borderRadius: "6px",
-                    }}
-                    labelStyle={{ color: "#e2e8f0" }}
-                  />
-                  <Bar dataKey="进度" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[300px] flex items-center justify-center text-gray-400">
-                暂无项目数据
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {overdueTasks.slice(0, 6).map((task) => (
+                <WarningCard
+                  key={`${task.type}-${task.id}`}
+                  item={task}
+                  level="danger"
+                  router={router}
+                />
+              ))}
+            </div>
+            {overdueTasks.length > 6 && (
+              <p className="text-sm text-gray-400 text-center mt-4">
+                还有 {overdueTasks.length - 6} 项超期任务未显示
+              </p>
             )}
           </CardContent>
         </Card>
+      )}
 
-        {/* 时间分布图表 */}
+      {/* 模块1：本周任务清单 - 移到前面，因为使用频率更高 */}
+      <div className="w-full">
         <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader>
-            <CardTitle className="text-white flex items-center">
-              <Clock className="h-5 w-5 mr-2" />
-              时间分布
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                本周任务
+              </div>
+              <Badge variant="secondary" className="font-normal">
+                {weekTasks.length} 项
+              </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="h-[300px] flex items-center justify-center">
+              <div className="flex items-center justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
               </div>
-            ) : timeDistribution.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={timeDistribution}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
-                  <XAxis
-                    dataKey="日期"
-                    stroke="#94a3b8"
-                    tick={{ fill: "#94a3b8", fontSize: 12 }}
-                  />
-                  <YAxis
-                    stroke="#94a3b8"
-                    tick={{ fill: "#94a3b8", fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1e293b",
-                      border: "1px solid #475569",
-                      borderRadius: "6px",
-                    }}
-                    labelStyle={{ color: "#e2e8f0" }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="工时"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    dot={{ fill: "#10b981", r: 4 }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            ) : weekTasks.length > 0 ? (
+              <div className="space-y-6">
+                {/* 今日任务 */}
+                {weekTasks.filter(t => t.category === 'today').length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-yellow-500 flex items-center gap-2">
+                      <Target className="h-4 w-4" />
+                      今日待办
+                      <Badge className="bg-yellow-500/20 text-yellow-500 border-0 text-xs">
+                        {weekTasks.filter(t => t.category === 'today').length}
+                      </Badge>
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {weekTasks
+                        .filter(t => t.category === 'today')
+                        .map((task) => (
+                          <TaskCard key={task.id} task={task} router={router} />
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 明日任务 */}
+                {weekTasks.filter(t => t.category === 'tomorrow').length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-blue-500 flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      明日任务
+                      <Badge className="bg-blue-500/20 text-blue-500 border-0 text-xs">
+                        {weekTasks.filter(t => t.category === 'tomorrow').length}
+                      </Badge>
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {weekTasks
+                        .filter(t => t.category === 'tomorrow')
+                        .map((task) => (
+                          <TaskCard key={task.id} task={task} router={router} />
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 本周其他 */}
+                {weekTasks.filter(t => t.category === 'this_week').length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-gray-400 flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />
+                      本周其他
+                      <Badge className="bg-gray-500/20 text-gray-400 border-0 text-xs">
+                        {weekTasks.filter(t => t.category === 'this_week').length}
+                      </Badge>
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {weekTasks
+                        .filter(t => t.category === 'this_week')
+                        .map((task) => (
+                          <TaskCard key={task.id} task={task} router={router} />
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
-              <div className="h-[300px] flex items-center justify-center text-gray-400">
-                暂无时间记录
+              <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                <Calendar className="h-12 w-12 mb-4 opacity-50" />
+                <p>本周暂无任务安排</p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* 最近任务列表 */}
-      <Card className="bg-[#1e293b] border-[#475569]">
-        <CardHeader>
-          <CardTitle className="text-white">最近任务</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
+      {/* 模块2：项目进度总览 - 移到后面 */}
+      <div className="w-full">
+        <Card className="bg-[#1e293b] border-[#475569]">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              项目进度总览
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
               </div>
-            ) : recentTasks.length > 0 ? (
-              recentTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-center justify-between p-3 bg-[#0f172a] rounded-lg hover:bg-[#475569]/20 transition-colors"
-                >
-                  <div className="flex items-center space-x-3">
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        priorityColors[task.priority] || "bg-gray-400"
-                      }`}
-                    />
-                    <div>
-                      <p className="text-white text-sm font-medium">{task.name}</p>
-                      <p className="text-gray-400 text-xs">
-                        {task.project?.name || "未分配项目"} • {
-                          task.updated_at
-                            ? format(new Date(task.updated_at), "MM-dd HH:mm")
-                            : "未知时间"
-                        }
-                      </p>
+            ) : (
+              <div className="space-y-4">
+                {projectGroups.map((group) => (
+                  <div key={group.id} className="space-y-2">
+                    <h4 className="text-sm font-medium text-gray-300">{group.name}</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {group.projects.length > 0 ? (
+                        group.projects.map((project: any) => (
+                          <div
+                            key={project.id}
+                            className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
+                            onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex-1">
+                                <h5 className="text-white text-sm font-medium truncate">
+                                  {project.name}
+                                </h5>
+                                <p className="text-xs text-gray-400 mt-1">
+                                  {project.completedTasks}/{project.totalTasks} 任务完成
+                                </p>
+                              </div>
+                              {getHealthIcon(project.healthStatus)}
+                            </div>
+                            <Progress
+                              value={project.progress_percentage || 0}
+                              className="h-2 bg-[#1e293b]"
+                            />
+                            <div className="flex items-center justify-between mt-2">
+                              <span className="text-xs text-gray-400">
+                                进度 {project.progress_percentage || 0}%
+                              </span>
+                              {project.blockedTasks > 0 && (
+                                <Badge variant="destructive" className="text-xs px-1 py-0">
+                                  {project.blockedTasks} 阻塞
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-gray-400 text-sm col-span-full py-2">
+                          暂无项目
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <span className="text-xs text-gray-400">
-                    {statusMap[task.status] || task.status}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-8 text-gray-400">
-                暂无任务记录
+                ))}
               </div>
             )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// 任务卡片组件
+function TaskCard({ task, router }: { task: any; router: any }) {
+  const priorityColors = {
+    urgent: "bg-red-500",
+    high: "bg-orange-500",
+    medium: "bg-yellow-500",
+    low: "bg-green-500"
+  };
+
+  const handleClick = () => {
+    if (task.project?.id) {
+      router.push(`/kanban?projectId=${task.project.id}`);
+    }
+  };
+
+  return (
+    <div
+      className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
+      onClick={handleClick}
+    >
+      <div className="flex items-start gap-3">
+        <div className={cn(
+          "w-1.5 h-1.5 rounded-full mt-1.5",
+          priorityColors[task.priority as keyof typeof priorityColors]
+        )} />
+        <div className="flex-1 min-w-0">
+          <p className="text-white text-sm font-medium truncate">{task.name}</p>
+          <p className="text-xs text-gray-400 mt-1">
+            {task.project?.name} • {task.project?.project_group?.name}
+          </p>
+          <div className="flex items-center gap-3 mt-2">
+            {task.due_date && (
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Calendar className="h-3 w-3" />
+                {format(parseISO(task.due_date), "MM-dd")}
+              </span>
+            )}
+            {task.estimated_hours > 0 && (
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Timer className="h-3 w-3" />
+                {task.estimated_hours}h
+              </span>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+      </div>
+    </div>
+  );
+}
+
+// 警告卡片组件
+function WarningCard({ item, level, router }: { item: any; level: 'danger' | 'warning' | 'upcoming'; router: any }) {
+  const levelStyles = {
+    danger: "border-red-500/50 bg-red-500/10",
+    warning: "border-yellow-500/50 bg-yellow-500/10",
+    upcoming: "border-orange-500/50 bg-orange-500/10"
+  };
+
+  const levelTextColors = {
+    danger: "text-red-500",
+    warning: "text-yellow-500",
+    upcoming: "text-orange-500"
+  };
+
+  const handleClick = () => {
+    if (item.project?.id) {
+      router.push(`/kanban?projectId=${item.project.id}`);
+    }
+  };
+
+  return (
+    <div className={cn(
+      "border rounded-lg p-3 transition-colors cursor-pointer hover:opacity-80",
+      levelStyles[level]
+    )}
+      onClick={handleClick}
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex-1 min-w-0">
+          <p className="text-white text-sm font-medium truncate">
+            {item.type === 'subtask' && (
+              <span className="text-gray-400 text-xs mr-1">[子任务]</span>
+            )}
+            {item.name}
+          </p>
+          {item.type === 'subtask' && (
+            <p className="text-xs text-gray-400 mt-0.5">
+              父任务: {item.parentTask}
+            </p>
+          )}
+          <p className="text-xs text-gray-400 mt-1">
+            {item.project?.name || '未分配项目'}
+            {item.owner && ` • ${item.owner}`}
+          </p>
+        </div>
+        <div className={cn("text-sm font-medium", levelTextColors[level])}>
+          {item.daysOverdue !== undefined ? (
+            <span>超期 {item.daysOverdue} 天</span>
+          ) : (
+            <span>剩余 {item.daysRemaining} 天</span>
+          )}
+        </div>
+      </div>
+      {item.status === 'blocked' && (
+        <Badge variant="destructive" className="mt-2 text-xs">
+          阻塞中
+        </Badge>
+      )}
     </div>
   );
 }
