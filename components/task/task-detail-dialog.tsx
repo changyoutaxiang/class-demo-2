@@ -48,6 +48,9 @@ import { cn } from "@/lib/utils";
 import { TimeTracker } from "@/components/time-tracking/time-tracker";
 import { TimeEntriesList } from "@/components/time-tracking/time-entries-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ActiveUsersIndicator, EditingWarning } from "@/components/collaboration/active-users-indicator";
+import { useFormActivity } from "@/hooks/use-user-activity";
+import { useIsUserEditing } from "@/store/collaboration-store";
 import { TemplateSelector } from "@/components/notebook/template-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
@@ -94,6 +97,10 @@ export function TaskDetailDialog({
   const [activeTab, setActiveTab] = useState("subtasks");
   const [notebooks, setNotebooks] = useState<any[]>([]);
   const [templateSelectorOpen, setTemplateSelectorOpen] = useState(false);
+
+  // 协作功能
+  const isOtherUserEditing = useIsUserEditing(taskId, true);
+  const { startForm, endForm } = useFormActivity('task', taskId);
 
   // 子任务表单状态
   const [isCreatingSubtask, setIsCreatingSubtask] = useState(false);
@@ -324,15 +331,30 @@ export function TaskDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl flex items-center gap-2">
-            {task.name}
-            <Badge className={getPriorityColor(task.priority)}>
-              {getPriorityName(task.priority)}
-            </Badge>
-            <Badge variant="outline" className="border-gray-400 text-gray-300">
-              {getStatusName(task.status)}
-            </Badge>
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="text-xl flex items-center gap-2">
+              {task.name}
+              <Badge className={getPriorityColor(task.priority)}>
+                {getPriorityName(task.priority)}
+              </Badge>
+              <Badge variant="outline" className="border-gray-400 text-gray-300">
+                {getStatusName(task.status)}
+              </Badge>
+            </DialogTitle>
+            {/* 协作状态指示器 */}
+            <ActiveUsersIndicator
+              resourceId={taskId}
+              size="md"
+              showActivity={true}
+              maxUsers={3}
+            />
+          </div>
+
+          {/* 编辑警告 */}
+          {isOtherUserEditing && (
+            <EditingWarning resourceId={taskId} className="mt-2" />
+          )}
+
           <DialogDescription className="text-gray-400">
             {task.description || "暂无描述"}
           </DialogDescription>
