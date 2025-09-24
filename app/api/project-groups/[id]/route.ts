@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { clearCategoriesCache } from '@/lib/services/notebook-categories';
 
 export async function PUT(
   request: NextRequest,
@@ -36,6 +37,9 @@ export async function PUT(
     if (!data) {
       return NextResponse.json({ error: '项目组不存在' }, { status: 404 });
     }
+
+    // 清除记事本分类缓存，确保名称同步
+    clearCategoriesCache();
 
     return NextResponse.json(data);
   } catch (error) {

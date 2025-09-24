@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { NOTEBOOK_CATEGORIES } from '@/lib/constants/notebook-categories';
-import { NotebookWithRelations, NotebookCategory } from '@/types/notebook';
+import { getNotebookCategoriesWithCache, NotebookCategory } from '@/lib/services/notebook-categories';
+import { NotebookWithRelations } from '@/types/notebook';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -478,10 +478,32 @@ export function NotebookHierarchyView({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
+  // 动态分类状态
+  const [categories, setCategories] = useState<NotebookCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
   // 获取项目和任务数据
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // 加载动态分类数据
+  useEffect(() => {
+    async function loadCategories() {
+      setCategoriesLoading(true);
+      try {
+        const categoriesData = await getNotebookCategoriesWithCache();
+        setCategories(categoriesData);
+      } catch (error) {
+        console.error('加载记事本分类失败:', error);
+        setCategories([]);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    }
+
+    loadCategories();
+  }, []);
 
   useEffect(() => {
     const fetchHierarchyData = async () => {
@@ -588,13 +610,6 @@ export function NotebookHierarchyView({
   };
 
   // 使用 useMemo 优化数据筛选，避免每次渲染都重新计算
-  const projectGroupMapping: Record<string, string> = useMemo(() => ({
-    'ai-training': '0e4ac155-0274-4d7b-b7e5-0875949a112a',
-    'team-building': 'c9295761-72de-49d5-b417-f12811c428c2',
-    'fsd-atomic': '7e46112c-ca09-451a-a74c-890e3ecbbbf7',
-    'fsd-infra': 'cf140996-0364-4d9b-85fb-07a8962f6313',  // 修正为与NotebookButton一致
-    'daily-project': '5'  // 需要确认这个ID
-  }), []);
 
   // 预先计算所有分类的数据，减少重复计算
   const categorizedData = useMemo(() => {
@@ -607,11 +622,10 @@ export function NotebookHierarchyView({
       unassignedNotebooks: NotebookWithRelations[];
     }> = {};
 
-    NOTEBOOK_CATEGORIES.forEach(category => {
+    categories.forEach(category => {
       const categoryNotebooks = safeNotebooks.filter(n => n.category === category.id);
-      const projectGroupId = projectGroupMapping[category.id];
-      const categoryProjects = projectGroupId && Array.isArray(projects)
-        ? projects.filter(p => p.project_group_id === projectGroupId)
+      const categoryProjects = Array.isArray(projects)
+        ? projects.filter(p => p.project_group_id === category.project_group_id)
         : [];
 
       // 调试日志
@@ -674,23 +688,24 @@ export function NotebookHierarchyView({
       };
     });
 
-    // 处理未分类的记事本 - 显示在第一个分类（AI训练营）中
+    // 处理未分类的记事本 - 显示在第一个分类中
     const uncategorizedNotebooks = safeNotebooks.filter(n => !n.category);
-    if (uncategorizedNotebooks.length > 0 && result['ai-training']) {
+    const firstCategoryId = categories.length > 0 ? categories[0].id : null;
+    if (uncategorizedNotebooks.length > 0 && firstCategoryId && result[firstCategoryId]) {
       uncategorizedNotebooks.forEach(notebook => {
-        result['ai-training'].notebooks.push(notebook);
-        if (notebook.task_id && result['ai-training'].notebooksByTask[notebook.task_id]) {
-          result['ai-training'].notebooksByTask[notebook.task_id].push(notebook);
-        } else if (notebook.project_id && result['ai-training'].notebooksByProject[notebook.project_id]) {
-          result['ai-training'].notebooksByProject[notebook.project_id].push(notebook);
+        result[firstCategoryId].notebooks.push(notebook);
+        if (notebook.task_id && result[firstCategoryId].notebooksByTask[notebook.task_id]) {
+          result[firstCategoryId].notebooksByTask[notebook.task_id].push(notebook);
+        } else if (notebook.project_id && result[firstCategoryId].notebooksByProject[notebook.project_id]) {
+          result[firstCategoryId].notebooksByProject[notebook.project_id].push(notebook);
         } else {
-          result['ai-training'].unassignedNotebooks.push(notebook);
+          result[firstCategoryId].unassignedNotebooks.push(notebook);
         }
       });
     }
 
     return result;
-  }, [safeNotebooks, projects, tasks, projectGroupMapping]);
+  }, [safeNotebooks, projects, tasks, categories]);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(event.active.id as string);
@@ -773,7 +788,16 @@ export function NotebookHierarchyView({
       onDragEnd={handleDragEnd}
     >
       <div className="space-y-4">
-        {NOTEBOOK_CATEGORIES.map((category) => {
+        {categoriesLoading ? (
+          <div className="text-center py-8 text-gray-500">
+            加载记事本分类中...
+          </div>
+        ) : categories.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            未找到项目组，请先创建项目组
+          </div>
+        ) : (
+          categories.map((category) => {
           const categoryData = categorizedData[category.id] || {
             notebooks: [],
             projects: [],
@@ -926,7 +950,8 @@ export function NotebookHierarchyView({
               )}
             </Card>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* 拖拽时的预览 */}

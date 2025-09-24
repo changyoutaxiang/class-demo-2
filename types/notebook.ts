@@ -1,9 +1,8 @@
 // 记事本系统类型定义
-import { NotebookCategory } from '@/lib/constants/notebook-categories';
 
 export interface Notebook {
   id: string;
-  category?: NotebookCategory | null;  // 顶级分类
+  category?: string | null;  // 项目组ID（顶级分类）
   project_id?: string | null;
   task_id?: string | null;
   title: string;
@@ -55,7 +54,7 @@ export interface NotebookTemplate {
 
 // API请求/响应类型
 export interface CreateNotebookInput {
-  category?: NotebookCategory;  // 顶级分类
+  category?: string;  // 项目组ID（顶级分类）
   project_id?: string;
   task_id?: string;
   title: string;
@@ -67,7 +66,7 @@ export interface CreateNotebookInput {
 }
 
 export interface UpdateNotebookInput {
-  category?: NotebookCategory;
+  category?: string;
   title?: string;
   content?: string;
   content_type?: 'markdown' | 'html' | 'plain';
@@ -78,7 +77,7 @@ export interface UpdateNotebookInput {
 }
 
 export interface NotebookFilters {
-  category?: NotebookCategory;  // 按分类过滤
+  category?: string;  // 按项目组ID过滤
   project_id?: string;
   task_id?: string;
   type?: NotebookType;

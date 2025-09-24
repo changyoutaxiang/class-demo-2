@@ -20,8 +20,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useNotebookStore } from '@/store/notebookStore';
-import { NotebookType, NotebookCategory } from '@/types/notebook';
-import { NOTEBOOK_CATEGORIES } from '@/lib/constants/notebook-categories';
+import { NotebookType } from '@/types/notebook';
+import { getNotebookCategoriesWithCache, NotebookCategory } from '@/lib/services/notebook-categories';
 import { Loader2 } from 'lucide-react';
 
 interface CreateNotebookDialogProps {
@@ -59,13 +59,35 @@ export function CreateNotebookDialog({
   const [templateId, setTemplateId] = useState<string>('');
   const [creating, setCreating] = useState(false);
 
+  // 动态分类状态
+  const [categories, setCategories] = useState<NotebookCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  // 加载动态分类
   useEffect(() => {
-    if (open) {
-      fetchTemplates();
-      // 设置默认分类
-      if (categoryId) {
-        setCategory(categoryId);
+    async function loadCategories() {
+      setCategoriesLoading(true);
+      try {
+        const categoriesData = await getNotebookCategoriesWithCache();
+        setCategories(categoriesData);
+
+        // 设置默认分类
+        if (categoryId) {
+          setCategory(categoryId);
+        } else if (categoriesData.length > 0) {
+          setCategory(categoriesData[0].id);
+        }
+      } catch (error) {
+        console.error('加载记事本分类失败:', error);
+        setCategories([]);
+      } finally {
+        setCategoriesLoading(false);
       }
+    }
+
+    if (open) {
+      loadCategories();
+      fetchTemplates();
     }
   }, [open, fetchTemplates, categoryId]);
 
@@ -76,7 +98,7 @@ export function CreateNotebookDialog({
     setCreating(true);
     try {
       const notebook = await createNotebook({
-        category: category as NotebookCategory,
+        category: category,
         title: title.trim(),
         type,
         template_id: templateId && templateId !== 'none' ? templateId : undefined,
@@ -118,14 +140,20 @@ export function CreateNotebookDialog({
                 <SelectValue placeholder="选择分类" />
               </SelectTrigger>
               <SelectContent>
-                {NOTEBOOK_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    <div className="flex items-center gap-2">
-                      <span>{cat.icon}</span>
-                      <span>{cat.name}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                {categoriesLoading ? (
+                  <div className="p-2 text-center text-gray-500">加载分类中...</div>
+                ) : categories.length === 0 ? (
+                  <div className="p-2 text-center text-gray-500">未找到项目组</div>
+                ) : (
+                  categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      <div className="flex items-center gap-2">
+                        <span>{cat.icon}</span>
+                        <span>{cat.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
           </div>

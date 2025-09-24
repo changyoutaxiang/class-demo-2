@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { ProjectGroup } from "@/types";
 import { toast } from "sonner";
+import { clearCategoriesCache } from "@/lib/services/notebook-categories";
 
 interface ProjectGroupManagerProps {
   onProjectGroupsChange?: () => void;
@@ -101,9 +102,13 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
         throw new Error(error.error || "操作失败");
       }
 
-      toast.success(editingGroup ? "项目组更新成功" : "项目组创建成功");
+      toast.success(editingGroup ? "项目组更新成功，记事本分类已同步" : "项目组创建成功");
       handleCloseDialog();
       await fetchProjectGroups();
+
+      // 清除记事本分类缓存，确保名称同步
+      clearCategoriesCache();
+
       onProjectGroupsChange?.();
     } catch (error) {
       console.error("操作失败:", error);
@@ -126,8 +131,12 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
         throw new Error(error.error || "删除失败");
       }
 
-      toast.success("项目组删除成功");
+      toast.success("项目组删除成功，记事本分类已同步");
       await fetchProjectGroups();
+
+      // 清除记事本分类缓存，确保同步删除
+      clearCategoriesCache();
+
       onProjectGroupsChange?.();
     } catch (error) {
       console.error("删除失败:", error);

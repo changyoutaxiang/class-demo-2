@@ -13,19 +13,8 @@ import { Plus, Search, Filter } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CreateTemplateDialog } from './create-template-dialog';
 
-// 导入预设模板
-import softwareDev from '@/templates/software-development.json';
-import uiDesign from '@/templates/ui-design-project.json';
-import marketing from '@/templates/marketing-campaign.json';
-
-const presetTemplates: ProjectTemplate[] = [
-  softwareDev as ProjectTemplate,
-  uiDesign as ProjectTemplate,
-  marketing as ProjectTemplate
-];
-
 export function TemplateManager() {
-  const [templates, setTemplates] = useState<ProjectTemplate[]>(presetTemplates);
+  const [templates, setTemplates] = useState<ProjectTemplate[]>([]);
   const [customTemplates, setCustomTemplates] = useState<ProjectTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -36,8 +25,31 @@ export function TemplateManager() {
   const router = useRouter();
 
   useEffect(() => {
+    loadPresetTemplates();
     loadCustomTemplates();
   }, []);
+
+  const loadPresetTemplates = async () => {
+    try {
+      // 动态导入模板文件以避免 hydration 问题
+      const [softwareDev, uiDesign, marketing] = await Promise.all([
+        import('@/templates/software-development.json'),
+        import('@/templates/ui-design-project.json'),
+        import('@/templates/marketing-campaign.json')
+      ]);
+
+      const presetTemplates: ProjectTemplate[] = [
+        softwareDev.default as ProjectTemplate,
+        uiDesign.default as ProjectTemplate,
+        marketing.default as ProjectTemplate
+      ];
+
+      setTemplates(presetTemplates);
+    } catch (error) {
+      console.error('Failed to load preset templates:', error);
+      setTemplates([]);
+    }
+  };
 
   const loadCustomTemplates = async () => {
     try {
