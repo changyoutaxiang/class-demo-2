@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/supabase'
+import type { Database } from './database.types'
 
 // 从环境变量获取配置
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL

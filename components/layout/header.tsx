@@ -1,8 +1,9 @@
 "use client";
 
-import { Bot, User } from "lucide-react";
+import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "./global-search";
+import { UserMenu } from "./user-menu";
 
 // Header组件 - PRD 3.2.2定义：高度60px
 export function Header() {
@@ -31,14 +32,8 @@ export function Header() {
             <span className="ml-2">AI助手</span>
           </Button>
 
-          {/* 用户头像 */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full text-gray-300 hover:text-white hover:bg-[#475569]"
-          >
-            <User className="h-5 w-5" />
-          </Button>
+          {/* 用户菜单 */}
+          <UserMenu />
         </div>
       </div>
     </header>
