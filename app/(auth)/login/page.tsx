@@ -47,29 +47,8 @@ export default function LoginPage() {
       if (data.user) {
         toast.success('登录成功！')
 
-        // 多种跳转方式确保成功
-        try {
-          // 方式1: 尝试 Next.js 路由
-          router.push('/')
-
-          // 方式2: 延迟后强制跳转
-          setTimeout(() => {
-            if (typeof window !== 'undefined') {
-              window.location.href = '/'
-            }
-          }, 500)
-
-          // 方式3: 立即尝试强制跳转
-          if (typeof window !== 'undefined') {
-            window.location.replace('/')
-          }
-        } catch (error) {
-          console.error('Redirect error:', error)
-          // 最后的备用方案
-          if (typeof window !== 'undefined') {
-            window.location.href = '/'
-          }
-        }
+        // 使用专门的回调页面处理登录后跳转
+        window.location.href = '/auth/callback'
       }
     } catch (error) {
       console.error('Login error:', error)
