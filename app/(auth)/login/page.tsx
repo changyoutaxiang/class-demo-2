@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -21,15 +22,33 @@ export default function LoginPage() {
     email: '',
     password: ''
   })
+  const isRedirecting = useRef(false)
+
+  // 检查是否已经登录
+  useEffect(() => {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session && !isRedirecting.current) {
+        // 如果已登录，直接跳转
+        isRedirecting.current = true
+        const from = searchParams.get('from') || '/'
+        window.location.href = from // 使用 window.location 确保跳转
+      }
+    }
+    checkSession()
+  }, [searchParams])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
-    if (error) setError('') // 清除错误信息
+    if (error) setError('')
   }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (isRedirecting.current) return // 防止重复提交
+
     setLoading(true)
     setError('')
 
@@ -40,22 +59,44 @@ export default function LoginPage() {
       })
 
       if (error) {
-        setError(error.message)
+        console.error('Login error:', error)
+        setError(error.message === 'Invalid login credentials' ? '邮箱或密码错误' : error.message)
+        setLoading(false)
         return
       }
 
-      if (data.user) {
+      if (data.session) {
         toast.success('登录成功！')
+        isRedirecting.current = true
 
-        // 使用专门的回调页面处理登录后跳转
-        window.location.href = '/auth/callback'
+        // 获取跳转目标
+        const from = searchParams.get('from') || '/'
+
+        // 使用 window.location.href 强制页面刷新和跳转
+        // 这确保中间件能正确识别新的认证状态
+        setTimeout(() => {
+          window.location.href = from
+        }, 100) // 短暂延迟确保 session 已保存
       }
     } catch (error) {
       console.error('Login error:', error)
       setError('登录过程中发生错误，请稍后重试')
-    } finally {
       setLoading(false)
     }
+  }
+
+  // 如果正在重定向，显示加载状态
+  if (isRedirecting.current) {
+    return (
+      <Card className="w-full shadow-xl border-0">
+        <CardContent className="py-12">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">登录成功，正在跳转...</p>
+          </div>
+        </CardContent>
+      </Card>
+    )
   }
 
   return (
