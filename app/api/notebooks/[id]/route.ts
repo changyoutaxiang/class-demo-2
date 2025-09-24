@@ -29,13 +29,6 @@ export async function GET(
           id,
           name,
           project_id
-        ),
-        versions:notebook_versions (
-          id,
-          version,
-          title,
-          change_summary,
-          created_at
         )
       `)
       .eq('id', id)
@@ -75,7 +68,8 @@ export async function PUT(
     const supabase = await createClient();
     const body: UpdateNotebookInput = await request.json();
 
-    // 获取当前记事本信息
+    // 暂时跳过版本检查以避免RLS问题
+    /*
     const { data: currentNotebook, error: fetchError } = await supabase
       .from('notebooks')
       .select('version, title, content')
@@ -88,8 +82,11 @@ export async function PUT(
       }
       return NextResponse.json({ error: fetchError.message }, { status: 500 });
     }
+    */
 
-    // 如果内容有变化，创建版本历史
+    // 暂时跳过版本历史功能，避免RLS策略问题
+    // TODO: 修复notebook_versions的RLS策略后重新启用
+    /*
     if (body.content && body.content !== currentNotebook.content) {
       const newVersion = (currentNotebook.version || 1) + 1;
 
@@ -107,6 +104,7 @@ export async function PUT(
       // 更新版本号
       body.version = newVersion;
     }
+    */
 
     // 更新记事本
     const { data, error } = await supabase
