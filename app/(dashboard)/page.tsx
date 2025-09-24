@@ -15,7 +15,11 @@ import {
   ChevronRight,
   Timer,
   Target,
-  BarChart3
+  BarChart3,
+  Check,
+  Play,
+  Pause,
+  MoreHorizontal
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -32,6 +36,13 @@ import {
 import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 
 // 仪表盘页面 - 重构版本
 export default function DashboardPage() {
@@ -63,6 +74,11 @@ export default function DashboardPage() {
     e?.stopPropagation(); // 阻止冒泡到项目卡片
     setDetailTaskId(taskId);
     setIsDetailDialogOpen(true);
+  };
+
+  // 刷新仪表盘数据（供子组件调用）
+  const refreshDashboard = () => {
+    fetchDashboardData();
   };
 
   const fetchDashboardData = async () => {
@@ -434,7 +450,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'today')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
                         ))}
                     </div>
                   </div>
@@ -454,7 +470,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'tomorrow')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
                         ))}
                     </div>
                   </div>
@@ -474,7 +490,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'this_week')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
                         ))}
                     </div>
                   </div>
@@ -573,8 +589,16 @@ export default function DashboardPage() {
   );
 }
 
-// 任务卡片组件
-function TaskCard({ task, onTaskClick }: { task: any; onTaskClick: (taskId: string) => void }) {
+// 任务卡片组件 - 增强版，支持快速操作
+function TaskCard({
+  task,
+  onTaskClick,
+  onTaskUpdate
+}: {
+  task: any;
+  onTaskClick: (taskId: string) => void;
+  onTaskUpdate: () => void;
+}) {
   const priorityColors = {
     urgent: "bg-red-500",
     high: "bg-orange-500",
@@ -582,13 +606,166 @@ function TaskCard({ task, onTaskClick }: { task: any; onTaskClick: (taskId: stri
     low: "bg-green-500"
   };
 
+  const statusColors = {
+    planning: "text-gray-400",
+    todo: "text-blue-400",
+    in_progress: "text-yellow-400",
+    done: "text-green-400",
+    blocked: "text-red-400",
+    pending: "text-orange-400"
+  };
+
+  const statusLabels = {
+    planning: "规划中",
+    todo: "待办",
+    in_progress: "进行中",
+    done: "已完成",
+    blocked: "阻塞中",
+    pending: "搁置中"
+  };
+
+  // 任务点击事件（点击主体区域）
   const handleClick = () => {
     onTaskClick(task.id);
   };
 
+  // 快速完成任务
+  const handleQuickComplete = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡到卡片点击事件
+
+    if (task.status === 'done') {
+      toast.info('任务已完成');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'done' })
+      });
+
+      if (!response.ok) throw new Error('更新失败');
+
+      toast.success(`任务"${task.name}"已完成！`);
+      // 触发仪表盘数据刷新
+      onTaskUpdate();
+    } catch (error) {
+      console.error('完成任务失败:', error);
+      toast.error('完成任务失败，请重试');
+    }
+  };
+
+  // 快速状态切换
+  const handleStatusChange = async (newStatus: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡
+
+    if (task.status === newStatus) return;
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+
+      if (!response.ok) throw new Error('更新失败');
+
+      toast.success(`任务状态已更新为"${statusLabels[newStatus as keyof typeof statusLabels]}"`);
+      // 触发仪表盘数据刷新
+      onTaskUpdate();
+    } catch (error) {
+      console.error('更新任务状态失败:', error);
+      toast.error('更新失败，请重试');
+    }
+  };
+
+  // 根据当前状态显示快速操作按钮
+  const getQuickActions = () => {
+    if (task.status === 'done') {
+      return (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 w-6 p-0 text-green-400 hover:bg-green-400/20"
+          onClick={handleQuickComplete}
+        >
+          <CheckCircle2 className="h-3 w-3" />
+        </Button>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-1">
+        {/* 快速完成按钮 - 最高优先级 */}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 w-6 p-0 text-green-400 hover:bg-green-400/20"
+          onClick={handleQuickComplete}
+          title="完成任务"
+        >
+          <Check className="h-3 w-3" />
+        </Button>
+
+        {/* 状态切换下拉菜单 */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 w-6 p-0 text-gray-400 hover:bg-gray-400/20"
+              title="更改状态"
+            >
+              <MoreHorizontal className="h-3 w-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-32">
+            {task.status !== 'todo' && (
+              <DropdownMenuItem
+                onClick={(e) => handleStatusChange('todo', e)}
+                className="text-blue-400"
+              >
+                <Clock className="h-3 w-3 mr-2" />
+                待办
+              </DropdownMenuItem>
+            )}
+            {task.status !== 'in_progress' && (
+              <DropdownMenuItem
+                onClick={(e) => handleStatusChange('in_progress', e)}
+                className="text-yellow-400"
+              >
+                <Play className="h-3 w-3 mr-2" />
+                进行中
+              </DropdownMenuItem>
+            )}
+            {task.status !== 'blocked' && (
+              <DropdownMenuItem
+                onClick={(e) => handleStatusChange('blocked', e)}
+                className="text-red-400"
+              >
+                <Pause className="h-3 w-3 mr-2" />
+                阻塞中
+              </DropdownMenuItem>
+            )}
+            {task.status !== 'done' && (
+              <DropdownMenuItem
+                onClick={(e) => handleStatusChange('done', e)}
+                className="text-green-400"
+              >
+                <CheckCircle2 className="h-3 w-3 mr-2" />
+                已完成
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  };
+
   return (
     <div
-      className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
+      className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer group"
       onClick={handleClick}
     >
       <div className="flex items-start gap-3">
@@ -597,11 +774,30 @@ function TaskCard({ task, onTaskClick }: { task: any; onTaskClick: (taskId: stri
           priorityColors[task.priority as keyof typeof priorityColors]
         )} />
         <div className="flex-1 min-w-0">
-          <p className="text-white text-sm font-medium truncate">{task.name}</p>
-          <p className="text-xs text-gray-400 mt-1">
-            {task.project?.name} • {task.project?.project_group?.name}
-          </p>
-          <div className="flex items-center gap-3 mt-2">
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <p className="text-white text-sm font-medium truncate flex-1">{task.name}</p>
+            {/* 快速操作按钮 - 悬停时显示 */}
+            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+              {getQuickActions()}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 mb-2">
+            <p className="text-xs text-gray-400">
+              {task.project?.name} • {task.project?.project_group?.name}
+            </p>
+            <Badge
+              variant="secondary"
+              className={cn(
+                "text-xs h-4 px-1",
+                statusColors[task.status as keyof typeof statusColors]
+              )}
+            >
+              {statusLabels[task.status as keyof typeof statusLabels]}
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-3">
             {task.due_date && (
               <span className="text-xs text-gray-400 flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
@@ -616,7 +812,7 @@ function TaskCard({ task, onTaskClick }: { task: any; onTaskClick: (taskId: stri
             )}
           </div>
         </div>
-        <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+        <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:opacity-50" />
       </div>
     </div>
   );
