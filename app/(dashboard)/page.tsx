@@ -12,7 +12,6 @@ import {
   AlertCircle,
   TrendingUp,
   Calendar,
-  ChevronRight,
   Timer,
   Target,
   BarChart3,
@@ -812,7 +811,6 @@ function TaskCard({
             )}
           </div>
         </div>
-        <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:opacity-50" />
       </div>
     </div>
   );
