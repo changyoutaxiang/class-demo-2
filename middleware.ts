@@ -85,7 +85,14 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // 暂时禁用中间件来测试
-    // '/((?!_next/static|_next/image|favicon.ico|.*\\.).*)',
+    /*
+     * 匹配所有请求路径，除了:
+     * - _next/static (静态文件)
+     * - _next/image (图片优化)
+     * - favicon.ico (favicon文件)
+     * - 以 . 开头的文件 (隐藏文件)
+     * - api 路由
+     */
+    '/((?!_next/static|_next/image|favicon.ico|api/|.*\\.).*)',
   ],
 }

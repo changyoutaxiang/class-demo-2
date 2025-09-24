@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { User, LogOut, Settings, UserIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +21,12 @@ export function UserMenu() {
   const signOut = useAuthStore((state) => state.signOut)
   const router = useRouter()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  // 确保组件在客户端挂载后才渲染
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handleSignOut = async () => {
     try {
@@ -36,8 +42,17 @@ export function UserMenu() {
     }
   }
 
-  if (!user) {
-    return null
+  // 防止服务端渲染不一致
+  if (!mounted || !user) {
+    return (
+      <Button
+        variant="ghost"
+        className="relative h-10 w-10 rounded-full hover:bg-[#475569]"
+        disabled
+      >
+        <div className="h-9 w-9 rounded-full bg-gray-600 animate-pulse" />
+      </Button>
+    )
   }
 
   // 获取用户名的首字母作为头像

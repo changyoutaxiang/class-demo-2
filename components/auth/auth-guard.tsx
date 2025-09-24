@@ -1,0 +1,67 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/auth-store'
+
+interface AuthGuardProps {
+  children: React.ReactNode
+  fallback?: React.ReactNode
+  requireAuth?: boolean
+}
+
+export function AuthGuard({
+  children,
+  fallback = null,
+  requireAuth = true
+}: AuthGuardProps) {
+  const user = useAuthStore((state) => state.user)
+  const loading = useAuthStore((state) => state.loading)
+  const initialized = useAuthStore((state) => state.initialized)
+  const router = useRouter()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (mounted && initialized && !loading) {
+      if (requireAuth && !user) {
+        router.push('/login')
+      }
+    }
+  }, [mounted, initialized, loading, user, requireAuth, router])
+
+  // 服务端渲染期间或未挂载时
+  if (!mounted || !initialized) {
+    return fallback || (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    )
+  }
+
+  // 需要认证但用户未登录
+  if (requireAuth && !user) {
+    return fallback || (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600 mb-4">正在跳转到登录页...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+        </div>
+      </div>
+    )
+  }
+
+  return <>{children}</>
+}
+
+// 专门用于仪表盘页面的认证保护
+export function DashboardAuthGuard({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthGuard requireAuth={true}>
+      {children}
+    </AuthGuard>
+  )
+}
