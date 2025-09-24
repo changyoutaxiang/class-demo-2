@@ -15,7 +15,7 @@ export default function AuthLayout({
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // 检查当前认证状态
+    // 简化认证状态检查，不做重定向
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession()
       setUser(session?.user || null)
@@ -28,6 +28,11 @@ export default function AuthLayout({
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user || null)
       setLoading(false)
+
+      // 只在登录成功时进行跳转
+      if (event === 'SIGNED_IN' && session?.user) {
+        window.location.href = '/'
+      }
     })
 
     return () => subscription.unsubscribe()
@@ -41,18 +46,7 @@ export default function AuthLayout({
     )
   }
 
-  // 如果用户已登录，显示重定向消息
-  if (user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">正在跳转到仪表盘...</p>
-          <p className="text-sm text-gray-500 mt-2">如果没有自动跳转，请点击 <a href="/" className="text-blue-600 hover:underline">这里</a></p>
-        </div>
-      </div>
-    )
-  }
+  // 移除认证布局中的重定向逻辑，让中间件处理
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
