@@ -1,8 +1,5 @@
 "use client";
 
-// 强制动态渲染，解决 useSearchParams Suspense 问题
-export const dynamic = 'force-dynamic';
-
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,9 +62,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// 使用useSearchParams的内部组件
+// 内部组件
 function ProjectsContent() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [projects, setProjects] = useState<any[]>([]);
   const [projectGroups, setProjectGroups] = useState<any[]>([]);
@@ -1026,7 +1022,14 @@ function ProjectsContent() {
   );
 }
 
-// 主页面组件，使用Suspense包装
+// 使用useSearchParams的包装组件
+function ProjectsPageWrapper() {
+  const searchParams = useSearchParams();
+  // 目前projects页面不使用searchParams，但保留以备后用
+  return <ProjectsContent />;
+}
+
+// 主页面组件
 export default function ProjectsPage() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center h-screen">
@@ -1035,7 +1038,7 @@ export default function ProjectsPage() {
         加载中...
       </div>
     </div>}>
-      <ProjectsContent />
+      <ProjectsPageWrapper />
     </Suspense>
   );
 }

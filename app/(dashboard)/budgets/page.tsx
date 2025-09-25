@@ -1,8 +1,4 @@
 'use client';
-
-// 强制动态渲染，解决 useSearchParams Suspense 问题
-export const dynamic = 'force-dynamic';
-
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useBudgetStore } from '@/store/budgetStore';

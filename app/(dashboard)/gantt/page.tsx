@@ -1,8 +1,4 @@
 "use client";
-
-// 强制动态渲染，解决 useSearchParams Suspense 问题
-export const dynamic = 'force-dynamic';
-
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Gantt, Task as GanttTask, ViewMode } from "gantt-task-react";
