@@ -40,10 +40,12 @@ import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2, Re
 import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
 
-// 使用useSearchParams的内部组件
-function BudgetsContent() {
-  const searchParams = useSearchParams();
-  const projectId = searchParams.get('project_id');
+// 内部组件
+interface BudgetsContentProps {
+  projectId: string | null;
+}
+
+function BudgetsContent({ projectId }: BudgetsContentProps) {
 
   const {
     budgets,
@@ -667,13 +669,21 @@ function BudgetsContent() {
   );
 }
 
-// 主页面组件，使用Suspense包装
+// 使用useSearchParams的包装组件
+function BudgetsPageWrapper() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get('project_id');
+
+  return <BudgetsContent projectId={projectId} />;
+}
+
+// 主页面组件
 export default function BudgetsPage() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center h-screen">
       <div className="text-white">加载中...</div>
     </div>}>
-      <BudgetsContent />
+      <BudgetsPageWrapper />
     </Suspense>
   );
 }

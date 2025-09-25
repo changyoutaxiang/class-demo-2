@@ -39,10 +39,12 @@ import { Plus, Shield, AlertTriangle, TrendingUp, Edit, Trash2 } from 'lucide-re
 import { ProjectRisk } from '@/types/professional';
 import { toast } from 'sonner';
 
-// 使用useSearchParams的内部组件
-function RisksContent() {
-  const searchParams = useSearchParams();
-  const projectId = searchParams.get('project_id');
+// 内部组件
+interface RisksContentProps {
+  projectId: string | null;
+}
+
+function RisksContent({ projectId }: RisksContentProps) {
 
   const {
     risks,
@@ -581,7 +583,15 @@ function RisksContent() {
   );
 }
 
-// 主页面组件，使用Suspense包装
+// 使用useSearchParams的包装组件
+function RisksPageWrapper() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get('project_id');
+
+  return <RisksContent projectId={projectId} />;
+}
+
+// 主页面组件
 export default function RisksPage() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center h-screen">
@@ -590,7 +600,7 @@ export default function RisksPage() {
         加载中...
       </div>
     </div>}>
-      <RisksContent />
+      <RisksPageWrapper />
     </Suspense>
   );
 }

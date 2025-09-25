@@ -33,10 +33,12 @@ import { calculateCriticalPath, isTaskCritical } from "@/lib/gantt/critical-path
 import { generateGanttCalendarMarkers, isNonWorkingDay } from "@/lib/gantt/calendar-config";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// 使用useSearchParams的内部组件
-function GanttContent() {
-  const searchParams = useSearchParams();
-  const projectId = searchParams.get("projectId");
+// 内部组件
+interface GanttContentProps {
+  projectId: string | null;
+}
+
+function GanttContent({ projectId }: GanttContentProps) {
   const ganttRef = useRef<HTMLDivElement>(null);
 
   const [view, setView] = useState<ViewMode>(ViewMode.Day);
@@ -647,7 +649,15 @@ function GanttContent() {
   );
 }
 
-// 主页面组件，使用Suspense包装
+// 使用useSearchParams的包装组件
+function GanttPageWrapper() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get("projectId");
+
+  return <GanttContent projectId={projectId} />;
+}
+
+// 主页面组件
 export default function GanttPage() {
   return (
     <Suspense fallback={
@@ -658,7 +668,7 @@ export default function GanttPage() {
         </div>
       </div>
     }>
-      <GanttContent />
+      <GanttPageWrapper />
     </Suspense>
   );
 }

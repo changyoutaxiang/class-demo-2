@@ -17,13 +17,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// 使用useSearchParams的内部组件
-function NotebooksContent() {
-  const searchParams = useSearchParams();
-  const projectId = searchParams.get('project_id') || undefined;
-  const taskId = searchParams.get('task_id') || undefined;
-  const projectTitle = searchParams.get('project_title') || undefined;
-  const taskTitle = searchParams.get('task_title') || undefined;
+// 内部组件
+interface NotebooksContentProps {
+  projectId?: string;
+  taskId?: string;
+  projectTitle?: string;
+  taskTitle?: string;
+}
+
+function NotebooksContent({ projectId, taskId, projectTitle, taskTitle }: NotebooksContentProps) {
   const router = useRouter();
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -283,7 +285,18 @@ function NotebooksContent() {
   );
 }
 
-// 主页面组件，使用Suspense包装
+// 使用useSearchParams的包装组件
+function NotebooksPageWrapper() {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get('project_id') || undefined;
+  const taskId = searchParams.get('task_id') || undefined;
+  const projectTitle = searchParams.get('project_title') || undefined;
+  const taskTitle = searchParams.get('task_title') || undefined;
+
+  return <NotebooksContent projectId={projectId} taskId={taskId} projectTitle={projectTitle} taskTitle={taskTitle} />;
+}
+
+// 主页面组件
 export default function NotebooksPage() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center h-screen">
@@ -292,7 +305,7 @@ export default function NotebooksPage() {
         加载中...
       </div>
     </div>}>
-      <NotebooksContent />
+      <NotebooksPageWrapper />
     </Suspense>
   );
 }
