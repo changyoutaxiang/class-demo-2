@@ -194,10 +194,25 @@ export const useCollaborationStore = create<CollaborationStore>((set, get) => ({
 }))
 
 // 便捷hooks
+const EMPTY_ARRAY: UserActivity[] = []
+
 export const useActiveUsers = (resourceId: string) => {
-  return useCollaborationStore(state => state.getActiveUsers(resourceId))
+  return useCollaborationStore(state => {
+    const users = state.activeUsers.get(resourceId)
+    return users || EMPTY_ARRAY
+  })
 }
 
 export const useIsUserEditing = (resourceId: string, excludeCurrentUser = true) => {
-  return useCollaborationStore(state => state.isUserEditing(resourceId, excludeCurrentUser))
+  return useCollaborationStore(state => {
+    const activities = state.activeUsers.get(resourceId) || EMPTY_ARRAY
+    const currentUserId = useAuthStore.getState().user?.id
+
+    return activities.some(activity => {
+      const isEditing = activity.activity_type === 'editing'
+      const isCurrentUser = activity.user_id === currentUserId
+
+      return isEditing && (!excludeCurrentUser || !isCurrentUser)
+    })
+  })
 }

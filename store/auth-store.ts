@@ -57,40 +57,20 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return
     }
 
-    // 如果已经在加载中，等待
-    if (state.loading) {
-      // 返回一个 Promise，等待初始化完成
-      return new Promise<void>((resolve) => {
-        const unsubscribe = useAuthStore.subscribe((state) => {
-          if (state.initialized || !state.loading) {
-            unsubscribe()
-            resolve()
-          }
-        })
-      })
-    }
+    set({ loading: true })
 
     try {
-      set({ loading: true })
-
-      // 获取当前会话 - 添加超时
-      const sessionPromise = supabase.auth.getSession()
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Session fetch timeout')), 3000)
-      )
-
-      const result = await Promise.race([
-        sessionPromise,
-        timeoutPromise
-      ]).catch(() => ({ data: { session: null }, error: null })) as any
-
-      const { data: { session }, error } = result
+      // 简单地尝试获取会话，不设置超时
+      const { data: { session }, error } = await supabase.auth.getSession().catch(() => ({
+        data: { session: null },
+        error: new Error('Failed to get session')
+      }))
 
       if (error) {
-        console.error('Error getting session:', error)
+        console.warn('Session fetch error (non-critical):', error)
       }
 
-      // 无论成功与否，都设置为已初始化
+      // 设置状态
       set({
         user: session?.user ?? null,
         session: session ?? null,
@@ -100,7 +80,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
       // 监听认证状态变化
       if (typeof window !== 'undefined') {
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        supabase.auth.onAuthStateChange((event, session) => {
           // 忽略 INITIAL_SESSION 事件
           if (event === 'INITIAL_SESSION') {
             return
@@ -108,21 +88,16 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
           console.log('Auth state changed:', event, session?.user?.email)
 
-          // 异步更新状态
-          requestAnimationFrame(() => {
-            set({
-              user: session?.user ?? null,
-              session: session ?? null,
-              loading: false,
-            })
+          // 直接更新状态
+          set({
+            user: session?.user ?? null,
+            session: session ?? null,
+            loading: false,
           })
         })
-
-        // 存储订阅
-        (window as any).__authSubscription = subscription
       }
     } catch (error) {
-      console.error('Error initializing auth:', error)
+      console.error('Critical auth initialization error:', error)
       // 确保总是设置为已初始化
       set({
         user: null,
