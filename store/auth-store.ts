@@ -51,6 +51,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   initialize: async () => {
+    // 避免重复初始化
+    const state = get()
+    if (state.initialized || state.loading) {
+      return
+    }
+
     try {
       set({ loading: true })
 
@@ -65,16 +71,29 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         initialized: true,
       })
 
-      // 监听认证状态变化
-      supabase.auth.onAuthStateChange((event, session) => {
+      // 监听认证状态变化 - 使用 setTimeout 避免同步更新
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        // 忽略 INITIAL_SESSION 事件，因为我们已经处理过了
+        if (event === 'INITIAL_SESSION') {
+          return
+        }
+
         console.log('Auth state changed:', event, session?.user?.email)
 
-        set({
-          user: session?.user ?? null,
-          session: session ?? null,
-          loading: false,
-        })
+        // 使用 setTimeout 避免在渲染期间更新状态
+        setTimeout(() => {
+          set({
+            user: session?.user ?? null,
+            session: session ?? null,
+            loading: false,
+          })
+        }, 0)
       })
+
+      // 存储订阅以便清理
+      if (typeof window !== 'undefined') {
+        (window as any).__authSubscription = subscription
+      }
     } catch (error) {
       console.error('Error initializing auth:', error)
       set({

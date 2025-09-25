@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth-store'
 
@@ -10,7 +10,7 @@ interface AuthGuardProps {
   requireAuth?: boolean
 }
 
-function AuthGuardContent({
+export function AuthGuard({
   children,
   fallback = null,
   requireAuth = true
@@ -19,25 +19,24 @@ function AuthGuardContent({
   const loading = useAuthStore((state) => state.loading)
   const initialized = useAuthStore((state) => state.initialized)
   const router = useRouter()
-  const [mounted, setMounted] = useState(false)
-  const [shouldRedirect, setShouldRedirect] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
+    setIsMounted(true)
   }, [])
 
   useEffect(() => {
-    if (mounted && initialized && !loading && requireAuth && !user) {
-      setShouldRedirect(true)
-      const timer = setTimeout(() => {
+    // 只在客户端已挂载、初始化完成、不在加载中、需要认证且无用户时跳转
+    if (isMounted && initialized && !loading && requireAuth && !user) {
+      // 使用 requestAnimationFrame 确保在渲染后跳转
+      requestAnimationFrame(() => {
         router.push('/login')
-      }, 100) // 小延迟避免渲染冲突
-      return () => clearTimeout(timer)
+      })
     }
-  }, [mounted, initialized, loading, user, requireAuth, router])
+  }, [isMounted, initialized, loading, user, requireAuth, router])
 
-  // 服务端渲染期间或未挂载时
-  if (!mounted) {
+  // SSR 或未挂载时的加载状态
+  if (!isMounted) {
     return fallback || (
       <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
         <div className="text-white flex items-center gap-2">
@@ -48,13 +47,13 @@ function AuthGuardContent({
     )
   }
 
-  // 未初始化完成
+  // 认证初始化中
   if (!initialized || loading) {
     return fallback || (
       <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
         <div className="text-white flex items-center gap-2">
           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-          初始化...
+          初始化中...
         </div>
       </div>
     )
@@ -62,21 +61,11 @@ function AuthGuardContent({
 
   // 需要认证但用户未登录
   if (requireAuth && !user) {
-    if (shouldRedirect) {
-      return fallback || (
-        <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
-          <div className="text-center">
-            <p className="text-gray-400 mb-4">正在跳转到登录页...</p>
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-          </div>
-        </div>
-      )
-    }
     return fallback || (
       <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
-        <div className="text-white flex items-center gap-2">
-          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-          检查认证...
+        <div className="text-center">
+          <p className="text-gray-400 mb-4">正在跳转到登录页...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
         </div>
       </div>
     )
@@ -85,41 +74,11 @@ function AuthGuardContent({
   return <>{children}</>
 }
 
-export function AuthGuard(props: AuthGuardProps) {
-  return (
-    <Suspense
-      fallback={
-        props.fallback || (
-          <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
-            <div className="text-white flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              加载中...
-            </div>
-          </div>
-        )
-      }
-    >
-      <AuthGuardContent {...props} />
-    </Suspense>
-  )
-}
-
 // 专门用于仪表盘页面的认证保护
 export function DashboardAuthGuard({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
-          <div className="text-white flex items-center gap-2">
-            <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            加载仪表盘...
-          </div>
-        </div>
-      }
-    >
-      <AuthGuard requireAuth={true}>
-        {children}
-      </AuthGuard>
-    </Suspense>
+    <AuthGuard requireAuth={true}>
+      {children}
+    </AuthGuard>
   )
 }

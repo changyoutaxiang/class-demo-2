@@ -25,18 +25,18 @@ export default function RootLayout({
     <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased`}>
         <ThemeProvider>
-          <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
-              <div className="text-white flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                加载中...
+          <AuthProvider>
+            <Suspense fallback={
+              <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
+                <div className="text-white flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  加载中...
+                </div>
               </div>
-            </div>
-          }>
-            <AuthProvider>
+            }>
               {children}
-            </AuthProvider>
-          </Suspense>
+            </Suspense>
+          </AuthProvider>
         </ThemeProvider>
         <Toaster
           theme="dark"
