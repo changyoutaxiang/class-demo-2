@@ -18,7 +18,9 @@ import {
   Check,
   Play,
   Pause,
-  MoreHorizontal
+  MoreHorizontal,
+  Plus,
+  ArrowRight
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -26,11 +28,13 @@ import {
   startOfWeek,
   endOfWeek,
   differenceInDays,
+  differenceInHours,
   isToday,
   isTomorrow,
   isThisWeek,
   addDays,
-  parseISO
+  parseISO,
+  subDays
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -52,6 +56,7 @@ export default function DashboardPage() {
   const [overdueTasks, setOverdueTasks] = useState<any[]>([]);
   const [riskTasks, setRiskTasks] = useState<any[]>([]);
   const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
+  const [recentAdditions, setRecentAdditions] = useState<any[]>([]);
 
   // 任务详情对话框状态
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -87,6 +92,7 @@ export default function DashboardPage() {
         fetchProjectsWithProgress(),
         fetchCurrentWeekTasks(),
         fetchOverdueAndRiskTasks(),
+        fetchRecentAdditions(),
       ]);
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
@@ -216,6 +222,62 @@ export default function DashboardPage() {
     }
   };
 
+  // 获取最近7天新增的项目和任务
+  const fetchRecentAdditions = async () => {
+    try {
+      const sevenDaysAgo = subDays(new Date(), 7);
+
+      // 获取新增项目
+      const { data: newProjects } = await supabase
+        .from("projects")
+        .select(`
+          id,
+          name,
+          status,
+          created_at,
+          project_group:project_groups (
+            id,
+            name
+          )
+        `)
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false });
+
+      // 获取新增任务
+      const { data: newTasks } = await supabase
+        .from("tasks")
+        .select(`
+          id,
+          name,
+          status,
+          priority,
+          created_at,
+          project:projects (
+            id,
+            name,
+            project_group:project_groups (
+              name
+            )
+          )
+        `)
+        .gte("created_at", sevenDaysAgo.toISOString())
+        .order("created_at", { ascending: false });
+
+      // 合并并按时间排序
+      const allItems = [
+        ...(newProjects || []).map(p => ({ ...p, type: 'project' })),
+        ...(newTasks || []).map(t => ({ ...t, type: 'task' }))
+      ].sort((a, b) => {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+
+      // 限制最多显示10条
+      setRecentAdditions(allItems.slice(0, 10));
+    } catch (error) {
+      console.error("Error fetching recent additions:", error);
+    }
+  };
+
   // 获取超期任务（只获取真正超期的）
   const fetchOverdueAndRiskTasks = async () => {
     try {
@@ -292,6 +354,27 @@ export default function DashboardPage() {
       }
     } catch (error) {
       console.error("Error fetching overdue tasks:", error);
+    }
+  };
+
+  // 获取相对时间显示
+  const getRelativeTime = (createdAt: string) => {
+    const date = parseISO(createdAt);
+    const now = new Date();
+    const hours = differenceInHours(now, date);
+
+    if (hours < 1) return '刚刚';
+    if (hours < 24) return `${hours}小时前`;
+    if (hours < 48) return '昨天';
+    return format(date, 'MM-dd');
+  };
+
+  // 处理导航到项目或任务
+  const handleNavigateToItem = (item: any) => {
+    if (item.type === 'project') {
+      router.push(`/kanban?projectId=${item.id}`);
+    } else {
+      handleTaskClick(item.id);
     }
   };
 
@@ -499,6 +582,129 @@ export default function DashboardPage() {
               <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                 <Calendar className="h-12 w-12 mb-4 opacity-50" />
                 <p>本周暂无任务安排</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 近期新增模块 - 放在本周任务后面 */}
+      <div className="w-full">
+        <Card className="bg-[#1e293b] border-[#475569]">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5" />
+                近期新增
+                <span className="text-xs text-gray-400 font-normal">
+                  过去7天
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="font-normal">
+                  {recentAdditions.filter(item => item.type === 'project').length} 个项目
+                </Badge>
+                <Badge variant="secondary" className="font-normal">
+                  {recentAdditions.filter(item => item.type === 'task').length} 个任务
+                </Badge>
+              </div>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
+              </div>
+            ) : recentAdditions.length > 0 ? (
+              <div className="space-y-3">
+                {recentAdditions.map((item) => (
+                  <div key={`${item.type}-${item.id}`} className="flex items-start gap-3 group">
+                    {/* 时间标记 */}
+                    <div className="text-xs text-gray-500 w-16 pt-1 text-right">
+                      {getRelativeTime(item.created_at)}
+                    </div>
+
+                    {/* 内容区 */}
+                    <div
+                      className="flex-1 bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
+                      onClick={() => handleNavigateToItem(item)}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            {item.type === 'project' ? (
+                              <Badge className="bg-blue-500/20 text-blue-500 border-0 text-xs">
+                                项目
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-green-500/20 text-green-500 border-0 text-xs">
+                                任务
+                              </Badge>
+                            )}
+                            <span className="text-white text-sm font-medium">
+                              {item.name}
+                            </span>
+                          </div>
+
+                          <div className="text-xs text-gray-400">
+                            {item.type === 'project'
+                              ? `项目组：${item.project_group?.name || '未分组'}`
+                              : `项目：${item.project?.name || '未分配'} • ${item.project?.project_group?.name || '未分组'}`
+                            }
+                          </div>
+
+                          {/* 任务显示优先级 */}
+                          {item.type === 'task' && item.priority && (
+                            <div className="flex items-center gap-2 mt-2">
+                              <Badge
+                                variant="secondary"
+                                className={cn(
+                                  "text-xs h-4 px-1",
+                                  item.priority === 'urgent' && "bg-red-500/20 text-red-500",
+                                  item.priority === 'high' && "bg-orange-500/20 text-orange-500",
+                                  item.priority === 'medium' && "bg-yellow-500/20 text-yellow-500",
+                                  item.priority === 'low' && "bg-green-500/20 text-green-500"
+                                )}
+                              >
+                                {item.priority === 'urgent' && '紧急'}
+                                {item.priority === 'high' && '高'}
+                                {item.priority === 'medium' && '中'}
+                                {item.priority === 'low' && '低'}
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 快捷操作按钮 */}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleNavigateToItem(item);
+                          }}
+                        >
+                          <ArrowRight className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* 查看更多提示 */}
+                {recentAdditions.length >= 10 && (
+                  <div className="text-center pt-2">
+                    <p className="text-xs text-gray-500">
+                      仅显示最近10条记录
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+                <Plus className="h-12 w-12 mb-4 opacity-50" />
+                <p>过去7天暂无新增内容</p>
               </div>
             )}
           </CardContent>
