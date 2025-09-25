@@ -34,10 +34,25 @@ export function AuthGuard({
   }, [mounted, initialized, loading, user, requireAuth, router])
 
   // 服务端渲染期间或未挂载时
-  if (!mounted || !initialized) {
+  if (!mounted) {
     return fallback || (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
+        <div className="text-white flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          加载中...
+        </div>
+      </div>
+    )
+  }
+
+  // 未初始化完成
+  if (!initialized || loading) {
+    return fallback || (
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
+        <div className="text-white flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          初始化...
+        </div>
       </div>
     )
   }
