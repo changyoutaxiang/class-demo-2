@@ -1,13 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, use } from 'react'
 import { useAuthStore } from '@/store/auth-store'
 
-export default function AuthProvider({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+let initPromise: Promise<void> | null = null
+
+function AuthInitializer({ children }: { children: React.ReactNode }) {
   const initialize = useAuthStore((state) => state.initialize)
   const initialized = useAuthStore((state) => state.initialized)
   const [isClient, setIsClient] = useState(false)
@@ -16,14 +14,20 @@ export default function AuthProvider({
     setIsClient(true)
   }, [])
 
-  useEffect(() => {
-    if (isClient && !initialized) {
-      initialize()
-    }
-  }, [initialize, initialized, isClient])
+  // 创建或获取初始化Promise
+  if (isClient && !initialized && !initPromise) {
+    initPromise = initialize().finally(() => {
+      initPromise = null
+    })
+  }
 
-  // 在初始化期间显示加载状态
-  if (!isClient || !initialized) {
+  // 如果有正在进行的初始化，使用use()来挂起
+  if (initPromise) {
+    use(initPromise)
+  }
+
+  // 服务端渲染期间
+  if (!isClient) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
         <div className="text-center">
@@ -34,5 +38,25 @@ export default function AuthProvider({
     )
   }
 
+  // 等待初始化完成
+  if (!initialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-400">正在初始化认证...</p>
+        </div>
+      </div>
+    )
+  }
+
   return <>{children}</>
+}
+
+export default function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return <AuthInitializer>{children}</AuthInitializer>
 }
