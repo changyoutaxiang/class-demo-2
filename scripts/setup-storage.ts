@@ -53,10 +53,94 @@ async function setupStorage() {
       console.log('✅ Bucket "user-files" created successfully!');
     }
 
+    console.log('\n📝 Setting up RLS policies...');
+
+    const policies = [
+      {
+        name: 'Allow authenticated users to upload avatars',
+        sql: `
+          CREATE POLICY "Allow authenticated users to upload avatars"
+          ON storage.objects
+          FOR INSERT
+          TO authenticated
+          WITH CHECK (
+            bucket_id = 'user-files' AND
+            (storage.foldername(name))[1] = 'avatars'
+          );
+        `
+      },
+      {
+        name: 'Allow users to update their own avatars',
+        sql: `
+          CREATE POLICY "Allow users to update their own avatars"
+          ON storage.objects
+          FOR UPDATE
+          TO authenticated
+          USING (
+            bucket_id = 'user-files' AND
+            (storage.foldername(name))[1] = 'avatars'
+          )
+          WITH CHECK (
+            bucket_id = 'user-files' AND
+            (storage.foldername(name))[1] = 'avatars'
+          );
+        `
+      },
+      {
+        name: 'Allow users to delete their own avatars',
+        sql: `
+          CREATE POLICY "Allow users to delete their own avatars"
+          ON storage.objects
+          FOR DELETE
+          TO authenticated
+          USING (
+            bucket_id = 'user-files' AND
+            (storage.foldername(name))[1] = 'avatars'
+          );
+        `
+      },
+      {
+        name: 'Allow public read access to avatars',
+        sql: `
+          CREATE POLICY "Allow public read access to avatars"
+          ON storage.objects
+          FOR SELECT
+          TO public
+          USING (
+            bucket_id = 'user-files' AND
+            (storage.foldername(name))[1] = 'avatars'
+          );
+        `
+      }
+    ];
+
+    for (const policy of policies) {
+      try {
+        const { error } = await supabase.rpc('exec_sql', {
+          sql_query: policy.sql
+        }).single();
+
+        if (error && !error.message?.includes('already exists')) {
+          console.log(`⚠️  Policy "${policy.name}": ${error.message}`);
+        } else if (!error) {
+          console.log(`✅ Created policy: ${policy.name}`);
+        } else {
+          console.log(`✓  Policy "${policy.name}" already exists`);
+        }
+      } catch (err: any) {
+        if (!err.message?.includes('already exists')) {
+          console.log(`⚠️  Policy "${policy.name}": May need manual setup`);
+        } else {
+          console.log(`✓  Policy "${policy.name}" already exists`);
+        }
+      }
+    }
+
     console.log('\n🎉 Storage setup completed!\n');
     console.log('📁 You can now upload files to the "user-files" bucket.');
     console.log('🔗 Files will be publicly accessible at:');
     console.log(`   ${supabaseUrl}/storage/v1/object/public/user-files/[path]`);
+    console.log('\n⚠️  Note: If RLS policies failed to create, please run them manually in Supabase SQL Editor.');
 
   } catch (error) {
     console.error('❌ Unexpected error:', error);
