@@ -100,6 +100,9 @@ export async function createProject(project: {
 }) {
 
   try {
+    // 获取当前用户
+    const { data: { user } } = await supabase.auth.getUser()
+
     // 创建项目
     const { data: projectData, error: projectError } = await supabase
       .from('projects')
@@ -112,6 +115,7 @@ export async function createProject(project: {
         start_date: project.start_date || null,
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
         owner: project.owner || null,
+        created_by: user?.id,
       })
       .select()
       .single()
