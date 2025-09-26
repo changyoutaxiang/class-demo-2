@@ -629,90 +629,79 @@ export default function DashboardPage() {
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
               </div>
             ) : recentAdditions.length > 0 ? (
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {recentAdditions.map((item) => (
-                  <div key={`${item.type}-${item.id}`} className="flex items-start gap-3 group">
-                    {/* 时间标记 */}
-                    <div className="text-xs text-gray-500 w-16 pt-1 text-right">
-                      {getRelativeTime(item.created_at)}
+                  <div
+                    key={`${item.type}-${item.id}`}
+                    className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer group"
+                    onClick={() => handleNavigateToItem(item)}
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        {item.type === 'project' ? (
+                          <Badge className="bg-blue-500/20 text-blue-500 border-0 text-xs shrink-0">
+                            项目
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-green-500/20 text-green-500 border-0 text-xs shrink-0">
+                            任务
+                          </Badge>
+                        )}
+                        <span className="text-white text-sm font-medium truncate">
+                          {item.name}
+                        </span>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 shrink-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleNavigateToItem(item);
+                        }}
+                      >
+                        <ArrowRight className="h-3 w-3" />
+                      </Button>
                     </div>
 
-                    {/* 内容区 */}
-                    <div
-                      className="flex-1 bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
-                      onClick={() => handleNavigateToItem(item)}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            {item.type === 'project' ? (
-                              <Badge className="bg-blue-500/20 text-blue-500 border-0 text-xs">
-                                项目
-                              </Badge>
-                            ) : (
-                              <Badge className="bg-green-500/20 text-green-500 border-0 text-xs">
-                                任务
-                              </Badge>
+                    <div className="text-xs text-gray-400 mb-2">
+                      {item.type === 'project'
+                        ? `项目组：${item.project_group?.name || '未分组'}`
+                        : `项目：${item.project?.name || '未分配'} • ${item.project?.project_group?.name || '未分组'}`
+                      }
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1">
+                        {item.created_by && (
+                          <span className={cn(
+                            "text-xs",
+                            item.created_by === currentUserId ? "text-blue-400" : "text-gray-500"
+                          )}>
+                            创建者：{item.created_by === currentUserId ? "我" : "其他"}
+                          </span>
+                        )}
+                        {item.type === 'task' && item.priority && (
+                          <Badge
+                            variant="secondary"
+                            className={cn(
+                              "text-xs h-4 px-1",
+                              item.priority === 'urgent' && "bg-red-500/20 text-red-500",
+                              item.priority === 'high' && "bg-orange-500/20 text-orange-500",
+                              item.priority === 'medium' && "bg-yellow-500/20 text-yellow-500",
+                              item.priority === 'low' && "bg-green-500/20 text-green-500"
                             )}
-                            <span className="text-white text-sm font-medium">
-                              {item.name}
-                            </span>
-                          </div>
-
-                          <div className="text-xs text-gray-400 space-y-0.5">
-                            <div>
-                              {item.type === 'project'
-                                ? `项目组：${item.project_group?.name || '未分组'}`
-                                : `项目：${item.project?.name || '未分配'} • ${item.project?.project_group?.name || '未分组'}`
-                              }
-                            </div>
-                            {item.created_by && (
-                              <div className="flex items-center gap-1">
-                                <span className="text-gray-500">创建者：</span>
-                                <span className={cn(
-                                  item.created_by === currentUserId ? "text-blue-400" : "text-gray-400"
-                                )}>
-                                  {item.created_by === currentUserId ? "我" : "其他用户"}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* 任务显示优先级 */}
-                          {item.type === 'task' && item.priority && (
-                            <div className="flex items-center gap-2 mt-2">
-                              <Badge
-                                variant="secondary"
-                                className={cn(
-                                  "text-xs h-4 px-1",
-                                  item.priority === 'urgent' && "bg-red-500/20 text-red-500",
-                                  item.priority === 'high' && "bg-orange-500/20 text-orange-500",
-                                  item.priority === 'medium' && "bg-yellow-500/20 text-yellow-500",
-                                  item.priority === 'low' && "bg-green-500/20 text-green-500"
-                                )}
-                              >
-                                {item.priority === 'urgent' && '紧急'}
-                                {item.priority === 'high' && '高'}
-                                {item.priority === 'medium' && '中'}
-                                {item.priority === 'low' && '低'}
-                              </Badge>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* 快捷操作按钮 */}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleNavigateToItem(item);
-                          }}
-                        >
-                          <ArrowRight className="h-3 w-3" />
-                        </Button>
+                          >
+                            {item.priority === 'urgent' && '紧急'}
+                            {item.priority === 'high' && '高'}
+                            {item.priority === 'medium' && '中'}
+                            {item.priority === 'low' && '低'}
+                          </Badge>
+                        )}
                       </div>
+                      <span className="text-xs text-gray-500 shrink-0">
+                        {getRelativeTime(item.created_at)}
+                      </span>
                     </div>
                   </div>
                 ))}
