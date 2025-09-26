@@ -14,7 +14,7 @@ import { useThemeStore } from '@/store/theme-store';
 import { useUser, useAuthStore } from '@/store/auth-store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { createClient } from '@/lib/supabase/client';
+import { supabase } from '@/lib/supabase/client';
 import { compressImage, formatFileSize } from '@/lib/utils/image-compression';
 import {
   Settings as SettingsIcon,
@@ -44,7 +44,6 @@ import {
 export default function SettingsPage() {
   const user = useUser();
   const refreshUser = useAuthStore((state) => state.refreshUser);
-  const supabase = createClient();
 
   const {
     theme,
