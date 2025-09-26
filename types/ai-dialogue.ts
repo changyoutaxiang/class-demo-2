@@ -1,7 +1,7 @@
 export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
-  timestamp: Date;
+  timestamp: Date | string;
   metadata?: {
     questionType?: QuestionType;
     dimension?: QualityDimension;
