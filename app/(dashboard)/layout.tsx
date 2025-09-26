@@ -3,7 +3,6 @@
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
-import { AIChatAssistant } from "@/components/ai/ai-chat-assistant";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
 
 // 主布局 - PRD 3.2.1定义的布局结构
@@ -28,9 +27,6 @@ export default function DashboardLayout({
               {children}
             </div>
           </main>
-
-          {/* AI聊天助手 */}
-          <AIChatAssistant />
         </div>
       </KeyboardShortcutsProvider>
     </DashboardAuthGuard>

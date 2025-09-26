@@ -25,17 +25,6 @@ export function Header() {
 
         {/* 右侧功能按钮 */}
         <div className="flex items-center space-x-4">
-          {/* AI助手按钮 */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-gray-300 hover:text-white hover:bg-[#475569]"
-            onClick={() => router.push('/ai')}
-          >
-            <Bot className="h-5 w-5" />
-            <span className="ml-2">AI助手</span>
-          </Button>
-
           {/* 用户菜单 */}
           <UserMenu />
         </div>

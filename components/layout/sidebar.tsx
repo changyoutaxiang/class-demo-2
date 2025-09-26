@@ -17,7 +17,7 @@ import {
   DollarSign,
   Users,
   Clock,
-  MessageCircle,
+  Brain,
 } from "lucide-react";
 
 // Sidebar组件 - 简化版，移除项目组部分
@@ -36,7 +36,7 @@ export function Sidebar() {
     { name: "成本管理", href: "/budgets", icon: DollarSign },
     { name: "资源管理", href: "/resources", icon: Users },
     { name: "时间管理", href: "/time-management", icon: Clock },
-    { name: "AI问答", href: "/ai-qa", icon: MessageCircle },
+    { name: "AI中心", href: "/ai", icon: Brain },
     { name: "报表统计", href: "/reports", icon: BarChart3 },
   ];
 
