@@ -95,15 +95,14 @@ export const POST = withValidation(
       const { data: task, error: taskError } = await supabase
         .from("tasks")
         .insert({
-          title,
+          name: title,
           description,
           project_id,
           priority,
           status,
           start_date,
           due_date,
-          assigned_to,
-          progress: 0,
+          owner: assigned_to,
           created_by: user?.id
         })
         .select()
