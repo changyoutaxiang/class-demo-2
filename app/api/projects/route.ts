@@ -76,12 +76,14 @@ export const POST = withValidation(
   async (req: NextRequest, { body }: { body: any }) => {
     try {
       const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
 
       const { data, error } = await supabase
         .from("projects")
         .insert({
           ...body,
-          progress: 0
+          progress: 0,
+          created_by: user?.id
         })
         .select()
         .single();

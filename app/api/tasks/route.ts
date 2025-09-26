@@ -90,6 +90,8 @@ export const POST = withValidation(
         tags
       } = body;
 
+      const { data: { user } } = await supabase.auth.getUser();
+
       const { data: task, error: taskError } = await supabase
         .from("tasks")
         .insert({
@@ -101,7 +103,8 @@ export const POST = withValidation(
           start_date,
           due_date,
           assigned_to,
-          progress: 0
+          progress: 0,
+          created_by: user?.id
         })
         .select()
         .single();
