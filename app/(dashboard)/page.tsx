@@ -222,10 +222,10 @@ export default function DashboardPage() {
     }
   };
 
-  // 获取最近7天新增的项目和任务
+  // 获取最近3天新增的项目和任务
   const fetchRecentAdditions = async () => {
     try {
-      const sevenDaysAgo = subDays(new Date(), 7);
+      const sevenDaysAgo = subDays(new Date(), 3);
 
       // 获取新增项目
       const { data: newProjects } = await supabase
@@ -597,7 +597,7 @@ export default function DashboardPage() {
                 <TrendingUp className="h-5 w-5" />
                 近期新增
                 <span className="text-xs text-gray-400 font-normal">
-                  过去7天
+                  过去3天
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -704,7 +704,7 @@ export default function DashboardPage() {
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-gray-400">
                 <Plus className="h-12 w-12 mb-4 opacity-50" />
-                <p>过去7天暂无新增内容</p>
+                <p>过去3天暂无新增内容</p>
               </div>
             )}
           </CardContent>
