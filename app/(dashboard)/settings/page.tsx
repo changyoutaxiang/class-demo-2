@@ -11,6 +11,11 @@ import { BackupManagerUI } from '@/components/backup/backup-manager-ui';
 import { ProjectGroupManager } from '@/components/project-group/ProjectGroupManager';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
+import { useUser, useAuthStore } from '@/store/auth-store';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
+import { createClient } from '@/lib/supabase/client';
+import { compressImage, formatFileSize } from '@/lib/utils/image-compression';
 import {
   Settings as SettingsIcon,
   Palette,
@@ -31,10 +36,16 @@ import {
   RefreshCw,
   Download,
   Upload,
-  Folder
+  Folder,
+  User,
+  Camera
 } from 'lucide-react';
 
 export default function SettingsPage() {
+  const user = useUser();
+  const refreshUser = useAuthStore((state) => state.refreshUser);
+  const supabase = createClient();
+
   const {
     theme,
     colorScheme,
@@ -66,6 +77,9 @@ export default function SettingsPage() {
     weeklyReport: true
   });
 
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
   const handleSave = () => {
     // 保存设置到localStorage或后端
     toast.success('设置已保存');
@@ -75,6 +89,92 @@ export default function SettingsPage() {
     resetToDefaults();
     toast.success('已恢复默认设置');
   };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const originalFile = e.target.files?.[0];
+    if (!originalFile || !user) return;
+
+    if (!originalFile.type.startsWith('image/')) {
+      toast.error('只能上传图片文件');
+      return;
+    }
+
+    try {
+      setUploadingAvatar(true);
+
+      const originalSize = originalFile.size;
+      const maxSizeMB = 2;
+      const maxSizeBytes = maxSizeMB * 1024 * 1024;
+
+      let fileToUpload = originalFile;
+
+      if (originalSize > maxSizeBytes) {
+        toast.info(`正在压缩图片... 原始大小: ${formatFileSize(originalSize)}`);
+
+        fileToUpload = await compressImage(originalFile, {
+          maxSizeMB: 2,
+          maxWidthOrHeight: 800,
+          initialQuality: 0.9,
+          minQuality: 0.6,
+          mimeType: 'image/jpeg'
+        });
+
+        const compressedSize = fileToUpload.size;
+        const savedPercent = Math.round(((originalSize - compressedSize) / originalSize) * 100);
+
+        toast.success(
+          `压缩完成! ${formatFileSize(originalSize)} → ${formatFileSize(compressedSize)} (节省 ${savedPercent}%)`
+        );
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+      };
+      reader.readAsDataURL(fileToUpload);
+
+      const fileExt = fileToUpload.name.split('.').pop();
+      const fileName = `${user.id}_${Date.now()}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('user-files')
+        .upload(filePath, fileToUpload, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('user-files')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl }
+      });
+
+      if (updateError) throw updateError;
+
+      await refreshUser();
+      toast.success('头像已更新');
+    } catch (error) {
+      console.error('Upload avatar error:', error);
+      toast.error('上传头像失败，请重试');
+      setAvatarPreview(null);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '用户';
+  const initials = getInitials(displayName);
 
   return (
     <div className="container mx-auto p-6 max-w-6xl">
@@ -86,8 +186,12 @@ export default function SettingsPage() {
         <p className="text-gray-400 mt-2">自定义您的项目管理系统</p>
       </div>
 
-      <Tabs defaultValue="appearance" className="space-y-6">
+      <Tabs defaultValue="profile" className="space-y-6">
         <TabsList className="bg-gray-800 border-gray-700">
+          <TabsTrigger value="profile" className="data-[state=active]:bg-gray-700">
+            <User className="h-4 w-4 mr-2" />
+            个人资料
+          </TabsTrigger>
           <TabsTrigger value="appearance" className="data-[state=active]:bg-gray-700">
             <Palette className="h-4 w-4 mr-2" />
             外观
@@ -113,6 +217,83 @@ export default function SettingsPage() {
             关于
           </TabsTrigger>
         </TabsList>
+
+        {/* 个人资料 */}
+        <TabsContent value="profile">
+          <Card className="bg-gray-800 border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white">个人资料</CardTitle>
+              <CardDescription className="text-gray-400">
+                管理您的个人信息和头像
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* 头像上传 */}
+              <div className="flex items-center gap-6">
+                <div className="relative">
+                  <Avatar className="h-24 w-24">
+                    <AvatarImage
+                      src={avatarPreview || user?.user_metadata?.avatar_url}
+                      alt={displayName}
+                    />
+                    <AvatarFallback className="bg-blue-600 text-white text-2xl font-semibold">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <label
+                    htmlFor="avatar-upload"
+                    className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors"
+                  >
+                    <Camera className="h-4 w-4 text-white" />
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAvatarChange}
+                      disabled={uploadingAvatar}
+                    />
+                  </label>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-white font-semibold mb-1">{displayName}</h3>
+                  <p className="text-gray-400 text-sm mb-3">{user?.email}</p>
+                  <p className="text-gray-500 text-xs">
+                    点击相机图标上传新头像。支持 JPG、PNG、GIF 格式。
+                    <br />
+                    大于 2MB 的图片将自动压缩,无需担心文件大小。
+                  </p>
+                  {uploadingAvatar && (
+                    <p className="text-blue-400 text-sm mt-2">正在处理...</p>
+                  )}
+                </div>
+              </div>
+
+              {/* 用户信息 */}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="display-name" className="text-white">显示名称</Label>
+                  <Input
+                    id="display-name"
+                    defaultValue={displayName}
+                    className="bg-gray-700 border-gray-600 text-white"
+                    placeholder="输入您的显示名称"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-white">电子邮箱</Label>
+                  <Input
+                    id="email"
+                    value={user?.email || ''}
+                    disabled
+                    className="bg-gray-700 border-gray-600 text-gray-400"
+                  />
+                  <p className="text-xs text-gray-500">电子邮箱无法修改</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* 外观设置 */}
         <TabsContent value="appearance">

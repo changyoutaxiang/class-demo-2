@@ -16,6 +16,7 @@ interface AuthActions {
   setInitialized: (initialized: boolean) => void
   signOut: () => Promise<void>
   initialize: () => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 type AuthStore = AuthState & AuthActions
@@ -105,6 +106,22 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         loading: false,
         initialized: true,
       })
+    }
+  },
+
+  refreshUser: async () => {
+    try {
+      const { data: { user }, error } = await supabase.auth.getUser()
+      if (error) throw error
+
+      const { data: { session } } = await supabase.auth.getSession()
+
+      set({
+        user: user,
+        session: session,
+      })
+    } catch (error) {
+      console.error('Error refreshing user:', error)
     }
   },
 }))

@@ -4,9 +4,12 @@ import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "./global-search";
 import { UserMenu } from "./user-menu";
+import { useRouter } from "next/navigation";
 
 // Header组件 - PRD 3.2.2定义：高度60px
 export function Header() {
+  const router = useRouter();
+
   return (
     <header className="fixed top-0 left-0 right-0 h-[60px] bg-[#1e293b] border-b border-[#475569] z-50">
       <div className="flex items-center justify-between h-full px-4">
@@ -27,6 +30,7 @@ export function Header() {
             variant="ghost"
             size="sm"
             className="text-gray-300 hover:text-white hover:bg-[#475569]"
+            onClick={() => router.push('/ai')}
           >
             <Bot className="h-5 w-5" />
             <span className="ml-2">AI助手</span>
