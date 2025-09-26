@@ -57,6 +57,7 @@ export default function DashboardPage() {
   const [riskTasks, setRiskTasks] = useState<any[]>([]);
   const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
   const [recentAdditions, setRecentAdditions] = useState<any[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // 任务详情对话框状态
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -67,7 +68,17 @@ export default function DashboardPage() {
   const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }); // 周日结束
 
   useEffect(() => {
+    // 获取当前用户
+    const getCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        setCurrentUserId(user.id);
+      }
+    };
+
+    getCurrentUser();
     fetchDashboardData();
+
     // 设置自动刷新
     const interval = setInterval(fetchDashboardData, 6 * 60 * 60 * 1000); // 6小时刷新一次
     return () => clearInterval(interval);
@@ -235,6 +246,7 @@ export default function DashboardPage() {
           name,
           status,
           created_at,
+          created_by,
           project_group:project_groups (
             id,
             name
@@ -252,6 +264,7 @@ export default function DashboardPage() {
           status,
           priority,
           created_at,
+          created_by,
           project:projects (
             id,
             name,
@@ -646,11 +659,23 @@ export default function DashboardPage() {
                             </span>
                           </div>
 
-                          <div className="text-xs text-gray-400">
-                            {item.type === 'project'
-                              ? `项目组：${item.project_group?.name || '未分组'}`
-                              : `项目：${item.project?.name || '未分配'} • ${item.project?.project_group?.name || '未分组'}`
-                            }
+                          <div className="text-xs text-gray-400 space-y-0.5">
+                            <div>
+                              {item.type === 'project'
+                                ? `项目组：${item.project_group?.name || '未分组'}`
+                                : `项目：${item.project?.name || '未分配'} • ${item.project?.project_group?.name || '未分组'}`
+                              }
+                            </div>
+                            {item.created_by && (
+                              <div className="flex items-center gap-1">
+                                <span className="text-gray-500">创建者：</span>
+                                <span className={cn(
+                                  item.created_by === currentUserId ? "text-blue-400" : "text-gray-400"
+                                )}>
+                                  {item.created_by === currentUserId ? "我" : "其他用户"}
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           {/* 任务显示优先级 */}
