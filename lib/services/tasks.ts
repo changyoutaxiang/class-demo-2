@@ -41,12 +41,15 @@ export const taskService = {
     estimated_cost?: number
     actual_cost?: number
   }) {
+    const { data: { user } } = await supabase.auth.getUser()
+
     const { data, error } = await supabase
       .from('tasks')
       .insert([{
         ...task,
         status: task.status || 'todo',
-        priority: task.priority || 'medium'
+        priority: task.priority || 'medium',
+        created_by: user?.id
       }])
       .select()
       .single()
