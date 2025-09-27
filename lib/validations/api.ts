@@ -5,9 +5,11 @@ export const createProjectSchema = z.object({
   name: z.string().min(1, '项目名称不能为空').max(100, '项目名称不能超过100个字符'),
   description: z.string().max(500, '项目描述不能超过500个字符').optional(),
   project_group_id: z.string().uuid('无效的项目组ID'),
-  status: z.enum(['规划中', '进行中', '已暂停', '已完成', '已取消']).optional().default('规划中'),
-  priority: z.enum(['紧急', '高', '中', '低']).optional().default('中'),
+  status: z.enum(['规划中', '进行中', '已暂停', '已完成', '已取消', 'planning', 'in_progress', 'archived', 'completed']).optional().default('规划中'),
+  priority: z.enum(['紧急', '高', '中', '低', 'urgent', 'high', 'medium', 'low']).optional().default('中'),
+  owner: z.string().max(100, '负责人名称不能超过100个字符').optional(),
   start_date: z.string().datetime('无效的开始日期').optional(),
+  estimated_end_date: z.string().datetime('无效的结束日期').optional(),
   end_date: z.string().datetime('无效的结束日期').optional(),
   estimated_hours: z.number().min(0, '预估工时不能为负数').optional(),
   budget: z.number().min(0, '预算不能为负数').optional()
