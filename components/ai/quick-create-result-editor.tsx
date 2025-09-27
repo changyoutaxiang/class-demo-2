@@ -46,8 +46,8 @@ export function QuickCreateResultEditor({
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('__none__');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('__none__');
   const [editableData, setEditableData] = useState(initialData);
   const [isSaving, setSaving] = useState(false);
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
@@ -104,6 +104,8 @@ export function QuickCreateResultEditor({
           console.log('[QuickCreateResultEditor] 默认选中项目ID:', projects[0].id);
         } else if (projects.length === 0) {
           console.warn('[QuickCreateResultEditor] 没有可用项目');
+        } else if (type === 'note') {
+          setSelectedProjectId('__none__');
         }
       } else {
         console.error('[QuickCreateResultEditor] 获取项目失败,状态码:', response.status);
@@ -127,7 +129,7 @@ export function QuickCreateResultEditor({
         const tasks = result.data?.tasks || result.tasks || [];
         console.log('[QuickCreateResultEditor] 任务数量:', tasks.length);
         setTasks(tasks);
-        setSelectedTaskId('');
+        setSelectedTaskId('__none__');
       } else {
         console.error('[QuickCreateResultEditor] 获取任务失败,状态码:', response.status);
         toast.error('获取任务列表失败');
@@ -217,10 +219,10 @@ export function QuickCreateResultEditor({
           is_favorite: noteData.is_favorite || false,
         };
 
-        if (selectedProjectId) {
+        if (selectedProjectId && selectedProjectId !== '__none__') {
           body.project_id = selectedProjectId;
         }
-        if (selectedTaskId) {
+        if (selectedTaskId && selectedTaskId !== '__none__') {
           body.task_id = selectedTaskId;
         }
       }
@@ -548,7 +550,7 @@ export function QuickCreateResultEditor({
                   <SelectValue placeholder="选择项目（可选）" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">不关联项目</SelectItem>
+                  <SelectItem value="__none__">不关联项目</SelectItem>
                   {projects.map((project) => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
@@ -558,7 +560,7 @@ export function QuickCreateResultEditor({
               </Select>
             </div>
 
-            {selectedProjectId && (
+            {selectedProjectId && selectedProjectId !== '__none__' && (
               isLoadingTasks ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -572,7 +574,7 @@ export function QuickCreateResultEditor({
                       <SelectValue placeholder="选择任务（可选）" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">不关联任务</SelectItem>
+                      <SelectItem value="__none__">不关联任务</SelectItem>
                       {tasks.map((task) => (
                         <SelectItem key={task.id} value={task.id}>
                           {task.name}
