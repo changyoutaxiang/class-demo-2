@@ -129,9 +129,23 @@ export function ConfigEditor({ feature, onUpdate }: ConfigEditorProps) {
     <div className="h-full flex flex-col">
       <div className="flex-shrink-0 bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="flex-1">
             <h2 className="text-xl font-bold text-gray-900">{feature.feature_name}</h2>
-            <p className="text-sm text-gray-500 mt-1">{feature.description || feature.feature_key}</p>
+            {feature.description && (
+              <div className="mt-2 space-y-1">
+                {feature.description.split('📍').map((part, index) => {
+                  if (index === 0) {
+                    return <p key={index} className="text-sm text-gray-600">{part.trim()}</p>;
+                  }
+                  return (
+                    <div key={index} className="flex items-center gap-2 text-sm">
+                      <span className="text-blue-600">📍</span>
+                      <span className="text-gray-700 font-medium">{part.trim()}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -146,9 +160,10 @@ export function ConfigEditor({ feature, onUpdate }: ConfigEditorProps) {
             <button
               onClick={() => setShowTest(!showTest)}
               className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              title="使用当前编辑的配置进行测试（不会保存到数据库）"
             >
               <TestTube className="h-4 w-4 inline mr-2" />
-              测试
+              测试{hasChanges && <span className="text-xs text-blue-600">（草稿）</span>}
             </button>
 
             <button
@@ -174,39 +189,53 @@ export function ConfigEditor({ feature, onUpdate }: ConfigEditorProps) {
           </div>
         </div>
 
-        {hasChanges && (
-          <div className="mt-3 px-3 py-2 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
-            ⚠️ 您有未保存的更改
+        <div className="mt-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-blue-800 font-medium">📋 当前配置（版本 {feature.version}）</span>
+              <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded">数据库中生效的配置</span>
+            </div>
+            {hasChanges && (
+              <span className="text-yellow-700 text-sm font-medium bg-yellow-100 px-3 py-1 rounded">
+                ⚠️ 有未保存的修改
+              </span>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
-        <ModelSelector
-          models={models}
-          selectedModelId={selectedModelId}
-          fallbackModelId={fallbackModelId}
-          onSelectedModelChange={setSelectedModelId}
-          onFallbackModelChange={setFallbackModelId}
-        />
+        <div className={(selectedModelId !== (feature.selected_model_id || '') || fallbackModelId !== (feature.fallback_model_id || '')) ? 'border-l-4 border-blue-500 pl-4' : ''}>
+          <ModelSelector
+            models={models}
+            selectedModelId={selectedModelId}
+            fallbackModelId={fallbackModelId}
+            onSelectedModelChange={setSelectedModelId}
+            onFallbackModelChange={setFallbackModelId}
+          />
+        </div>
 
-        <ParameterPanel
-          temperature={temperature}
-          maxTokens={maxTokens}
-          timeoutMs={timeoutMs}
-          isEnabled={isEnabled}
-          onTemperatureChange={setTemperature}
-          onMaxTokensChange={setMaxTokens}
-          onTimeoutMsChange={setTimeoutMs}
-          onIsEnabledChange={setIsEnabled}
-        />
+        <div className={(temperature !== feature.temperature || maxTokens !== feature.max_tokens || timeoutMs !== feature.timeout_ms || isEnabled !== feature.is_enabled) ? 'border-l-4 border-blue-500 pl-4' : ''}>
+          <ParameterPanel
+            temperature={temperature}
+            maxTokens={maxTokens}
+            timeoutMs={timeoutMs}
+            isEnabled={isEnabled}
+            onTemperatureChange={setTemperature}
+            onMaxTokensChange={setMaxTokens}
+            onTimeoutMsChange={setTimeoutMs}
+            onIsEnabledChange={setIsEnabled}
+          />
+        </div>
 
-        <PromptEditor
-          systemPrompt={systemPrompt}
-          userPromptTemplate={userPromptTemplate}
-          onSystemPromptChange={setSystemPrompt}
-          onUserPromptTemplateChange={setUserPromptTemplate}
-        />
+        <div className={(systemPrompt !== feature.system_prompt || userPromptTemplate !== feature.user_prompt_template) ? 'border-l-4 border-blue-500 pl-4' : ''}>
+          <PromptEditor
+            systemPrompt={systemPrompt}
+            userPromptTemplate={userPromptTemplate}
+            onSystemPromptChange={setSystemPrompt}
+            onUserPromptTemplateChange={setUserPromptTemplate}
+          />
+        </div>
 
         {showTest && (
           <TestConsole

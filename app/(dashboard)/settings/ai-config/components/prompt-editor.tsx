@@ -34,10 +34,15 @@ export function PromptEditor({
       <div className="space-y-6">
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <Code className="h-4 w-4" />
-              系统提示词 (System Prompt)
-            </label>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                <Code className="h-4 w-4" />
+                系统提示词 (System Prompt)
+              </label>
+              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">
+                📋 数据库当前配置
+              </span>
+            </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleCopy(systemPrompt, setCopiedSystem)}
@@ -71,22 +76,27 @@ export function PromptEditor({
               value={systemPrompt}
               onChange={(e) => onSystemPromptChange(e.target.value)}
               rows={10}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm resize-y"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm resize-y text-gray-900 bg-white"
               placeholder="定义AI的角色、行为和约束..."
             />
           )}
 
           <p className="mt-2 text-xs text-gray-500">
-            系统提示词用于定义AI的角色、行为和约束条件。这是AI理解任务的基础指令。
+            <strong>💡 提示：</strong>上方显示的是数据库中当前生效的配置。你可以直接在此基础上进行编辑和微调。
           </p>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <FileText className="h-4 w-4" />
-              用户提示词模板 (User Prompt Template)
-            </label>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                <FileText className="h-4 w-4" />
+                用户提示词模板 (User Prompt Template)
+              </label>
+              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">
+                📋 数据库当前配置
+              </span>
+            </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleCopy(userPromptTemplate, setCopiedUser)}
@@ -120,21 +130,19 @@ export function PromptEditor({
               value={userPromptTemplate}
               onChange={(e) => onUserPromptTemplateChange(e.target.value)}
               rows={10}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm resize-y"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm resize-y text-gray-900 bg-white"
               placeholder="用户提示词模板，可以使用 {{变量名}} 来插入动态内容..."
             />
           )}
 
           <div className="mt-2 space-y-1">
             <p className="text-xs text-gray-500">
-              用户提示词模板支持变量插值。使用方式：
+              <strong>💡 提示：</strong>上方显示的是数据库中当前生效的配置。你可以直接在此基础上进行编辑和微调。
             </p>
-            <div className="flex flex-wrap gap-2">
-              <code className="px-2 py-1 bg-gray-100 text-xs rounded">{'{{变量名}}'}</code>
-              <code className="px-2 py-1 bg-gray-100 text-xs rounded">{'{{#if 条件}}...{{/if}}'}</code>
-            </div>
-            <p className="text-xs text-gray-500">
-              例如：<code className="px-1 bg-gray-100">{'项目描述：{{description}}'}</code>
+            <p className="text-xs text-gray-500 mt-2">
+              <strong>变量插值支持：</strong>
+              <code className="px-2 py-1 bg-gray-100 text-xs rounded ml-2">{'{{变量名}}'}</code>
+              <code className="px-2 py-1 bg-gray-100 text-xs rounded ml-2">{'{{#if 条件}}...{{/if}}'}</code>
             </p>
           </div>
         </div>
