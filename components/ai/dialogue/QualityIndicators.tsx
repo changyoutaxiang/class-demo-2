@@ -85,7 +85,10 @@ export const QualityIndicators = memo(function QualityIndicators({ quality, prog
     <Card className="bg-gray-800 border-gray-700">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg text-white">对话质量</CardTitle>
+          <div className="flex flex-col">
+            <CardTitle className="text-lg text-white">对话质量</CardTitle>
+            <p className="text-xs text-gray-500 mt-1">基于所有对话累积评估</p>
+          </div>
           <Badge variant="outline" className="bg-blue-600/20 text-blue-400 border-blue-500">
             整体进度 {progressPercentage}%
           </Badge>

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dialogueOrchestrator } from '@/lib/ai/dialogue';
 import { AIDialogueRequest } from '@/types/ai-dialogue';
-import { createServerClient } from '@/lib/supabase/server';
+import { createRouteHandlerClient } from '@/lib/supabase/server';
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerClient();
+    const supabase = await createRouteHandlerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -23,7 +23,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const response = await dialogueOrchestrator.processMessage(body);
+    let fullConversationHistory = body.conversationHistory || [];
+
+    if (body.conversationId) {
+      const { data: existingConv } = await supabase
+        .from('ai_conversations')
+        .select('messages')
+        .eq('id', body.conversationId)
+        .eq('user_id', user.id)
+        .single();
+
+      if (existingConv?.messages) {
+        fullConversationHistory = existingConv.messages;
+      }
+    }
+
+    const requestWithFullHistory = {
+      ...body,
+      conversationHistory: fullConversationHistory,
+    };
+
+    const response = await dialogueOrchestrator.processMessage(requestWithFullHistory);
 
     if (response.conversationId && !body.conversationId) {
       const { error: dbError } = await supabase.from('ai_conversations').insert({
@@ -50,7 +70,7 @@ export async function POST(request: NextRequest) {
         console.error('Failed to save conversation:', dbError);
       }
     } else if (response.conversationId) {
-      const messages = [
+      const allMessages = [
         ...(body.conversationHistory || []),
         {
           role: 'user' as const,
@@ -63,6 +83,8 @@ export async function POST(request: NextRequest) {
           timestamp: new Date().toISOString(),
         },
       ];
+
+      const messages = allMessages.slice(-20);
 
       const { error: dbError } = await supabase
         .from('ai_conversations')
@@ -94,7 +116,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createServerClient();
+    const supabase = await createRouteHandlerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

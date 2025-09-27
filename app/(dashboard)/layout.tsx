@@ -22,8 +22,8 @@ export default function DashboardLayout({
           <Sidebar />
 
           {/* 主内容区 - 自适应宽度 */}
-          <main className="ml-[280px] mt-[60px] p-6">
-            <div className="mx-auto max-w-[1640px]">
+          <main className="ml-[280px] mt-[60px] p-6 h-[calc(100vh-60px)]">
+            <div className="mx-auto max-w-[1640px] h-full">
               {children}
             </div>
           </main>

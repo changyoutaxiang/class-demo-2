@@ -1,29 +1,39 @@
-import { openRouterClient } from '../openrouter-client';
+import { OpenRouterClient } from '../openrouter-client';
 import { ConversationMessage, ConversationQuality, QualityDetail } from '@/types/ai-dialogue';
 
-const QUALITY_ANALYSIS_PROMPT = `你是一个专业的对话质量评估专家。评估用户对项目描述的清晰度和完整度。
+const QUALITY_ANALYSIS_PROMPT = `你是一个专业的对话质量评估专家。你需要评估整个对话历史中累积的项目信息质量。
+
+**重要评估原则：**
+- 这是一个累积评估：随着对话深入，用户提供更多信息，分数应该逐步提高
+- 评估整个对话历史中积累的所有信息，而不只是最后一轮
+- 即使最后一轮回答简短，但如果之前已经提供了详细信息，分数也应该保持或提高
+- 只有当用户明确撤回信息或提供矛盾信息时，分数才应该下降
 
 评估以下4个维度（每个维度0-100分）：
 
-1. **Clarity（清晰度）**：用户的表达是否清晰明确？
-   - 描述是否具体而非模糊？
-   - 是否使用了明确的术语而非笼统概念？
-   - 是否避免了歧义和矛盾？
+1. **Clarity（清晰度）**：从整个对话看，项目描述是否清晰明确？
+   - 综合所有轮次，项目的描述是否具体？
+   - 是否使用了明确的术语？
+   - 是否存在未解决的歧义和矛盾？
+   - 随着对话推进，清晰度应该逐步提升
 
-2. **Depth（深度）**：用户是否深入思考了项目细节？
-   - 是否考虑了项目的多个方面？
-   - 是否提供了足够的背景信息？
+2. **Depth（深度）**：从整个对话看，用户对项目的思考深度如何？
+   - 综合所有轮次，是否覆盖了项目的多个方面？
+   - 是否积累了足够的背景信息？
    - 是否说明了"为什么"而非仅仅"是什么"？
+   - 每轮对话增加的新信息应该提升深度分数
 
-3. **Readiness（准备度）**：是否有足够信息来创建项目？
-   - 是否明确了项目目标和成果？
-   - 是否有时间线或里程碑概念？
+3. **Readiness（准备度）**：综合整个对话，是否有足够信息创建项目？
+   - 基于所有对话内容，项目目标是否明确？
+   - 是否有时间线或里程碑的概念？
    - 是否考虑了资源和约束？
+   - 准备度应该随着信息增加而提升
 
-4. **Health（健康度）**：对话是否朝着建设性方向发展？
-   - 用户是否积极回应问题？
-   - 对话是否聚焦而非发散？
-   - 用户是否展现出疲劳或烦躁？
+4. **Health（健康度）**：对话是否健康地朝着建设性方向发展？
+   - 用户是否持续积极回应？
+   - 对话是否保持聚焦？
+   - 用户是否展现出疲劳或烦躁的迹象？
+   - 注意：这个维度关注对话状态，可能会波动
 
 返回JSON格式：
 {
@@ -49,10 +59,13 @@ const QUALITY_ANALYSIS_PROMPT = `你是一个专业的对话质量评估专家�
   }
 }
 
-重要原则：
-- 分数要诚实，不要过高或过低
-- reasoning要具体说明评分依据
-- improvements要给出可操作的建议（最多3条）`;
+**评分准则：**
+- 第1轮对话后：clarity/depth/readiness通常在20-40分
+- 第2-3轮对话后：应该提升到40-60分
+- 第4-5轮对话后：应该达到60-80分
+- 分数应该单调递增，除非出现信息冲突或用户撤回
+- reasoning要说明"相比之前增加了什么信息"
+- improvements要给出当前还缺少的信息（最多3条）`;
 
 export class QualityAnalyzer {
   async analyzeQuality(messages: ConversationMessage[]): Promise<ConversationQuality> {
@@ -61,10 +74,20 @@ export class QualityAnalyzer {
     }
 
     const conversationText = this.formatConversation(messages);
-    const userPrompt = `对话历史：\n${conversationText}\n\n请评估这段对话的质量。`;
+    const roundCount = Math.ceil(messages.length / 2);
+    const userPrompt = `这是第${roundCount}轮对话评估。
+
+对话历史（完整）：
+${conversationText}
+
+请基于整个对话历史的累积信息进行评估。记住：
+- 这是第${roundCount}轮，信息应该比第${roundCount - 1}轮更完整
+- 评估所有${messages.length}条消息中累积的信息，不要只看最后一条
+- 分数应该反映累积的信息量，通常应该逐步提升`;
 
     try {
-      const { result } = await openRouterClient.analyzeWithRetry<{
+      const client = new OpenRouterClient();
+      const { result } = await client.analyzeWithRetry<{
         clarity: QualityDetail;
         depth: QualityDetail;
         readiness: QualityDetail;

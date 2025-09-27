@@ -1,4 +1,4 @@
-import { openRouterClient } from '../openrouter-client';
+import { OpenRouterClient } from '../openrouter-client';
 import { ConversationMessage, ProjectIntent } from '@/types/ai-dialogue';
 
 const INTENT_ANALYSIS_PROMPT = `你是一个专业的项目管理AI助手，负责理解用户想要创建的项目意图。
@@ -41,7 +41,8 @@ export class IntentAnalyzer {
     const userPrompt = `对话历史：\n${conversationText}\n\n请分析用户的项目意图。`;
 
     try {
-      const { result } = await openRouterClient.analyzeWithRetry<ProjectIntent>(
+      const client = new OpenRouterClient();
+      const { result } = await client.analyzeWithRetry<ProjectIntent>(
         INTENT_ANALYSIS_PROMPT,
         userPrompt,
         {

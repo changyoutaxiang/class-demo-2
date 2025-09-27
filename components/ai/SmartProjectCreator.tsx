@@ -52,8 +52,8 @@ export function SmartProjectCreator({
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between mb-6">
+    <div className="flex-1 flex flex-col h-full">
+      <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
             <Sparkles className="h-5 w-5 text-white" />
@@ -71,7 +71,7 @@ export function SmartProjectCreator({
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mb-4">
+        <Alert variant="destructive" className="mb-4 flex-shrink-0">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -89,7 +89,7 @@ export function SmartProjectCreator({
           </CardContent>
         </Card>
       ) : (
-        <DialogueContainer onProjectReady={handleProjectReady} className="flex-1" />
+        <DialogueContainer onProjectReady={handleProjectReady} className="flex-1 min-h-0" />
       )}
     </div>
   );

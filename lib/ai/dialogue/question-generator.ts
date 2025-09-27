@@ -1,4 +1,4 @@
-import { openRouterClient } from '../openrouter-client';
+import { OpenRouterClient } from '../openrouter-client';
 import {
   ConversationMessage,
   ConversationQuality,
@@ -67,7 +67,8 @@ ${intentSummary}
 请生成1-2个引导问题，帮助用户进一步明确项目需求。`;
 
     try {
-      const { result } = await openRouterClient.analyzeWithRetry<{
+      const client = new OpenRouterClient();
+      const { result } = await client.analyzeWithRetry<{
         questions: GeneratedQuestion[];
       }>(QUESTION_GENERATION_PROMPT, userPrompt, {
         temperature: 'question_generation',

@@ -35,7 +35,11 @@ export class OpenRouterClient {
   private baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   constructor(apiKey?: string) {
+    console.log('[DEBUG] process.env.OPENROUTER_API_KEY:', process.env.OPENROUTER_API_KEY?.substring(0, 20));
+    console.log('[DEBUG] Provided apiKey param:', apiKey?.substring(0, 20) || 'not provided');
     this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || '';
+    console.log('[DEBUG] Final API Key (first 20 chars):', this.apiKey.substring(0, 20));
+    console.log('[DEBUG] Final API Key (last 10 chars):', this.apiKey.substring(this.apiKey.length - 10));
     if (!this.apiKey) {
       throw new Error('OpenRouter API key is required');
     }
@@ -155,7 +159,7 @@ export class OpenRouterClient {
 
         if (options.parseJson) {
           try {
-            const result = JSON.parse(response.content) as T;
+            const result = this.extractAndParseJson<T>(response.content);
             return { result, usage: response.usage };
           } catch (parseError) {
             throw new Error(`Failed to parse JSON response: ${response.content}`);
@@ -174,6 +178,20 @@ export class OpenRouterClient {
 
     throw lastError || new Error('Failed to analyze with OpenRouter');
   }
-}
 
-export const openRouterClient = new OpenRouterClient();
+  private extractAndParseJson<T>(content: string): T {
+    let jsonString = content.trim();
+
+    const jsonBlockMatch = jsonString.match(/```json\s*([\s\S]*?)\s*```/);
+    if (jsonBlockMatch) {
+      jsonString = jsonBlockMatch[1].trim();
+    } else {
+      const codeBlockMatch = jsonString.match(/```\s*([\s\S]*?)\s*```/);
+      if (codeBlockMatch) {
+        jsonString = codeBlockMatch[1].trim();
+      }
+    }
+
+    return JSON.parse(jsonString) as T;
+  }
+}

@@ -83,8 +83,14 @@ project-manager/
 ## AI功能设计
 
 ### 使用的模型
-- **通用旗舰模型**: anthropic/claude-sonnet-4 (通过OpenRouter)
-- **快速经济模型**: google/gemini-2.5-flash (通过OpenRouter)
+- **主力模型**: google/gemini-2.5-flash-preview-09-2025 (通过OpenRouter)
+  - 1M tokens上下文窗口
+  - 更快的响应速度
+  - 更经济的成本
+- **备用模型**: openai/gpt-5-mini (通过OpenRouter)
+  - 高质量的轻量级模型
+  - 快速响应,成本低廉
+  - 适合作为fallback方案
 
 ### AI功能列表
 1. **智能项目分解**: 输入项目描述，自动生成任务结构

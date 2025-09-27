@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { ConversationMessage, AIDialogueResponse, TerminationDecision } from '@/types/ai-dialogue';
 import { ChatMessage } from './ChatMessage';
 import { QualityIndicators } from './QualityIndicators';
@@ -19,6 +20,7 @@ interface DialogueContainerProps {
 }
 
 export function DialogueContainer({ onProjectReady, className }: DialogueContainerProps) {
+  const router = useRouter();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -56,7 +58,14 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
     setError(null);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const recentMessages = messages.slice(-6);
+    const cleanMessages = recentMessages.map((msg) => ({
+      role: msg.role,
+      content: msg.content,
+      timestamp: msg.timestamp,
+    }));
 
     try {
       const response = await fetch('/api/ai/dialogue', {
@@ -65,12 +74,17 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
         body: JSON.stringify({
           userMessage: userMessage.content,
           conversationId,
-          conversationHistory: messages,
+          conversationHistory: cleanMessages,
         }),
         signal: controller.signal,
+        redirect: 'manual',
       });
 
       clearTimeout(timeoutId);
+
+      if (response.type === 'opaqueredirect' || response.status === 401) {
+        throw new Error('登录已过期，请刷新页面重新登录');
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -92,14 +106,27 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
     } catch (err: any) {
       clearTimeout(timeoutId);
 
-      if (err.name === 'AbortError') {
-        setError('请求超时，请检查网络连接或稍后重试');
-      } else if (err.message.includes('Failed to fetch')) {
-        setError('网络连接失败，请检查您的网络');
-      } else {
-        setError(err.message || '发送消息失败，请重试');
+      let errorMessage = '发送消息失败，请重试';
+
+      try {
+        if (err && typeof err === 'object') {
+          if (err.name === 'AbortError') {
+            errorMessage = '请求超时，请检查网络连接或稍后重试';
+          } else if (err.message && typeof err.message === 'string') {
+            if (err.message.includes('Failed to fetch')) {
+              errorMessage = '网络连接失败，请检查您的网络';
+            } else {
+              errorMessage = String(err.message);
+            }
+          }
+        } else if (typeof err === 'string') {
+          errorMessage = err;
+        }
+      } catch (parseError) {
+        errorMessage = '发生未知错误，请重试';
       }
 
+      setError(errorMessage);
       setLastFailedMessage(messageContent);
       setMessages((prev) => prev.slice(0, -1));
     } finally {
@@ -116,8 +143,9 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
   };
 
   const handleGenerateProject = () => {
-    if (conversationId) {
-      onProjectReady(conversationId);
+    if (conversationId && messages.length > 0) {
+      sessionStorage.setItem(`conversation_${conversationId}`, JSON.stringify(messages));
+      router.push(`/ai/preview?conversationId=${conversationId}`);
     }
   };
 
@@ -152,9 +180,9 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
   };
 
   return (
-    <div className={cn('flex gap-6 h-full', className)}>
-      <div className="flex-1 flex flex-col min-h-0">
-        <Card className="flex-1 bg-gray-900 border-gray-700 flex flex-col min-h-0">
+    <div className={cn('flex gap-6 h-full min-h-[700px]', className)}>
+      <div className="flex-1 flex flex-col min-h-0 max-w-[calc(100%-21rem)]">
+        <Card className="flex-1 bg-gray-900 border-gray-700 flex flex-col h-full">
           <CardContent className="flex-1 flex flex-col p-6 min-h-0">
             <div className="flex-1 overflow-y-auto mb-4 space-y-2 min-h-0">
               {messages.length === 0 && (
@@ -191,19 +219,26 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
             {error && (
               <Alert variant="destructive" className="mb-4">
                 <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="flex items-center justify-between">
-                  <span>{error}</span>
-                  {lastFailedMessage && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleSendMessage(lastFailedMessage)}
-                      disabled={isLoading}
-                      className="ml-4"
-                    >
-                      重试
-                    </Button>
-                  )}
+                <AlertDescription>
+                  <div className="flex items-center justify-between">
+                    <span>{error}</span>
+                    {lastFailedMessage && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const msg = lastFailedMessage;
+                          setLastFailedMessage(null);
+                          setError(null);
+                          handleSendMessage(msg);
+                        }}
+                        disabled={isLoading}
+                        className="ml-4"
+                      >
+                        重试
+                      </Button>
+                    )}
+                  </div>
                 </AlertDescription>
               </Alert>
             )}
@@ -246,7 +281,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
               />
               <div className="flex flex-col gap-2">
                 <Button
-                  onClick={handleSendMessage}
+                  onClick={() => handleSendMessage()}
                   disabled={!inputValue.trim() || isLoading}
                   className="bg-blue-600 hover:bg-blue-700"
                 >
@@ -271,7 +306,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
         </Card>
       </div>
 
-      <div className="w-80 flex flex-col gap-4">
+      <div className="w-80 flex-shrink-0 flex flex-col gap-4 max-h-full overflow-y-auto">
         {currentResponse && (
           <>
             <QualityIndicators

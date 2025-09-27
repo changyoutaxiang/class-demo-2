@@ -1,7 +1,8 @@
 export const AI_CONFIG = {
   model: {
-    primary: "openai/gpt-5-chat",
-    fallback: "openai/gpt-5",
+    primary: "google/gemini-2.5-flash-preview-09-2025",
+    fallback: "openai/gpt-5-mini",
+    fast: "google/gemini-2.5-flash-preview-09-2025",
   },
 
   temperature: {

@@ -8,7 +8,7 @@ import {
   AIDialogueRequest,
   AIDialogueResponse,
 } from '@/types/ai-dialogue';
-import { openRouterClient } from '../openrouter-client';
+import { OpenRouterClient } from '../openrouter-client';
 
 export class DialogueOrchestrator {
   async processMessage(request: AIDialogueRequest): Promise<AIDialogueResponse> {
@@ -114,7 +114,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
   }
 
   private generateConversationId(): string {
-    return `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return crypto.randomUUID();
   }
 
   async getAIResponse(
@@ -138,7 +138,8 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
       },
     ];
 
-    const { content } = await openRouterClient.chat(messages, {
+    const client = new OpenRouterClient();
+    const { content } = await client.chat(messages, {
       temperature: 'question_generation',
       maxTokens: 500,
     });
