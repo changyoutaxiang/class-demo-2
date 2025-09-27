@@ -68,10 +68,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
+import { usePageContext } from "@/contexts/page-context";
 
 // 内部组件
 function KanbanContent({ projectId }: { projectId: string | null }) {
   const router = useRouter();
+  const { setCurrentProject, clearContext } = usePageContext();
 
   // 使用真实数据Hook
   const { kanbanData, loading, error, moveTask, reload } = useKanbanTasks(projectId || undefined);
@@ -136,13 +138,16 @@ function KanbanContent({ projectId }: { projectId: string | null }) {
         try {
           const project = await getProject(projectId);
           setProjectDetails(project);
+          setCurrentProject(projectId, project?.name);
         } catch (error) {
           console.error('加载项目详情失败:', error);
         }
+      } else {
+        clearContext();
       }
     };
     loadProjectDetails();
-  }, [projectId]);
+  }, [projectId, setCurrentProject, clearContext]);
 
   // 加载所有项目供选择
   const [projects, setProjects] = useState<any[]>([]);

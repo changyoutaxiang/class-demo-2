@@ -18,6 +18,8 @@ interface QuickCreatePanelProps {
   isOpen: boolean;
   onClose: () => void;
   onAnalysisComplete?: (data: QuickAnalyzeResponse['data']) => void;
+  contextProjectId?: string | null;
+  contextProjectName?: string | null;
 }
 
 type PanelStage = 'input' | 'analyzing' | 'result';
@@ -32,7 +34,9 @@ export function QuickCreatePanel({
   type,
   isOpen,
   onClose,
-  onAnalysisComplete
+  onAnalysisComplete,
+  contextProjectId,
+  contextProjectName
 }: QuickCreatePanelProps) {
   const [stage, setStage] = useState<PanelStage>('input');
   const [selectedType, setSelectedType] = useState<ContentType>(type);
@@ -303,6 +307,8 @@ export function QuickCreatePanel({
                 data={analysisResult.type === 'auto' ? (analysisResult.content as any).data : analysisResult.content}
                 onCancel={handleRetry}
                 onSuccess={handleClose}
+                contextProjectId={contextProjectId}
+                contextProjectName={contextProjectName}
               />
             </>
           )}

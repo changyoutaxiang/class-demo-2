@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
 import { QuickCreateContainer } from "@/components/ai/quick-create-container";
+import { PageContextProvider } from "@/contexts/page-context";
 
 // 主布局 - PRD 3.2.1定义的布局结构
 export default function DashboardLayout({
@@ -14,25 +15,27 @@ export default function DashboardLayout({
 }) {
   return (
     <DashboardAuthGuard>
-      <KeyboardShortcutsProvider>
-        <div className="min-h-screen bg-[#0f172a]">
-          {/* Header - 固定高度60px */}
-          <Header />
+      <PageContextProvider>
+        <KeyboardShortcutsProvider>
+          <div className="min-h-screen bg-[#0f172a]">
+            {/* Header - 固定高度60px */}
+            <Header />
 
-          {/* Sidebar - 固定宽度280px */}
-          <Sidebar />
+            {/* Sidebar - 固定宽度280px */}
+            <Sidebar />
 
-          {/* 主内容区 - 自适应宽度 */}
-          <main className="ml-[280px] mt-[60px] p-6 h-[calc(100vh-60px)]">
-            <div className="mx-auto max-w-[1640px] h-full">
-              {children}
-            </div>
-          </main>
+            {/* 主内容区 - 自适应宽度 */}
+            <main className="ml-[280px] mt-[60px] p-6 h-[calc(100vh-60px)]">
+              <div className="mx-auto max-w-[1640px] h-full">
+                {children}
+              </div>
+            </main>
 
-          {/* AI快速创建气泡 - 固定在右下角 */}
-          <QuickCreateContainer />
-        </div>
-      </KeyboardShortcutsProvider>
+            {/* AI快速创建气泡 - 固定在右下角 */}
+            <QuickCreateContainer />
+          </div>
+        </KeyboardShortcutsProvider>
+      </PageContextProvider>
     </DashboardAuthGuard>
   );
 }

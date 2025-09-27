@@ -34,13 +34,17 @@ interface QuickCreateResultEditorProps {
   data: ProjectData | TaskData | NoteData | any;
   onCancel: () => void;
   onSuccess: () => void;
+  contextProjectId?: string | null;
+  contextProjectName?: string | null;
 }
 
 export function QuickCreateResultEditor({
   type,
   data: initialData,
   onCancel,
-  onSuccess
+  onSuccess,
+  contextProjectId,
+  contextProjectName
 }: QuickCreateResultEditorProps) {
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -120,7 +124,11 @@ export function QuickCreateResultEditor({
         const projects = result.data?.projects || result.projects || [];
         console.log('[QuickCreateResultEditor] 项目数量:', projects.length);
         setProjects(projects);
-        if (projects.length > 0 && type === 'task') {
+
+        if (contextProjectId && projects.some((p: Project) => p.id === contextProjectId)) {
+          setSelectedProjectId(contextProjectId);
+          console.log('[QuickCreateResultEditor] 自动选中上下文项目:', contextProjectName || contextProjectId);
+        } else if (projects.length > 0 && type === 'task') {
           setSelectedProjectId(projects[0].id);
           console.log('[QuickCreateResultEditor] 默认选中项目ID:', projects[0].id);
         } else if (projects.length === 0) {
