@@ -177,13 +177,6 @@ export async function updateProject(id: string, updates: any) {
   if (updates.start_date !== undefined) dbUpdates.start_date = updates.start_date
   if (updates.end_date !== undefined) dbUpdates.estimated_end_date = updates.end_date
   if (updates.owner !== undefined) dbUpdates.owner = updates.owner
-  // 重要：处理预算字段
-  if (updates.budget !== undefined) {
-    dbUpdates.budget = updates.budget === "" ? 0 : parseFloat(updates.budget)
-  }
-  if (updates.actual_cost !== undefined) {
-    dbUpdates.actual_cost = updates.actual_cost === "" ? 0 : parseFloat(updates.actual_cost)
-  }
 
   const { data, error } = await supabase
     .from('projects')
