@@ -36,6 +36,16 @@ interface QuickCreateResultEditorProps {
   onSuccess: () => void;
   contextProjectId?: string | null;
   contextProjectName?: string | null;
+  smartMatching?: {
+    projectGroupId?: string;
+    projectGroupName?: string;
+    projectId?: string;
+    projectName?: string;
+    taskId?: string;
+    taskName?: string;
+    confidence: number;
+    reason: string;
+  };
 }
 
 export function QuickCreateResultEditor({
@@ -44,7 +54,8 @@ export function QuickCreateResultEditor({
   onCancel,
   onSuccess,
   contextProjectId,
-  contextProjectName
+  contextProjectName,
+  smartMatching
 }: QuickCreateResultEditorProps) {
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -125,7 +136,14 @@ export function QuickCreateResultEditor({
         console.log('[QuickCreateResultEditor] 项目数量:', projects.length);
         setProjects(projects);
 
-        if (contextProjectId && projects.some((p: Project) => p.id === contextProjectId)) {
+        if (smartMatching?.projectId && projects.some((p: Project) => p.id === smartMatching.projectId)) {
+          setSelectedProjectId(smartMatching.projectId);
+          console.log('[QuickCreateResultEditor] AI智能匹配到项目:', smartMatching.projectName, '(置信度:', smartMatching.confidence, ')');
+          console.log('[QuickCreateResultEditor] 匹配理由:', smartMatching.reason);
+          if (smartMatching.taskId) {
+            console.log('[QuickCreateResultEditor] AI同时匹配到任务:', smartMatching.taskName);
+          }
+        } else if (contextProjectId && projects.some((p: Project) => p.id === contextProjectId)) {
           setSelectedProjectId(contextProjectId);
           console.log('[QuickCreateResultEditor] 自动选中上下文项目:', contextProjectName || contextProjectId);
         } else if (projects.length > 0 && type === 'task') {
@@ -158,7 +176,13 @@ export function QuickCreateResultEditor({
         const tasks = result.data?.tasks || result.tasks || [];
         console.log('[QuickCreateResultEditor] 任务数量:', tasks.length);
         setTasks(tasks);
-        setSelectedTaskId('__none__');
+
+        if (smartMatching?.taskId && tasks.some((t: Task) => t.id === smartMatching.taskId)) {
+          setSelectedTaskId(smartMatching.taskId);
+          console.log('[QuickCreateResultEditor] AI智能匹配到任务:', smartMatching.taskName, '(置信度:', smartMatching.confidence, ')');
+        } else {
+          setSelectedTaskId('__none__');
+        }
       } else {
         console.error('[QuickCreateResultEditor] 获取任务失败,状态码:', response.status);
         toast.error('获取任务列表失败');

@@ -309,6 +309,7 @@ export function QuickCreatePanel({
                 onSuccess={handleClose}
                 contextProjectId={contextProjectId}
                 contextProjectName={contextProjectName}
+                smartMatching={analysisResult.smartMatching}
               />
             </>
           )}

@@ -49,6 +49,8 @@ export interface SmartMatching {
   projectGroupName?: string;
   projectId?: string;
   projectName?: string;
+  taskId?: string;
+  taskName?: string;
   confidence: number;
   reason: string;
 }

@@ -1,5 +1,6 @@
 import { OpenRouterClient } from '../openrouter-client';
 import { ProjectMatcher } from './project-matcher';
+import { TaskMatcher } from './task-matcher';
 import {
   ContentType,
   TaskData,
@@ -18,11 +19,13 @@ export type AnalyzeResult =
 
 export class QuickAnalyzer {
   private client: OpenRouterClient;
-  private matcher: ProjectMatcher;
+  private projectMatcher: ProjectMatcher;
+  private taskMatcher: TaskMatcher;
 
   constructor(apiKey?: string) {
     this.client = new OpenRouterClient(apiKey);
-    this.matcher = new ProjectMatcher(apiKey);
+    this.projectMatcher = new ProjectMatcher(apiKey);
+    this.taskMatcher = new TaskMatcher(apiKey);
   }
 
   async analyze(request: QuickAnalyzeRequest, userId: string): Promise<AnalyzeResult> {
@@ -61,7 +64,7 @@ export class QuickAnalyzer {
 
     let smartMatching: SmartMatching | undefined;
     if (userId) {
-      smartMatching = await this.matcher.matchProject(text, userId, context);
+      smartMatching = await this.projectMatcher.matchProject(text, userId, context);
     }
 
     return {
@@ -120,7 +123,16 @@ export class QuickAnalyzer {
 
     let smartMatching: SmartMatching | undefined;
     if (userId) {
-      smartMatching = await this.matcher.matchProject(text, userId, context);
+      const taskMatch = await this.taskMatcher.matchTask(text, userId, context);
+
+      if (taskMatch && taskMatch.confidence >= 0.5) {
+        smartMatching = taskMatch;
+      } else {
+        const projectMatch = await this.projectMatcher.matchProject(text, userId, context);
+        if (projectMatch) {
+          smartMatching = projectMatch;
+        }
+      }
     }
 
     return {
@@ -146,8 +158,21 @@ export class QuickAnalyzer {
     });
 
     let smartMatching: SmartMatching | undefined;
-    if (userId && (result.detectedType === 'task' || result.detectedType === 'note')) {
-      smartMatching = await this.matcher.matchProject(text, userId, context);
+    if (userId) {
+      if (result.detectedType === 'note') {
+        const taskMatch = await this.taskMatcher.matchTask(text, userId, context);
+
+        if (taskMatch && taskMatch.confidence >= 0.5) {
+          smartMatching = taskMatch;
+        } else {
+          const projectMatch = await this.projectMatcher.matchProject(text, userId, context);
+          if (projectMatch) {
+            smartMatching = projectMatch;
+          }
+        }
+      } else if (result.detectedType === 'task') {
+        smartMatching = await this.projectMatcher.matchProject(text, userId, context);
+      }
     }
 
     return {
