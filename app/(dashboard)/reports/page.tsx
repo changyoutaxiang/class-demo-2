@@ -40,7 +40,6 @@ import {
 import { supabase } from "@/lib/supabase/client";
 import { format, startOfWeek, endOfWeek, subDays, addDays } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import { SmartReport } from "@/components/ai/smart-report";
 
 interface ProjectStats {
   total: number;
@@ -426,7 +425,6 @@ export default function ReportsPage() {
           <TabsTrigger value="progress">进度</TabsTrigger>
           <TabsTrigger value="time">时间</TabsTrigger>
           <TabsTrigger value="distribution">分布</TabsTrigger>
-          <TabsTrigger value="ai-report">AI智能报告</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -625,10 +623,6 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
-
-        <TabsContent value="ai-report">
-          <SmartReport />
         </TabsContent>
       </Tabs>
     </div>
