@@ -11,6 +11,7 @@ export const AI_CONFIG = {
     question_generation: 0.7,
     structure_generation: 0.5,
     quick_adjustment: 0.5,
+    default: 0.5,
   },
 
   maxTokens: {

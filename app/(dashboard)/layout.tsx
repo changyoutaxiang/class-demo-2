@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
+import { QuickCreateContainer } from "@/components/ai/quick-create-container";
 
 // 主布局 - PRD 3.2.1定义的布局结构
 export default function DashboardLayout({
@@ -27,6 +28,9 @@ export default function DashboardLayout({
               {children}
             </div>
           </main>
+
+          {/* AI快速创建气泡 - 固定在右下角 */}
+          <QuickCreateContainer />
         </div>
       </KeyboardShortcutsProvider>
     </DashboardAuthGuard>

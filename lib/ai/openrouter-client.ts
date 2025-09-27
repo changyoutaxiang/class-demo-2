@@ -162,7 +162,15 @@ export class OpenRouterClient {
             const result = this.extractAndParseJson<T>(response.content);
             return { result, usage: response.usage };
           } catch (parseError) {
-            throw new Error(`Failed to parse JSON response: ${response.content}`);
+            const preview = response.content.substring(0, 200);
+            console.error('[OpenRouterClient] JSON parse failed:', {
+              preview,
+              fullLength: response.content.length,
+              error: parseError,
+            });
+            throw new Error(
+              `Failed to parse JSON response. Content preview: ${preview}... (total ${response.content.length} chars)`
+            );
           }
         }
 

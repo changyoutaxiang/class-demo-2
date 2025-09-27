@@ -3,6 +3,35 @@ import { createClient } from '@/lib/supabase/server';
 import { createProjectSchema, projectQuerySchema } from '@/lib/validations/api';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 
+const statusMap: Record<string, string> = {
+  '规划中': 'planning',
+  '进行中': 'in_progress',
+  '已暂停': 'archived',
+  '已完成': 'completed',
+  '已取消': 'archived'
+};
+
+const priorityMap: Record<string, string> = {
+  '紧急': 'urgent',
+  '高': 'high',
+  '中': 'medium',
+  '低': 'low'
+};
+
+const reverseStatusMap: Record<string, string> = {
+  'planning': '规划中',
+  'in_progress': '进行中',
+  'completed': '已完成',
+  'archived': '已取消'
+};
+
+const reversePriorityMap: Record<string, string> = {
+  'urgent': '紧急',
+  'high': '高',
+  'medium': '中',
+  'low': '低'
+};
+
 export const GET = withValidation(
   async (req: NextRequest, { query }: { query: any }) => {
     try {
@@ -46,6 +75,8 @@ export const GET = withValidation(
 
       const enrichedProjects = data?.map(project => ({
         ...project,
+        status: reverseStatusMap[project.status] || project.status,
+        priority: reversePriorityMap[project.priority] || project.priority,
         taskCount: project.tasks?.length || 0,
         completedTasks: project.tasks?.filter((t: any) => t.status === "已完成").length || 0,
         progress: project.tasks?.length
@@ -78,21 +109,43 @@ export const POST = withValidation(
       const supabase = await createClient();
       const { data: { user } } = await supabase.auth.getUser();
 
+      if (!user) {
+        return createErrorResponse('未登录，请先登录', 401);
+      }
+
+      const dbData: any = {
+        name: body.name,
+        description: body.description,
+        project_group_id: body.project_group_id,
+        status: body.status ? statusMap[body.status] || body.status : 'planning',
+        priority: body.priority ? priorityMap[body.priority] || body.priority : 'medium',
+        progress_percentage: 0,
+        user_id: user?.id,
+        created_by: user?.id
+      };
+
+      if (body.owner) dbData.owner = body.owner;
+      if (body.start_date) dbData.start_date = body.start_date;
+      if (body.estimated_end_date) dbData.estimated_end_date = body.estimated_end_date;
+
       const { data, error } = await supabase
         .from("projects")
-        .insert({
-          ...body,
-          progress: 0,
-          created_by: user?.id
-        })
+        .insert(dbData)
         .select()
         .single();
 
       if (error) {
+        console.error('Supabase error:', error);
         return createErrorResponse(error.message, 500);
       }
 
-      return createSuccessResponse(data, "项目创建成功", 201);
+      const enrichedData = {
+        ...data,
+        status: reverseStatusMap[data.status] || data.status,
+        priority: reversePriorityMap[data.priority] || data.priority
+      };
+
+      return createSuccessResponse(enrichedData, "项目创建成功", 201);
     } catch (error) {
       console.error("Error creating project:", error);
       return createErrorResponse("创建项目失败", 500);
