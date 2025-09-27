@@ -3,8 +3,8 @@
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
-import { AIChatAssistant } from "@/components/ai/ai-chat-assistant";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
+import { QuickCreateContainer } from "@/components/ai/quick-create-container";
 
 // 主布局 - PRD 3.2.1定义的布局结构
 export default function DashboardLayout({
@@ -23,14 +23,14 @@ export default function DashboardLayout({
           <Sidebar />
 
           {/* 主内容区 - 自适应宽度 */}
-          <main className="ml-[280px] mt-[60px] p-6">
-            <div className="mx-auto max-w-[1640px]">
+          <main className="ml-[280px] mt-[60px] p-6 h-[calc(100vh-60px)]">
+            <div className="mx-auto max-w-[1640px] h-full">
               {children}
             </div>
           </main>
 
-          {/* AI聊天助手 */}
-          <AIChatAssistant />
+          {/* AI快速创建气泡 - 固定在右下角 */}
+          <QuickCreateContainer />
         </div>
       </KeyboardShortcutsProvider>
     </DashboardAuthGuard>

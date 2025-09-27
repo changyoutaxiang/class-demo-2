@@ -3,6 +3,22 @@ import { createClient } from '@/lib/supabase/server';
 import { createTaskSchema, taskQuerySchema } from '@/lib/validations/api';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 
+const statusMap: Record<string, string> = {
+  '规划中': 'planning',
+  '待办': 'todo',
+  '进行中': 'in_progress',
+  '已完成': 'done',
+  '阻塞中': 'blocked',
+  '搁置中': 'pending'
+};
+
+const priorityMap: Record<string, string> = {
+  '紧急': 'urgent',
+  '高': 'high',
+  '中': 'medium',
+  '低': 'low'
+};
+
 export const GET = withValidation(
   async (req: NextRequest, { query }: { query: any }) => {
     try {
@@ -90,7 +106,21 @@ export const POST = withValidation(
         tags
       } = body;
 
+      console.log('[API /api/tasks POST] 接收到的请求体:', JSON.stringify(body, null, 2));
+
       const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        return createErrorResponse('未登录，请先登录', 401);
+      }
+
+      const dbStatus = statusMap[status] || status;
+      const dbPriority = priorityMap[priority] || priority;
+
+      console.log('[API /api/tasks POST] 映射后的值:', {
+        status: `${status} → ${dbStatus}`,
+        priority: `${priority} → ${dbPriority}`
+      });
 
       const { data: task, error: taskError } = await supabase
         .from("tasks")
@@ -98,12 +128,13 @@ export const POST = withValidation(
           name: title,
           description,
           project_id,
-          priority,
-          status,
+          priority: dbPriority,
+          status: dbStatus,
           start_date,
           due_date,
           owner: assigned_to,
-          created_by: user?.id
+          created_by: user?.id,
+          user_id: user?.id
         })
         .select()
         .single();

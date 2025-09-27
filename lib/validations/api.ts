@@ -20,7 +20,7 @@ export const createTaskSchema = z.object({
   title: z.string().min(1, '任务标题不能为空').max(100, '任务标题不能超过100个字符'),
   description: z.string().max(1000, '任务描述不能超过1000个字符').optional(),
   project_id: z.string().uuid('无效的项目ID'),
-  status: z.enum(['待办', '进行中', '已完成', '阻塞中']).optional().default('待办'),
+  status: z.enum(['规划中', '待办', '进行中', '已完成', '阻塞中', '搁置中']).optional().default('待办'),
   priority: z.enum(['紧急', '高', '中', '低']).optional().default('中'),
   assigned_to: z.string().max(50, '负责人名称不能超过50个字符').optional(),
   start_date: z.string().datetime('无效的开始日期').optional(),
@@ -162,3 +162,19 @@ export const timeEntrySchema = z.object({
   (data) => new Date(data.end_time) > new Date(data.start_time),
   { message: '结束时间必须晚于开始时间', path: ['end_time'] }
 )
+
+// AI快速创建验证schemas
+export const quickAnalyzeSchema = z.object({
+  text: z.string()
+    .min(1, '文本内容不能为空')
+    .max(5000, '文本内容过长(最多5000字符)')
+    .trim(),
+  type: z.enum(['task', 'project', 'note', 'auto'], {
+    errorMap: () => ({ message: '无效的内容类型' })
+  }),
+  context: z.object({
+    currentPage: z.string().optional(),
+    projectId: z.string().uuid('无效的项目ID').optional(),
+    projectGroupId: z.string().uuid('无效的项目组ID').optional(),
+  }).optional(),
+})
