@@ -40,6 +40,8 @@ export interface NoteData {
   content: string;
   tags: string[];
   is_favorite: boolean;
+  project_id?: string | null;
+  task_id?: string | null;
 }
 
 export interface SmartMatching {

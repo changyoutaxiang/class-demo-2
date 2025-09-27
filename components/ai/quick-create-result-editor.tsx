@@ -23,6 +23,12 @@ interface Project {
   project_group_id: string;
 }
 
+interface Task {
+  id: string;
+  name: string;
+  project_id: string;
+}
+
 interface QuickCreateResultEditorProps {
   type: ContentType;
   data: ProjectData | TaskData | NoteData | any;
@@ -38,20 +44,31 @@ export function QuickCreateResultEditor({
 }: QuickCreateResultEditorProps) {
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [editableData, setEditableData] = useState(initialData);
   const [isSaving, setSaving] = useState(false);
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [isLoadingTasks, setIsLoadingTasks] = useState(false);
 
   useEffect(() => {
     if (type === 'project') {
       fetchProjectGroups();
     } else if (type === 'task') {
       fetchProjects();
+    } else if (type === 'note') {
+      fetchProjects();
     }
   }, [type]);
+
+  useEffect(() => {
+    if (type === 'note' && selectedProjectId) {
+      fetchTasks(selectedProjectId);
+    }
+  }, [type, selectedProjectId]);
 
   const fetchProjectGroups = async () => {
     try {
@@ -82,10 +99,10 @@ export function QuickCreateResultEditor({
         const projects = result.data?.projects || result.projects || [];
         console.log('[QuickCreateResultEditor] 项目数量:', projects.length);
         setProjects(projects);
-        if (projects.length > 0) {
+        if (projects.length > 0 && type === 'task') {
           setSelectedProjectId(projects[0].id);
           console.log('[QuickCreateResultEditor] 默认选中项目ID:', projects[0].id);
-        } else {
+        } else if (projects.length === 0) {
           console.warn('[QuickCreateResultEditor] 没有可用项目');
         }
       } else {
@@ -97,6 +114,29 @@ export function QuickCreateResultEditor({
       toast.error('获取项目列表失败');
     } finally {
       setIsLoadingProjects(false);
+    }
+  };
+
+  const fetchTasks = async (projectId: string) => {
+    try {
+      setIsLoadingTasks(true);
+      const response = await fetch(`/api/tasks?project_id=${projectId}&limit=100`);
+      if (response.ok) {
+        const result = await response.json();
+        console.log('[QuickCreateResultEditor] 获取到的任务数据:', result);
+        const tasks = result.data?.tasks || result.tasks || [];
+        console.log('[QuickCreateResultEditor] 任务数量:', tasks.length);
+        setTasks(tasks);
+        setSelectedTaskId('');
+      } else {
+        console.error('[QuickCreateResultEditor] 获取任务失败,状态码:', response.status);
+        toast.error('获取任务列表失败');
+      }
+    } catch (error) {
+      console.error('[QuickCreateResultEditor] 获取任务列表异常:', error);
+      toast.error('获取任务列表失败');
+    } finally {
+      setIsLoadingTasks(false);
     }
   };
 
@@ -176,6 +216,13 @@ export function QuickCreateResultEditor({
           tags: noteData.tags || [],
           is_favorite: noteData.is_favorite || false,
         };
+
+        if (selectedProjectId) {
+          body.project_id = selectedProjectId;
+        }
+        if (selectedTaskId) {
+          body.task_id = selectedTaskId;
+        }
       }
 
       console.log(`[QuickCreateResultEditor] 准备保存${type},端点:`, endpoint);
@@ -486,6 +533,70 @@ export function QuickCreateResultEditor({
             AI已为您解析笔记信息，您可以编辑后保存
           </AlertDescription>
         </Alert>
+
+        {isLoadingProjects ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            正在加载项目列表...
+          </div>
+        ) : projects.length > 0 ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="note-project">关联项目（可选）</Label>
+              <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                <SelectTrigger id="note-project">
+                  <SelectValue placeholder="选择项目（可选）" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">不关联项目</SelectItem>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {selectedProjectId && (
+              isLoadingTasks ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  正在加载任务列表...
+                </div>
+              ) : tasks.length > 0 ? (
+                <div className="space-y-2">
+                  <Label htmlFor="note-task">关联任务（可选）</Label>
+                  <Select value={selectedTaskId} onValueChange={setSelectedTaskId}>
+                    <SelectTrigger id="note-task">
+                      <SelectValue placeholder="选择任务（可选）" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">不关联任务</SelectItem>
+                      {tasks.map((task) => (
+                        <SelectItem key={task.id} value={task.id}>
+                          {task.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <Alert>
+                  <AlertDescription>
+                    该项目暂无任务
+                  </AlertDescription>
+                </Alert>
+              )
+            )}
+          </>
+        ) : (
+          <Alert>
+            <AlertDescription>
+              暂无可用项目，笔记将创建为独立笔记
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="note-title">笔记标题 *</Label>
