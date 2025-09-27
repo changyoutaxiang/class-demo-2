@@ -53,6 +53,7 @@ export function QuickCreateResultEditor({
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const [defaultCategoryId, setDefaultCategoryId] = useState<string | null>(null);
 
   useEffect(() => {
     if (type === 'project') {
@@ -61,6 +62,7 @@ export function QuickCreateResultEditor({
       fetchProjects();
     } else if (type === 'note') {
       fetchProjects();
+      fetchProjectGroupsForDefaultCategory();
     }
   }, [type]);
 
@@ -86,6 +88,25 @@ export function QuickCreateResultEditor({
       toast.error('获取项目组列表失败');
     } finally {
       setIsLoadingGroups(false);
+    }
+  };
+
+  const fetchProjectGroupsForDefaultCategory = async () => {
+    try {
+      const response = await fetch('/api/project-groups');
+      if (response.ok) {
+        const groups = await response.json();
+        const dailyProjectGroup = groups.find((g: ProjectGroup) =>
+          g.name === '日常项目' || g.name.includes('日常')
+        );
+        if (dailyProjectGroup) {
+          setDefaultCategoryId(dailyProjectGroup.id);
+        } else if (groups.length > 0) {
+          setDefaultCategoryId(groups[groups.length - 1].id);
+        }
+      }
+    } catch (error) {
+      console.error('获取默认项目组失败:', error);
     }
   };
 
@@ -219,11 +240,26 @@ export function QuickCreateResultEditor({
           is_favorite: noteData.is_favorite || false,
         };
 
-        if (selectedProjectId && selectedProjectId !== '__none__') {
-          body.project_id = selectedProjectId;
-        }
+        let finalProjectId = selectedProjectId;
+
         if (selectedTaskId && selectedTaskId !== '__none__') {
           body.task_id = selectedTaskId;
+          const selectedTask = tasks.find(t => t.id === selectedTaskId);
+          if (selectedTask?.project_id) {
+            finalProjectId = selectedTask.project_id;
+            body.project_id = selectedTask.project_id;
+          }
+        } else if (selectedProjectId && selectedProjectId !== '__none__') {
+          body.project_id = selectedProjectId;
+        }
+
+        if (finalProjectId && finalProjectId !== '__none__') {
+          const selectedProject = projects.find(p => p.id === finalProjectId);
+          if (selectedProject?.project_group_id) {
+            body.category = selectedProject.project_group_id;
+          }
+        } else if (defaultCategoryId) {
+          body.category = defaultCategoryId;
         }
       }
 
