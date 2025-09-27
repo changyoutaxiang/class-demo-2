@@ -18,6 +18,7 @@ import {
   Users,
   Clock,
   Brain,
+  Cog,
 } from "lucide-react";
 
 // Sidebar组件 - 简化版，移除项目组部分
@@ -70,18 +71,32 @@ export function Sidebar() {
 
         {/* 底部设置链接 */}
         <div className="p-4 border-t border-[#475569]">
-          <Link
-            href="/settings"
-            className={cn(
-              "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              pathname === "/settings"
-                ? "bg-[#3b82f6] text-white"
-                : "text-gray-300 hover:bg-[#475569] hover:text-white"
-            )}
-          >
-            <Settings className="h-5 w-5 mr-3" />
-            设置
-          </Link>
+          <nav className="space-y-1">
+            <Link
+              href="/settings/ai-config"
+              className={cn(
+                "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                pathname === "/settings/ai-config"
+                  ? "bg-[#3b82f6] text-white"
+                  : "text-gray-300 hover:bg-[#475569] hover:text-white"
+              )}
+            >
+              <Cog className="h-5 w-5 mr-3" />
+              AI配置
+            </Link>
+            <Link
+              href="/settings"
+              className={cn(
+                "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                pathname === "/settings"
+                  ? "bg-[#3b82f6] text-white"
+                  : "text-gray-300 hover:bg-[#475569] hover:text-white"
+              )}
+            >
+              <Settings className="h-5 w-5 mr-3" />
+              设置
+            </Link>
+          </nav>
         </div>
       </div>
     </aside>
