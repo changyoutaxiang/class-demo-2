@@ -32,6 +32,9 @@ export const subtaskService = {
     due_date?: string
   }) {
     try {
+      // 获取当前用户
+      const { data: { user } } = await supabase.auth.getUser()
+
       // 准备插入数据，处理默认值和类型转换
       const insertData: any = {
         task_id: subtask.task_id,
@@ -41,6 +44,8 @@ export const subtaskService = {
         priority: subtask.priority || 'medium',
         owner: subtask.owner || '',
         position: 0, // 将在下面更新
+        user_id: user?.id,
+        created_by: user?.id,
       }
 
       // 处理数字字段
@@ -261,6 +266,8 @@ export const subtaskService = {
     }
 
     // 2. 创建新任务
+    const { data: { user } } = await supabase.auth.getUser()
+
     const { data: newTask, error: createError } = await supabase
       .from('tasks')
       .insert({
@@ -274,6 +281,8 @@ export const subtaskService = {
         actual_hours: subtask.actual_hours,
         start_date: subtask.start_date,
         due_date: subtask.due_date,
+        user_id: user?.id,
+        created_by: user?.id,
       })
       .select()
       .single()

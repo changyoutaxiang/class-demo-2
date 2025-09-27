@@ -49,6 +49,7 @@ export const taskService = {
         ...task,
         status: task.status || 'todo',
         priority: task.priority || 'medium',
+        user_id: user?.id,
         created_by: user?.id
       }])
       .select()
