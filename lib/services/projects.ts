@@ -115,6 +115,7 @@ export async function createProject(project: {
         start_date: project.start_date || null,
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
         owner: project.owner || null,
+        user_id: user?.id,
         created_by: user?.id,
       })
       .select()
