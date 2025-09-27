@@ -731,7 +731,7 @@ export function NotebookHierarchyView({
     const draggedNotebook = notebooks.find(n => n.id === draggedNotebookId);
     if (!draggedNotebook) return;
 
-    let updates: any = {};
+    const updates: any = {};
 
     // 根据拖放目标类型更新记事本
     if (overData?.type === 'category') {

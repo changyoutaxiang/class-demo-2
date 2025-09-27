@@ -4,12 +4,12 @@ import { clearCategoriesCache } from '@/lib/services/notebook-categories';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
     const body = await request.json();
-    const { id } = params;
+    const { id } = await params;
 
     const { name, description, display_order } = body;
 
@@ -50,11 +50,11 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
-    const { id } = params;
+    const { id } = await params;
 
     // 检查是否有关联的项目
     const { data: projects, error: projectsError } = await supabase

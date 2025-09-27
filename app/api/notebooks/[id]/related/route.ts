@@ -4,15 +4,16 @@ import { createClient } from '@/lib/supabase/server';
 // GET /api/notebooks/[id]/related - 获取相关记事本推荐
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient();
     const limit = parseInt(request.nextUrl.searchParams.get('limit') || '5');
 
     // 调用数据库函数获取相关记事本
     const { data, error } = await supabase.rpc('get_related_notebooks', {
-      notebook_id: params.id,
+      notebook_id: id,
       p_limit: limit
     });
 

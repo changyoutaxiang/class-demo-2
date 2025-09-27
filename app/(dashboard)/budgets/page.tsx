@@ -253,7 +253,8 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     }
   })();
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryColor = (category?: string) => {
+    if (!category) return 'bg-gray-100 text-gray-800';
     const colors: Record<string, string> = {
       development: 'bg-blue-100 text-blue-800',
       design: 'bg-purple-100 text-purple-800',
@@ -265,7 +266,8 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     return colors[category] || 'bg-gray-100 text-gray-800';
   };
 
-  const getCategoryLabel = (category: string) => {
+  const getCategoryLabel = (category?: string) => {
+    if (!category) return '未分类';
     const labels: Record<string, string> = {
       development: '开发费用',
       design: '设计费用',
@@ -277,7 +279,8 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     return labels[category] || category;
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status?: string) => {
+    if (!status) return 'bg-gray-100 text-gray-800';
     const colors: Record<string, string> = {
       draft: 'bg-gray-100 text-gray-800',
       approved: 'bg-blue-100 text-blue-800',
@@ -638,7 +641,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                       <Badge className={getCategoryColor(category)}>
                         {getCategoryLabel(category)}
                       </Badge>
-                      <span className="font-medium">{count}</span>
+                      <span className="font-medium">{count as number}</span>
                     </div>
                   ))}
                 </div>
@@ -656,7 +659,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                       <Badge className={getStatusColor(status)}>
                         {status}
                       </Badge>
-                      <span className="font-medium">{count}</span>
+                      <span className="font-medium">{count as number}</span>
                     </div>
                   ))}
                 </div>

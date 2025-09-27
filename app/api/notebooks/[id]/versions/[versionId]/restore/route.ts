@@ -4,17 +4,18 @@ import { createClient } from '@/lib/supabase/server';
 // POST /api/notebooks/[id]/versions/[versionId]/restore - 恢复到指定版本
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string; versionId: string } }
+  { params }: { params: Promise<{ id: string; versionId: string }> }
 ) {
   try {
     const supabase = await createClient();
+    const { id, versionId } = await params;
 
     // 获取要恢复的版本
     const { data: version, error: versionError } = await supabase
       .from('notebook_versions')
       .select('*')
-      .eq('id', params.versionId)
-      .eq('notebook_id', params.id)
+      .eq('id', versionId)
+      .eq('notebook_id', id)
       .single();
 
     if (versionError || !version) {
@@ -28,7 +29,7 @@ export async function POST(
     const { data: currentNotebook, error: currentError } = await supabase
       .from('notebooks')
       .select('version, title, content')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (currentError || !currentNotebook) {
@@ -42,7 +43,7 @@ export async function POST(
     await supabase
       .from('notebook_versions')
       .insert({
-        notebook_id: params.id,
+        notebook_id: id,
         version: currentNotebook.version || 1,
         title: currentNotebook.title,
         content: currentNotebook.content,
@@ -59,7 +60,7 @@ export async function POST(
         version: newVersion,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
 

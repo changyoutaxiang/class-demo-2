@@ -4,15 +4,16 @@ import { createClient } from '@/lib/supabase/server';
 // GET /api/notebooks/[id]/versions - 获取记事本的版本历史
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
+    const { id } = await params;
 
     const { data, error } = await supabase
       .from('notebook_versions')
       .select('*')
-      .eq('notebook_id', params.id)
+      .eq('notebook_id', id)
       .order('version', { ascending: false });
 
     if (error) {
@@ -33,18 +34,19 @@ export async function GET(
 // POST /api/notebooks/[id]/versions - 创建版本快照
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
     const body = await request.json();
     const { change_summary } = body;
+    const { id } = await params;
 
     // 获取当前记事本内容
     const { data: notebook, error: fetchError } = await supabase
       .from('notebooks')
       .select('title, content, version')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
 
     if (fetchError || !notebook) {
@@ -58,7 +60,7 @@ export async function POST(
     const { data, error } = await supabase
       .from('notebook_versions')
       .insert({
-        notebook_id: params.id,
+        notebook_id: id,
         version: notebook.version || 1,
         title: notebook.title,
         content: notebook.content,

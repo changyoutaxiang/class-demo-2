@@ -4,7 +4,7 @@ import type { Database } from '@/lib/supabase/database.types'
 
 export async function middleware(req: NextRequest) {
   // 创建响应对象
-  let response = NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: req.headers,
     },

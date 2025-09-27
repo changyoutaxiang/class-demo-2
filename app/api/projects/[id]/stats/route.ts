@@ -3,9 +3,10 @@ import { supabase } from "@/lib/supabase/client";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { data: project, error: projectError } = await supabase
       .from("projects")
       .select(`
@@ -16,7 +17,7 @@ export async function GET(
           time_entries(*)
         )
       `)
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     if (projectError) {

@@ -125,7 +125,7 @@ export async function PUT(request: NextRequest) {
       .eq('id', id)
       .single();
 
-    let updateData = { ...body };
+    const updateData = { ...body };
 
     if (existingBudget && !existingBudget.budget_id) {
       // 生成新的编号

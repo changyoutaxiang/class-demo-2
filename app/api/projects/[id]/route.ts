@@ -3,15 +3,16 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
+    const { id } = await params;
     // 简化查询，只获取项目基础信息
     const { data, error } = await supabase
       .from("projects")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     if (error) {
@@ -34,11 +35,12 @@ export async function GET(
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
     const body = await req.json();
+    const { id } = await params;
     const updateData = { ...body };
     delete updateData.id;
     delete updateData.created_at;
@@ -51,7 +53,7 @@ export async function PUT(
     const { data, error } = await supabase
       .from("projects")
       .update(updateData)
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single();
 
@@ -74,14 +76,15 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
+    const { id } = await params;
     const { data: tasks } = await supabase
       .from("tasks")
       .select("id")
-      .eq("project_id", params.id);
+      .eq("project_id", id);
 
     if (tasks && tasks.length > 0) {
       return NextResponse.json(
@@ -93,7 +96,7 @@ export async function DELETE(
     const { error } = await supabase
       .from("projects")
       .delete()
-      .eq("id", params.id);
+      .eq("id", id);
 
     if (error) {
       return NextResponse.json(
