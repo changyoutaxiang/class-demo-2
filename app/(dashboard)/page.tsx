@@ -20,7 +20,8 @@ import {
   Pause,
   MoreHorizontal,
   Plus,
-  ArrowRight
+  ArrowRight,
+  Edit2
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -94,6 +95,19 @@ export default function DashboardPage() {
   // 刷新仪表盘数据（供子组件调用）
   const refreshDashboard = () => {
     fetchDashboardData();
+  };
+
+  // 处理任务编辑，导航到项目看板页面
+  const handleTaskEdit = (taskId: string) => {
+    // 暂时通过任务ID查找项目，然后导航到看板页面
+    // 在看板页面可以编辑任务
+    const task = [...weekTasks, ...overdueTasks].find(t => t.id === taskId);
+    if (task?.project?.id) {
+      router.push(`/kanban?projectId=${task.project.id}&editTask=${taskId}`);
+    } else {
+      // 如果没有找到项目，导航到项目页面
+      router.push('/projects');
+    }
   };
 
   const fetchDashboardData = async () => {
@@ -484,6 +498,7 @@ export default function DashboardPage() {
                   task={task}
                   onTaskClick={handleTaskClick}
                   onTaskUpdate={refreshDashboard}
+                  onTaskEdit={handleTaskEdit}
                 />
               ))}
             </div>
@@ -531,7 +546,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'today')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} onTaskEdit={handleTaskEdit} />
                         ))}
                     </div>
                   </div>
@@ -551,7 +566,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'tomorrow')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} onTaskEdit={handleTaskEdit} />
                         ))}
                     </div>
                   </div>
@@ -571,7 +586,7 @@ export default function DashboardPage() {
                       {weekTasks
                         .filter(t => t.category === 'this_week')
                         .map((task) => (
-                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} />
+                          <TaskCard key={task.id} task={task} onTaskClick={handleTaskClick} onTaskUpdate={refreshDashboard} onTaskEdit={handleTaskEdit} />
                         ))}
                     </div>
                   </div>
@@ -798,11 +813,13 @@ export default function DashboardPage() {
 function TaskCard({
   task,
   onTaskClick,
-  onTaskUpdate
+  onTaskUpdate,
+  onTaskEdit
 }: {
   task: any;
   onTaskClick: (taskId: string) => void;
   onTaskUpdate: () => void;
+  onTaskEdit: (taskId: string) => void;
 }) {
   const priorityColors = {
     urgent: "bg-red-500",
@@ -832,6 +849,12 @@ function TaskCard({
   // 任务点击事件（点击主体区域）
   const handleClick = () => {
     onTaskClick(task.id);
+  };
+
+  // 快速编辑任务
+  const handleQuickEdit = (e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡到卡片点击事件
+    onTaskEdit(task.id);
   };
 
   // 快速完成任务
@@ -902,7 +925,18 @@ function TaskCard({
 
     return (
       <div className="flex items-center gap-1">
-        {/* 快速完成按钮 - 最高优先级 */}
+        {/* 快速编辑按钮 */}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 w-6 p-0 text-blue-400 hover:bg-blue-400/20"
+          onClick={handleQuickEdit}
+          title="编辑任务"
+        >
+          <Edit2 className="h-3 w-3" />
+        </Button>
+
+        {/* 快速完成按钮 */}
         <Button
           size="sm"
           variant="ghost"
