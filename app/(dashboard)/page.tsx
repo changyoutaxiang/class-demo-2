@@ -97,17 +97,14 @@ export default function DashboardPage() {
     fetchDashboardData();
   };
 
-  // 处理任务编辑，导航到项目看板页面
+  // 处理任务编辑，直接打开编辑对话框
   const handleTaskEdit = (taskId: string) => {
-    // 暂时通过任务ID查找项目，然后导航到看板页面
-    // 在看板页面可以编辑任务
-    const task = [...weekTasks, ...overdueTasks].find(t => t.id === taskId);
-    if (task?.project?.id) {
-      router.push(`/kanban?projectId=${task.project.id}&editTask=${taskId}`);
-    } else {
-      // 如果没有找到项目，导航到项目页面
-      router.push('/projects');
-    }
+    setDetailTaskId(taskId);
+    setIsDetailDialogOpen(true);
+    // 通过URL参数标识为编辑模式
+    const url = new URL(window.location.href);
+    url.searchParams.set('editMode', 'true');
+    window.history.pushState({}, '', url.toString());
   };
 
   const fetchDashboardData = async () => {

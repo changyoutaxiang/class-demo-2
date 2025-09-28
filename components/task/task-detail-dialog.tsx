@@ -98,6 +98,18 @@ export function TaskDetailDialog({
   const [notebooks, setNotebooks] = useState<any[]>([]);
   const [templateSelectorOpen, setTemplateSelectorOpen] = useState(false);
 
+  // 任务编辑表单状态
+  const [taskForm, setTaskForm] = useState({
+    name: "",
+    description: "",
+    status: "todo" as TaskStatus,
+    priority: "medium" as TaskPriority,
+    owner: "",
+    estimated_hours: 0,
+    start_date: "",
+    due_date: "",
+  });
+
   // 协作功能
   const isOtherUserEditing = useIsUserEditing(taskId, true);
   const { startForm, endForm } = useFormActivity('task', taskId);
@@ -119,8 +131,29 @@ export function TaskDetailDialog({
   useEffect(() => {
     if (open && taskId) {
       loadTaskDetails();
+
+      // 检测编辑模式
+      const urlParams = new URLSearchParams(window.location.search);
+      const editMode = urlParams.get('editMode') === 'true';
+      setIsEditingTask(editMode);
     }
   }, [open, taskId]);
+
+  // 当任务数据加载完成且为编辑模式时，填充表单
+  useEffect(() => {
+    if (task && isEditingTask) {
+      setTaskForm({
+        name: task.name || "",
+        description: task.description || "",
+        status: task.status || "todo",
+        priority: task.priority || "medium",
+        owner: task.owner || "",
+        estimated_hours: task.estimated_hours || 0,
+        start_date: task.start_date || "",
+        due_date: task.due_date || "",
+      });
+    }
+  }, [task, isEditingTask]);
 
   const fetchNotebooks = async () => {
     try {
@@ -265,6 +298,57 @@ export function TaskDetailDialog({
     });
   };
 
+  // 保存任务编辑
+  const handleSaveTask = async () => {
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(taskForm)
+      });
+
+      if (!response.ok) {
+        throw new Error('保存失败');
+      }
+
+      toast.success('任务更新成功');
+      setIsEditingTask(false);
+      loadTaskDetails(); // 重新加载任务详情
+      onUpdate?.(); // 通知父组件刷新
+
+      // 清除URL参数
+      const url = new URL(window.location.href);
+      url.searchParams.delete('editMode');
+      window.history.pushState({}, '', url.toString());
+    } catch (error) {
+      console.error('保存任务失败:', error);
+      toast.error('保存任务失败');
+    }
+  };
+
+  // 取消任务编辑
+  const handleCancelEdit = () => {
+    setIsEditingTask(false);
+    // 清除URL参数
+    const url = new URL(window.location.href);
+    url.searchParams.delete('editMode');
+    window.history.pushState({}, '', url.toString());
+
+    // 重置表单为原始数据
+    if (task) {
+      setTaskForm({
+        name: task.name || "",
+        description: task.description || "",
+        status: task.status || "todo",
+        priority: task.priority || "medium",
+        owner: task.owner || "",
+        estimated_hours: task.estimated_hours || 0,
+        start_date: task.start_date || "",
+        due_date: task.due_date || "",
+      });
+    }
+  };
+
   const toggleSubtaskExpanded = (subtaskId: string) => {
     const newExpanded = new Set(expandedSubtasks);
     if (newExpanded.has(subtaskId)) {
@@ -333,21 +417,66 @@ export function TaskDetailDialog({
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl flex items-center gap-2">
-              {task.name}
-              <Badge className={getPriorityColor(task.priority)}>
-                {getPriorityName(task.priority)}
-              </Badge>
-              <Badge variant="outline" className="border-gray-400 text-gray-300">
-                {getStatusName(task.status)}
-              </Badge>
+              {isEditingTask ? (
+                <Input
+                  value={taskForm.name}
+                  onChange={(e) => setTaskForm({ ...taskForm, name: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                  placeholder="任务名称"
+                />
+              ) : (
+                task.name
+              )}
+              {!isEditingTask && (
+                <>
+                  <Badge className={getPriorityColor(task.priority)}>
+                    {getPriorityName(task.priority)}
+                  </Badge>
+                  <Badge variant="outline" className="border-gray-400 text-gray-300">
+                    {getStatusName(task.status)}
+                  </Badge>
+                </>
+              )}
             </DialogTitle>
-            {/* 协作状态指示器 */}
-            <ActiveUsersIndicator
-              resourceId={taskId}
-              size="md"
-              showActivity={true}
-              maxUsers={3}
-            />
+
+            <div className="flex items-center gap-2">
+              {isEditingTask ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={handleSaveTask}
+                    className="bg-[#3b82f6] hover:bg-[#2563eb]"
+                  >
+                    保存
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCancelEdit}
+                  >
+                    取消
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsEditingTask(true)}
+                  className="border-gray-400 text-gray-300 hover:bg-[#475569]"
+                >
+                  <Edit className="h-4 w-4 mr-1" />
+                  编辑
+                </Button>
+              )}
+
+              {/* 协作状态指示器 */}
+              <ActiveUsersIndicator
+                resourceId={taskId}
+                size="md"
+                showActivity={true}
+                maxUsers={3}
+              />
+            </div>
           </div>
 
           {/* 编辑警告 */}
@@ -355,33 +484,134 @@ export function TaskDetailDialog({
             <EditingWarning resourceId={taskId} className="mt-2" />
           )}
 
-          <DialogDescription className="text-gray-400">
-            {task.description || "暂无描述"}
-          </DialogDescription>
+          {isEditingTask ? (
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm text-gray-300">任务描述</Label>
+                <Textarea
+                  value={taskForm.description}
+                  onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                  placeholder="任务描述（可选）"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm text-gray-300">优先级</Label>
+                  <Select
+                    value={taskForm.priority}
+                    onValueChange={(value) => setTaskForm({ ...taskForm, priority: value as TaskPriority })}
+                  >
+                    <SelectTrigger className="bg-[#0f172a] border-[#475569] text-white mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[#1e293b] border-[#475569]">
+                      <SelectItem value="urgent">紧急</SelectItem>
+                      <SelectItem value="high">高</SelectItem>
+                      <SelectItem value="medium">中</SelectItem>
+                      <SelectItem value="low">低</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-sm text-gray-300">状态</Label>
+                  <Select
+                    value={taskForm.status}
+                    onValueChange={(value) => setTaskForm({ ...taskForm, status: value as TaskStatus })}
+                  >
+                    <SelectTrigger className="bg-[#0f172a] border-[#475569] text-white mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[#1e293b] border-[#475569]">
+                      <SelectItem value="planning">规划中</SelectItem>
+                      <SelectItem value="todo">待办</SelectItem>
+                      <SelectItem value="in_progress">进行中</SelectItem>
+                      <SelectItem value="done">已完成</SelectItem>
+                      <SelectItem value="blocked">阻塞中</SelectItem>
+                      <SelectItem value="pending">搁置中</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <DialogDescription className="text-gray-400">
+              {task.description || "暂无描述"}
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         {/* 任务信息 */}
         <div className="grid grid-cols-2 gap-4 py-4 border-b border-gray-700">
-          <div className="flex items-center gap-2 text-sm">
-            <User className="h-4 w-4 text-gray-400" />
-            <span className="text-gray-400">负责人:</span>
-            <span>{task.owner || "未分配"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Calendar className="h-4 w-4 text-gray-400" />
-            <span className="text-gray-400">截止日期:</span>
-            <span>{task.due_date || "未设置"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Clock className="h-4 w-4 text-gray-400" />
-            <span className="text-gray-400">预估工时:</span>
-            <span>{task.estimated_hours || 0} 小时</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Target className="h-4 w-4 text-gray-400" />
-            <span className="text-gray-400">实际工时:</span>
-            <span>{task.actual_hours || 0} 小时</span>
-          </div>
+          {isEditingTask ? (
+            <>
+              <div>
+                <Label className="text-sm text-gray-300">负责人</Label>
+                <Input
+                  value={taskForm.owner}
+                  onChange={(e) => setTaskForm({ ...taskForm, owner: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                  placeholder="负责人"
+                />
+              </div>
+              <div>
+                <Label className="text-sm text-gray-300">截止日期</Label>
+                <Input
+                  type="date"
+                  value={taskForm.due_date}
+                  onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                />
+              </div>
+              <div>
+                <Label className="text-sm text-gray-300">预估工时</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={taskForm.estimated_hours}
+                  onChange={(e) => setTaskForm({ ...taskForm, estimated_hours: Number(e.target.value) })}
+                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                  placeholder="小时"
+                />
+              </div>
+              <div>
+                <Label className="text-sm text-gray-300">开始日期</Label>
+                <Input
+                  type="date"
+                  value={taskForm.start_date}
+                  onChange={(e) => setTaskForm({ ...taskForm, start_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-sm">
+                <User className="h-4 w-4 text-gray-400" />
+                <span className="text-gray-400">负责人:</span>
+                <span>{task.owner || "未分配"}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <Calendar className="h-4 w-4 text-gray-400" />
+                <span className="text-gray-400">截止日期:</span>
+                <span>{task.due_date || "未设置"}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <Clock className="h-4 w-4 text-gray-400" />
+                <span className="text-gray-400">预估工时:</span>
+                <span>{task.estimated_hours || 0} 小时</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <Target className="h-4 w-4 text-gray-400" />
+                <span className="text-gray-400">实际工时:</span>
+                <span>{task.actual_hours || 0} 小时</span>
+              </div>
+            </>
+          )}
         </div>
 
         {/* 时间跟踪按钮 */}
