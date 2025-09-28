@@ -1042,7 +1042,7 @@ function ProjectsContent() {
 
       {/* 模板项目创建对话框 */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-        <DialogContent className="bg-[#0f172a] border-[#475569] text-white w-[95vw] max-w-none h-[95vh] max-h-none overflow-hidden p-0">
+        <DialogContent className="bg-[#0f172a] border-[#475569] text-white !w-[95vw] !max-w-none !h-[95vh] !max-h-none overflow-hidden p-0">
           <div className="h-full flex flex-col">
             <DialogHeader className="p-6 pb-4 border-b border-[#475569]">
               <DialogTitle className="flex items-center gap-3 text-2xl">
