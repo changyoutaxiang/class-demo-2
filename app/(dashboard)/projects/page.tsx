@@ -24,9 +24,11 @@ import {
   Minimize2,
   Sparkles,
   DollarSign,
+  BookTemplate,
 } from "lucide-react";
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
+import { ProjectTemplateSelector } from "@/components/project/project-template-selector";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,6 +72,7 @@ function ProjectsContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSmartCreateDialogOpen, setIsSmartCreateDialogOpen] = useState(false);
+  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -354,6 +357,16 @@ function ProjectsContent() {
     router.push(`/kanban?projectId=${projectId}`);
   };
 
+  // 处理模板项目创建成功
+  const handleTemplateProjectCreated = async (projectId: string) => {
+    toast.success("模板项目创建成功");
+    setIsTemplateDialogOpen(false);
+    await loadData();
+
+    // 跳转到新创建的项目看板
+    router.push(`/kanban?projectId=${projectId}`);
+  };
+
   // 打开编辑对话框
   const openEditDialog = (project: any) => {
     setSelectedProject(project);
@@ -395,6 +408,14 @@ function ProjectsContent() {
             ) : (
               <Maximize2 className="h-4 w-4" />
             )}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setIsTemplateDialogOpen(true)}
+            className="border-[#10b981] text-[#10b981] hover:bg-[#10b981] hover:text-white"
+          >
+            <BookTemplate className="h-4 w-4 mr-2" />
+            从模板创建
           </Button>
           <Button
             variant="outline"
@@ -1018,6 +1039,27 @@ function ProjectsContent() {
           onClose={() => setIsSmartCreateDialogOpen(false)}
         />
       )}
+
+      {/* 模板项目创建对话框 */}
+      <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+        <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-7xl max-h-[90vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookTemplate className="h-5 w-5 text-[#10b981]" />
+              从模板创建项目
+            </DialogTitle>
+            <DialogDescription className="text-gray-400">
+              选择预设模板快速创建项目结构
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto">
+            <ProjectTemplateSelector
+              projectGroups={projectGroups}
+              onProjectCreated={handleTemplateProjectCreated}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
