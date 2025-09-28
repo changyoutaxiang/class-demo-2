@@ -1053,7 +1053,7 @@ function ProjectsContent() {
                 选择预设模板快速创建项目结构
               </DialogDescription>
             </DialogHeader>
-            <div className="flex-1 overflow-auto p-6">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-[#1e293b]" style={{ maxHeight: 'calc(95vh - 120px)' }}>
               <ProjectTemplateSelectorNew
                 projectGroups={projectGroups}
                 onProjectCreated={handleTemplateProjectCreated}

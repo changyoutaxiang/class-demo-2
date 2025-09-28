@@ -353,7 +353,7 @@ export function ProjectTemplateSelectorNew({
         </div>
 
         {/* 模板网格 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8 min-h-0">
           {filteredTemplates.map((template) => {
             const { taskCount, subtaskCount } = getTaskCount(template);
             const totalHours = getTotalHours(template);
