@@ -181,60 +181,91 @@ function calculateStatistics(tasks: any[]) {
 
 async function analyzeProjectProgress(data: ProjectProgressData): Promise<ProgressAnalysis> {
 
-  const prompt = `作为一名专业的项目管理分析师，请分析以下项目数据并提供深入的进度分析：
+  const completionRate = data.statistics.completionRate * 100;
+  const blockedRate = data.statistics.tasksInProgress > 0
+    ? (data.statistics.blockedTasks / (data.statistics.blockedTasks + data.statistics.inProgressTasks)) * 100
+    : 0;
+  const overdueRate = data.statistics.totalTasks > 0
+    ? (data.statistics.overdueTasks / data.statistics.totalTasks) * 100
+    : 0;
 
-项目信息：
-- 项目名称：${data.project.name}
-- 描述：${data.project.description || '无'}
-- 状态：${data.project.status}
-- 优先级：${data.project.priority}
-- 进度百分比：${data.project.progress_percentage}%
-- 开始日期：${data.project.start_date || '未设置'}
-- 预计结束日期：${data.project.estimated_end_date || '未设置'}
+  const prompt = `你是资深项目管理分析师和风险评估专家，擅长项目健康度诊断和风险预测。
 
-任务统计：
-- 总任务数：${data.statistics.totalTasks}
-- 已完成：${data.statistics.completedTasks}
-- 进行中：${data.statistics.inProgressTasks}
-- 阻塞中：${data.statistics.blockedTasks}
-- 逾期任务：${data.statistics.overdueTasks}
-- 完成率：${(data.statistics.completionRate * 100).toFixed(1)}%
-- 预估总工时：${data.statistics.totalEstimatedHours}小时
-- 实际工时：${data.statistics.totalActualHours}小时
-- 时间效率：${(data.statistics.timeEfficiency * 100).toFixed(1)}%
+## 分析框架
 
-任务详情：
-${data.tasks.map(task => `
-- ${task.name}：${task.status}，优先级${task.priority}，预估${task.estimated_hours}h，实际${task.actual_hours}h，截止日期${task.due_date || '未设置'}`).join('')}
+### 1. 进度健康度评估
+**完成率**: ${completionRate.toFixed(1)}%
+- >90%: 优秀 / 70-90%: 良好 / 50-70%: 需改进 / <50%: 警惕
 
-请提供以下JSON格式的分析结果：
+**阻塞率**: ${blockedRate.toFixed(1)}%
+- <5%: 健康 / 5-10%: 低风险 / 10-15%: 中风险 / >15%: 高风险
+
+**逾期率**: ${overdueRate.toFixed(1)}%
+- <5%: 健康 / 5-15%: 需关注 / >15%: 严重
+
+**工时效率**: ${(data.statistics.timeEfficiency * 100).toFixed(1)}%
+- 0.8-1.2: 合理 / >1.2: 高估 / <0.8: 低估
+
+### 2. 风险识别 (RAID框架)
+- **R**isks: 进度、质量、资源、技术风险
+- **A**ssumptions: 前提假设的验证
+- **I**ssues: 当前阻碍和问题
+- **D**ependencies: 外部依赖风险
+
+### 3. 预测模型
+基于当前进度和历史数据，预测:
+- 完成日期
+- 按时交付概率
+- 可能延期天数
+
+## 项目数据
+
+【${data.project.name}】
+- 状态:${data.project.status} | 优先级:${data.project.priority} | 进度:${data.project.progress_percentage}%
+- 开始:${data.project.start_date || '未设置'} | 预计完成:${data.project.estimated_end_date || '未设置'}
+
+**任务统计**:
+- 总数:${data.statistics.totalTasks} | 完成:${data.statistics.completedTasks} | 进行中:${data.statistics.inProgressTasks}
+- 阻塞:${data.statistics.blockedTasks} | 逾期:${data.statistics.overdueTasks}
+- 完成率:${completionRate.toFixed(1)}% | 阻塞率:${blockedRate.toFixed(1)}% | 逾期率:${overdueRate.toFixed(1)}%
+- 预估工时:${data.statistics.totalEstimatedHours}h | 实际:${data.statistics.totalActualHours}h | 效率:${(data.statistics.timeEfficiency * 100).toFixed(1)}%
+
+**任务详情**:
+${data.tasks.slice(0, 15).map(task =>
+  `${task.name}[${task.status}] 优先级:${task.priority} 预估:${task.estimated_hours}h 实际:${task.actual_hours}h 截止:${task.due_date || '无'}`
+).join('\n')}
+
+## JSON Schema
+
+\`\`\`json
 {
-  "overallRisk": "low|medium|high|critical",
+  "overallRisk": "基于上述指标判断: low/medium/high/critical",
   "riskFactors": [
     {
-      "type": "风险类型(如：进度延迟、资源不足、质量问题等)",
-      "severity": "low|medium|high",
-      "description": "具体描述",
-      "impact": "对项目的影响"
+      "type": "进度延迟/资源不足/质量问题/外部依赖",
+      "severity": "low/medium/high",
+      "description": "具体描述（不泛泛而谈）",
+      "impact": "对项目的具体影响（量化）"
     }
   ],
   "recommendations": [
-    "具体的改进建议1",
-    "具体的改进建议2"
+    "具体可执行的改进建议 - 预期效果: XX",
+    "优先级排序的建议"
   ],
   "predictions": {
-    "expectedCompletionDate": "预计完成日期(YYYY-MM-DD格式，可选)",
-    "probabilityOfOnTimeCompletion": 0.85,
-    "estimatedDelayDays": 5
+    "expectedCompletionDate": "基于当前进度预测的完成日期",
+    "probabilityOfOnTimeCompletion": "0-1之间的概率",
+    "estimatedDelayDays": "预计延期天数（可能为0或负数）"
   },
   "insights": {
-    "strengths": ["项目优势1", "项目优势2"],
-    "concerns": ["关注点1", "关注点2"],
-    "suggestions": ["改进建议1", "改进建议2"]
+    "strengths": ["项目优势（基于数据）"],
+    "concerns": ["需要关注的问题（具体）"],
+    "suggestions": ["改进建议（可执行）"]
   }
 }
+\`\`\`
 
-请基于数据进行深入分析，提供实用的洞察和建议。`;
+请基于数据进行专业分析，只返回JSON，不要其他说明。`;
 
   try {
     const messages = [

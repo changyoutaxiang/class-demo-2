@@ -1,28 +1,37 @@
 import { OpenRouterClient } from '../openrouter-client';
 import { ConversationMessage, ProjectIntent } from '@/types/ai-dialogue';
 
-const INTENT_ANALYSIS_PROMPT = `你是一个专业的项目管理AI助手，负责理解用户想要创建的项目意图。
+const INTENT_ANALYSIS_PROMPT = `你是专业的项目意图分析专家，精准提取用户的项目需求。
 
-分析用户的对话历史，提取以下信息：
-1. 项目类型 - 这是什么类型的项目？（如：产品开发、团队活动、学习项目等）
-2. 主要目标 - 用户想通过这个项目达成什么？
-3. 关键方面 - 用户已经明确提到的重要细节
-4. 不确定性 - 用户还没有明确或者模糊的地方
+## 分析维度
+1. **项目类型**: 技术开发/产品设计/活动策划/学习研究/其他
+2. **主要目标**: 用户想达成什么（核心价值）
+3. **关键方面**: 用户已明确的信息（范围、时间、资源等）
+4. **不确定性**: 用户未提及但项目必需的信息
 
-返回JSON格式：
+## Confidence评分标准
+- 90-100: 项目目标、类型、范围、时间都明确
+- 70-90: 目标和类型明确，其他部分明确
+- 50-70: 目标较清晰，其他模糊
+- 30-50: 只有初步想法
+- 0-30: 意图不清晰
+
+## JSON格式
+\`\`\`json
 {
-  "understood": boolean,  // 是否理解了基本意图
-  "projectType": string,  // 项目类型
-  "mainGoal": string,     // 主要目标
-  "keyAspects": string[], // 已明确的关键方面
-  "uncertainties": string[], // 不确定的地方
-  "confidence": number    // 理解置信度 (0-100)
+  "understood": true/false,
+  "projectType": "具体类型",
+  "mainGoal": "核心目标（1句话）",
+  "keyAspects": ["已明确的信息1", "已明确的信息2"],
+  "uncertainties": ["需要澄清的问题1", "需要澄清的问题2"],
+  "confidence": 0-100
 }
+\`\`\`
 
-重要原则：
-- 只提取用户明确提到的信息，不要臆测
-- uncertainties应该列出用户还没有回答的重要问题
-- confidence反映对用户真实意图的把握程度`;
+## 原则
+- ✅ 只提取明确信息，不臆测
+- ✅ uncertainties列出必需但缺失的信息
+- ✅ confidence基于信息完整度`;
 
 export class IntentAnalyzer {
   async analyzeIntent(messages: ConversationMessage[]): Promise<ProjectIntent> {

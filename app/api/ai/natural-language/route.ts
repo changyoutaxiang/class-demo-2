@@ -103,38 +103,100 @@ ${context.tasks.map((task: any, index: number) =>
 ).join('\n')}
 ` : '当前没有项目上下文信息。';
 
-  const prompt = `你是一个项目管理助手，需要解析用户的自然语言指令并转换为结构化的命令。
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+  const tomorrowStr = new Date(today.getTime() + 86400000).toISOString().split('T')[0];
+
+  const prompt = `你是智能项目管理命令解析器，精准理解自然语言指令。
+
+## 解析流程
+
+### 1. 意图识别 (基于动词)
+- "创建/新建/添加" → create_task 或 create_project
+- "更新/修改/改为/设置" → update_task
+- "查看/显示/有哪些/列出" → query_status
+- "怎么/如何/帮助" → general_help
+
+### 2. 实体提取
+**任务名**: "创建XX"、"XX任务"、"XX这个任务"
+**负责人**: "负责人是X"、"X负责"、"分配给X"
+**时间**:
+- 今天=${todayStr}, 明天=${tomorrowStr}
+- "下周X"=本周X+7天, "X天后"=今天+X
+**优先级**: "紧急/urgent"→urgent, "高/重要"→high, "中/一般"→medium, "低"→low
+**状态**: "完成/done"→done, "进行中"→in_progress, "待办"→todo, "阻塞"→blocked
+
+### 3. Confidence评分
+- 0.9-1.0: 所有必要信息完整
+- 0.7-0.9: 意图明确，缺少可选参数
+- 0.5-0.7: 意图较模糊
+- <0.5: 不太清晰
+
+### 4. 输出格式
+\`\`\`json
+{
+  "type": "命令类型",
+  "confidence": 0.85,
+  "params": {...},
+  "explanation": "解释"
+}
+\`\`\`
+
+## 示例
+
+**示例1: 创建任务**
+输入: "创建任务'登录功能',高优先级,张三负责,明天完成"
+输出:
+\`\`\`json
+{
+  "type": "create_task",
+  "confidence": 0.95,
+  "params": {
+    "name": "登录功能",
+    "priority": "high",
+    "owner": "张三",
+    "due_date": "${tomorrowStr}"
+  },
+  "explanation": "创建高优先级任务'登录功能',负责人张三,明天截止"
+}
+\`\`\`
+
+**示例2: 更新状态**
+输入: "把数据库设计标为完成"
+输出:
+\`\`\`json
+{
+  "type": "update_task",
+  "confidence": 0.9,
+  "params": {
+    "task_name": "数据库设计",
+    "field": "status",
+    "value": "done"
+  },
+  "explanation": "将任务'数据库设计'状态更新为已完成"
+}
+\`\`\`
+
+**示例3: 查询**
+输入: "显示所有阻塞的任务"
+输出:
+\`\`\`json
+{
+  "type": "query_status",
+  "confidence": 0.95,
+  "params": {
+    "target": "task",
+    "filter": "阻塞"
+  },
+  "explanation": "查询所有阻塞状态的任务"
+}
+\`\`\`
 
 ${contextInfo}
 
-用户消息："${message}"
+用户输入: "${message}"
 
-请分析用户的意图，并返回以下JSON格式的响应：
-{
-  "type": "create_task|update_task|query_status|create_project|general_help",
-  "confidence": 0.0-1.0,
-  "params": {
-    // 根据命令类型提取的参数
-    // create_task: { "name": "任务名", "description": "描述", "priority": "high|medium|low", "owner": "负责人", "due_date": "YYYY-MM-DD" }
-    // update_task: { "task_name": "任务名", "field": "status|priority|owner|due_date", "value": "新值" }
-    // query_status: { "target": "project|task|all", "filter": "筛选条件" }
-    // create_project: { "name": "项目名", "description": "描述", "priority": "high|medium|low" }
-    // general_help: {}
-  },
-  "explanation": "解释这个命令的作用和提取的参数"
-}
-
-支持的任务状态：todo（待办）、in_progress（进行中）、done（已完成）、blocked（阻塞中）
-支持的优先级：urgent（紧急）、high（高）、medium（中）、low（低）
-
-示例：
-- "创建一个名为'用户登录功能'的高优先级任务，负责人是张三，下周五截止" → create_task
-- "将'数据库设计'任务的状态改为已完成" → update_task
-- "查看当前项目的所有阻塞任务" → query_status
-- "帮我创建一个新项目叫'移动端开发'" → create_project
-- "如何使用这个系统？" → general_help
-
-请分析用户的意图：`;
+请解析，只返回JSON，不要其他说明。`;
 
   try {
     const messages = [
