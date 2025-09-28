@@ -185,6 +185,9 @@ export default function DashboardPage() {
   // 获取本周任务
   const fetchCurrentWeekTasks = async () => {
     try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
       const { data: tasks } = await supabase
         .from("tasks")
         .select(`
@@ -203,13 +206,12 @@ export default function DashboardPage() {
           )
         `)
         .in("status", ["todo", "in_progress"])
-        .gte("due_date", weekStart.toISOString())
+        .gte("due_date", today.toISOString())
         .lte("due_date", weekEnd.toISOString())
         .order("priority", { ascending: false })
         .order("due_date", { ascending: true });
 
       if (tasks) {
-        // 分类任务
         const todayTasks = tasks.filter(task =>
           task.due_date && isToday(parseISO(task.due_date))
         );
@@ -295,6 +297,7 @@ export default function DashboardPage() {
   const fetchOverdueAndRiskTasks = async () => {
     try {
       const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
       const { data: allTasks } = await supabase
         .from("tasks")
@@ -304,17 +307,14 @@ export default function DashboardPage() {
           status,
           priority,
           due_date,
+          estimated_hours,
           owner,
           project:projects (
             id,
-            name
-          ),
-          subtasks (
-            id,
             name,
-            status,
-            due_date,
-            owner
+            project_group:project_groups (
+              name
+            )
           )
         `)
         .not("status", "eq", "done")
@@ -330,40 +330,19 @@ export default function DashboardPage() {
             const daysUntilDue = differenceInDays(dueDate, today);
 
             if (daysUntilDue < 0) {
-              // 已超期
               overdue.push({
                 ...task,
-                type: 'task',
                 daysOverdue: Math.abs(daysUntilDue)
               });
             }
           }
-
-          // 检查子任务
-          task.subtasks?.forEach((subtask: any) => {
-            if (subtask.due_date && subtask.status !== 'done') {
-              const dueDate = parseISO(subtask.due_date);
-              const daysUntilDue = differenceInDays(dueDate, today);
-
-              if (daysUntilDue < 0) {
-                overdue.push({
-                  ...subtask,
-                  type: 'subtask',
-                  parentTask: task.name,
-                  project: task.project,
-                  daysOverdue: Math.abs(daysUntilDue)
-                });
-              }
-            }
-          });
         });
 
-        // 按超期天数排序，超期最久的在前
         overdue.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
         setOverdueTasks(overdue);
-        setRiskTasks([]); // 不再需要风险任务
-        setUpcomingTasks([]); // 不再需要即将到期任务
+        setRiskTasks([]);
+        setUpcomingTasks([]);
       }
     } catch (error) {
       console.error("Error fetching overdue tasks:", error);
@@ -493,11 +472,11 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {overdueTasks.slice(0, 6).map((task) => (
-                <WarningCard
-                  key={`${task.type}-${task.id}`}
-                  item={task}
-                  level="danger"
-                  router={router}
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onTaskClick={handleTaskClick}
+                  onTaskUpdate={refreshDashboard}
                 />
               ))}
             </div>
@@ -1036,64 +1015,3 @@ function TaskCard({
   );
 }
 
-// 警告卡片组件
-function WarningCard({ item, level, router }: { item: any; level: 'danger' | 'warning' | 'upcoming'; router: any }) {
-  const levelStyles = {
-    danger: "border-red-500/50 bg-red-500/10",
-    warning: "border-yellow-500/50 bg-yellow-500/10",
-    upcoming: "border-orange-500/50 bg-orange-500/10"
-  };
-
-  const levelTextColors = {
-    danger: "text-red-500",
-    warning: "text-yellow-500",
-    upcoming: "text-orange-500"
-  };
-
-  const handleClick = () => {
-    if (item.project?.id) {
-      router.push(`/kanban?projectId=${item.project.id}`);
-    }
-  };
-
-  return (
-    <div className={cn(
-      "border rounded-lg p-3 transition-colors cursor-pointer hover:opacity-80",
-      levelStyles[level]
-    )}
-      onClick={handleClick}
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex-1 min-w-0">
-          <p className="text-white text-sm font-medium truncate">
-            {item.type === 'subtask' && (
-              <span className="text-gray-400 text-xs mr-1">[子任务]</span>
-            )}
-            {item.name}
-          </p>
-          {item.type === 'subtask' && (
-            <p className="text-xs text-gray-400 mt-0.5">
-              父任务: {item.parentTask}
-            </p>
-          )}
-          <p className="text-xs text-gray-400 mt-1">
-            {item.project?.name || '未分配项目'}
-            {item.owner && ` • ${item.owner}`}
-          </p>
-        </div>
-        <div className={cn("text-sm font-medium", levelTextColors[level])}>
-          {item.daysOverdue !== undefined ? (
-            <span>超期 {item.daysOverdue} 天</span>
-          ) : (
-            <span>剩余 {item.daysRemaining} 天</span>
-          )}
-        </div>
-      </div>
-      {item.status === 'blocked' && (
-        <Badge variant="destructive" className="mt-2 text-xs">
-          阻塞中
-        </Badge>
-      )}
-    </div>
-  );
-}
