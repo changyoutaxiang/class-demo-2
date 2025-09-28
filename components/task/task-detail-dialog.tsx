@@ -312,14 +312,15 @@ export function TaskDetailDialog({
       }
 
       toast.success('任务更新成功');
-      setIsEditingTask(false);
-      loadTaskDetails(); // 重新加载任务详情
       onUpdate?.(); // 通知父组件刷新
 
       // 清除URL参数
       const url = new URL(window.location.href);
       url.searchParams.delete('editMode');
       window.history.pushState({}, '', url.toString());
+
+      // 保存成功后自动关闭对话框
+      onOpenChange(false);
     } catch (error) {
       console.error('保存任务失败:', error);
       toast.error('保存任务失败');
@@ -412,7 +413,20 @@ export function TaskDetailDialog({
   if (!task) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(open) => {
+        // 关闭对话框时重置编辑状态
+        if (!open) {
+          setIsEditingTask(false);
+          // 清除URL参数
+          const url = new URL(window.location.href);
+          url.searchParams.delete('editMode');
+          window.history.pushState({}, '', url.toString());
+        }
+        onOpenChange(open);
+      }}
+    >
       <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
