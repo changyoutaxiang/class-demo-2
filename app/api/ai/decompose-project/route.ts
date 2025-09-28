@@ -183,7 +183,6 @@ async function decomposeProjectWithAI(
 
 采用 **三点估算法 (PERT)** :
 
-```
 每个任务估算三个值:
 - 乐观值 (O): 最理想情况下的时间
 - 最可能值 (M): 正常情况下的时间
@@ -191,7 +190,6 @@ async function decomposeProjectWithAI(
 
 期望工期 = (O + 4M + P) / 6
 标准差 = (P - O) / 6
-```
 
 **估算原则**:
 1. 每个子任务: 2-16小时为宜（少于2小时过细，多于16小时需拆分）
