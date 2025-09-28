@@ -1042,21 +1042,23 @@ function ProjectsContent() {
 
       {/* 模板项目创建对话框 */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-        <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-7xl max-h-[90vh] overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <BookTemplate className="h-5 w-5 text-[#10b981]" />
-              从模板创建项目
-            </DialogTitle>
-            <DialogDescription className="text-gray-400">
-              选择预设模板快速创建项目结构
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 overflow-auto">
-            <ProjectTemplateSelectorNew
-              projectGroups={projectGroups}
-              onProjectCreated={handleTemplateProjectCreated}
-            />
+        <DialogContent className="bg-[#0f172a] border-[#475569] text-white w-[95vw] max-w-none h-[95vh] max-h-none overflow-hidden p-0">
+          <div className="h-full flex flex-col">
+            <DialogHeader className="p-6 pb-4 border-b border-[#475569]">
+              <DialogTitle className="flex items-center gap-3 text-2xl">
+                <BookTemplate className="h-6 w-6 text-[#10b981]" />
+                从模板创建项目
+              </DialogTitle>
+              <DialogDescription className="text-gray-400 text-base mt-2">
+                选择预设模板快速创建项目结构
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-1 overflow-auto p-6">
+              <ProjectTemplateSelectorNew
+                projectGroups={projectGroups}
+                onProjectCreated={handleTemplateProjectCreated}
+              />
+            </div>
           </div>
         </DialogContent>
       </Dialog>

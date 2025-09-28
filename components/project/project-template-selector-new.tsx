@@ -309,59 +309,51 @@ export function ProjectTemplateSelectorNew({
 
   return (
     <>
-      <div className="space-y-6">
-        {/* 标题区域 */}
-        <div className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <BookTemplate className="h-6 w-6 text-[#10b981]" />
-            <h3 className="text-2xl font-bold text-white">项目模板库</h3>
+      <div className="space-y-8">
+        {/* 搜索栏和分类区域 */}
+        <div className="space-y-6">
+          {/* 搜索栏 */}
+          <div className="relative max-w-xl mx-auto">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+            <Input
+              type="search"
+              placeholder="搜索模板名称或描述..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-12 py-3 text-lg bg-[#1e293b] border-[#475569] text-white placeholder-gray-400 rounded-xl"
+            />
           </div>
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            选择预设模板或自定义模板，快速创建具有完整任务结构的项目
-          </p>
-        </div>
 
-        {/* 搜索栏 */}
-        <div className="relative max-w-md mx-auto">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-          <Input
-            type="search"
-            placeholder="搜索模板..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-[#0f172a] border-[#475569] text-white placeholder-gray-400"
-          />
-        </div>
-
-        {/* 分类选择 */}
-        <div className="flex flex-wrap justify-center gap-2">
-          {updatedCategories.map((category) => (
-            <Button
-              key={category.value}
-              variant={selectedCategory === category.value ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedCategory(category.value)}
-              className={`
-                ${selectedCategory === category.value
-                  ? "bg-[#10b981] hover:bg-[#059669] text-white border-[#10b981]"
-                  : "bg-transparent border-[#475569] text-gray-300 hover:bg-[#475569] hover:text-white"
-                }
-                transition-all duration-200
-              `}
-            >
-              <span className="mr-2">{category.icon}</span>
-              {category.label}
-              {category.count > 0 && (
-                <Badge variant="secondary" className="ml-2 bg-[#475569] text-gray-300 text-xs">
-                  {category.count}
-                </Badge>
-              )}
-            </Button>
-          ))}
+          {/* 分类选择 */}
+          <div className="flex flex-wrap justify-center gap-3">
+            {updatedCategories.map((category) => (
+              <Button
+                key={category.value}
+                variant={selectedCategory === category.value ? "default" : "outline"}
+                size="lg"
+                onClick={() => setSelectedCategory(category.value)}
+                className={`
+                  ${selectedCategory === category.value
+                    ? "bg-[#10b981] hover:bg-[#059669] text-white border-[#10b981] shadow-lg shadow-[#10b981]/25"
+                    : "bg-[#1e293b] border-[#475569] text-gray-300 hover:bg-[#475569] hover:text-white hover:border-[#10b981]"
+                  }
+                  transition-all duration-300 px-6 py-3 text-base
+                `}
+              >
+                <span className="mr-2 text-lg">{category.icon}</span>
+                {category.label}
+                {category.count > 0 && (
+                  <Badge variant="secondary" className="ml-3 bg-[#475569] text-gray-300 text-sm px-2 py-1">
+                    {category.count}
+                  </Badge>
+                )}
+              </Button>
+            ))}
+          </div>
         </div>
 
         {/* 模板网格 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8">
           {filteredTemplates.map((template) => {
             const { taskCount, subtaskCount } = getTaskCount(template);
             const totalHours = getTotalHours(template);
@@ -369,77 +361,86 @@ export function ProjectTemplateSelectorNew({
             return (
               <Card
                 key={template.id}
-                className="bg-[#0f172a] border-[#475569] hover:border-[#10b981] transition-all duration-300 cursor-pointer group hover:shadow-lg hover:shadow-[#10b981]/20"
+                className="bg-[#1e293b] border-[#475569] hover:border-[#10b981] transition-all duration-300 cursor-pointer group hover:shadow-xl hover:shadow-[#10b981]/20 hover:scale-105 h-full"
                 onClick={() => handleTemplateSelect(template)}
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#10b981] to-[#059669] flex items-center justify-center text-2xl">
+                <CardHeader className="pb-4">
+                  <div className="space-y-4">
+                    {/* 模板图标和标题 */}
+                    <div className="flex items-start gap-4">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#10b981] to-[#059669] flex items-center justify-center text-3xl shrink-0 shadow-lg">
                         {template.icon}
                       </div>
-                      <div>
-                        <CardTitle className="text-white group-hover:text-[#10b981] transition-colors text-lg">
+                      <div className="min-w-0 flex-1">
+                        <CardTitle className="text-white group-hover:text-[#10b981] transition-colors text-xl mb-2 line-clamp-2">
                           {template.name}
                         </CardTitle>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2">
                           {template.isBuiltIn ? (
-                            <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">
-                              <Zap className="h-3 w-3 mr-1" />
-                              内置
+                            <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-sm px-3 py-1">
+                              <Zap className="h-4 w-4 mr-1" />
+                              内置模板
                             </Badge>
                           ) : (
-                            <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-xs">
-                              <Star className="h-3 w-3 mr-1" />
-                              自定义
+                            <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-sm px-3 py-1">
+                              <Star className="h-4 w-4 mr-1" />
+                              自定义模板
                             </Badge>
                           )}
                         </div>
                       </div>
                     </div>
+
+                    {/* 模板描述 */}
+                    <CardDescription className="text-gray-400 text-base leading-relaxed line-clamp-3">
+                      {template.description}
+                    </CardDescription>
                   </div>
-                  <CardDescription className="text-gray-400 text-sm mt-3 line-clamp-2">
-                    {template.description}
-                  </CardDescription>
                 </CardHeader>
 
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6 pt-0">
                   {/* 统计信息 */}
-                  <div className="grid grid-cols-3 gap-3 text-sm">
-                    <div className="flex flex-col items-center p-2 bg-[#1e293b] rounded-lg">
-                      <Layers className="h-4 w-4 text-[#10b981] mb-1" />
-                      <span className="text-white font-medium">{taskCount}</span>
-                      <span className="text-gray-400 text-xs">任务</span>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="flex flex-col items-center p-4 bg-[#0f172a] rounded-xl border border-[#475569]">
+                      <Layers className="h-6 w-6 text-[#10b981] mb-2" />
+                      <span className="text-white font-bold text-lg">{taskCount}</span>
+                      <span className="text-gray-400 text-sm">任务</span>
                     </div>
-                    <div className="flex flex-col items-center p-2 bg-[#1e293b] rounded-lg">
-                      <CheckCircle className="h-4 w-4 text-blue-400 mb-1" />
-                      <span className="text-white font-medium">{subtaskCount}</span>
-                      <span className="text-gray-400 text-xs">子任务</span>
+                    <div className="flex flex-col items-center p-4 bg-[#0f172a] rounded-xl border border-[#475569]">
+                      <CheckCircle className="h-6 w-6 text-blue-400 mb-2" />
+                      <span className="text-white font-bold text-lg">{subtaskCount}</span>
+                      <span className="text-gray-400 text-sm">子任务</span>
                     </div>
-                    <div className="flex flex-col items-center p-2 bg-[#1e293b] rounded-lg">
-                      <Clock className="h-4 w-4 text-orange-400 mb-1" />
-                      <span className="text-white font-medium">{totalHours}h</span>
-                      <span className="text-gray-400 text-xs">预估</span>
+                    <div className="flex flex-col items-center p-4 bg-[#0f172a] rounded-xl border border-[#475569]">
+                      <Clock className="h-6 w-6 text-orange-400 mb-2" />
+                      <span className="text-white font-bold text-lg">{totalHours}h</span>
+                      <span className="text-gray-400 text-sm">预估</span>
                     </div>
                   </div>
 
                   {/* 任务预览 */}
                   {template.structure?.tasks && template.structure.tasks.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-gray-500 font-medium">包含任务：</p>
-                      <div className="space-y-1 max-h-16 overflow-hidden">
-                        {template.structure.tasks.slice(0, 2).map((task: any, index: number) => (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-gray-500" />
+                        <p className="text-sm text-gray-500 font-medium">包含任务：</p>
+                      </div>
+                      <div className="space-y-2 max-h-24 overflow-hidden">
+                        {template.structure.tasks.slice(0, 3).map((task: any, index: number) => (
                           <div
                             key={index}
-                            className="text-xs text-gray-400 flex items-center gap-2 p-1 bg-[#1e293b] rounded"
+                            className="text-sm text-gray-400 flex items-center gap-3 p-3 bg-[#0f172a] rounded-lg border border-[#475569]"
                           >
-                            <ChevronRight className="h-3 w-3 text-[#10b981]" />
+                            <ChevronRight className="h-4 w-4 text-[#10b981] shrink-0" />
                             <span className="truncate">{task.name}</span>
+                            <Badge variant="outline" className="text-xs text-gray-500 border-gray-600 ml-auto">
+                              {task.estimatedHours || 0}h
+                            </Badge>
                           </div>
                         ))}
-                        {template.structure.tasks.length > 2 && (
-                          <div className="text-xs text-gray-500 pl-5">
-                            +{template.structure.tasks.length - 2} 更多任务...
+                        {template.structure.tasks.length > 3 && (
+                          <div className="text-sm text-gray-500 pl-7 italic">
+                            +{template.structure.tasks.length - 3} 更多任务...
                           </div>
                         )}
                       </div>
@@ -448,15 +449,15 @@ export function ProjectTemplateSelectorNew({
 
                   {/* 操作按钮 */}
                   <Button
-                    size="sm"
-                    className="w-full bg-[#10b981] hover:bg-[#059669] text-white"
+                    size="lg"
+                    className="w-full bg-[#10b981] hover:bg-[#059669] text-white py-3 text-base font-medium shadow-lg hover:shadow-xl transition-all duration-300"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleTemplateSelect(template);
                     }}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    使用此模板
+                    <Plus className="h-5 w-5 mr-2" />
+                    使用此模板创建项目
                   </Button>
                 </CardContent>
               </Card>
@@ -466,12 +467,14 @@ export function ProjectTemplateSelectorNew({
 
         {/* 空状态 */}
         {filteredTemplates.length === 0 && (
-          <div className="text-center py-12">
-            <Package className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-            <p className="text-gray-400 text-lg mb-2">没有找到匹配的模板</p>
-            <p className="text-gray-500 text-sm">
-              {searchQuery ? "尝试调整搜索关键词" : "请选择其他分类查看更多模板"}
-            </p>
+          <div className="text-center py-20">
+            <div className="max-w-md mx-auto">
+              <Package className="h-20 w-20 text-gray-500 mx-auto mb-6" />
+              <h3 className="text-xl font-semibold text-gray-300 mb-3">没有找到匹配的模板</h3>
+              <p className="text-gray-500 text-base leading-relaxed">
+                {searchQuery ? "尝试调整搜索关键词或选择其他分类" : "请选择其他分类查看更多模板"}
+              </p>
+            </div>
           </div>
         )}
       </div>
