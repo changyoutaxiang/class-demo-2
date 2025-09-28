@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
-import { ProjectTemplateSelector } from "@/components/project/project-template-selector";
+import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1053,7 +1053,7 @@ function ProjectsContent() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-auto">
-            <ProjectTemplateSelector
+            <ProjectTemplateSelectorNew
               projectGroups={projectGroups}
               onProjectCreated={handleTemplateProjectCreated}
             />
