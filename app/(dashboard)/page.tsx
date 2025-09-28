@@ -212,13 +212,20 @@ export default function DashboardPage() {
         .order("due_date", { ascending: true });
 
       if (tasks) {
-        const todayTasks = tasks.filter(task =>
+        // 再次过滤,确保没有超期任务
+        const validTasks = tasks.filter(task => {
+          if (!task.due_date) return false;
+          const dueDate = parseISO(task.due_date);
+          return dueDate >= today; // 只保留今天或未来的任务
+        });
+
+        const todayTasks = validTasks.filter(task =>
           task.due_date && isToday(parseISO(task.due_date))
         );
-        const tomorrowTasks = tasks.filter(task =>
+        const tomorrowTasks = validTasks.filter(task =>
           task.due_date && isTomorrow(parseISO(task.due_date))
         );
-        const otherWeekTasks = tasks.filter(task =>
+        const otherWeekTasks = validTasks.filter(task =>
           task.due_date &&
           !isToday(parseISO(task.due_date)) &&
           !isTomorrow(parseISO(task.due_date))
