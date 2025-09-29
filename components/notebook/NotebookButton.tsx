@@ -41,7 +41,7 @@ export function NotebookButton({
     setIsLoading(true);
 
     try {
-      // 如果有projectId，先获取项目信息以确定category
+      // 如果有projectId，先获取项目信息以确定category（直接使用project_group_id作为UUID）
       let category = undefined;
       if (projectId) {
         try {
@@ -50,17 +50,9 @@ export function NotebookButton({
             const projectData = await projectResponse.json();
             const project = projectData.data || projectData;
 
-            // 根据项目的project_group_id确定category
-            const groupCategoryMap: Record<string, string> = {
-              '0e4ac155-0274-4d7b-b7e5-0875949a112a': 'ai-training',    // AI训练营
-              'c9295761-72de-49d5-b417-f12811c428c2': 'team-building',   // 团队建设
-              '7e46112c-ca09-451a-a74c-890e3ecbbbf7': 'fsd-atomic',      // FSD原子场景
-              'cf140996-0364-4d9b-85fb-07a8962f6313': 'fsd-infra',       // FSD基建
-              '5': 'daily-project'  // 日常项目 - 需要确认正确的ID
-            };
-
-            category = groupCategoryMap[project.project_group_id] || undefined;
-            console.log('Project project_group_id:', project.project_group_id, 'Category:', category);
+            // category字段现在是UUID类型，直接使用project_group_id
+            category = project.project_group_id;
+            console.log('Project project_group_id (category):', category);
           }
         } catch (err) {
           console.error('Failed to fetch project info:', err);
@@ -84,7 +76,7 @@ export function NotebookButton({
 
       const defaultType = taskId ? 'task_detail' : 'project_overview';
 
-      console.log('Creating new notebook with title:', defaultTitle, 'category:', category);
+      console.log('Creating new notebook with title:', defaultTitle, 'category (UUID):', category);
 
       const createResponse = await fetch('/api/notebooks', {
         method: 'POST',

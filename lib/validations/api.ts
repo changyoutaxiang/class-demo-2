@@ -72,7 +72,7 @@ export const createNotebookSchema = z.object({
   title: z.string().min(1, '笔记标题不能为空').max(200, '笔记标题不能超过200个字符'),
   content: z.string().max(50000, '笔记内容不能超过50000个字符').optional().default(''),
   type: z.string().max(50, '类型不能超过50个字符').optional(),
-  category: z.string().max(50, '分类不能超过50个字符').optional(),
+  category: z.string().uuid('无效的分类UUID').optional(),
   project_id: z.string().uuid('无效的项目ID').optional(),
   task_id: z.string().uuid('无效的任务ID').optional(),
   tags: z.array(z.string().max(30, '标签不能超过30个字符')).optional().default([]),
