@@ -1,0 +1,29 @@
+{
+  "timestamp": "2025-09-29T15:30:31.135Z",
+  "analysis": {
+    "dependencies": {
+      "totalDeps": 61,
+      "heavyDeps": 11
+    },
+    "nodeModules": {
+      "size": "763M"
+    },
+    "sourceCode": {
+      "components": 110,
+      "pages": 93,
+      "apis": 60,
+      "hooks": 6,
+      "stores": 16,
+      "totalFiles": 225
+    }
+  },
+  "suggestions": [
+    "考虑使用更轻量的依赖替代方案",
+    "组件数量较多，建议实施更多的动态导入",
+    "使用 Next.js Bundle Analyzer 进行详细分析",
+    "实施代码分割和懒加载",
+    "移除未使用的依赖",
+    "审查并移除不必要的依赖包"
+  ],
+  "score": 55
+}

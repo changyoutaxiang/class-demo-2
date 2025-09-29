@@ -5,6 +5,16 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import AuthProvider from "@/components/auth/auth-provider";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
+
+// 性能监控组件 - 仅在开发环境加载
+const PerformanceMonitor = dynamic(
+  () => import("@/components/debug/PerformanceMonitor").then(mod => ({ default: mod.PerformanceMonitor })),
+  {
+    ssr: false,
+    loading: () => null
+  }
+);
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,6 +59,9 @@ export default function RootLayout({
             },
           }}
         />
+
+        {/* 性能监控 - 仅开发环境 */}
+        {process.env.NODE_ENV === 'development' && <PerformanceMonitor />}
       </body>
     </html>
   );
