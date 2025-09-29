@@ -14,6 +14,7 @@ interface NotebookState {
   notebooks: NotebookWithRelations[];
   currentNotebook: NotebookWithRelations | null;
   templates: NotebookTemplate[];
+  notebookCache: Map<string, { data: NotebookWithRelations; timestamp: number }>;
 
   // UI状态
   isLoading: boolean;
@@ -53,10 +54,11 @@ export const useNotebookStore = create<NotebookState>()(
         notebooks: [],
         currentNotebook: null,
         templates: [],
+        notebookCache: new Map(),
         isLoading: false,
         error: null,
         filters: {},
-        searchQuery: '',
+        searchQuery: '',',
 
         // 获取记事本列表
         fetchNotebooks: async (filters?: NotebookFilters) => {
@@ -127,6 +129,26 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 获取单个记事本
         fetchNotebook: async (id: string) => {
+          // 检查内存缓存
+          const cached = get().notebookCache.get(id);
+          const cacheAge = cached ? Date.now() - cached.timestamp : Infinity;
+          const maxCacheAge = 60000; // 缓存60秒
+
+          if (cached && cacheAge < maxCacheAge) {
+            console.log('📝 Using cached notebook:', id);
+            set({ currentNotebook: cached.data, isLoading: false });
+            return;
+          }
+
+          // 如果当前笔记本已经是要获取的，且数据存在，则使用它
+          const current = get().currentNotebook;
+          if (current?.id === id) {
+            console.log('📝 Using current notebook:', id);
+            // 更新缓存
+            get().notebookCache.set(id, { data: current, timestamp: Date.now() });
+            return;
+          }
+
           set({ isLoading: true, error: null });
           try {
             const response = await fetch(`/api/notebooks/${id}`);
@@ -134,6 +156,10 @@ export const useNotebookStore = create<NotebookState>()(
               throw new Error('Failed to fetch notebook');
             }
             const data = await response.json();
+
+            // 更新缓存
+            get().notebookCache.set(id, { data, timestamp: Date.now() });
+
             set({ currentNotebook: data, isLoading: false });
           } catch (error) {
             set({ error: (error as Error).message, isLoading: false });
@@ -171,7 +197,7 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 更新记事本
         updateNotebook: async (id: string, input: UpdateNotebookInput) => {
-          set({ isLoading: true, error: null });
+          // 不显示loading状态以避免UI闪烁
           try {
             const response = await fetch(`/api/notebooks/${id}`, {
               method: 'PUT',
@@ -183,6 +209,9 @@ export const useNotebookStore = create<NotebookState>()(
             }
             const data = await response.json();
 
+            // 更新缓存
+            get().notebookCache.set(id, { data, timestamp: Date.now() });
+
             // 更新当前记事本
             if (get().currentNotebook?.id === id) {
               set({ currentNotebook: data });
@@ -191,10 +220,10 @@ export const useNotebookStore = create<NotebookState>()(
             // 更新列表中的记事本
             set(state => ({
               notebooks: state.notebooks.map(n => n.id === id ? data : n),
-              isLoading: false,
             }));
           } catch (error) {
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message });
+            throw error;
           }
         },
 

@@ -30,15 +30,15 @@ export function NotebookButton({
     e.stopPropagation(); // 防止触发父元素的点击事件
     e.preventDefault(); // 防止默认行为
 
-    console.log('NotebookButton clicked with:', { projectId, taskId });
-
     if (!projectId && !taskId) {
-      console.log('No projectId or taskId provided, returning');
       toast.error('无法创建记事本：缺少项目或任务信息');
       return;
     }
 
     setIsLoading(true);
+
+    // 立即显示正在加载的提示
+    toast.loading('正在创建记事本...', { id: 'notebook-create' });
 
     try {
       // 如果有projectId，先获取项目信息以确定category（直接使用project_group_id作为UUID）
@@ -109,17 +109,15 @@ export function NotebookButton({
         throw new Error('创建的记事本缺少ID');
       }
 
-      // 直接跳转到编辑页
+      // 更新toast消息
+      toast.success('记事本创建成功！', { id: 'notebook-create' });
+
+      // 使用prefetch和平滑过渡
+      router.prefetch(`/notebooks/${newNotebook.id}`);
       router.push(`/notebooks/${newNotebook.id}`);
-      toast.success('正在打开记事本编辑器...');
     } catch (error) {
       console.error('Error handling notebook:', error);
-      toast.error('操作失败，请重试');
-      // 如果出错，降级到列表页
-      const params = new URLSearchParams();
-      if (projectId) params.set('project_id', projectId);
-      if (taskId) params.set('task_id', taskId);
-      router.push(`/notebooks?${params}`);
+      toast.error('操作失败，请重试', { id: 'notebook-create' });
     } finally {
       setIsLoading(false);
     }

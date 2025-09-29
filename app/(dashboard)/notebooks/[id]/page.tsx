@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useNotebookStore } from '@/store/notebookStore';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,11 @@ import {
 } from '@/components/ui/select';
 import { NotebookType } from '@/types/notebook';
 import { cn } from '@/lib/utils';
-import { PolishDialog } from '@/components/notebook/PolishDialog';
+
+// 懒加载 PolishDialog 组件以提升初始加载性能
+const PolishDialog = lazy(() =>
+  import('@/components/notebook/PolishDialog').then(mod => ({ default: mod.PolishDialog }))
+);
 
 export default function NotebookEditPage() {
   const params = useParams();
@@ -102,9 +106,9 @@ export default function NotebookEditPage() {
       clearTimeout(saveTimeoutRef.current);
     }
 
-    // 设置新的自动保存定时器（2秒后保存）
+    // 增加防抖时间到3秒，减少API调用频率
     saveTimeoutRef.current = setTimeout(async () => {
-      if (currentNotebook) {
+      if (currentNotebook && value !== currentNotebook.content) {
         try {
           await updateNotebook(id, { content: value });
           setSavedIndicator(true);
@@ -113,7 +117,7 @@ export default function NotebookEditPage() {
           console.error('Auto-save failed:', error);
         }
       }
-    }, 2000);
+    }, 3000);
 
     // 如果标题为空且内容足够长，自动生成标题
     if ((!title || title === '无标题') && value.length > 50) {
@@ -232,8 +236,28 @@ export default function NotebookEditPage() {
 
   if (isLoading && !currentNotebook) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="min-h-screen bg-background">
+        {/* 骨架屏 - 提供更好的加载体验 */}
+        <div className="sticky top-0 z-10 bg-background border-b">
+          <div className="max-w-4xl mx-auto px-6 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 bg-muted rounded animate-pulse" />
+                <div className="h-8 w-28 bg-muted rounded animate-pulse" />
+              </div>
+              <div className="h-9 w-20 bg-muted rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto px-6 py-8">
+          <div className="h-12 w-2/3 bg-muted rounded mb-6 animate-pulse" />
+          <div className="h-10 w-full bg-muted rounded mb-4 animate-pulse" />
+          <div className="space-y-3">
+            <div className="h-4 w-full bg-muted rounded animate-pulse" />
+            <div className="h-4 w-5/6 bg-muted rounded animate-pulse" />
+            <div className="h-4 w-4/6 bg-muted rounded animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -468,13 +492,15 @@ export default function NotebookEditPage() {
         </div>
       </div>
 
-      {/* 润色对话框 */}
-      <PolishDialog
-        open={polishDialogOpen}
-        onOpenChange={setPolishDialogOpen}
-        originalText={content}
-        onAccept={handlePolishAccept}
-      />
+      {/* 润色对话框 - 懒加载 */}
+      <Suspense fallback={null}>
+        <PolishDialog
+          open={polishDialogOpen}
+          onOpenChange={setPolishDialogOpen}
+          originalText={content}
+          onAccept={handlePolishAccept}
+        />
+      </Suspense>
     </div>
   );
 }
