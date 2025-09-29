@@ -96,34 +96,31 @@ export const POST = withValidation(
   async (request: NextRequest, { body }: { body: any }) => {
     try {
       const supabase = await createClient();
-      const { title, content, category, project_id, task_id, tags, is_template } = body;
+      const { title, content, type, category, project_id, task_id, tags, is_template } = body;
 
-      // 如果提供了 task_id，自动获取对应的 project_id
-      let finalProjectId = project_id;
+      // 根据数据库约束，project_id和task_id只能有一个
+      // 如果提供了task_id，就不设置project_id
+      let insertData: any = {
+        title,
+        content: content || '',
+        type,
+        category,
+        tags: tags || [],
+        is_template
+      };
+
       if (task_id) {
-        const { data: task } = await supabase
-          .from('tasks')
-          .select('project_id')
-          .eq('id', task_id)
-          .single();
-
-        if (task?.project_id) {
-          finalProjectId = task.project_id;
-        }
+        // 如果有task_id，只设置task_id
+        insertData.task_id = task_id;
+      } else if (project_id) {
+        // 否则如果有project_id，只设置project_id
+        insertData.project_id = project_id;
       }
 
       // 创建记事本
       const { data, error } = await supabase
         .from('notebooks')
-        .insert({
-          title,
-          content: content || '',
-          category,
-          project_id: finalProjectId,
-          task_id,
-          tags: tags || [],
-          is_template
-        })
+        .insert(insertData)
         .select()
         .single();
 
