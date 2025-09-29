@@ -58,7 +58,7 @@ export const useNotebookStore = create<NotebookState>()(
         isLoading: false,
         error: null,
         filters: {},
-        searchQuery: '',',
+        searchQuery: '',
 
         // 获取记事本列表
         fetchNotebooks: async (filters?: NotebookFilters) => {
