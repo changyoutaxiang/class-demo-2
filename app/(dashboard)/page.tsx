@@ -30,7 +30,7 @@ import {
   subDays
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import { cn } from "@/lib/utils";
+import { cn, getStatusColor, getPriorityColor } from "@/lib/utils";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { TaskCard } from "@/components/dashboard/task-card";
 import { CollapsibleProjectProgress } from "@/components/dashboard/collapsible-project-progress";

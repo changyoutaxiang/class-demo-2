@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { TaskStatus, Priority as TaskPriority } from "@/types";
 import { toast } from "sonner";
+import { cn, getStatusColor, getPriorityColor } from "@/lib/utils";
 import Link from "next/link";
 import { getProject } from "@/lib/services/projects";
 import { taskService } from "@/lib/services/tasks";
@@ -578,13 +579,13 @@ export default function ProjectDetailPage() {
             </div>
             <div className="space-y-1">
               <p className="text-sm text-gray-400">状态</p>
-              <Badge className={getStatusColor(project.status)}>
-                {getStatusName(project.status)}
+              <Badge className={helpers.getStatusColor(project.status)}>
+                {helpers.getStatusName(project.status)}
               </Badge>
             </div>
             <div className="space-y-1">
               <p className="text-sm text-gray-400">优先级</p>
-              <Badge className={getPriorityColor(project.priority)}>
+              <Badge className={helpers.getPriorityColor(project.priority)}>
                 {project.priority === "urgent" ? "紧急" :
                  project.priority === "high" ? "高" :
                  project.priority === "medium" ? "中" : "低"}
