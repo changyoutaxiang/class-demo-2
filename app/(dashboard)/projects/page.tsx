@@ -29,6 +29,7 @@ import {
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
+import { ProjectCard } from "@/components/projects/project-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -510,179 +511,14 @@ function ProjectsContent() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                         {groupProjects.map((project) => (
-                          <Card
+                          <ProjectCard
                             key={project.id}
-                            className="bg-[#0f172a] border-[#475569] hover:border-[#3b82f6] transition-colors cursor-pointer"
-                            onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                          >
-                            <CardHeader className="pb-3">
-                              <div className="flex justify-between items-start">
-                                <div className="space-y-2">
-                                  <CardTitle className="text-white hover:text-[#3b82f6] text-lg">
-                                    {project.name}
-                                  </CardTitle>
-                                  <div className="flex items-center gap-2 mt-2">
-                                    <Badge className={`${getPriorityColor(project.priority)} text-xs`}>
-                                      {project.priority === "urgent" ? "紧急" :
-                                       project.priority === "high" ? "高" :
-                                       project.priority === "medium" ? "中" : "低"}
-                                    </Badge>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <NotebookButton
-                                    projectId={project.id}
-                                    projectTitle={project.name}
-                                  />
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="text-gray-400 hover:text-white"
-                                        onClick={(e) => e.stopPropagation()}
-                                      >
-                                        <MoreVertical className="h-4 w-4" />
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
-                                      <DropdownMenuItem
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openEditDialog(project);
-                                        }}
-                                        className="text-white hover:bg-[#475569]"
-                                      >
-                                        <Edit className="h-4 w-4 mr-2" />
-                                        编辑
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleDeleteProject(project.id);
-                                        }}
-                                        className="text-red-400 hover:bg-[#475569]"
-                                      >
-                                        <Trash2 className="h-4 w-4 mr-2" />
-                                        删除
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                </div>
-                              </div>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                              <p className="text-gray-400 text-sm line-clamp-2">
-                                {project.description || "暂无描述"}
-                              </p>
-
-                              {/* 进度条 */}
-                              <div className="space-y-1">
-                                <div className="flex justify-between text-sm">
-                                  <span className="text-gray-400">进度</span>
-                                  <span className="text-white">{project.progress || 0}%</span>
-                                </div>
-                                <div className="h-2 bg-[#1e293b] rounded-full overflow-hidden">
-                                  <div
-                                    className="h-full bg-emerald-500 transition-all"
-                                    style={{ width: `${project.progress || 0}%` }}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* 统计信息 */}
-                              <div className="space-y-3 pt-2">
-                                <div className="flex items-center justify-between text-sm">
-                                  <div className="flex items-center gap-2">
-                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                    <span className="text-gray-400">任务进度</span>
-                                  </div>
-                                  <span className="text-white">
-                                    {project.completed_tasks || 0}/{project.task_count || 0}
-                                  </span>
-                                </div>
-
-                                {/* 预算分配信息 */}
-                                {project.budget && project.budget > 0 && (
-                                  <div className="space-y-2">
-                                    <div className="flex items-center justify-between text-sm">
-                                      <div className="flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-green-500" />
-                                        <span className="text-gray-400">预算</span>
-                                      </div>
-                                      <span className="text-white">
-                                        {formatBudget(project.budget)}
-                                      </span>
-                                    </div>
-
-                                    {/* 预算使用率条 */}
-                                    <div className="space-y-1">
-                                      <div className="flex justify-between text-xs">
-                                        <span className="text-gray-500">已分配</span>
-                                        <span className={`${getBudgetUtilizationColor(project.budget_utilization || 0)}`}>
-                                          {project.budget_utilization?.toFixed(1) || 0}%
-                                        </span>
-                                      </div>
-                                      <div className="h-1.5 bg-[#1e293b] rounded-full overflow-hidden">
-                                        <div
-                                          className={`h-full transition-all ${
-                                            (project.budget_utilization || 0) <= 50 ? 'bg-slate-400' :
-                                            (project.budget_utilization || 0) <= 80 ? 'bg-slate-500' :
-                                            (project.budget_utilization || 0) <= 100 ? 'bg-indigo-500' :
-                                            'bg-red-500'
-                                          }`}
-                                          style={{ width: `${Math.min(project.budget_utilization || 0, 100)}%` }}
-                                        />
-                                      </div>
-                                    </div>
-
-                                    {/* 预算详情 */}
-                                    <div className="flex justify-between text-xs">
-                                      <div className="flex items-center gap-1">
-                                        <span className="text-gray-500">已分配:</span>
-                                        <span className="text-gray-300">
-                                          {formatBudget(project.allocated_budget || 0)}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <span className="text-gray-500">未分配:</span>
-                                        <span className="text-gray-300">
-                                          {formatBudget(project.unallocated_budget || 0)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 其他信息 */}
-                                <div className="grid grid-cols-1 gap-2">
-                                  {project.owner && (
-                                    <div className="flex items-center gap-2 text-sm">
-                                      <Users className="h-4 w-4 text-blue-500" />
-                                      <span className="text-gray-400">{project.owner}</span>
-                                    </div>
-                                  )}
-                                  {(project.start_date || project.estimated_end_date) && (
-                                    <div className="flex items-center gap-2 text-sm">
-                                      <Calendar className="h-4 w-4 text-gray-400" />
-                                      <span className="text-gray-400">
-                                        {project.estimated_end_date || project.start_date}
-                                      </span>
-                                    </div>
-                                  )}
-                                  <div className="flex items-center gap-2 text-sm">
-                                    <div className={`w-2 h-2 rounded-full ${getStatusColor(project.status)}`} />
-                                    <span className="text-gray-400">
-                                      {project.status === "planning" ? "规划中" :
-                                       project.status === "in_progress" ? "进行中" :
-                                       project.status === "completed" ? "已完成" :
-                                       project.status === "on_hold" ? "搁置中" : "已取消"}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
+                            project={project}
+                            getPriorityColor={getPriorityColor}
+                            getStatusColor={getStatusColor}
+                            onEdit={openEditDialog}
+                            onDelete={handleDeleteProject}
+                          />
                         ))}
                       </div>
                     )}
