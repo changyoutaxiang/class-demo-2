@@ -30,7 +30,15 @@ export const GET = withValidation(
         .from("tasks")
         .select(`
           *,
-          project:projects(id, name)
+          project:projects(id, name),
+          subtasks(
+            id,
+            title,
+            status,
+            created_at
+          ),
+          attachments(id, filename),
+          time_entries(duration_minutes)
         `, { count: 'exact' });
 
       if (projectId) {
