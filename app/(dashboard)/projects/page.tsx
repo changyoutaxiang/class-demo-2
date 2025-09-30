@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -152,8 +152,8 @@ function ProjectsContent() {
     }
   };
 
-  // 按项目组分组项目
-  const getProjectsByGroup = () => {
+  // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
+  const projectsByGroup = useMemo(() => {
     const grouped: Record<string, any[]> = {};
 
     projectGroups.forEach((group) => {
@@ -167,10 +167,10 @@ function ProjectsContent() {
     });
 
     return grouped;
-  };
+  }, [projects, projectGroups, searchQuery]);
 
-  // 切换项目组展开状态
-  const toggleGroup = (groupId: string) => {
+  // ✅ 切换项目组展开状态 - 使用useCallback缓存
+  const toggleGroup = useCallback((groupId: string) => {
     const newExpanded = new Set(expandedGroups);
     if (newExpanded.has(groupId)) {
       newExpanded.delete(groupId);
@@ -179,10 +179,10 @@ function ProjectsContent() {
     }
     setExpandedGroups(newExpanded);
     saveExpandedState(newExpanded);
-  };
+  }, [expandedGroups]);
 
-  // 全部展开/折叠
-  const toggleAllGroups = () => {
+  // ✅ 全部展开/折叠 - 使用useCallback缓存
+  const toggleAllGroups = useCallback(() => {
     if (allExpanded) {
       setExpandedGroups(new Set());
       saveExpandedState(new Set());
@@ -192,10 +192,10 @@ function ProjectsContent() {
       saveExpandedState(allGroupIds);
     }
     setAllExpanded(!allExpanded);
-  };
+  }, [allExpanded, projectGroups]);
 
-  // 状态颜色映射
-  const getStatusColor = (status: string) => {
+  // ✅ 状态颜色映射 - 使用useCallback缓存
+  const getStatusColor = useCallback((status: string) => {
     const colors: Record<string, string> = {
       planning: "bg-gray-500",
       in_progress: "bg-blue-500",
@@ -204,10 +204,10 @@ function ProjectsContent() {
       cancelled: "bg-red-500",
     };
     return colors[status] || "bg-gray-500";
-  };
+  }, []);
 
-  // 优先级颜色映射
-  const getPriorityColor = (priority: string) => {
+  // ✅ 优先级颜色映射 - 使用useCallback缓存
+  const getPriorityColor = useCallback((priority: string) => {
     const colors: Record<string, string> = {
       urgent: "text-red-500 bg-red-500/10 border-red-500/20",
       high: "text-orange-500 bg-orange-500/10 border-orange-500/20",
@@ -215,7 +215,7 @@ function ProjectsContent() {
       low: "text-gray-500 bg-gray-500/10 border-gray-500/20",
     };
     return colors[priority] || "text-gray-500";
-  };
+  }, []);
 
   // 处理创建项目
   const handleCreateProject = async () => {
@@ -315,8 +315,8 @@ function ProjectsContent() {
     }
   };
 
-  // 处理删除项目
-  const handleDeleteProject = async (projectId: string) => {
+  // ✅ 处理删除项目 - 使用useCallback缓存
+  const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!confirm("确定要删除这个项目吗？")) {
       return;
     }
@@ -329,10 +329,10 @@ function ProjectsContent() {
       console.error("删除项目失败:", error);
       toast.error("删除项目失败，请重试");
     }
-  };
+  }, []);
 
-  // 重置表单
-  const resetForm = () => {
+  // ✅ 重置表单 - 使用useCallback缓存
+  const resetForm = useCallback(() => {
     setFormData({
       name: "",
       description: "",
@@ -345,30 +345,30 @@ function ProjectsContent() {
       budget: "",
       actual_cost: "",
     });
-  };
+  }, []);
 
-  // 处理智能项目创建成功
-  const handleSmartProjectCreated = async (projectId: string) => {
+  // ✅ 处理智能项目创建成功 - 使用useCallback缓存
+  const handleSmartProjectCreated = useCallback(async (projectId: string) => {
     toast.success("AI项目创建成功");
     setIsSmartCreateDialogOpen(false);
     await loadData();
 
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
-  };
+  }, [router]);
 
-  // 处理模板项目创建成功
-  const handleTemplateProjectCreated = async (projectId: string) => {
+  // ✅ 处理模板项目创建成功 - 使用useCallback缓存
+  const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
     toast.success("模板项目创建成功");
     setIsTemplateDialogOpen(false);
     await loadData();
 
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
-  };
+  }, [router]);
 
-  // 打开编辑对话框
-  const openEditDialog = (project: any) => {
+  // ✅ 打开编辑对话框 - 使用useCallback缓存
+  const openEditDialog = useCallback((project: any) => {
     setSelectedProject(project);
     setFormData({
       name: project.name,
@@ -383,9 +383,7 @@ function ProjectsContent() {
       actual_cost: project.actual_cost ? project.actual_cost.toString() : "",
     });
     setIsEditDialogOpen(true);
-  };
-
-  const projectsByGroup = getProjectsByGroup();
+  }, []);
 
   return (
     <div className="space-y-6">
