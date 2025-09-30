@@ -33,6 +33,7 @@ import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { TaskCard } from "@/components/dashboard/task-card";
+import { CollapsibleProjectProgress } from "@/components/dashboard/collapsible-project-progress";
 import { toast } from "sonner";
 
 // 仪表盘页面 - 重构版本
@@ -735,13 +736,13 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* 模块2：项目进度总览 - 移到后面 */}
+      {/* 模块2：项目进度总览 - 轻量级折叠式展示 */}
       <div className="w-full">
         <Card className="bg-[#1e293b] border-[#475569]">
           <CardHeader className="pb-4">
             <CardTitle className="text-white flex items-center gap-2">
               <BarChart3 className="h-5 w-5" />
-              项目进度总览
+              项目完成情况
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -750,56 +751,10 @@ export default function DashboardPage() {
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
               </div>
             ) : (
-              <div className="space-y-4">
-                {projectGroups.map((group) => (
-                  <div key={group.id} className="space-y-2">
-                    <h4 className="text-sm font-medium text-gray-300">{group.name}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {group.projects.length > 0 ? (
-                        group.projects.map((project: any) => (
-                          <div
-                            key={project.id}
-                            className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer"
-                            onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                          >
-                            <div className="flex items-start justify-between mb-2">
-                              <div className="flex-1">
-                                <h5 className="text-white text-sm font-medium truncate">
-                                  {project.name}
-                                </h5>
-                                <p className="text-xs text-gray-400 mt-1">
-                                  {project.completedTasks}/{project.actualTasks || project.totalTasks} 任务完成
-                                </p>
-                              </div>
-                              {getHealthIcon(project.healthStatus)}
-                            </div>
-                            <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#1e293b]">
-                              <div
-                                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-300"
-                                style={{ width: `${project.progress_percentage || 0}%` }}
-                              />
-                            </div>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="text-xs text-gray-400">
-                                进度 {project.progress_percentage || 0}%
-                              </span>
-                              {project.blockedTasks > 0 && (
-                                <Badge variant="destructive" className="text-xs px-1 py-0">
-                                  {project.blockedTasks} 阻塞
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-gray-400 text-sm col-span-full py-2">
-                          暂无项目
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <CollapsibleProjectProgress
+                projectGroups={projectGroups}
+                onProjectClick={(projectId) => router.push(`/kanban?projectId=${projectId}`)}
+              />
             )}
           </CardContent>
         </Card>
