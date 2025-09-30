@@ -35,17 +35,23 @@ import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { TaskCard } from "@/components/dashboard/task-card";
 import { CollapsibleProjectProgress } from "@/components/dashboard/collapsible-project-progress";
 import { toast } from "sonner";
+import type {
+  EnrichedProjectGroup,
+  EnrichedWeekTask,
+  OverdueTask,
+  RecentAddition,
+} from "@/types/dashboard";
 
 // 仪表盘页面 - 重构版本
 export default function DashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [projectGroups, setProjectGroups] = useState<any[]>([]);
-  const [weekTasks, setWeekTasks] = useState<any[]>([]);
-  const [overdueTasks, setOverdueTasks] = useState<any[]>([]);
-  const [riskTasks, setRiskTasks] = useState<any[]>([]);
-  const [upcomingTasks, setUpcomingTasks] = useState<any[]>([]);
-  const [recentAdditions, setRecentAdditions] = useState<any[]>([]);
+  const [projectGroups, setProjectGroups] = useState<EnrichedProjectGroup[]>([]);
+  const [weekTasks, setWeekTasks] = useState<EnrichedWeekTask[]>([]);
+  const [overdueTasks, setOverdueTasks] = useState<OverdueTask[]>([]);
+  const [riskTasks, setRiskTasks] = useState<EnrichedWeekTask[]>([]); // 风险任务使用相同类型
+  const [upcomingTasks, setUpcomingTasks] = useState<EnrichedWeekTask[]>([]); // 即将到来的任务使用相同类型
+  const [recentAdditions, setRecentAdditions] = useState<RecentAddition[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // 任务详情对话框状态
@@ -159,7 +165,7 @@ export default function DashboardPage() {
   };
 
   // 处理导航到项目或任务
-  const handleNavigateToItem = (item: any) => {
+  const handleNavigateToItem = (item: RecentAddition) => {
     if (item.type === 'project') {
       router.push(`/kanban?projectId=${item.id}`);
     } else {
