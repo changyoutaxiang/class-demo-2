@@ -9,21 +9,43 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
 
-  // 暂时禁用实验性功能以确保Vercel部署成功
-  // experimental: {
-  //   optimizePackageImports: [
-  //     'lucide-react',
-  //     '@radix-ui/react-dialog',
-  //     '@radix-ui/react-dropdown-menu',
-  //     '@radix-ui/react-select',
-  //     '@radix-ui/react-tabs',
-  //     '@radix-ui/react-tooltip',
-  //     'recharts',
-  //     '@dnd-kit/core',
-  //     '@dnd-kit/sortable',
-  //   ],
-  //   webVitalsAttribution: ['CLS', 'LCP'],
-  // },
+  // ✅ 启用包导入优化 - 性能优化阶段一
+  experimental: {
+    optimizePackageImports: [
+      // UI组件库
+      'lucide-react',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-select',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-tooltip',
+      '@radix-ui/react-popover',
+      '@radix-ui/react-scroll-area',
+      '@radix-ui/react-avatar',
+      '@radix-ui/react-checkbox',
+      '@radix-ui/react-label',
+      '@radix-ui/react-radio-group',
+      '@radix-ui/react-separator',
+      '@radix-ui/react-switch',
+      '@radix-ui/react-slot',
+      '@radix-ui/react-progress',
+      '@radix-ui/react-collapsible',
+
+      // 其他大型库
+      'recharts',
+      '@dnd-kit/core',
+      '@dnd-kit/sortable',
+      '@dnd-kit/utilities',
+      'date-fns',
+      'zustand',
+      'react-markdown',
+      'remark-gfm',
+      'rehype-highlight',
+    ],
+
+    // 启用 Web Vitals 监控
+    webVitalsAttribution: ['CLS', 'LCP', 'FID', 'FCP', 'TTFB'],
+  },
 
   // 编译器优化
   compiler: {
@@ -38,7 +60,17 @@ const nextConfig: NextConfig = {
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 60,
   },
+
+  // 生产环境禁用 source maps
+  productionBrowserSourceMaps: false,
+
+  // 启用压缩
+  compress: true,
+
+  // 移除 X-Powered-By header
+  poweredByHeader: false,
 
   // 简化的Webpack配置，确保Vercel兼容性
   webpack: (config) => {
