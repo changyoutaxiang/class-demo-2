@@ -48,13 +48,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TaskStatus, TaskPriority } from "@/types/database";
+import { TaskStatus, Priority as TaskPriority } from "@/types";
 import { toast } from "sonner";
 import Link from "next/link";
 import { getProject } from "@/lib/services/projects";
 import { taskService } from "@/lib/services/tasks";
 import { subtaskService } from "@/lib/services/subtasks";
-import { Task, Subtask } from "@/types";
+import { Task, Subtask, SubtaskDependency } from "@/types";
 import { DependencyManager } from "@/components/subtask/dependency-manager";
 import { TimeTracker } from "@/components/time/time-tracker";
 import { TimeStats } from "@/components/time/time-stats";
@@ -62,6 +62,21 @@ import { ProjectDecomposeDialog } from "@/components/ai/project-decompose-dialog
 import { ProgressAnalysis } from "@/components/ai/progress-analysis";
 import { AIAssistant } from "@/components/ai/ai-assistant";
 import { Brain, Sparkles } from "lucide-react";
+import TaskItem from "@/components/task/task-item";
+
+// 扩展类型定义 - 包含映射后的字段
+interface TaskWithMappedFields extends Omit<Task, 'name' | 'owner'> {
+  title: string;      // 映射自 name
+  assignee: string;   // 映射自 owner
+  progress: number;   // 计算字段
+  subtasks?: SubtaskWithMappedFields[];
+}
+
+interface SubtaskWithMappedFields extends Omit<Subtask, 'name' | 'owner'> {
+  title: string;      // 映射自 name
+  assignee: string;   // 映射自 owner
+  dependencies?: SubtaskDependency[];
+}
 
 // 项目详情页面 - 显示任务列表
 export default function ProjectDetailPage() {
@@ -69,19 +84,19 @@ export default function ProjectDetailPage() {
   const router = useRouter();
   const projectId = params.id as string;
   
-  const [project, setProject] = useState<any>(null);
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [project, setProject] = useState<any>(null); // 保持any，因为包含额外的关联数据
+  const [tasks, setTasks] = useState<TaskWithMappedFields[]>([]);
   const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isEditTaskOpen, setIsEditTaskOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [selectedTask, setSelectedTask] = useState<TaskWithMappedFields | null>(null);
   const [isCreateSubtaskOpen, setIsCreateSubtaskOpen] = useState(false);
   const [parentTaskId, setParentTaskId] = useState<string>("");
 
   // 依赖管理相关状态
   const [isDependencyOpen, setIsDependencyOpen] = useState(false);
-  const [selectedSubtaskForDep, setSelectedSubtaskForDep] = useState<any>(null);
-  const [currentTaskSubtasks, setCurrentTaskSubtasks] = useState<any[]>([]);
+  const [selectedSubtaskForDep, setSelectedSubtaskForDep] = useState<SubtaskWithMappedFields | null>(null);
+  const [currentTaskSubtasks, setCurrentTaskSubtasks] = useState<SubtaskWithMappedFields[]>([]);
 
   // AI分解相关状态
   const [isAIDecomposeOpen, setIsAIDecomposeOpen] = useState(false);
@@ -287,8 +302,20 @@ export default function ProjectDetailPage() {
     }
   }, [loadData]);
 
+  // ✅ 使用useCallback优化子任务表单重置（需要在handleCreateSubtask之前定义）
+  const resetSubtaskForm = useCallback(() => {
+    setSubtaskFormData({
+      title: "",
+      description: "",
+      status: "todo",
+      assignee: "",
+      estimated_hours: "",
+    });
+  }, []);
+
   // 创建子任务
-  const handleCreateSubtask = async () => {
+  // ✅ 使用useCallback优化子任务创建
+  const handleCreateSubtask = useCallback(async () => {
     try {
       if (!subtaskFormData.title || !parentTaskId) {
         toast.error('请输入子任务标题');
@@ -314,7 +341,7 @@ export default function ProjectDetailPage() {
       console.error('创建子任务失败:', error);
       toast.error('创建子任务失败');
     }
-  };
+  }, [subtaskFormData, parentTaskId, loadData, resetSubtaskForm]);
 
   // ✅ 使用useCallback优化表单重置
   const resetTaskForm = useCallback(() => {
@@ -330,19 +357,9 @@ export default function ProjectDetailPage() {
     });
   }, []);
 
-  // ✅ 使用useCallback优化子任务表单重置
-  const resetSubtaskForm = useCallback(() => {
-    setSubtaskFormData({
-      title: "",
-      description: "",
-      status: "todo",
-      assignee: "",
-      estimated_hours: "",
-    });
-  }, []);
-
   // 打开编辑任务对话框
-  const openEditTaskDialog = (task: any) => {
+  // ✅ 使用useCallback优化编辑任务对话框打开
+  const openEditTaskDialog = useCallback((task: TaskWithMappedFields) => {
     setSelectedTask(task);
     setTaskFormData({
       title: task.title,
@@ -355,14 +372,15 @@ export default function ProjectDetailPage() {
       estimated_hours: task.estimated_hours || "",
     });
     setIsEditTaskOpen(true);
-  };
+  }, []);
 
   // 打开创建子任务对话框
-  const openCreateSubtaskDialog = (taskId: string) => {
+  // ✅ 使用useCallback优化创建子任务对话框打开
+  const openCreateSubtaskDialog = useCallback((taskId: string) => {
     setParentTaskId(taskId);
     resetSubtaskForm();
     setIsCreateSubtaskOpen(true);
-  };
+  }, [resetSubtaskForm]);
 
   // 编辑子任务相关状态和函数
   const [isEditSubtaskOpen, setIsEditSubtaskOpen] = useState(false);
@@ -382,7 +400,8 @@ export default function ProjectDetailPage() {
   };
 
   // 更新子任务
-  const handleUpdateSubtask = async () => {
+  // ✅ 使用useCallback优化子任务更新
+  const handleUpdateSubtask = useCallback(async () => {
     try {
       if (!selectedSubtask || !subtaskFormData.title) {
         toast.error('请输入子任务标题');
@@ -408,10 +427,11 @@ export default function ProjectDetailPage() {
       console.error('更新子任务失败:', error);
       toast.error('更新子任务失败');
     }
-  };
+  }, [selectedSubtask, subtaskFormData, loadData, resetSubtaskForm]);
 
   // 删除子任务
-  const handleDeleteSubtask = async (subtaskId: string) => {
+  // ✅ 使用useCallback优化子任务删除
+  const handleDeleteSubtask = useCallback(async (subtaskId: string) => {
     try {
       if (confirm('确定要删除这个子任务吗？')) {
         await subtaskService.deleteSubtask(subtaskId);
@@ -424,10 +444,11 @@ export default function ProjectDetailPage() {
       console.error('删除子任务失败:', error);
       toast.error('删除子任务失败');
     }
-  };
+  }, [loadData]);
 
   // 升级子任务为任务
-  const handlePromoteSubtask = async (subtaskId: string) => {
+  // ✅ 使用useCallback优化子任务升级
+  const handlePromoteSubtask = useCallback(async (subtaskId: string) => {
     try {
       if (confirm('确定要将此子任务升级为独立任务吗？')) {
         await subtaskService.promoteToTask(subtaskId, projectId);
@@ -440,10 +461,11 @@ export default function ProjectDetailPage() {
       console.error('升级子任务失败:', error);
       toast.error('升级子任务失败');
     }
-  };
+  }, [projectId, loadData]);
 
   // 处理AI分解结果
-  const handleAIDecomposeConfirm = async (decomposition: any) => {
+  // ✅ 使用useCallback优化AI分解确认
+  const handleAIDecomposeConfirm = useCallback(async (decomposition: any) => {
     try {
       // 批量创建任务和子任务
       for (const task of decomposition.tasks) {
@@ -485,7 +507,7 @@ export default function ProjectDetailPage() {
       console.error('创建任务失败:', error);
       toast.error('创建任务失败，请重试');
     }
-  };
+  }, [projectId, loadData]);
 
   if (!project) {
     return <div className="text-white">加载中...</div>;
@@ -611,183 +633,26 @@ export default function ProjectDetailPage() {
         </CardHeader>
         <CardContent className="space-y-2">
           {tasks.map((task) => (
-            <div key={task.id} className="border border-[#475569] rounded-lg overflow-hidden">
-              {/* 任务主体 */}
-              <div className="p-4 bg-[#0f172a] hover:bg-[#475569]/20 transition-colors">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <button
-                      onClick={() => toggleTaskExpansion(task.id)}
-                      className="text-gray-400 hover:text-white transition-colors"
-                    >
-                      {expandedTasks.includes(task.id) ? (
-                        <ChevronDown className="h-5 w-5" />
-                      ) : (
-                        <ChevronRight className="h-5 w-5" />
-                      )}
-                    </button>
-                    <Badge className={getStatusColor(task.status)}>
-                      {getStatusIcon(task.status)}
-                      <span className="ml-1">{getStatusName(task.status)}</span>
-                    </Badge>
-                    <h3 className="text-white font-medium">{task.title}</h3>
-                    <Badge className={getPriorityColor(task.priority)}>
-                      {task.priority === "urgent" ? "紧急" :
-                       task.priority === "high" ? "高" :
-                       task.priority === "medium" ? "中" : "低"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
-                      <User className="h-4 w-4" />
-                      <span>{task.assignee}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-400">
-                        {task.subtasks?.length || 0} 子任务
-                      </span>
-                      <div className="w-20">
-                        <div className="h-2 bg-[#1e293b] rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#3b82f6] transition-all"
-                            style={{ width: `${task.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                      <span className="text-sm text-white">{task.progress}%</span>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
-                        <DropdownMenuItem
-                          onClick={() => openEditTaskDialog(task)}
-                          className="text-white hover:bg-[#475569]"
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          编辑任务
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => router.push(`/notebooks?task_id=${task.id}`)}
-                          className="text-white hover:bg-[#475569]"
-                        >
-                          <BookOpen className="h-4 w-4 mr-2" />
-                          任务记事本
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => openCreateSubtaskDialog(task.id)}
-                          className="text-white hover:bg-[#475569]"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          添加子任务
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDeleteTask(task.id)}
-                          className="text-red-400 hover:bg-[#475569]"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          删除任务
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-                {task.description && (
-                  <p className="text-gray-400 text-sm mt-2 ml-8">{task.description}</p>
-                )}
-              </div>
-
-              {/* 展开内容：时间跟踪和子任务列表 */}
-              {expandedTasks.includes(task.id) && (
-                <div className="border-t border-[#475569] bg-[#0f172a]/50">
-                  {/* 时间跟踪区域 */}
-                  <div className="p-4 border-b border-[#475569]/50">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <TimeTracker
-                        taskId={task.id}
-                        taskName={task.title}
-                        onTimeRecorded={(minutes) => {
-                          toast.success(`记录了 ${minutes} 分钟`);
-                          loadData(); // 刷新数据以更新时间统计
-                        }}
-                      />
-                      <TimeStats taskId={task.id} />
-                    </div>
-                  </div>
-
-                  {/* 子任务列表 */}
-                  {task.subtasks && task.subtasks.length > 0 && (
-                    <div>
-                  {task.subtasks.map((subtask: any) => (
-                    <div
-                      key={subtask.id}
-                      className="pl-12 pr-4 py-3 border-b border-[#475569]/50 last:border-b-0 hover:bg-[#475569]/10 transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Badge className={`${getStatusColor(subtask.status)} text-xs`}>
-                            {getStatusIcon(subtask.status)}
-                            <span className="ml-1">{getStatusName(subtask.status)}</span>
-                          </Badge>
-                          <span className="text-white text-sm">{subtask.title}</span>
-                          {subtask.dependencies && subtask.dependencies.length > 0 && (
-                            <Link2 className="h-3 w-3 text-purple-400" title="有依赖关系" />
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-2 text-xs text-gray-400">
-                            <User className="h-3 w-3" />
-                            <span>{subtask.assignee}</span>
-                          </div>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-gray-400 hover:text-white">
-                                <MoreVertical className="h-3 w-3" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
-                              <DropdownMenuItem
-                                onClick={() => handleEditSubtask(subtask)}
-                                className="text-white hover:bg-[#475569]">
-                                <Edit className="h-4 w-4 mr-2" />
-                                编辑
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => handleDeleteSubtask(subtask.id)}
-                                className="text-red-400 hover:bg-[#475569]">
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                删除
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => handlePromoteSubtask(subtask.id)}
-                                className="text-blue-400 hover:bg-[#475569]">
-                                <Target className="h-4 w-4 mr-2" />
-                                升级为任务
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setSelectedSubtaskForDep(subtask);
-                                  setCurrentTaskSubtasks(task.subtasks || []);
-                                  setIsDependencyOpen(true);
-                                }}
-                                className="text-purple-400 hover:bg-[#475569]">
-                                <Link2 className="h-4 w-4 mr-2" />
-                                管理依赖
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <TaskItem
+              key={task.id}
+              task={task}
+              isExpanded={expandedTasks.includes(task.id)}
+              onToggleExpand={toggleTaskExpansion}
+              onEdit={openEditTaskDialog}
+              onDelete={handleDeleteTask}
+              onCreateSubtask={openCreateSubtaskDialog}
+              onNavigateToNotebook={(taskId) => router.push(`/notebooks?task_id=${taskId}`)}
+              onRefresh={loadData}
+              helpers={statusHelpers}
+              onEditSubtask={handleEditSubtask}
+              onDeleteSubtask={handleDeleteSubtask}
+              onPromoteSubtask={handlePromoteSubtask}
+              onManageSubtaskDependencies={(subtask, taskSubtasks) => {
+                setSelectedSubtaskForDep(subtask);
+                setCurrentTaskSubtasks(taskSubtasks);
+                setIsDependencyOpen(true);
+              }}
+            />
           ))}
           
           {tasks.length === 0 && (
