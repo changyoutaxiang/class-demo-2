@@ -1,5 +1,5 @@
-import { jsPDF } from "jspdf";
-import * as XLSX from "xlsx";
+// ✅ 动态导入 - 按需加载重度库
+import { loadPDFExport, loadExcelExport } from "@/lib/dynamic-imports";
 import {
   Document,
   Paragraph,
@@ -83,6 +83,8 @@ export class ReportGenerator {
     projectData: ProjectData[],
     options: ReportOptions
   ): Promise<Blob> {
+    // ✅ 动态加载 PDF 库
+    const jsPDF = await loadPDFExport();
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -394,10 +396,12 @@ export class ReportGenerator {
   }
 
   // 生成Excel文件
-  static generateExcel(
+  static async generateExcel(
     projectData: ProjectData[],
     options: ReportOptions
-  ): Blob {
+  ): Promise<Blob> {
+    // ✅ 动态加载 Excel 库
+    const XLSX = await loadExcelExport();
     const workbook = XLSX.utils.book_new();
 
     // 概览表

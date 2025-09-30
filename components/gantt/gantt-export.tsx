@@ -3,9 +3,12 @@
 import { Task as GanttTask } from "gantt-task-react";
 import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import * as XLSX from "xlsx";
-import { jsPDF } from "jspdf";
-import html2canvas from "html2canvas";
+// ✅ 动态导入 - 按需加载重度库
+import {
+  loadExcelExport,
+  loadPDFExport,
+  loadScreenshotCapture,
+} from "@/lib/dynamic-imports";
 
 export interface ExportOptions {
   format: "excel" | "pdf" | "image";
@@ -18,6 +21,8 @@ export class GanttExporter {
     tasks: GanttTask[],
     options: ExportOptions
   ): Promise<void> {
+    // ✅ 动态加载 Excel 库
+    const XLSX = await loadExcelExport();
     const workbook = XLSX.utils.book_new();
 
     // 准备数据
@@ -61,6 +66,10 @@ export class GanttExporter {
     tasks: GanttTask[]
   ): Promise<void> {
     try {
+      // ✅ 动态加载截图和PDF库
+      const html2canvas = await loadScreenshotCapture();
+      const jsPDF = await loadPDFExport();
+
       // 捕获甘特图为画布
       const canvas = await html2canvas(ganttElement, {
         scale: 2,
@@ -130,6 +139,9 @@ export class GanttExporter {
 
   static async exportToImage(ganttElement: HTMLElement): Promise<void> {
     try {
+      // ✅ 动态加载 html2canvas
+      const html2canvas = await loadScreenshotCapture();
+
       const canvas = await html2canvas(ganttElement, {
         scale: 2,
         backgroundColor: "#0f172a",
