@@ -7,10 +7,8 @@ import {
   LayoutDashboard,
   FolderOpen,
   Kanban,
-  BarChart3,
   Settings,
   FileText,
-  GanttChart,
   BookOpen,
   DollarSign,
   Brain,
@@ -27,10 +25,8 @@ export function Sidebar() {
     { name: "项目模板", href: "/templates", icon: FileText },
     { name: "记事本", href: "/notebooks", icon: BookOpen },
     { name: "看板视图", href: "/kanban", icon: Kanban },
-    { name: "甘特图", href: "/gantt", icon: GanttChart },
     { name: "成本管理", href: "/budgets", icon: DollarSign },
     { name: "AI中心", href: "/ai", icon: Brain },
-    { name: "报表统计", href: "/reports", icon: BarChart3 },
   ];
 
 
