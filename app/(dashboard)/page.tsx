@@ -66,6 +66,12 @@ export default function DashboardPage() {
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
+      // Dashboard页面需要完整数据，使用默认参数(全部为true)
+      // API支持以下可选参数来优化性能:
+      // - includeWeekTasks=false: 不查询本周任务
+      // - includeOverdue=false: 不查询超期任务
+      // - includeRecent=false: 不查询最近新增
+      // 示例: fetch('/api/dashboard?includeRecent=false')
       const response = await fetch('/api/dashboard');
 
       if (!response.ok) {

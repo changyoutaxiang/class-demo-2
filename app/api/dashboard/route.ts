@@ -4,7 +4,10 @@ import {
   startOfWeek,
   endOfWeek,
   subDays,
-  startOfDay
+  startOfDay,
+  isToday,
+  isTomorrow,
+  parseISO
 } from 'date-fns';
 import type {
   FullProjectGroup,
@@ -30,6 +33,18 @@ import type {
  * 2. 浅层查询 - 客户端组装(比深度join更快)
  * 3. Promise.allSettled - 避免单点失败
  * 4. HTTP缓存 - 5分钟缓存减少数据库压力
+ * 5. 可选参数 - 按需查询减少数据传输
+ *
+ * @param includeWeekTasks - 是否包含本周任务 (默认: true)
+ * @param includeOverdue - 是否包含超期任务 (默认: true)
+ * @param includeRecent - 是否包含最近新增 (默认: true)
+ *
+ * @example
+ * // 只查询项目和项目组,不包含任务
+ * GET /api/dashboard?includeWeekTasks=false&includeOverdue=false&includeRecent=false
+ *
+ * // 只查询项目和本周任务
+ * GET /api/dashboard?includeOverdue=false&includeRecent=false
  *
  * @performance 预计响应时间 < 500ms (首次), < 100ms (缓存命中)
  */
@@ -38,6 +53,12 @@ export async function GET(request: NextRequest) {
     const startTime = Date.now();
     const supabase = await createClient();
 
+    // 解析查询参数
+    const searchParams = request.nextUrl.searchParams;
+    const includeWeekTasks = searchParams.get('includeWeekTasks') !== 'false';
+    const includeOverdue = searchParams.get('includeOverdue') !== 'false';
+    const includeRecent = searchParams.get('includeRecent') !== 'false';
+
     // 计算时间范围
     const now = new Date();
     const today = startOfDay(now);
@@ -45,58 +66,85 @@ export async function GET(request: NextRequest) {
     const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
     const threeDaysAgo = subDays(now, 3);
 
-    // ✅ 并行批量查询 - 浅层查询,避免深度嵌套
-    const [
-      projectGroupsResult,
-      projectsResult,
-      allTasksResult,
-      weekTasksResult,
-      recentProjectsResult,
-      recentTasksResult,
-    ] = await Promise.allSettled([
-      // 1. 项目组
+    // ✅ 动态构建查询数组 - 根据参数按需查询
+    const queries: Promise<any>[] = [
+      // 1. 项目组 (必需)
       supabase
         .from('project_groups')
         .select('id, name, description, display_order')
         .order('display_order'),
 
-      // 2. 所有项目
+      // 2. 所有项目 (必需)
       supabase
         .from('projects')
         .select('id, name, status, progress_percentage, estimated_end_date, project_group_id')
         .order('name'),
 
-      // 3. 所有任务(用于计算进度)
+      // 3. 所有任务 (必需，用于计算进度)
       supabase
         .from('tasks')
         .select('id, project_id, status, due_date'),
+    ];
 
-      // 4. 本周任务(详细信息)
-      supabase
-        .from('tasks')
-        .select('id, name, status, priority, due_date, estimated_hours, project_id')
-        .in('status', ['todo', 'in_progress'])
-        .gte('due_date', today.toISOString())
-        .lte('due_date', weekEnd.toISOString())
-        .order('priority', { ascending: false })
-        .order('due_date', { ascending: true }),
+    // 可选查询 - 本周任务
+    if (includeWeekTasks) {
+      queries.push(
+        supabase
+          .from('tasks')
+          .select('id, name, status, priority, due_date, estimated_hours, project_id')
+          .in('status', ['todo', 'in_progress'])
+          .gte('due_date', weekStart.toISOString())  // ✅ 修复: 使用weekStart而非today
+          .lte('due_date', weekEnd.toISOString())
+          .order('priority', { ascending: false })
+          .order('due_date', { ascending: true })
+      );
+    }
 
-      // 5. 最近新增项目
-      supabase
-        .from('projects')
-        .select('id, name, status, created_at, created_by, project_group_id')
-        .gte('created_at', threeDaysAgo.toISOString())
-        .order('created_at', { ascending: false })
-        .limit(10),
+    // 可选查询 - 最近新增项目
+    if (includeRecent) {
+      queries.push(
+        supabase
+          .from('projects')
+          .select('id, name, status, created_at, created_by, project_group_id')
+          .gte('created_at', threeDaysAgo.toISOString())
+          .order('created_at', { ascending: false })
+          .limit(10)
+      );
+    }
 
-      // 6. 最近新增任务
-      supabase
-        .from('tasks')
-        .select('id, name, status, priority, created_at, created_by, project_id')
-        .gte('created_at', threeDaysAgo.toISOString())
-        .order('created_at', { ascending: false })
-        .limit(10),
-    ]);
+    // 可选查询 - 最近新增任务
+    if (includeRecent) {
+      queries.push(
+        supabase
+          .from('tasks')
+          .select('id, name, status, priority, created_at, created_by, project_id')
+          .gte('created_at', threeDaysAgo.toISOString())
+          .order('created_at', { ascending: false })
+          .limit(10)
+      );
+    }
+
+    // 并行执行所有查询
+    const results = await Promise.allSettled(queries);
+
+    // 提取必需查询结果(固定索引)
+    const projectGroupsResult = results[0];
+    const projectsResult = results[1];
+    const allTasksResult = results[2];
+
+    // 提取可选查询结果(动态索引)
+    let weekTasksResult: typeof results[0] | null = null;
+    let recentProjectsResult: typeof results[0] | null = null;
+    let recentTasksResult: typeof results[0] | null = null;
+
+    let currentIndex = 3;
+    if (includeWeekTasks) {
+      weekTasksResult = results[currentIndex++];
+    }
+    if (includeRecent) {
+      recentProjectsResult = results[currentIndex++];
+      recentTasksResult = results[currentIndex++];
+    }
 
     // 提取数据并收集失败信息
     const warnings: string[] = [];
@@ -119,20 +167,20 @@ export async function GET(request: NextRequest) {
       warnings.push('任务数据加载失败');
     }
 
-    const weekTasks: WeekTask[] = weekTasksResult.status === 'fulfilled' ? weekTasksResult.value.data || [] : [];
-    if (weekTasksResult.status === 'rejected') {
+    const weekTasks: WeekTask[] = weekTasksResult && weekTasksResult.status === 'fulfilled' ? weekTasksResult.value.data || [] : [];
+    if (weekTasksResult && weekTasksResult.status === 'rejected') {
       console.error('Failed to fetch week tasks:', weekTasksResult.reason);
       warnings.push('本周任务数据加载失败');
     }
 
-    const recentProjects: RecentProject[] = recentProjectsResult.status === 'fulfilled' ? recentProjectsResult.value.data || [] : [];
-    if (recentProjectsResult.status === 'rejected') {
+    const recentProjects: RecentProject[] = recentProjectsResult && recentProjectsResult.status === 'fulfilled' ? recentProjectsResult.value.data || [] : [];
+    if (recentProjectsResult && recentProjectsResult.status === 'rejected') {
       console.error('Failed to fetch recent projects:', recentProjectsResult.reason);
       warnings.push('最近项目数据加载失败');
     }
 
-    const recentTasks: RecentTask[] = recentTasksResult.status === 'fulfilled' ? recentTasksResult.value.data || [] : [];
-    if (recentTasksResult.status === 'rejected') {
+    const recentTasks: RecentTask[] = recentTasksResult && recentTasksResult.status === 'fulfilled' ? recentTasksResult.value.data || [] : [];
+    if (recentTasksResult && recentTasksResult.status === 'rejected') {
       console.error('Failed to fetch recent tasks:', recentTasksResult.reason);
       warnings.push('最近任务数据加载失败');
     }
@@ -196,12 +244,25 @@ export async function GET(request: NextRequest) {
     const projectMap = new Map(projects.map(p => [p.id, p]));
     const groupMap = new Map(projectGroups.map(g => [g.id, g]));
 
-    // 增强本周任务
+    // 增强本周任务 - 添加项目信息和任务分类
     const enrichedWeekTasks: EnrichedWeekTask[] = weekTasks.map(task => {
       const project = projectMap.get(task.project_id);
       const group = project ? groupMap.get(project.project_group_id) : null;
+
+      // ✅ 计算任务分类(今日/明日/本周)
+      let category: 'today' | 'tomorrow' | 'this_week' = 'this_week';
+      if (task.due_date) {
+        const dueDate = parseISO(task.due_date);
+        if (isToday(dueDate)) {
+          category = 'today';
+        } else if (isTomorrow(dueDate)) {
+          category = 'tomorrow';
+        }
+      }
+
       return {
         ...task,
+        category,  // ✅ 添加category字段
         project: project ? {
           id: project.id,
           name: project.name,
@@ -210,38 +271,42 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    // 计算超期任务
-    const overdueTasks: OverdueTask[] = allTasks
-      .filter(task => {
-        if (task.status === 'done' || !task.due_date) return false;
-        const dueDate = new Date(task.due_date);
-        return dueDate < today;
-      })
-      .slice(0, 20);
+    // 计算超期任务(仅在请求时计算)
+    const overdueTasks: OverdueTask[] = includeOverdue
+      ? allTasks
+          .filter(task => {
+            if (task.status === 'done' || !task.due_date) return false;
+            const dueDate = new Date(task.due_date);
+            return dueDate < today;
+          })
+          .slice(0, 20)
+      : [];
 
-    // 合并最近新增
-    const recentAdditions: RecentAddition[] = [
-      ...recentProjects.map(p => ({
-        ...p,
-        type: 'project' as const,
-        project_group: groupMap.get(p.project_group_id)
-      })),
-      ...recentTasks.map(t => {
-        const project = projectMap.get(t.project_id);
-        const group = project ? groupMap.get(project.project_group_id) : null;
-        return {
-          ...t,
-          type: 'task' as const,
-          project: project ? {
-            id: project.id,
-            name: project.name,
-            project_group: group ? { name: group.name } : null
-          } : null
-        };
-      })
-    ].sort((a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    ).slice(0, 10);
+    // 合并最近新增(仅在请求时计算)
+    const recentAdditions: RecentAddition[] = includeRecent
+      ? [
+          ...recentProjects.map(p => ({
+            ...p,
+            type: 'project' as const,
+            project_group: groupMap.get(p.project_group_id)
+          })),
+          ...recentTasks.map(t => {
+            const project = projectMap.get(t.project_id);
+            const group = project ? groupMap.get(project.project_group_id) : null;
+            return {
+              ...t,
+              type: 'task' as const,
+              project: project ? {
+                id: project.id,
+                name: project.name,
+                project_group: group ? { name: group.name } : null
+              } : null
+            };
+          })
+        ].sort((a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        ).slice(0, 10)
+      : [];
 
     const endTime = Date.now();
 

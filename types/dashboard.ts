@@ -160,9 +160,10 @@ export interface EnrichedProjectGroup extends FullProjectGroup {
 }
 
 /**
- * 增强的本周任务（包含关联信息）
+ * 增强的本周任务（包含关联信息和分类）
  */
 export interface EnrichedWeekTask extends WeekTask {
+  category?: 'today' | 'tomorrow' | 'this_week';  // 任务分类：今日/明日/本周其他
   project: {
     id: string;
     name: string;
