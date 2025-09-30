@@ -390,7 +390,31 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* 近期新增模块 - 放在本周任务后面 */}
+      {/* 模块2：项目完成情况 - 轻量级折叠式展示 */}
+      <div className="w-full">
+        <Card className="bg-[#1e293b] border-[#475569]">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              项目完成情况
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
+              </div>
+            ) : (
+              <CollapsibleProjectProgress
+                projectGroups={projectGroups}
+                onProjectClick={(projectId) => router.push(`/kanban?projectId=${projectId}`)}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 近期新增模块 - 放在项目完成情况后面 */}
       <div className="w-full">
         <Card className="bg-[#1e293b] border-[#475569]">
           <CardHeader className="pb-4">
@@ -509,30 +533,6 @@ export default function DashboardPage() {
                 <Plus className="h-12 w-12 mb-4 opacity-50" />
                 <p>过去3天暂无新增内容</p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 模块2：项目进度总览 - 轻量级折叠式展示 */}
-      <div className="w-full">
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-white flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
-              项目完成情况
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
-              </div>
-            ) : (
-              <CollapsibleProjectProgress
-                projectGroups={projectGroups}
-                onProjectClick={(projectId) => router.push(`/kanban?projectId=${projectId}`)}
-              />
             )}
           </CardContent>
         </Card>
