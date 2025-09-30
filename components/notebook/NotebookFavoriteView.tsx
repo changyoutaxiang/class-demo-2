@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { NotebookWithRelations } from '@/types/notebook';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -25,8 +25,8 @@ interface NotebookFavoriteViewProps {
   notebooks: NotebookWithRelations[];
 }
 
-// 收藏的记事本卡片组件
-function FavoriteNotebookCard({
+// ✅ 使用React.memo优化收藏记事本卡片渲染性能
+const FavoriteNotebookCard = memo(function FavoriteNotebookCard({
   notebook,
 }: {
   notebook: NotebookWithRelations;
@@ -175,9 +175,20 @@ function FavoriteNotebookCard({
       </CardContent>
     </Card>
   );
-}
+}, (prev, next) => {
+  // ✅ 自定义比较函数,只比较影响UI的关键字段
+  return (
+    prev.notebook.id === next.notebook.id &&
+    prev.notebook.title === next.notebook.title &&
+    prev.notebook.is_favorite === next.notebook.is_favorite &&
+    prev.notebook.updated_at === next.notebook.updated_at &&
+    prev.notebook.category === next.notebook.category &&
+    prev.notebook.tags?.join(',') === next.notebook.tags?.join(',')
+  );
+});
 
-export function NotebookFavoriteView({ notebooks }: NotebookFavoriteViewProps) {
+// ✅ 使用React.memo优化NotebookFavoriteView渲染性能
+export const NotebookFavoriteView = memo(function NotebookFavoriteView({ notebooks }: NotebookFavoriteViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // 筛选收藏的记事本
@@ -366,4 +377,8 @@ export function NotebookFavoriteView({ notebooks }: NotebookFavoriteViewProps) {
       )}
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  // ✅ 自定义比较函数,避免notebooks数组变化时的无效渲染
+  // zustand会在数据变化时提供新的数组引用,引用比较已经足够
+  return prevProps.notebooks === nextProps.notebooks;
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, memo } from 'react';
 import { getNotebookCategoriesWithCache, NotebookCategory } from '@/lib/services/notebook-categories';
 import { NotebookWithRelations } from '@/types/notebook';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -72,8 +72,8 @@ interface NotebookHierarchyViewProps {
   onCreateNotebook?: (categoryId: string, projectId?: string, taskId?: string) => void;
 }
 
-// 可拖拽的记事本卡片组件
-function DraggableNotebookCard({
+// ✅ 使用React.memo优化记事本卡片渲染性能
+const DraggableNotebookCard = memo(function DraggableNotebookCard({
   notebook,
   isDragging = false,
   onDelete
@@ -218,7 +218,17 @@ function DraggableNotebookCard({
       </CardContent>
     </Card>
   );
-}
+}, (prev, next) => {
+  // ✅ 自定义比较函数,只比较影响UI的关键字段
+  return (
+    prev.notebook.id === next.notebook.id &&
+    prev.notebook.title === next.notebook.title &&
+    prev.notebook.is_favorite === next.notebook.is_favorite &&
+    prev.notebook.updated_at === next.notebook.updated_at &&
+    prev.isDragging === next.isDragging
+    // onDelete不需要比较,因为它通常是稳定的引用
+  );
+});
 
 // 任务分组组件
 function TaskGroup({
@@ -458,7 +468,8 @@ function ProjectGroup({
   );
 }
 
-export function NotebookHierarchyView({
+// ✅ 使用React.memo优化NotebookHierarchyView渲染性能
+export const NotebookHierarchyView = memo(function NotebookHierarchyView({
   notebooks,
   onCreateNotebook
 }: NotebookHierarchyViewProps) {
@@ -968,4 +979,17 @@ export function NotebookHierarchyView({
       </DragOverlay>
     </DndContext>
   );
-}
+}, (prevProps, nextProps) => {
+  // ✅ 自定义比较函数,避免notebooks数组变化时的无效渲染
+  // 比较notebooks数组引用 - zustand会在数据变化时提供新引用
+  if (prevProps.notebooks !== nextProps.notebooks) {
+    return false; // 需要重新渲染
+  }
+
+  // 比较onCreateNotebook回调引用
+  if (prevProps.onCreateNotebook !== nextProps.onCreateNotebook) {
+    return false; // 需要重新渲染
+  }
+
+  return true; // props相同,不需要重新渲染
+});

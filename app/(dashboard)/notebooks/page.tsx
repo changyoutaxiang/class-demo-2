@@ -132,6 +132,14 @@ function NotebooksContent({ projectId, taskId, projectTitle, taskTitle }: Notebo
     fetchNotebooks(filtersRef.current);
   }, [fetchNotebooks]); // 移除 filters 依赖
 
+  // ✅ 使用useCallback包装创建记事本回调,避免NotebookHierarchyView的memo失效
+  const handleCreateNotebook = useCallback((categoryId?: string, projectId?: string, taskId?: string) => {
+    setSelectedCategory(categoryId);
+    setSelectedProjectId(projectId);
+    setSelectedTaskId(taskId);
+    setCreateDialogOpen(true);
+  }, []); // 空依赖数组,因为都是setState函数
+
   // 调试信息组件
   const DebugInfo = () => {
     if (process.env.NODE_ENV !== 'development') return null;
@@ -246,12 +254,7 @@ function NotebooksContent({ projectId, taskId, projectTitle, taskTitle }: Notebo
         {viewMode === 'hierarchy' ? (
           <NotebookHierarchyView
             notebooks={notebooks}
-            onCreateNotebook={(categoryId, projectId, taskId) => {
-              setSelectedCategory(categoryId);
-              setSelectedProjectId(projectId);
-              setSelectedTaskId(taskId);
-              setCreateDialogOpen(true);
-            }}
+            onCreateNotebook={handleCreateNotebook}
           />
         ) : (
           <NotebookFavoriteView notebooks={notebooks} />
