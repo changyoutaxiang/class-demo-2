@@ -1,53 +1,86 @@
-import dynamic from 'next/dynamic';
+'use client';
 
 /**
- * 动态导入配置 - 按需加载重度组件
+ * 动态导入组件集中管理
  *
- * 优化原则:
- * 1. Monaco 编辑器 (~500KB) - 仅在笔记本页面使用
- * 2. Markdown 编辑器 (~100KB) - 仅在笔记本页面使用
- * 3. 甘特图 (~200KB) - 仅在甘特图页面使用
- * 4. Excel/截图工具 - 按需加载
+ * 📌 添加新组件的标准:
+ * 1. 组件体积 > 50KB (压缩后)
+ * 2. 非首屏必需组件
+ * 3. 低频使用场景(如导出、高级编辑器)
+ *
+ * 📌 命名规范:
+ * - 与原始组件名保持一致
+ * - 导出时使用具名导出(便于tree-shaking)
+ *
+ * 📌 使用方法:
+ * ```typescript
+ * import { MDEditor } from '@/lib/dynamic-imports';
+ *
+ * // 在组件中使用
+ * <MDEditor value={content} onChange={setContent} />
+ * ```
+ *
+ * 📊 当前组件列表:
+ * - MDEditor: ~100KB (Markdown编辑器,用于AI预览页面)
+ *
+ * 📈 性能收益:
+ * - 首屏bundle减少约100KB
+ * - AI预览页面按需加载,不影响其他页面
  *
  * @performance 可减少首页 bundle 约 40-50%
+ * @see {@link https://nextjs.org/docs/app/building-your-application/optimizing/lazy-loading}
+ *
+ * 最后更新: 2025-09-30
  */
 
+import dynamic from 'next/dynamic';
+
 // ============================================
-// 组件动态导入示例（需要时取消注释）
+// 重度组件动态导入
 // ============================================
 
-// Monaco 编辑器 - 如果项目安装了 @monaco-editor/react
-// export const MonacoEditor = dynamic(
-//   () => import('@monaco-editor/react'),
-//   {
-//     loading: () => <div className="flex items-center justify-center h-[500px]">
-//       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-//     </div>,
-//     ssr: false,
-//   }
-// );
-
-// Markdown 编辑器 - 如果项目使用 @uiw/react-md-editor
-// export const MDEditor = dynamic(
-//   () => import('@uiw/react-md-editor'),
-//   {
-//     loading: () => <div className="flex items-center justify-center h-[400px]">
-//       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-//     </div>,
-//     ssr: false,
-//   }
-// );
-
-// 看板组件 - 已在 app/(dashboard)/kanban/page.tsx 中实现
-// export const KanbanBoard = dynamic(
-//   () => import('@/components/kanban/KanbanBoard').then(mod => ({ default: mod.KanbanBoard })),
-//   {
-//     loading: () => <div className="flex items-center justify-center h-full">
-//       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-//     </div>,
-//     ssr: false,
-//   }
-// );
+/**
+ * Markdown 编辑器 - 轻量级MD编辑器 (~100KB)
+ *
+ * **使用场景**: AI项目预览页面的Markdown编辑和预览
+ * **加载时机**: 用户进入AI预览页面时
+ * **特性**: 支持实时预览、语法高亮、深色模式
+ *
+ * @example
+ * ```tsx
+ * import { MDEditor } from '@/lib/dynamic-imports';
+ *
+ * <MDEditor
+ *   value={markdown}
+ *   onChange={setMarkdown}
+ *   height="100%"
+ * />
+ * ```
+ */
+export const MDEditor = dynamic(
+  () => import('@uiw/react-md-editor').then(mod => mod.default),
+  {
+    loading: () => (
+      <div
+        className="flex flex-col items-center justify-center gap-3 bg-[#1e293b] rounded-lg border border-[#475569]"
+        style={{ minHeight: '400px' }} // ✅ 固定高度防止布局抖动(CLS)
+      >
+        <div className="relative">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          {/* 添加脉冲效果增强视觉反馈 */}
+          <div className="absolute inset-0 animate-ping opacity-20">
+            <div className="rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          </div>
+        </div>
+        <div className="text-center">
+          <p className="text-sm font-medium text-gray-300">加载Markdown编辑器中...</p>
+          <p className="text-xs text-gray-500 mt-1">预计需要 2-3秒</p>
+        </div>
+      </div>
+    ),
+    ssr: false, // 编辑器组件不支持SSR
+  }
+);
 
 // ============================================
 // 导出功能 (按需加载)

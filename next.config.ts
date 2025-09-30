@@ -32,7 +32,6 @@ const nextConfig: NextConfig = {
       '@radix-ui/react-collapsible',
 
       // 其他大型库
-      'recharts',
       '@dnd-kit/core',
       '@dnd-kit/sortable',
       '@dnd-kit/utilities',

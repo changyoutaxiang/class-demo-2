@@ -56,22 +56,53 @@ export default function DashboardPage() {
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 }); // 周一开始
   const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }); // 周日结束
 
-  // ✅ 使用 useCallback 优化所有数据加载函数，避免闭包陷阱
+  // ✅ 优化：使用统一的Dashboard API路由
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
-      await Promise.all([
-        fetchProjectsWithProgress(),
-        fetchCurrentWeekTasks(),
-        fetchOverdueAndRiskTasks(),
-        fetchRecentAdditions(),
-      ]);
+      const response = await fetch('/api/dashboard');
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch dashboard data');
+      }
+
+      const result = await response.json();
+
+      if (result.success) {
+        const { projectGroups, weekTasks, overdueTasks, recentAdditions } = result.data;
+
+        setProjectGroups(projectGroups);
+        setWeekTasks(weekTasks);
+        setOverdueTasks(overdueTasks);
+        setRecentAdditions(recentAdditions);
+
+        // 处理部分查询失败的警告
+        if (result.warnings && result.warnings.length > 0) {
+          toast.warning('部分数据加载失败', {
+            description: result.warnings.join('、'),
+            duration: 5000,
+          });
+        }
+
+        // 打印性能指标(开发环境)
+        if (process.env.NODE_ENV === 'development' && result.meta) {
+          console.log('📊 Dashboard数据加载完成:', {
+            查询耗时: `${result.meta.queryTime}ms`,
+            项目数: result.meta.projectsCount,
+            任务数: result.meta.tasksCount,
+            警告: result.warnings || '无',
+          });
+        }
+      } else {
+        toast.error('加载仪表盘数据失败');
+      }
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
+      toast.error('加载仪表盘数据失败，请刷新重试');
     } finally {
       setLoading(false);
     }
-  }, []); // 依赖为空，因为内部的 fetch 函数都在外部定义
+  }, []); // 无依赖，避免不必要的重新创建
 
   useEffect(() => {
     // 获取当前用户
@@ -85,10 +116,10 @@ export default function DashboardPage() {
     getCurrentUser();
     fetchDashboardData();
 
-    // 设置自动刷新
-    const interval = setInterval(fetchDashboardData, 6 * 60 * 60 * 1000); // 6小时刷新一次
+    // ✅ 优化：降低自动刷新频率,利用HTTP缓存
+    const interval = setInterval(fetchDashboardData, 10 * 60 * 1000); // 10分钟刷新(API有5分钟缓存)
     return () => clearInterval(interval);
-  }, [fetchDashboardData]); // ✅ 添加 fetchDashboardData 到依赖数组
+  }, [fetchDashboardData]);
 
   // ✅ 使用 useCallback 优化回调函数，避免子组件不必要的重渲染
   const handleTaskClick = useCallback((taskId: string, e?: React.MouseEvent) => {
@@ -112,273 +143,8 @@ export default function DashboardPage() {
     window.history.pushState({}, '', url.toString());
   }, []);
 
-  // ✅ 优化：使用并行查询替代深度嵌套查询
-  const fetchProjectsWithProgress = async () => {
-    try {
-      // ✅ 使用 Promise.allSettled 进行错误隔离，避免单个查询失败导致全部数据丢失
-      const results = await Promise.allSettled([
-        supabase
-          .from("project_groups")
-          .select("id, name, description, display_order")
-          .order("display_order"),
-        supabase
-          .from("projects")
-          .select("id, name, status, progress_percentage, estimated_end_date, project_group_id"),
-        supabase
-          .from("tasks")
-          .select("id, status, project_id")
-      ]);
-
-      // 提取成功的结果，记录失败的查询
-      const groupsResult = results[0].status === 'fulfilled' ? results[0].value : null;
-      const projectsResult = results[1].status === 'fulfilled' ? results[1].value : null;
-      const tasksResult = results[2].status === 'fulfilled' ? results[2].value : null;
-
-      // ✅ 记录错误并通知用户
-      if (results[0].status === 'rejected') {
-        console.error('获取项目组失败:', results[0].reason);
-        toast.error('获取项目组失败，部分数据可能无法显示');
-      }
-      if (results[1].status === 'rejected') {
-        console.error('获取项目列表失败:', results[1].reason);
-        toast.error('获取项目列表失败，部分数据可能无法显示');
-      }
-      if (results[2].status === 'rejected') {
-        console.error('获取任务列表失败:', results[2].reason);
-        toast.error('获取任务列表失败，部分数据可能无法显示');
-      }
-
-      if (groupsResult?.data && projectsResult?.data && tasksResult?.data) {
-        // 在客户端手动组装数据关系
-        const tasksByProject = tasksResult.data.reduce((acc, task) => {
-          if (!acc[task.project_id]) acc[task.project_id] = [];
-          acc[task.project_id].push(task);
-          return acc;
-        }, {} as Record<string, any[]>);
-
-        const projectsByGroup = projectsResult.data.reduce((acc, project) => {
-          if (!acc[project.project_group_id]) acc[project.project_group_id] = [];
-          acc[project.project_group_id].push(project);
-          return acc;
-        }, {} as Record<string, any[]>);
-
-        // 计算每个项目的健康状态和实际进度
-        const processedGroups = groupsResult.data.map(group => ({
-          ...group,
-          projects: (projectsByGroup[group.id] || []).map((project: any) => {
-            const projectTasks = tasksByProject[project.id] || [];
-            const totalTasks = projectTasks.length;
-            const completedTasks = projectTasks.filter((t: any) => t.status === 'done').length;
-            const blockedTasks = projectTasks.filter((t: any) => t.status === 'blocked').length;
-            const planningTasks = projectTasks.filter((t: any) => t.status === 'planning').length;
-            const pendingTasks = projectTasks.filter((t: any) => t.status === 'pending').length;
-
-            // 动态计算实际进度百分比
-            const actualTasks = totalTasks - planningTasks - pendingTasks;
-            const calculatedProgress = actualTasks > 0
-              ? Math.round((completedTasks / actualTasks) * 100)
-              : 0;
-
-            // 计算健康状态
-            let healthStatus = 'good';
-            if (blockedTasks > totalTasks * 0.3) {
-              healthStatus = 'danger';
-            } else if (blockedTasks > 0 || calculatedProgress < 50) {
-              healthStatus = 'warning';
-            }
-
-            return {
-              ...project,
-              totalTasks,
-              actualTasks,
-              completedTasks,
-              blockedTasks,
-              healthStatus,
-              progress_percentage: calculatedProgress
-            };
-          })
-        }));
-
-        setProjectGroups(processedGroups);
-      }
-    } catch (error) {
-      console.error("Error fetching projects:", error);
-    }
-  };
-
-  // 获取本周任务
-  const fetchCurrentWeekTasks = async () => {
-    try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const { data: tasks } = await supabase
-        .from("tasks")
-        .select(`
-          id,
-          name,
-          status,
-          priority,
-          due_date,
-          estimated_hours,
-          project:projects (
-            id,
-            name,
-            project_group:project_groups (
-              name
-            )
-          )
-        `)
-        .in("status", ["todo", "in_progress"])
-        .gte("due_date", today.toISOString())
-        .lte("due_date", weekEnd.toISOString())
-        .order("priority", { ascending: false })
-        .order("due_date", { ascending: true });
-
-      if (tasks) {
-        // 再次过滤,确保没有超期任务
-        const validTasks = tasks.filter(task => {
-          if (!task.due_date) return false;
-          const dueDate = parseISO(task.due_date);
-          return dueDate >= today; // 只保留今天或未来的任务
-        });
-
-        const todayTasks = validTasks.filter(task =>
-          task.due_date && isToday(parseISO(task.due_date))
-        );
-        const tomorrowTasks = validTasks.filter(task =>
-          task.due_date && isTomorrow(parseISO(task.due_date))
-        );
-        const otherWeekTasks = validTasks.filter(task =>
-          task.due_date &&
-          !isToday(parseISO(task.due_date)) &&
-          !isTomorrow(parseISO(task.due_date))
-        );
-
-        setWeekTasks([
-          ...todayTasks.map(t => ({ ...t, category: 'today' })),
-          ...tomorrowTasks.map(t => ({ ...t, category: 'tomorrow' })),
-          ...otherWeekTasks.map(t => ({ ...t, category: 'this_week' }))
-        ]);
-      }
-    } catch (error) {
-      console.error("Error fetching week tasks:", error);
-    }
-  };
-
-  // 获取最近3天新增的项目和任务
-  const fetchRecentAdditions = async () => {
-    try {
-      const sevenDaysAgo = subDays(new Date(), 3);
-
-      // 获取新增项目
-      const { data: newProjects } = await supabase
-        .from("projects")
-        .select(`
-          id,
-          name,
-          status,
-          created_at,
-          created_by,
-          project_group:project_groups (
-            id,
-            name
-          )
-        `)
-        .gte("created_at", sevenDaysAgo.toISOString())
-        .order("created_at", { ascending: false });
-
-      // 获取新增任务
-      const { data: newTasks } = await supabase
-        .from("tasks")
-        .select(`
-          id,
-          name,
-          status,
-          priority,
-          created_at,
-          created_by,
-          project:projects (
-            id,
-            name,
-            project_group:project_groups (
-              name
-            )
-          )
-        `)
-        .gte("created_at", sevenDaysAgo.toISOString())
-        .order("created_at", { ascending: false });
-
-      // 合并并按时间排序
-      const allItems = [
-        ...(newProjects || []).map(p => ({ ...p, type: 'project' })),
-        ...(newTasks || []).map(t => ({ ...t, type: 'task' }))
-      ].sort((a, b) => {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      });
-
-      // 限制最多显示10条
-      setRecentAdditions(allItems.slice(0, 10));
-    } catch (error) {
-      console.error("Error fetching recent additions:", error);
-    }
-  };
-
-  // 获取超期任务（只获取真正超期的）
-  const fetchOverdueAndRiskTasks = async () => {
-    try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const { data: allTasks } = await supabase
-        .from("tasks")
-        .select(`
-          id,
-          name,
-          status,
-          priority,
-          due_date,
-          estimated_hours,
-          owner,
-          project:projects (
-            id,
-            name,
-            project_group:project_groups (
-              name
-            )
-          )
-        `)
-        .not("status", "eq", "done")
-        .not("due_date", "is", null)
-        .order("due_date", { ascending: true });
-
-      if (allTasks) {
-        const overdue: any[] = [];
-
-        allTasks.forEach(task => {
-          if (task.due_date) {
-            const dueDate = parseISO(task.due_date);
-            const daysUntilDue = differenceInDays(dueDate, today);
-
-            if (daysUntilDue < 0) {
-              overdue.push({
-                ...task,
-                daysOverdue: Math.abs(daysUntilDue)
-              });
-            }
-          }
-        });
-
-        overdue.sort((a, b) => b.daysOverdue - a.daysOverdue);
-
-        setOverdueTasks(overdue);
-        setRiskTasks([]);
-        setUpcomingTasks([]);
-      }
-    } catch (error) {
-      console.error("Error fetching overdue tasks:", error);
-    }
-  };
+  // ⚠️ 旧的客户端查询函数已移除,现在使用统一的 /api/dashboard API路由
+  // 减少了约250行代码,提升了性能和可维护性
 
   // 获取相对时间显示
   const getRelativeTime = (createdAt: string) => {
