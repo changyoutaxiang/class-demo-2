@@ -102,37 +102,39 @@ export function CollapsibleProjectProgress({
 
             {/* 项目列表 - 折叠内容 */}
             {isExpanded && (
-              <div className="ml-6 space-y-3">
+              <div className="ml-6">
                 {group.projects.length > 0 ? (
-                  group.projects.map((project) => (
-                    <div
-                      key={project.id}
-                      onClick={() => handleProjectClick(project.id)}
-                      className="cursor-pointer hover:bg-[#0f172a] p-2 rounded-lg transition-colors"
-                    >
-                      <div className="flex justify-between items-center text-sm mb-2">
-                        <span className="text-gray-300 truncate flex-1">
-                          {project.name}
-                        </span>
-                        <span className="text-gray-400 text-xs ml-4 shrink-0">
-                          {project.completedTasks}/{project.totalTasks} 任务
-                        </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {group.projects.map((project) => (
+                      <div
+                        key={project.id}
+                        onClick={() => handleProjectClick(project.id)}
+                        className="cursor-pointer hover:bg-[#0f172a] p-2 rounded-lg transition-colors"
+                      >
+                        <div className="flex justify-between items-center text-sm mb-2">
+                          <span className="text-gray-300 truncate flex-1">
+                            {project.name}
+                          </span>
+                          <span className="text-gray-400 text-xs ml-4 shrink-0">
+                            {project.completedTasks}/{project.totalTasks} 任务
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                          <div
+                            className={cn(
+                              "h-2 rounded-full transition-all duration-300",
+                              project.progress_percentage === 100
+                                ? "bg-green-500"
+                                : project.progress_percentage >= 50
+                                ? "bg-blue-500"
+                                : "bg-yellow-500"
+                            )}
+                            style={{ width: `${project.progress_percentage}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-2 rounded-full transition-all duration-300",
-                            project.progress_percentage === 100
-                              ? "bg-green-500"
-                              : project.progress_percentage >= 50
-                              ? "bg-blue-500"
-                              : "bg-yellow-500"
-                          )}
-                          style={{ width: `${project.progress_percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 ) : (
                   <div className="text-gray-500 text-sm py-2 pl-2">
                     暂无项目
