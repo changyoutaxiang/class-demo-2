@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback, memo, useMemo, useEffect, useRef } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,16 +23,63 @@ interface CollapsibleProjectProgressProps {
   onProjectClick?: (projectId: string) => void;
 }
 
-export function CollapsibleProjectProgress({
+// ✅ 使用 React.memo 优化渲染性能,带自定义比较函数
+export const CollapsibleProjectProgress = memo(function CollapsibleProjectProgress({
   projectGroups,
   onProjectClick,
 }: CollapsibleProjectProgressProps) {
-  // 默认全部展开
+  // 默认全部展开(使用惰性初始化)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    new Set(projectGroups.map(g => g.id))
+    () => new Set(projectGroups.map(g => g.id))
   );
 
-  const toggleGroup = (groupId: string) => {
+  // ✅ 同步projectGroups变化,确保新项目组默认展开
+  useEffect(() => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev);
+      // 添加新的项目组ID
+      projectGroups.forEach(group => {
+        if (!newSet.has(group.id)) {
+          newSet.add(group.id);
+        }
+      });
+      // 移除已删除的项目组ID
+      const currentGroupIds = new Set(projectGroups.map(g => g.id));
+      for (const id of newSet) {
+        if (!currentGroupIds.has(id)) {
+          newSet.delete(id);
+        }
+      }
+      return newSet;
+    });
+  }, [projectGroups]);
+
+  // ✅ 缓存统计计算,避免每次渲染都重新计算
+  const groupStats = useMemo(() => {
+    return projectGroups.map(group => {
+      const completedProjects = group.projects.filter(
+        p => p.progress_percentage === 100
+      ).length;
+      const totalProjects = group.projects.length;
+      return {
+        ...group,
+        totalProjects,
+        completedProjects,
+        completionRate: totalProjects > 0
+          ? Math.round((completedProjects / totalProjects) * 100)
+          : 0
+      };
+    });
+  }, [projectGroups]);
+
+  // ✅ 使用useRef保持回调引用稳定,避免依赖onProjectClick变化
+  const onProjectClickRef = useRef(onProjectClick);
+  useEffect(() => {
+    onProjectClickRef.current = onProjectClick;
+  }, [onProjectClick]);
+
+  // ✅ 使用 useCallback 缓存回调函数，避免子组件不必要的重渲染
+  const toggleGroup = useCallback((groupId: string) => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev);
       if (newSet.has(groupId)) {
@@ -42,28 +89,24 @@ export function CollapsibleProjectProgress({
       }
       return newSet;
     });
-  };
+  }, []);
 
-  const handleProjectClick = (projectId: string) => {
-    if (onProjectClick) {
-      onProjectClick(projectId);
-    }
-  };
+  const handleProjectClick = useCallback((projectId: string) => {
+    onProjectClickRef.current?.(projectId);
+  }, []);
 
   return (
     <div className="space-y-4">
-      {projectGroups.map((group) => {
+      {groupStats.map((group) => {
         const isExpanded = expandedGroups.has(group.id);
-        const totalProjects = group.projects.length;
-        const completedProjects = group.projects.filter(
-          p => p.progress_percentage === 100
-        ).length;
 
         return (
           <div key={group.id} className="space-y-2">
             {/* 项目组标题 - 可折叠 */}
             <button
               onClick={() => toggleGroup(group.id)}
+              aria-expanded={isExpanded}
+              aria-controls={`group-${group.id}-projects`}
               className="w-full flex items-center justify-between p-3 rounded-lg bg-[#0f172a] hover:bg-[#1e293b] transition-colors"
             >
               <div className="flex items-center gap-2">
@@ -76,7 +119,7 @@ export function CollapsibleProjectProgress({
                   {group.name}
                 </span>
                 <span className="text-xs text-gray-500">
-                  ({completedProjects}/{totalProjects})
+                  ({group.completedProjects}/{group.totalProjects})
                 </span>
               </div>
 
@@ -85,24 +128,18 @@ export function CollapsibleProjectProgress({
                 <div className="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-blue-500 transition-all duration-300"
-                    style={{
-                      width: `${totalProjects > 0
-                        ? Math.round((completedProjects / totalProjects) * 100)
-                        : 0}%`
-                    }}
+                    style={{ width: `${group.completionRate}%` }}
                   />
                 </div>
                 <span className="text-xs text-gray-400 min-w-[3rem] text-right">
-                  {totalProjects > 0
-                    ? Math.round((completedProjects / totalProjects) * 100)
-                    : 0}%
+                  {group.completionRate}%
                 </span>
               </div>
             </button>
 
             {/* 项目列表 - 折叠内容 */}
             {isExpanded && (
-              <div className="ml-6">
+              <div id={`group-${group.id}-projects`} className="ml-6">
                 {group.projects.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                     {group.projects.map((project) => (
@@ -147,4 +184,36 @@ export function CollapsibleProjectProgress({
       })}
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  // ✅ 自定义比较函数,深度比较projectGroups关键字段
+  if (prevProps.projectGroups.length !== nextProps.projectGroups.length) {
+    return false;
+  }
+
+  for (let i = 0; i < prevProps.projectGroups.length; i++) {
+    const prevGroup = prevProps.projectGroups[i];
+    const nextGroup = nextProps.projectGroups[i];
+
+    if (prevGroup.id !== nextGroup.id ||
+        prevGroup.name !== nextGroup.name ||
+        prevGroup.projects.length !== nextGroup.projects.length) {
+      return false;
+    }
+
+    // 比较projects数组的关键字段
+    for (let j = 0; j < prevGroup.projects.length; j++) {
+      const prevProject = prevGroup.projects[j];
+      const nextProject = nextGroup.projects[j];
+
+      if (prevProject.id !== nextProject.id ||
+          prevProject.name !== nextProject.name ||
+          prevProject.progress_percentage !== nextProject.progress_percentage ||
+          prevProject.completedTasks !== nextProject.completedTasks ||
+          prevProject.totalTasks !== nextProject.totalTasks) {
+        return false;
+      }
+    }
+  }
+
+  return prevProps.onProjectClick === nextProps.onProjectClick;
+});
