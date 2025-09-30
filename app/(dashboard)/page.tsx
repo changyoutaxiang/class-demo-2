@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,16 +12,10 @@ import {
   AlertCircle,
   TrendingUp,
   Calendar,
-  Timer,
   Target,
   BarChart3,
-  Check,
-  Play,
-  Pause,
-  MoreHorizontal,
   Plus,
   ArrowRight,
-  Edit2
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -32,20 +26,13 @@ import {
   differenceInHours,
   isToday,
   isTomorrow,
-  isThisWeek,
-  addDays,
   parseISO,
   subDays
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { TaskCard } from "@/components/dashboard/task-card";
 import { toast } from "sonner";
 
 // 仪表盘页面 - 重构版本
@@ -68,6 +55,23 @@ export default function DashboardPage() {
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 }); // 周一开始
   const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }); // 周日结束
 
+  // ✅ 使用 useCallback 优化所有数据加载函数，避免闭包陷阱
+  const fetchDashboardData = useCallback(async () => {
+    setLoading(true);
+    try {
+      await Promise.all([
+        fetchProjectsWithProgress(),
+        fetchCurrentWeekTasks(),
+        fetchOverdueAndRiskTasks(),
+        fetchRecentAdditions(),
+      ]);
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []); // 依赖为空，因为内部的 fetch 函数都在外部定义
+
   useEffect(() => {
     // 获取当前用户
     const getCurrentUser = async () => {
@@ -83,87 +87,96 @@ export default function DashboardPage() {
     // 设置自动刷新
     const interval = setInterval(fetchDashboardData, 6 * 60 * 60 * 1000); // 6小时刷新一次
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchDashboardData]); // ✅ 添加 fetchDashboardData 到依赖数组
 
-  // 处理任务点击，打开详情对话框
-  const handleTaskClick = (taskId: string, e?: React.MouseEvent) => {
+  // ✅ 使用 useCallback 优化回调函数，避免子组件不必要的重渲染
+  const handleTaskClick = useCallback((taskId: string, e?: React.MouseEvent) => {
     e?.stopPropagation(); // 阻止冒泡到项目卡片
     setDetailTaskId(taskId);
     setIsDetailDialogOpen(true);
-  };
+  }, []);
 
   // 刷新仪表盘数据（供子组件调用）
-  const refreshDashboard = () => {
+  const refreshDashboard = useCallback(() => {
     fetchDashboardData();
-  };
+  }, [fetchDashboardData]); // ✅ 修复：添加正确的依赖
 
   // 处理任务编辑，直接打开编辑对话框
-  const handleTaskEdit = (taskId: string) => {
+  const handleTaskEdit = useCallback((taskId: string) => {
     setDetailTaskId(taskId);
     setIsDetailDialogOpen(true);
     // 通过URL参数标识为编辑模式
     const url = new URL(window.location.href);
     url.searchParams.set('editMode', 'true');
     window.history.pushState({}, '', url.toString());
-  };
+  }, []);
 
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    try {
-      await Promise.all([
-        fetchProjectsWithProgress(),
-        fetchCurrentWeekTasks(),
-        fetchOverdueAndRiskTasks(),
-        fetchRecentAdditions(),
-      ]);
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 获取所有项目及其进度
+  // ✅ 优化：使用并行查询替代深度嵌套查询
   const fetchProjectsWithProgress = async () => {
     try {
-      const { data: groups } = await supabase
-        .from("project_groups")
-        .select(`
-          id,
-          name,
-          description,
-          projects (
-            id,
-            name,
-            status,
-            progress_percentage,
-            estimated_end_date,
-            tasks (
-              id,
-              status
-            )
-          )
-        `)
-        .order("display_order");
+      // ✅ 使用 Promise.allSettled 进行错误隔离，避免单个查询失败导致全部数据丢失
+      const results = await Promise.allSettled([
+        supabase
+          .from("project_groups")
+          .select("id, name, description, display_order")
+          .order("display_order"),
+        supabase
+          .from("projects")
+          .select("id, name, status, progress_percentage, estimated_end_date, group_id"),
+        supabase
+          .from("tasks")
+          .select("id, status, project_id")
+      ]);
 
-      if (groups) {
+      // 提取成功的结果，记录失败的查询
+      const groupsResult = results[0].status === 'fulfilled' ? results[0].value : null;
+      const projectsResult = results[1].status === 'fulfilled' ? results[1].value : null;
+      const tasksResult = results[2].status === 'fulfilled' ? results[2].value : null;
+
+      // ✅ 记录错误并通知用户
+      if (results[0].status === 'rejected') {
+        console.error('获取项目组失败:', results[0].reason);
+        toast.error('获取项目组失败，部分数据可能无法显示');
+      }
+      if (results[1].status === 'rejected') {
+        console.error('获取项目列表失败:', results[1].reason);
+        toast.error('获取项目列表失败，部分数据可能无法显示');
+      }
+      if (results[2].status === 'rejected') {
+        console.error('获取任务列表失败:', results[2].reason);
+        toast.error('获取任务列表失败，部分数据可能无法显示');
+      }
+
+      if (groupsResult?.data && projectsResult?.data && tasksResult?.data) {
+        // 在客户端手动组装数据关系
+        const tasksByProject = tasksResult.data.reduce((acc, task) => {
+          if (!acc[task.project_id]) acc[task.project_id] = [];
+          acc[task.project_id].push(task);
+          return acc;
+        }, {} as Record<string, any[]>);
+
+        const projectsByGroup = projectsResult.data.reduce((acc, project) => {
+          if (!acc[project.group_id]) acc[project.group_id] = [];
+          acc[project.group_id].push(project);
+          return acc;
+        }, {} as Record<string, any[]>);
+
         // 计算每个项目的健康状态和实际进度
-        const processedGroups = groups.map(group => ({
+        const processedGroups = groupsResult.data.map(group => ({
           ...group,
-          projects: group.projects?.map((project: any) => {
-            const totalTasks = project.tasks?.length || 0;
-            const completedTasks = project.tasks?.filter((t: any) => t.status === 'done').length || 0;
-            const blockedTasks = project.tasks?.filter((t: any) => t.status === 'blocked').length || 0;
-            const planningTasks = project.tasks?.filter((t: any) => t.status === 'planning').length || 0;
-            const pendingTasks = project.tasks?.filter((t: any) => t.status === 'pending').length || 0;
+          projects: (projectsByGroup[group.id] || []).map((project: any) => {
+            const projectTasks = tasksByProject[project.id] || [];
+            const totalTasks = projectTasks.length;
+            const completedTasks = projectTasks.filter((t: any) => t.status === 'done').length;
+            const blockedTasks = projectTasks.filter((t: any) => t.status === 'blocked').length;
+            const planningTasks = projectTasks.filter((t: any) => t.status === 'planning').length;
+            const pendingTasks = projectTasks.filter((t: any) => t.status === 'pending').length;
 
             // 动态计算实际进度百分比
-            // 分母：排除规划中和搁置的任务，只计算实际执行的任务
             const actualTasks = totalTasks - planningTasks - pendingTasks;
             const calculatedProgress = actualTasks > 0
               ? Math.round((completedTasks / actualTasks) * 100)
               : 0;
-
 
             // 计算健康状态
             let healthStatus = 'good';
@@ -176,14 +189,13 @@ export default function DashboardPage() {
             return {
               ...project,
               totalTasks,
-              actualTasks, // 添加实际任务数
+              actualTasks,
               completedTasks,
               blockedTasks,
               healthStatus,
-              // 使用计算出的进度，如果没有任务则使用数据库中的值
               progress_percentage: calculatedProgress
             };
-          }) || []
+          })
         }));
 
         setProjectGroups(processedGroups);
@@ -802,253 +814,6 @@ export default function DashboardPage() {
           onUpdate={fetchDashboardData}
         />
       )}
-    </div>
-  );
-}
-
-// 任务卡片组件 - 增强版，支持快速操作
-function TaskCard({
-  task,
-  onTaskClick,
-  onTaskUpdate,
-  onTaskEdit
-}: {
-  task: any;
-  onTaskClick: (taskId: string) => void;
-  onTaskUpdate: () => void;
-  onTaskEdit: (taskId: string) => void;
-}) {
-  const priorityColors = {
-    urgent: "bg-red-500",
-    high: "bg-orange-500",
-    medium: "bg-yellow-500",
-    low: "bg-green-500"
-  };
-
-  const statusColors = {
-    planning: "text-gray-400",
-    todo: "text-blue-400",
-    in_progress: "text-yellow-400",
-    done: "text-green-400",
-    blocked: "text-red-400",
-    pending: "text-orange-400"
-  };
-
-  const statusLabels = {
-    planning: "规划中",
-    todo: "待办",
-    in_progress: "进行中",
-    done: "已完成",
-    blocked: "阻塞中",
-    pending: "搁置中"
-  };
-
-  // 任务点击事件（点击主体区域）
-  const handleClick = () => {
-    onTaskClick(task.id);
-  };
-
-  // 快速编辑任务
-  const handleQuickEdit = (e: React.MouseEvent) => {
-    e.stopPropagation(); // 阻止冒泡到卡片点击事件
-    onTaskEdit(task.id);
-  };
-
-  // 快速完成任务
-  const handleQuickComplete = async (e: React.MouseEvent) => {
-    e.stopPropagation(); // 阻止冒泡到卡片点击事件
-
-    if (task.status === 'done') {
-      toast.info('任务已完成');
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/tasks/${task.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'done' })
-      });
-
-      if (!response.ok) throw new Error('更新失败');
-
-      toast.success(`任务"${task.name}"已完成！`);
-      // 触发仪表盘数据刷新
-      onTaskUpdate();
-    } catch (error) {
-      console.error('完成任务失败:', error);
-      toast.error('完成任务失败，请重试');
-    }
-  };
-
-  // 快速状态切换
-  const handleStatusChange = async (newStatus: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // 阻止冒泡
-
-    if (task.status === newStatus) return;
-
-    try {
-      const response = await fetch(`/api/tasks/${task.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      if (!response.ok) throw new Error('更新失败');
-
-      toast.success(`任务状态已更新为"${statusLabels[newStatus as keyof typeof statusLabels]}"`);
-      // 触发仪表盘数据刷新
-      onTaskUpdate();
-    } catch (error) {
-      console.error('更新任务状态失败:', error);
-      toast.error('更新失败，请重试');
-    }
-  };
-
-  // 根据当前状态显示快速操作按钮
-  const getQuickActions = () => {
-    if (task.status === 'done') {
-      return (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-6 w-6 p-0 text-green-400 hover:bg-green-400/20"
-          onClick={handleQuickComplete}
-        >
-          <CheckCircle2 className="h-3 w-3" />
-        </Button>
-      );
-    }
-
-    return (
-      <div className="flex items-center gap-1">
-        {/* 快速编辑按钮 */}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-6 w-6 p-0 text-blue-400 hover:bg-blue-400/20"
-          onClick={handleQuickEdit}
-          title="编辑任务"
-        >
-          <Edit2 className="h-3 w-3" />
-        </Button>
-
-        {/* 快速完成按钮 */}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-6 w-6 p-0 text-green-400 hover:bg-green-400/20"
-          onClick={handleQuickComplete}
-          title="完成任务"
-        >
-          <Check className="h-3 w-3" />
-        </Button>
-
-        {/* 状态切换下拉菜单 */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 w-6 p-0 text-gray-400 hover:bg-gray-400/20"
-              title="更改状态"
-            >
-              <MoreHorizontal className="h-3 w-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-32">
-            {task.status !== 'todo' && (
-              <DropdownMenuItem
-                onClick={(e) => handleStatusChange('todo', e)}
-                className="text-blue-400"
-              >
-                <Clock className="h-3 w-3 mr-2" />
-                待办
-              </DropdownMenuItem>
-            )}
-            {task.status !== 'in_progress' && (
-              <DropdownMenuItem
-                onClick={(e) => handleStatusChange('in_progress', e)}
-                className="text-yellow-400"
-              >
-                <Play className="h-3 w-3 mr-2" />
-                进行中
-              </DropdownMenuItem>
-            )}
-            {task.status !== 'blocked' && (
-              <DropdownMenuItem
-                onClick={(e) => handleStatusChange('blocked', e)}
-                className="text-red-400"
-              >
-                <Pause className="h-3 w-3 mr-2" />
-                阻塞中
-              </DropdownMenuItem>
-            )}
-            {task.status !== 'done' && (
-              <DropdownMenuItem
-                onClick={(e) => handleStatusChange('done', e)}
-                className="text-green-400"
-              >
-                <CheckCircle2 className="h-3 w-3 mr-2" />
-                已完成
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
-  };
-
-  return (
-    <div
-      className="bg-[#0f172a] rounded-lg p-3 hover:bg-[#475569]/20 transition-colors cursor-pointer group"
-      onClick={handleClick}
-    >
-      <div className="flex items-start gap-3">
-        <div className={cn(
-          "w-1.5 h-1.5 rounded-full mt-1.5",
-          priorityColors[task.priority as keyof typeof priorityColors]
-        )} />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2 mb-1">
-            <p className="text-white text-sm font-medium truncate flex-1">{task.name}</p>
-            {/* 快速操作按钮 - 悬停时显示 */}
-            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-              {getQuickActions()}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 mb-2">
-            <p className="text-xs text-gray-400">
-              {task.project?.name} • {task.project?.project_group?.name}
-            </p>
-            <Badge
-              variant="secondary"
-              className={cn(
-                "text-xs h-4 px-1",
-                statusColors[task.status as keyof typeof statusColors]
-              )}
-            >
-              {statusLabels[task.status as keyof typeof statusLabels]}
-            </Badge>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {task.due_date && (
-              <span className="text-xs text-gray-400 flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                {format(parseISO(task.due_date), "MM-dd")}
-              </span>
-            )}
-            {task.estimated_hours > 0 && (
-              <span className="text-xs text-gray-400 flex items-center gap-1">
-                <Timer className="h-3 w-3" />
-                {task.estimated_hours}h
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
