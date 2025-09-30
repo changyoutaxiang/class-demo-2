@@ -122,7 +122,7 @@ export default function DashboardPage() {
           .order("display_order"),
         supabase
           .from("projects")
-          .select("id, name, status, progress_percentage, estimated_end_date, group_id"),
+          .select("id, name, status, progress_percentage, estimated_end_date, project_group_id"),
         supabase
           .from("tasks")
           .select("id, status, project_id")
@@ -156,8 +156,8 @@ export default function DashboardPage() {
         }, {} as Record<string, any[]>);
 
         const projectsByGroup = projectsResult.data.reduce((acc, project) => {
-          if (!acc[project.group_id]) acc[project.group_id] = [];
-          acc[project.group_id].push(project);
+          if (!acc[project.project_group_id]) acc[project.project_group_id] = [];
+          acc[project.project_group_id].push(project);
           return acc;
         }, {} as Record<string, any[]>);
 
