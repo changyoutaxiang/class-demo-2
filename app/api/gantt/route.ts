@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
 
       ganttTasks.push({
         id: task.id,
-        name: task.title,
+        name: task.name,
         type: task.is_milestone ? "milestone" : "task",
         start: taskStart,
         end: taskEnd,
@@ -125,7 +125,7 @@ export async function GET(req: NextRequest) {
           progressColor: "#10b981",
           progressSelectedColor: "#059669"
         },
-        assignee: task.assigned_to,
+        assignee: task.owner,
         priority: task.priority,
         status: task.status
       });
@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
 
           ganttTasks.push({
             id: subtask.id,
-            name: `  └─ ${subtask.title}`,
+            name: `  └─ ${subtask.name}`,
             type: "task",
             start: subtaskStart,
             end: subtaskEnd,
@@ -277,7 +277,7 @@ export async function PUT(req: NextRequest) {
       updateData.progress = updates.progress;
     }
     if (updates.name) {
-      updateData[table === "projects" ? "name" : "title"] = updates.name;
+      updateData.name = updates.name;
     }
 
     updateData.updated_at = new Date().toISOString();

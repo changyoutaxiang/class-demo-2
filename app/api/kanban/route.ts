@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
           *,
           dependencies:subtask_dependencies!subtask_id(
             dependency_id,
-            depends_on:subtasks!dependency_id(id, title, status)
+            depends_on:subtasks!dependency_id(id, name, status)
           )
         ),
         tags(*),
@@ -64,11 +64,11 @@ export async function GET(req: NextRequest) {
 
         return {
           id: task.id,
-          title: task.title,
+          title: task.name,
           description: task.description,
           priority: task.priority,
           status: task.status,
-          assignedTo: task.assigned_to,
+          assignedTo: task.owner,
           dueDate: task.due_date,
           tags: task.tags || [],
           progress: totalSubtasks > 0
