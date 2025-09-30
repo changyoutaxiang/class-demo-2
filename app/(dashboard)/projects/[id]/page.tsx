@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,8 +107,8 @@ export default function ProjectDetailPage() {
     estimated_hours: "",
   });
 
-  // 加载项目和任务数据
-  const loadData = async () => {
+  // ✅ 使用useCallback优化数据加载函数
+  const loadData = useCallback(async () => {
     try {
       // 加载项目数据
       const projectData = await getProject(projectId);
@@ -145,74 +145,70 @@ export default function ProjectDetailPage() {
       console.error('加载数据失败:', error);
       toast.error('加载数据失败');
     }
-  };
+  }, [projectId]);
 
   useEffect(() => {
     loadData();
-  }, [projectId]);
+  }, [loadData]);
 
-  // 切换任务展开状态
-  const toggleTaskExpansion = (taskId: string) => {
+  // ✅ 使用useCallback优化任务展开状态切换
+  const toggleTaskExpansion = useCallback((taskId: string) => {
     setExpandedTasks(prev =>
       prev.includes(taskId)
         ? prev.filter(id => id !== taskId)
         : [...prev, taskId]
     );
-  };
+  }, []);
 
-  // 状态图标映射
-  const getStatusIcon = (status: string) => {
-    const icons: Record<string, any> = {
-      planning: Clock,
-      todo: AlertCircle,
-      in_progress: Target,
-      done: CheckCircle2,
-      blocked: XCircle,
-      pending: Pause,
-    };
-    const Icon = icons[status] || Clock;
-    return <Icon className="h-4 w-4" />;
-  };
+  // ✅ 使用useMemo缓存状态和优先级映射函数,避免每次渲染都重新创建
+  const statusHelpers = useMemo(() => ({
+    getStatusIcon: (status: string) => {
+      const icons: Record<string, any> = {
+        planning: Clock,
+        todo: AlertCircle,
+        in_progress: Target,
+        done: CheckCircle2,
+        blocked: XCircle,
+        pending: Pause,
+      };
+      const Icon = icons[status] || Clock;
+      return <Icon className="h-4 w-4" />;
+    },
+    getStatusColor: (status: string) => {
+      const colors: Record<string, string> = {
+        planning: "text-gray-500 bg-gray-500/10",
+        todo: "text-yellow-500 bg-yellow-500/10",
+        in_progress: "text-blue-500 bg-blue-500/10",
+        done: "text-green-500 bg-green-500/10",
+        blocked: "text-red-500 bg-red-500/10",
+        pending: "text-orange-500 bg-orange-500/10",
+      };
+      return colors[status] || "text-gray-500 bg-gray-500/10";
+    },
+    getStatusName: (status: string) => {
+      const names: Record<string, string> = {
+        planning: "规划中",
+        todo: "待办",
+        in_progress: "进行中",
+        done: "已完成",
+        blocked: "阻塞中",
+        pending: "搁置中",
+      };
+      return names[status] || status;
+    },
+    getPriorityColor: (priority: string) => {
+      const colors: Record<string, string> = {
+        urgent: "text-red-500 bg-red-500/10",
+        high: "text-orange-500 bg-orange-500/10",
+        medium: "text-blue-500 bg-blue-500/10",
+        low: "text-gray-500 bg-gray-500/10",
+      };
+      return colors[priority] || "text-gray-500";
+    },
+  }), []);
 
-  // 状态颜色映射
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      planning: "text-gray-500 bg-gray-500/10",
-      todo: "text-yellow-500 bg-yellow-500/10",
-      in_progress: "text-blue-500 bg-blue-500/10",
-      done: "text-green-500 bg-green-500/10",
-      blocked: "text-red-500 bg-red-500/10",
-      pending: "text-orange-500 bg-orange-500/10",
-    };
-    return colors[status] || "text-gray-500 bg-gray-500/10";
-  };
-
-  // 状态名称映射
-  const getStatusName = (status: string) => {
-    const names: Record<string, string> = {
-      planning: "规划中",
-      todo: "待办",
-      in_progress: "进行中",
-      done: "已完成",
-      blocked: "阻塞中",
-      pending: "搁置中",
-    };
-    return names[status] || status;
-  };
-
-  // 优先级颜色映射
-  const getPriorityColor = (priority: string) => {
-    const colors: Record<string, string> = {
-      urgent: "text-red-500 bg-red-500/10",
-      high: "text-orange-500 bg-orange-500/10",
-      medium: "text-blue-500 bg-blue-500/10",
-      low: "text-gray-500 bg-gray-500/10",
-    };
-    return colors[priority] || "text-gray-500";
-  };
-
-  // 创建任务
-  const handleCreateTask = async () => {
+  // ✅ 使用useCallback优化任务创建
+  const handleCreateTask = useCallback(async () => {
     try {
       if (!taskFormData.title) {
         toast.error('请输入任务标题');
@@ -241,10 +237,10 @@ export default function ProjectDetailPage() {
       console.error('创建任务失败:', error);
       toast.error('创建任务失败');
     }
-  };
+  }, [taskFormData, projectId, loadData]);
 
-  // 编辑任务
-  const handleEditTask = async () => {
+  // ✅ 使用useCallback优化任务编辑
+  const handleEditTask = useCallback(async () => {
     try {
       if (!selectedTask || !taskFormData.title) {
         toast.error('请输入任务标题');
@@ -273,10 +269,10 @@ export default function ProjectDetailPage() {
       console.error('更新任务失败:', error);
       toast.error('更新任务失败');
     }
-  };
+  }, [selectedTask, taskFormData, loadData]);
 
-  // 删除任务
-  const handleDeleteTask = async (taskId: string) => {
+  // ✅ 使用useCallback优化任务删除
+  const handleDeleteTask = useCallback(async (taskId: string) => {
     try {
       if (confirm('确定要删除这个任务吗？')) {
         await taskService.deleteTask(taskId);
@@ -289,7 +285,7 @@ export default function ProjectDetailPage() {
       console.error('删除任务失败:', error);
       toast.error('删除任务失败');
     }
-  };
+  }, [loadData]);
 
   // 创建子任务
   const handleCreateSubtask = async () => {
@@ -320,8 +316,8 @@ export default function ProjectDetailPage() {
     }
   };
 
-  // 重置任务表单
-  const resetTaskForm = () => {
+  // ✅ 使用useCallback优化表单重置
+  const resetTaskForm = useCallback(() => {
     setTaskFormData({
       title: "",
       description: "",
@@ -332,10 +328,10 @@ export default function ProjectDetailPage() {
       due_date: "",
       estimated_hours: "",
     });
-  };
+  }, []);
 
-  // 重置子任务表单
-  const resetSubtaskForm = () => {
+  // ✅ 使用useCallback优化子任务表单重置
+  const resetSubtaskForm = useCallback(() => {
     setSubtaskFormData({
       title: "",
       description: "",
@@ -343,7 +339,7 @@ export default function ProjectDetailPage() {
       assignee: "",
       estimated_hours: "",
     });
-  };
+  }, []);
 
   // 打开编辑任务对话框
   const openEditTaskDialog = (task: any) => {
