@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   DndContext,
@@ -92,13 +92,13 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     })
   );
 
-  // 状态列配置
-  const columns: Array<{
+  // ✅ 状态列配置 - 使用useMemo缓存,避免每次渲染都重新创建
+  const columns = useMemo<Array<{
     id: TaskStatus;
     title: string;
     color: string;
     icon: any;
-  }> = [
+  }>>(() => [
     {
       id: "planning",
       title: "规划中",
@@ -135,10 +135,10 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       color: "bg-orange-500",
       icon: Pause,
     },
-  ];
+  ], []);
 
-  // 获取优先级颜色
-  const getPriorityColor = (priority: string) => {
+  // ✅ 获取优先级颜色 - 使用useCallback缓存函数引用
+  const getPriorityColor = useCallback((priority: string) => {
     const colors: Record<string, string> = {
       urgent: "text-red-500 bg-red-500/10 border-red-500/20",
       high: "text-orange-500 bg-orange-500/10 border-orange-500/20",
@@ -146,7 +146,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       low: "text-gray-500 bg-gray-500/10 border-gray-500/20",
     };
     return colors[priority] || "text-gray-500";
-  };
+  }, []);
 
   // 加载项目组数据
   useEffect(() => {
@@ -287,8 +287,8 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     return null;
   };
 
-  // 过滤任务
-  const filterTasks = (columnTasks: any[]) => {
+  // ✅ 过滤任务 - 使用useCallback缓存
+  const filterTasks = useCallback((columnTasks: any[]) => {
     return columnTasks.filter((task) => {
       const matchesSearch =
         task.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -296,7 +296,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
 
       return matchesSearch;
     });
-  };
+  }, [searchQuery]);
 
   // 处理创建任务
   const handleCreateTask = async () => {
@@ -408,8 +408,8 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     }
   };
 
-  // 处理删除任务
-  const handleDeleteTask = async (taskId: string) => {
+  // ✅ 处理删除任务 - 使用useCallback缓存
+  const handleDeleteTask = useCallback(async (taskId: string) => {
     if (!confirm("确定要删除这个任务吗？")) {
       return;
     }
@@ -422,16 +422,21 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       console.error("删除任务失败:", error);
       toast.error("删除任务失败，请重试");
     }
-  };
+  }, [reload]);
 
-  // 处理任务点击，打开详情对话框
-  const handleTaskClick = (taskId: string) => {
+  // ✅ 处理任务点击 - 使用useCallback缓存
+  const handleTaskClick = useCallback((taskId: string) => {
     setDetailTaskId(taskId);
     setIsDetailDialogOpen(true);
-  };
+  }, []);
 
-  // 重置表单
-  const resetForm = () => {
+  // ✅ 处理记事本跳转 - 使用useCallback缓存
+  const handleNotebookClick = useCallback((taskId: string) => {
+    router.push(`/notebooks?task_id=${taskId}`);
+  }, [router]);
+
+  // ✅ 重置表单 - 使用useCallback缓存
+  const resetForm = useCallback(() => {
     setFormData({
       name: "",
       description: "",
@@ -445,10 +450,10 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       estimated_cost: "",
       actual_cost: "",
     });
-  };
+  }, []);
 
-  // 打开编辑对话框
-  const openEditDialog = (task: any) => {
+  // ✅ 打开编辑对话框 - 使用useCallback缓存
+  const openEditDialog = useCallback((task: any) => {
     setSelectedTask(task);
     setFormData({
       name: task.name,
@@ -464,7 +469,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       actual_cost: task.actual_cost ? task.actual_cost.toString() : "",
     });
     setIsEditDialogOpen(true);
-  };
+  }, []);
 
   return (
     <ContextMenuProvider>
@@ -523,7 +528,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
                     onEditTask={openEditDialog}
                     onDeleteTask={handleDeleteTask}
                     onTaskClick={handleTaskClick}
-                    onNotebookClick={(taskId) => router.push(`/notebooks?task_id=${taskId}`)}
+                    onNotebookClick={handleNotebookClick}
                   />
                 );
               })}

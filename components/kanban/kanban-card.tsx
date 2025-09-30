@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useContextMenu, getTaskContextMenuItems } from "@/components/ui/context-menu";
-import { useCallback } from "react";
+import { useCallback, memo } from "react";
 
 interface KanbanCardProps {
   task: {
@@ -42,7 +42,8 @@ interface KanbanCardProps {
   onToggleSelect?: (taskId: string) => void;
 }
 
-export function KanbanCard({
+// ✅ 使用React.memo优化任务卡片渲染性能
+export const KanbanCard = memo(function KanbanCard({
   task,
   getPriorityColor,
   onEdit,
@@ -278,4 +279,30 @@ export function KanbanCard({
       </Card>
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  // ✅ 自定义比较函数,只比较会影响UI的关键字段
+  return (
+    prevProps.task.id === nextProps.task.id &&
+    prevProps.task.name === nextProps.task.name &&
+    prevProps.task.title === nextProps.task.title &&
+    prevProps.task.priority === nextProps.task.priority &&
+    prevProps.task.owner === nextProps.task.owner &&
+    prevProps.task.assignee === nextProps.task.assignee &&
+    prevProps.task.due_date === nextProps.task.due_date &&
+    prevProps.task.description === nextProps.task.description &&
+    prevProps.task.project === nextProps.task.project &&
+    prevProps.task.subtask_count === nextProps.task.subtask_count &&
+    prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
+    prevProps.task.blocked_reason === nextProps.task.blocked_reason &&
+    prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
+    prevProps.task.actual_cost === nextProps.task.actual_cost &&
+    prevProps.isSelectionMode === nextProps.isSelectionMode &&
+    prevProps.isSelected === nextProps.isSelected &&
+    prevProps.getPriorityColor === nextProps.getPriorityColor &&
+    prevProps.onEdit === nextProps.onEdit &&
+    prevProps.onDelete === nextProps.onDelete &&
+    prevProps.onClick === nextProps.onClick &&
+    prevProps.onNotebook === nextProps.onNotebook &&
+    prevProps.onToggleSelect === nextProps.onToggleSelect
+  );
+});
