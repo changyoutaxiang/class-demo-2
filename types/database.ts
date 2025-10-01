@@ -28,6 +28,7 @@ export interface Project {
   currency?: string;
   doc_url?: string;
   is_featured?: boolean;  // 是否为重点项目（最多6个）
+  is_archived: boolean;  // 是否已归档（归档后不在常规视图显示，数据库默认false）
   created_at: string;
   updated_at: string;
 }

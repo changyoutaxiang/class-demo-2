@@ -41,6 +41,7 @@ export async function getProjects() {
         currency
       )
     `)
+    .eq('is_archived', false)  // 默认不显示已归档的项目
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -285,7 +286,28 @@ export async function deleteProject(id: string) {
   return true
 }
 
-// 获取单个项目详情
+/**
+ * 获取单个项目详情
+ *
+ * @param id - 项目ID
+ * @returns {Promise<Project | null>} 项目详情数据，包含任务、子任务和预算信息
+ *
+ * @description
+ * - 包含完整的项目信息、关联任务、子任务和预算数据
+ * - **归档项目处理策略**: 允许访问已归档的项目（is_archived=true）
+ *   - 设计理由: 保持URL的永久有效性，避免旧链接失效
+ *   - 前端应根据is_archived字段显示归档提示横幅
+ *   - 看板页面应禁用已归档项目的编辑功能
+ *
+ * @example
+ * ```typescript
+ * const project = await getProject('project-id');
+ * if (project?.is_archived) {
+ *   // 显示归档提示，限制编辑操作
+ *   showArchivedWarning();
+ * }
+ * ```
+ */
 export async function getProject(id: string) {
 
   const { data, error } = await supabase
@@ -316,6 +338,7 @@ export async function getProject(id: string) {
   }
 
   // 添加预算信息到项目对象
+  // 注意: 返回的数据包含is_archived字段，前端应据此显示归档状态
   const budget = data.project_budgets?.[0]
   return {
     ...data,
@@ -430,6 +453,7 @@ export async function getFeaturedProjects() {
       )
     `)
     .eq('is_featured', true)
+    .eq('is_archived', false)  // 不显示已归档的项目
     .order('updated_at', { ascending: false })
     .limit(6)
 
@@ -473,4 +497,43 @@ export async function getFeaturedProjects() {
   })
 
   return projectsWithProgress
+}
+
+/**
+ * 归档/取消归档项目
+ *
+ * @param projectId - 项目ID
+ * @param isArchived - 是否归档
+ * @returns {Promise<Project>} 更新后的项目数据
+ *
+ * @description
+ * - 归档的项目不会在常规视图（仪表盘、看板、项目列表）中显示
+ * - 归档是软删除的替代方案，数据仍然保留
+ * - 可以随时取消归档恢复项目
+ *
+ * @example
+ * ```typescript
+ * // 归档项目
+ * await toggleArchiveProject('project-id', true);
+ * toast.success('项目已归档');
+ *
+ * // 取消归档
+ * await toggleArchiveProject('project-id', false);
+ * toast.success('项目已恢复');
+ * ```
+ */
+export async function toggleArchiveProject(projectId: string, isArchived: boolean) {
+  const { data, error } = await supabase
+    .from('projects')
+    .update({ is_archived: isArchived })
+    .eq('id', projectId)
+    .select()
+    .single()
+
+  if (error) {
+    console.error('归档项目失败:', error)
+    throw error
+  }
+
+  return data
 }

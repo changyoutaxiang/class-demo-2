@@ -180,6 +180,7 @@ export class CachedDataService {
         *,
         project_groups(name, color)
       `)
+      .eq('is_archived', false)  // ✅ 过滤已归档的项目
       .order('name');
 
     if (groupFilter && groupFilter !== 'all') {

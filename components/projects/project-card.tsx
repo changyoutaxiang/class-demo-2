@@ -14,6 +14,7 @@ import {
   Trash2,
   DollarSign,
   Zap,
+  Archive,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -43,12 +44,14 @@ interface ProjectCardProps {
     start_date?: string;
     estimated_end_date?: string;
     is_featured?: boolean;
+    is_archived?: boolean;
   };
   getPriorityColor: (priority: string) => string;
   getStatusColor: (status: string) => string;
   onEdit: (project: any) => void;
   onDelete: (projectId: string) => void;
   onToggleFeatured?: (projectId: string, isFeatured: boolean) => Promise<void>;
+  onArchive?: (projectId: string, isArchived: boolean) => Promise<void>;
 }
 
 // ✅ 使用React.memo优化ProjectCard渲染性能
@@ -59,9 +62,11 @@ export const ProjectCard = memo(function ProjectCard({
   onEdit,
   onDelete,
   onToggleFeatured,
+  onArchive,
 }: ProjectCardProps) {
   const router = useRouter();
   const [isTogglingFeatured, setIsTogglingFeatured] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
 
   // 处理切换重点项目状态
   const handleToggleFeatured = async (e: React.MouseEvent) => {
@@ -78,6 +83,33 @@ export const ProjectCard = memo(function ProjectCard({
       toast.error(error.message || '操作失败，请重试');
     } finally {
       setIsTogglingFeatured(false);
+    }
+  };
+
+  // 处理归档项目
+  const handleArchive = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onArchive || isArchiving) return;
+
+    // ✅ 添加二次确认对话框
+    const action = project.is_archived ? '恢复' : '归档';
+    const message = project.is_archived
+      ? `确定要恢复项目"${project.name}"吗？\n恢复后将重新显示在项目列表中。`
+      : `确定要归档项目"${project.name}"吗？\n归档后将不再显示在常规视图中，但可以随时恢复。`;
+
+    if (!confirm(message)) {
+      return;
+    }
+
+    setIsArchiving(true);
+    try {
+      await onArchive(project.id, !project.is_archived);
+      // 成功提示已在父组件处理，无需重复
+    } catch (error: any) {
+      console.error('归档项目失败:', error);
+      toast.error(error.message || '操作失败，请重试');
+    } finally {
+      setIsArchiving(false);
     }
   };
 
@@ -145,6 +177,23 @@ export const ProjectCard = memo(function ProjectCard({
                 >
                   <Edit className="h-4 w-4 mr-2" />
                   编辑
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleArchive}
+                  disabled={isArchiving}
+                  className="text-orange-400 hover:bg-[#475569]"
+                >
+                  {isArchiving ? (
+                    <>
+                      <div className="h-4 w-4 mr-2 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      {project.is_archived ? '恢复中...' : '归档中...'}
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-4 w-4 mr-2" />
+                      {project.is_archived ? '恢复项目' : '归档项目'}
+                    </>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={(e) => {
@@ -296,10 +345,12 @@ export const ProjectCard = memo(function ProjectCard({
     prev.start_date === next.start_date &&
     prev.estimated_end_date === next.estimated_end_date &&
     prev.is_featured === next.is_featured &&
+    prev.is_archived === next.is_archived &&
     prevProps.getPriorityColor === nextProps.getPriorityColor &&
     prevProps.getStatusColor === nextProps.getStatusColor &&
     prevProps.onEdit === nextProps.onEdit &&
     prevProps.onDelete === nextProps.onDelete &&
-    prevProps.onToggleFeatured === nextProps.onToggleFeatured
+    prevProps.onToggleFeatured === nextProps.onToggleFeatured &&
+    prevProps.onArchive === nextProps.onArchive
   );
 });

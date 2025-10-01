@@ -56,6 +56,7 @@ import {
   updateProject,
   deleteProject,
   toggleFeaturedProject,
+  toggleArchiveProject,
 } from "@/lib/services/projects";
 import { formatBudget, getBudgetUtilizationColor } from "@/lib/utils/budget";
 import {
@@ -337,6 +338,20 @@ function ProjectsContent() {
     }
   }, [router]);
 
+  // ✅ 处理归档/恢复项目 - 使用useCallback缓存
+  const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
+    try {
+      await toggleArchiveProject(projectId, isArchived);
+      toast.success(isArchived ? "项目已归档" : "项目已恢复");
+      await loadData();
+      // 刷新所有路由数据
+      router.refresh();
+    } catch (error: any) {
+      console.error("归档项目失败:", error);
+      toast.error(error.message || "操作失败，请重试");
+    }
+  }, [router]);
+
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
     setFormData({
@@ -524,6 +539,7 @@ function ProjectsContent() {
                             onEdit={openEditDialog}
                             onDelete={handleDeleteProject}
                             onToggleFeatured={handleToggleFeatured}
+                            onArchive={handleArchive}
                           />
                         ))}
                       </div>

@@ -78,6 +78,7 @@ export async function GET(request: NextRequest) {
       supabase
         .from('projects')
         .select('id, name, status, progress_percentage, estimated_end_date, project_group_id')
+        .eq('is_archived', false)  // 不显示已归档的项目
         .order('name'),
 
       // 3. 所有任务 (必需，用于计算进度)
@@ -106,6 +107,7 @@ export async function GET(request: NextRequest) {
         supabase
           .from('projects')
           .select('id, name, status, created_at, created_by, project_group_id')
+          .eq('is_archived', false)  // 不显示已归档的项目
           .gte('created_at', threeDaysAgo.toISOString())
           .order('created_at', { ascending: false })
           .limit(10)
@@ -130,6 +132,7 @@ export async function GET(request: NextRequest) {
         .from('projects')
         .select('id, name, description, status, priority, progress_percentage, project_group_id')
         .eq('is_featured', true)
+        .eq('is_archived', false)  // 不显示已归档的项目
         .order('updated_at', { ascending: false })
         .limit(6)
     );

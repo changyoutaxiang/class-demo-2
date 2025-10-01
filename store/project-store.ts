@@ -50,7 +50,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const { filters } = get();
-      let query = supabase.from('projects').select('*');
+      let query = supabase
+        .from('projects')
+        .select('*')
+        .eq('is_archived', false);  // ✅ 默认不显示归档项目
 
       if (filters.groupId) {
         query = query.eq('project_group_id', filters.groupId);
@@ -100,18 +103,24 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   createProject: async (project: Partial<Project>) => {
     set({ loading: true, error: null });
     try {
+      // ✅ 添加默认值，确保is_archived为false
+      const projectWithDefaults = {
+        ...project,
+        is_archived: false,
+      };
+
       // 调试日志：查看实际传递的数据
       console.log('创建项目 - 传入数据:', {
-        name: project.name,
-        budget: project.budget,
-        budget_type: typeof project.budget,
-        actual_cost: project.actual_cost,
-        actual_cost_type: typeof project.actual_cost
+        name: projectWithDefaults.name,
+        budget: projectWithDefaults.budget,
+        budget_type: typeof projectWithDefaults.budget,
+        actual_cost: projectWithDefaults.actual_cost,
+        actual_cost_type: typeof projectWithDefaults.actual_cost
       });
 
       const { data, error } = await supabase
         .from('projects')
-        .insert(project)
+        .insert(projectWithDefaults)
         .select()
         .single();
 

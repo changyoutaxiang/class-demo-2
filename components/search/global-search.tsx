@@ -75,6 +75,7 @@ export function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
         supabase
           .from('projects')
           .select('*')
+          .eq('is_archived', false)  // ✅ 搜索时排除归档项目
           .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
           .limit(10),
 
