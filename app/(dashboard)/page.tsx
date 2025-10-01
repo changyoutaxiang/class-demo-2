@@ -264,59 +264,40 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* 🔥 关键CLS修复：超期警告始终渲染，空状态时显示友好提示 */}
-      {/* ✅ 修复前：条件渲染导致0.15-0.20的CLS */}
-      {/* ✅ 修复后：始终占位，预期CLS降至0.05-0.10 */}
-      <Card className="bg-[#1e293b] border-red-500/30 min-h-[280px]">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className={cn(
-                "h-5 w-5",
-                overdueTasks.length > 0 ? "text-red-500" : "text-gray-500"
-              )} />
-              <span className={cn(
-                overdueTasks.length > 0 ? "text-red-500" : "text-gray-400"
-              )}>
-                超期警告
-              </span>
-            </div>
-            {overdueTasks.length > 0 && (
+      {/* 超期警告 - 只在有超期任务时显示 */}
+      {overdueTasks.length > 0 && (
+        <Card className="bg-[#1e293b] border-red-500/30">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-red-500" />
+                <span className="text-red-500">超期警告</span>
+              </div>
               <Badge variant="destructive" className="font-normal">
                 {overdueTasks.length} 项超期
               </Badge>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {overdueTasks.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                {overdueTasks.slice(0, 6).map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    onTaskClick={handleTaskClick}
-                    onTaskUpdate={refreshDashboard}
-                    onTaskEdit={handleTaskEdit}
-                  />
-                ))}
-              </div>
-              {overdueTasks.length > 6 && (
-                <p className="text-sm text-gray-400 text-center mt-4">
-                  还有 {overdueTasks.length - 6} 项超期任务未显示
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-gray-400">
-              <CheckCircle2 className="h-12 w-12 mb-4 opacity-50 text-green-500" />
-              <p className="text-base font-medium text-gray-300">太棒了！当前没有超期任务</p>
-              <p className="text-sm text-gray-500 mt-2">继续保持良好的进度管理</p>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {overdueTasks.slice(0, 6).map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onTaskClick={handleTaskClick}
+                  onTaskUpdate={refreshDashboard}
+                  onTaskEdit={handleTaskEdit}
+                />
+              ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
+            {overdueTasks.length > 6 && (
+              <p className="text-sm text-gray-400 text-center mt-4">
+                还有 {overdueTasks.length - 6} 项超期任务未显示
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* 模块1：本周任务清单 - 移到前面，因为使用频率更高 */}
       {/* ✅ 性能优化：使用min-h保持与骨架屏一致，减少CLS */}
