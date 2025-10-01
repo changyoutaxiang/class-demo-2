@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   MessageCircle,
   Send,
@@ -19,6 +18,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { ContextSelectorDialog } from '@/components/ai/context/ContextSelectorDialog';
+import { Project as ProjectType, Task as TaskType } from '@/types';
 
 // 消息长度限制
 const MAX_MESSAGE_LENGTH = 2000;
@@ -54,17 +55,6 @@ interface ConversationContext {
   } | null;
 }
 
-interface Project {
-  id: string;
-  name: string;
-}
-
-interface Task {
-  id: string;
-  name: string;
-  project_id: string;
-}
-
 export function AIConversation() {
   // 对话相关状态
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -79,10 +69,10 @@ export function AIConversation() {
   const [messageVersion, setMessageVersion] = useState(0);
 
   // 上下文选择状态
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [selectedContextType, setSelectedContextType] = useState<'project' | 'task'>('project');
-  const [selectedContextId, setSelectedContextId] = useState<string>('');
+  const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [tasks, setTasks] = useState<TaskType[]>([]);
+  const [isContextDialogOpen, setIsContextDialogOpen] = useState(false);
+  const [isAddingContexts, setIsAddingContexts] = useState(false);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -119,10 +109,12 @@ export function AIConversation() {
       const response = await fetch(url);
       if (response.ok) {
         const data = await response.json();
-        setTasks(data.data || []);
+        // 兼容不同的 API 返回格式
+        setTasks(data.data?.tasks || data.tasks || data.data || []);
       }
     } catch (error) {
       console.error('获取任务列表失败:', error);
+      setTasks([]); // 失败时设置为空数组，避免 undefined
     }
   };
 
@@ -179,27 +171,79 @@ export function AIConversation() {
     }
   }, []);
 
-  // 添加上下文
-  const addContext = async () => {
-    if (!currentConversationId || !selectedContextId) return;
+  // 批量添加上下文（带完善的错误处理）
+  const batchAddContexts = async (selectedItems: { type: 'project' | 'task'; id: string }[]) => {
+    if (!currentConversationId || selectedItems.length === 0) return;
 
+    // 过滤掉已存在的上下文，避免重复添加
+    const existingIds = new Set(
+      contexts.map(ctx => `${ctx.context_type}:${ctx.context_id}`)
+    );
+
+    const newItems = selectedItems.filter(
+      item => !existingIds.has(`${item.type}:${item.id}`)
+    );
+
+    if (newItems.length === 0) {
+      toast.info('所选上下文已全部存在');
+      return;
+    }
+
+    if (newItems.length < selectedItems.length) {
+      const duplicateCount = selectedItems.length - newItems.length;
+      toast.info(`已过滤 ${duplicateCount} 个重复项`);
+    }
+
+    setIsAddingContexts(true);
     try {
-      const response = await fetch(`/api/ai/conversations/${currentConversationId}/contexts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contextType: selectedContextType,
-          contextId: selectedContextId
-        })
+      // 为每个上下文单独处理错误
+      const addPromises = newItems.map(async (item) => {
+        try {
+          const res = await fetch(`/api/ai/conversations/${currentConversationId}/contexts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contextType: item.type,
+              contextId: item.id
+            })
+          });
+
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: '未知错误' }));
+            return { success: false, item, error: errorData.error || '添加失败' };
+          }
+          return { success: true, item };
+        } catch (error) {
+          return { success: false, item, error: '网络请求失败' };
+        }
       });
 
-      if (response.ok) {
-        await fetchContexts(currentConversationId);
-        setSelectedContextId('');
-        toast.success('添加上下文成功');
+      const results = await Promise.all(addPromises);
+      const succeeded = results.filter(r => r.success);
+      const failed = results.filter(r => !r.success);
+
+      // 刷新上下文列表（即使部分失败也要刷新）
+      await fetchContexts(currentConversationId);
+
+      // 根据结果提供详细反馈
+      if (failed.length === 0) {
+        toast.success(`成功添加 ${succeeded.length} 个上下文`);
+      } else if (succeeded.length > 0) {
+        toast.warning(`成功添加 ${succeeded.length} 个，失败 ${failed.length} 个`);
+        if (DEBUG) {
+          console.error('添加失败的上下文:', failed);
+        }
+      } else {
+        toast.error('所有上下文添加失败，请重试');
+        if (DEBUG) {
+          console.error('失败详情:', failed);
+        }
       }
     } catch (error) {
-      toast.error('添加上下文失败');
+      console.error('批量添加上下文异常:', error);
+      toast.error('添加上下文失败，请重试');
+    } finally {
+      setIsAddingContexts(false);
     }
   };
 
@@ -281,6 +325,7 @@ export function AIConversation() {
   useEffect(() => {
     fetchConversations();
     fetchProjects();
+    fetchTasks(); // 加载所有任务供 Dialog 使用
   }, []);
 
   // 选择对话时加载消息和上下文
@@ -300,6 +345,15 @@ export function AIConversation() {
       }
     }
   }, [messages]);
+
+  // 缓存 initialSelected 映射结果，避免每次渲染都创建新数组
+  const initialSelectedContexts = useMemo(
+    () => contexts.map(ctx => ({
+      type: ctx.context_type,
+      id: ctx.context_id
+    })),
+    [contexts]
+  );
 
   return (
     <div className="flex h-full gap-4">
@@ -386,52 +440,16 @@ export function AIConversation() {
                 </div>
               )}
 
-              {/* 添加上下文 */}
-              <div className="flex gap-2">
-                <Select
-                  value={selectedContextType}
-                  onValueChange={(value: 'project' | 'task') => {
-                    setSelectedContextType(value);
-                    setSelectedContextId('');
-                    if (value === 'task') fetchTasks();
-                  }}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="project">项目</SelectItem>
-                    <SelectItem value="task">任务</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={selectedContextId}
-                  onValueChange={setSelectedContextId}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="选择上下文" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {selectedContextType === 'project'
-                      ? projects.map((proj) => (
-                          <SelectItem key={proj.id} value={proj.id}>
-                            {proj.name}
-                          </SelectItem>
-                        ))
-                      : tasks.map((task) => (
-                          <SelectItem key={task.id} value={task.id}>
-                            {task.name}
-                          </SelectItem>
-                        ))
-                    }
-                  </SelectContent>
-                </Select>
-
-                <Button size="sm" onClick={addContext} disabled={!selectedContextId}>
-                  添加
-                </Button>
-              </div>
+              {/* 添加上下文按钮 */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsContextDialogOpen(true)}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                添加上下文
+              </Button>
             </div>
           </CardHeader>
 
@@ -528,6 +546,17 @@ export function AIConversation() {
           </div>
         </Card>
       )}
+
+      {/* 上下文选择 Dialog */}
+      <ContextSelectorDialog
+        open={isContextDialogOpen}
+        onOpenChange={setIsContextDialogOpen}
+        projects={projects}
+        tasks={tasks}
+        onConfirm={batchAddContexts}
+        initialSelected={initialSelectedContexts}
+        isLoading={isAddingContexts}
+      />
     </div>
   );
 }
