@@ -13,22 +13,15 @@ import { Suspense } from "react";
  * ✅ display: 'swap' - 立即显示fallback字体，避免FOIT，改善FCP
  * ✅ preload: true - 字体文件预加载，减少加载延迟
  * ✅ adjustFontFallback: true - 自动调整fallback字体度量，减少CLS约0.1
+ *
+ * 注意：移除了fallback配置以避免Turbopack解析错误
+ * Next.js会自动使用系统sans-serif字体作为fallback
  */
 const inter = Inter({
   subsets: ["latin"],
   weight: ['400', '500', '600', '700'], // ✅ P0修复：只加载需要的字重
   variable: "--font-geist-sans", // ✅ P0修复：改为与globals.css匹配的变量名
   display: 'swap',
-  fallback: [
-    'system-ui',
-    '-apple-system',
-    'BlinkMacSystemFont',
-    '"Segoe UI"', // ✅ P1修复：添加引号
-    'Roboto',
-    '"Helvetica Neue"',
-    'Arial',
-    'sans-serif'
-  ],
   preload: true,
   adjustFontFallback: true,
 });

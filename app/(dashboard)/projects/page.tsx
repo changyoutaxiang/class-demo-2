@@ -25,6 +25,7 @@ import {
   Sparkles,
   DollarSign,
   BookTemplate,
+  Archive,
 } from "lucide-react";
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
@@ -51,6 +52,7 @@ import { ProjectPriority, ProjectStatus } from "@/types/database";
 import { toast } from "sonner";
 import {
   getProjects,
+  getArchivedProjects,
   getProjectGroups,
   createProject,
   updateProject,
@@ -85,6 +87,9 @@ function ProjectsContent() {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [allExpanded, setAllExpanded] = useState(false);
 
+  // 归档视图切换
+  const [showArchived, setShowArchived] = useState(false);
+
   // 表单数据
   const [formData, setFormData] = useState({
     name: "",
@@ -104,6 +109,11 @@ function ProjectsContent() {
     loadData();
     loadExpandedState();
   }, []);
+
+  // 当归档视图状态改变时重新加载数据
+  useEffect(() => {
+    loadData();
+  }, [showArchived]);
 
   // 加载展开状态
   const loadExpandedState = () => {
@@ -126,10 +136,10 @@ function ProjectsContent() {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      // 并行加载项目组和项目
+      // 并行加载项目组和项目（根据showArchived状态决定调用哪个函数）
       const [groups, projectList] = await Promise.all([
         getProjectGroups(),
-        getProjects(),
+        showArchived ? getArchivedProjects() : getProjects(),
       ]);
 
       setProjectGroups(groups);
@@ -411,10 +421,27 @@ function ProjectsContent() {
       {/* 页面标题和操作栏 */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold text-white">项目管理</h2>
-          <p className="text-gray-400 mt-1">管理所有项目和任务</p>
+          <h2 className="text-3xl font-bold text-white">
+            {showArchived ? "归档项目" : "项目管理"}
+          </h2>
+          <p className="text-gray-400 mt-1">
+            {showArchived ? "查看和管理已归档的项目" : "管理所有项目和任务"}
+          </p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setShowArchived(!showArchived)}
+            className={`border-[#475569] ${
+              showArchived
+                ? "text-orange-400 bg-orange-500/10 hover:bg-orange-500/20"
+                : "text-gray-300 hover:bg-[#475569]"
+            }`}
+            title={showArchived ? "查看活跃项目" : "查看归档项目"}
+          >
+            <Archive className="h-4 w-4 mr-2" />
+            {showArchived ? "活跃项目" : "归档项目"}
+          </Button>
           <Button
             variant="outline"
             size="icon"

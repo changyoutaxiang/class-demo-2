@@ -537,3 +537,86 @@ export async function toggleArchiveProject(projectId: string, isArchived: boolea
 
   return data
 }
+
+/**
+ * 获取所有已归档的项目
+ *
+ * @returns {Promise<Project[]>} 已归档的项目列表，按更新时间倒序排列
+ *
+ * @description
+ * - 只返回已归档的项目 (is_archived = true)
+ * - 包含完整的项目信息、任务和预算数据
+ * - 自动计算任务进度和预算信息
+ *
+ * @example
+ * ```typescript
+ * const archivedProjects = await getArchivedProjects();
+ * console.log(`共有 ${archivedProjects.length} 个已归档项目`);
+ * ```
+ */
+export async function getArchivedProjects() {
+  const { data, error } = await supabase
+    .from('projects')
+    .select(`
+      *,
+      project_groups!inner(
+        id,
+        name,
+        description
+      ),
+      tasks(
+        id,
+        status,
+        estimated_cost,
+        actual_cost
+      ),
+      project_budgets(
+        id,
+        total_budget,
+        currency
+      )
+    `)
+    .eq('is_archived', true)  // 只查询已归档的项目
+    .order('updated_at', { ascending: false })  // 按最近归档时间排序
+
+  if (error) {
+    console.error('获取已归档项目失败:', error)
+    return []
+  }
+
+  // 计算项目进度和预算信息
+  const projectsWithProgress = (data || []).map(project => {
+    const tasks = project.tasks || []
+    const totalTasks = tasks.length
+    const completedTasks = tasks.filter((t: any) => t.status === 'done').length
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
+
+    // 获取预算信息
+    const budget = project.project_budgets?.[0]
+    const totalBudget = budget?.total_budget || 0
+    const projectActualCost = budget?.actual_cost || 0
+
+    // 计算预算汇总信息
+    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+
+    return {
+      ...project,
+      task_count: totalTasks,
+      completed_tasks: completedTasks,
+      progress,
+      group_name: project.project_groups?.name || '',
+      budget: totalBudget,
+      total_budget: totalBudget,
+      actual_cost: projectActualCost,
+      // 预算汇总信息
+      allocated_budget: budgetSummary.allocatedBudget,
+      unallocated_budget: budgetSummary.unallocatedBudget,
+      tasks_estimated_cost: budgetSummary.tasksEstimatedCost,
+      tasks_actual_cost: budgetSummary.tasksActualCost,
+      budget_utilization: budgetSummary.budgetUtilization,
+      cost_performance: budgetSummary.costPerformance,
+    }
+  })
+
+  return projectsWithProgress
+}
