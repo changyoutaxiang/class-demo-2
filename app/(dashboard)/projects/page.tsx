@@ -339,11 +339,13 @@ function ProjectsContent() {
       await toggleFeaturedProject(projectId, isFeatured);
       toast.success(isFeatured ? "已标记为重点项目" : "已取消重点项目");
       await loadData();
+      // 刷新所有路由数据，确保仪表盘立即显示最新的重点项目
+      router.refresh();
     } catch (error: any) {
       console.error("切换重点项目状态失败:", error);
       toast.error(error.message || "操作失败，请重试");
     }
-  }, []);
+  }, [router]);
 
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {

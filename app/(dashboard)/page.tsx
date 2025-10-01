@@ -77,7 +77,8 @@ export default function DashboardPage() {
       // - includeOverdue=false: 不查询超期任务
       // - includeRecent=false: 不查询最近新增
       // 示例: fetch('/api/dashboard?includeRecent=false')
-      const response = await fetch('/api/dashboard');
+      // 使用 no-cache 确保获取最新数据，避免显示过期的重点项目
+      const response = await fetch('/api/dashboard', { cache: 'no-cache' });
 
       if (!response.ok) {
         throw new Error('Failed to fetch dashboard data');
