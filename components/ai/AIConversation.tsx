@@ -169,7 +169,9 @@ export function AIConversation() {
       if (response.ok) {
         const data = await response.json();
         if (DEBUG) console.log('📂 获取到的上下文:', data.contexts);
-        setContexts(data.contexts || []);
+        // 确保contexts是数组
+        const contextsData = Array.isArray(data.contexts) ? data.contexts : [];
+        setContexts(contextsData);
       }
     } catch (error) {
       console.error('获取上下文失败:', error);
@@ -356,7 +358,7 @@ export function AIConversation() {
               <CardTitle className="text-lg">对话上下文</CardTitle>
 
               {/* 当前上下文列表 */}
-              {contexts.length > 0 && (
+              {Array.isArray(contexts) && contexts.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {contexts.map((ctx) => {
                     const displayName = ctx.details?.name || `${ctx.context_type === 'project' ? '项目' : '任务'}: ${ctx.context_id.substring(0, 8)}`;
