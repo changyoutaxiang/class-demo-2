@@ -104,19 +104,8 @@ function ProjectsContent() {
     actual_cost: "", // 项目实际成本
   });
 
-  // 加载项目组和项目数据
-  useEffect(() => {
-    loadData();
-    loadExpandedState();
-  }, []);
-
-  // 当归档视图状态改变时重新加载数据
-  useEffect(() => {
-    loadData();
-  }, [showArchived]);
-
-  // 加载展开状态
-  const loadExpandedState = () => {
+  // ✅ 加载展开状态
+  const loadExpandedState = useCallback(() => {
     const saved = localStorage.getItem("project-groups-expanded");
     if (saved) {
       try {
@@ -126,14 +115,15 @@ function ProjectsContent() {
         // 默认展开有项目的组
       }
     }
-  };
+  }, []);
 
-  // 保存展开状态
-  const saveExpandedState = (groups: Set<string>) => {
+  // ✅ 保存展开状态
+  const saveExpandedState = useCallback((groups: Set<string>) => {
     localStorage.setItem("project-groups-expanded", JSON.stringify(Array.from(groups)));
-  };
+  }, []);
 
-  const loadData = async () => {
+  // ✅ 使用useCallback包裹loadData，避免无限循环
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
       // 并行加载项目组和项目（根据showArchived状态决定调用哪个函数）
@@ -153,7 +143,13 @@ function ProjectsContent() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showArchived]); // ✅ 只依赖showArchived
+
+  // ✅ 合并useEffect，避免重复调用
+  useEffect(() => {
+    loadExpandedState();
+    loadData();
+  }, [loadData, loadExpandedState]); // ✅ 依赖稳定的函数引用
 
   // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
   const projectsByGroup = useMemo(() => {
@@ -182,7 +178,7 @@ function ProjectsContent() {
     }
     setExpandedGroups(newExpanded);
     saveExpandedState(newExpanded);
-  }, [expandedGroups]);
+  }, [expandedGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
 
   // ✅ 全部展开/折叠 - 使用useCallback缓存
   const toggleAllGroups = useCallback(() => {
@@ -195,7 +191,7 @@ function ProjectsContent() {
       saveExpandedState(allGroupIds);
     }
     setAllExpanded(!allExpanded);
-  }, [allExpanded, projectGroups]);
+  }, [allExpanded, projectGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
 
   // ✅ 状态颜色映射 - 使用useCallback缓存
   const getStatusColor = useCallback((status: string) => {
@@ -332,7 +328,7 @@ function ProjectsContent() {
       console.error("删除项目失败:", error);
       toast.error("删除项目失败，请重试");
     }
-  }, []);
+  }, [loadData]); // ✅ 添加loadData依赖
 
   // ✅ 处理切换重点项目状态 - 使用useCallback缓存
   const handleToggleFeatured = useCallback(async (projectId: string, isFeatured: boolean) => {
@@ -346,7 +342,7 @@ function ProjectsContent() {
       console.error("切换重点项目状态失败:", error);
       toast.error(error.message || "操作失败，请重试");
     }
-  }, [router]);
+  }, [router, loadData]); // ✅ 添加loadData依赖
 
   // ✅ 处理归档/恢复项目 - 使用useCallback缓存
   const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
@@ -360,7 +356,7 @@ function ProjectsContent() {
       console.error("归档项目失败:", error);
       toast.error(error.message || "操作失败，请重试");
     }
-  }, [router]);
+  }, [router, loadData]); // ✅ 添加loadData依赖
 
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
@@ -386,7 +382,7 @@ function ProjectsContent() {
 
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
-  }, [router]);
+  }, [router, loadData]); // ✅ 添加loadData依赖
 
   // ✅ 处理模板项目创建成功 - 使用useCallback缓存
   const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
@@ -396,7 +392,7 @@ function ProjectsContent() {
 
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
-  }, [router]);
+  }, [router, loadData]); // ✅ 添加loadData依赖
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const openEditDialog = useCallback((project: any) => {
