@@ -134,18 +134,8 @@ function ProjectsContent() {
       setProjectGroups(groups);
       setProjects(projectList);
 
-      // 初始化展开状态：有项目的组默认展开
-      if (expandedGroups.size === 0) {
-        const groupsWithProjects = new Set(
-          groups
-            .filter((g: any) =>
-              projectList.some((p: any) => p.project_group_id === g.id)
-            )
-            .map((g: any) => g.id)
-        );
-        setExpandedGroups(groupsWithProjects);
-        saveExpandedState(groupsWithProjects);
-      }
+      // 默认状态：所有项目组都折叠
+      // 用户手动展开的状态会通过localStorage持久化
     } catch (error) {
       console.error("加载数据失败:", error);
       toast.error("加载数据失败，请刷新页面重试");
