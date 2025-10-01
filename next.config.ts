@@ -72,7 +72,22 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   // 简化的Webpack配置，确保Vercel兼容性
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
+    // 配置tiktoken的wasm文件
+    if (isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+      };
+    }
+
+    // 配置.wasm文件的加载
+    config.experiments = {
+      ...config.experiments,
+      asyncWebAssembly: true,
+      layers: true,
+    };
+
     return config;
   },
 };

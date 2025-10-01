@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "setup-storage": "npx tsx --env-file=.env.local scripts/setup-storage.ts"
+    "setup-storage": "npx tsx --env-file=.env.local scripts/setup-storage.ts",
+    "test:ai-api": "tsx --env-file=.env.local test-ai-conversation-api.ts",
+    "create-test-user": "tsx --env-file=.env.local create-test-user.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -56,6 +58,7 @@
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
+    "tiktoken": "^1.0.22",
     "xlsx": "^0.18.5",
     "zod": "^4.1.9",
     "zustand": "^5.0.8"
@@ -69,6 +72,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.3",
     "tailwindcss": "^4",
+    "tsx": "^4.20.6",
     "tw-animate-css": "^1.3.8",
     "typescript": "^5"
   }
