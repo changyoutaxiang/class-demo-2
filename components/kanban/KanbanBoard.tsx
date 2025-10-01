@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   DndContext,
   DragEndEvent,
@@ -486,12 +487,14 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => router.push(`/projects/${projectId}`)}
               className="flex items-center gap-2 whitespace-nowrap shrink-0 max-w-[300px]"
               title={`查看项目: ${projectDetails.name}`}
+              asChild
             >
-              <FolderOpen className="h-4 w-4" />
-              <span className="truncate">{projectDetails.name}</span>
+              <Link href={`/projects/${projectId}`}>
+                <FolderOpen className="h-4 w-4" />
+                <span className="truncate">{projectDetails.name}</span>
+              </Link>
             </Button>
           )}
         </div>

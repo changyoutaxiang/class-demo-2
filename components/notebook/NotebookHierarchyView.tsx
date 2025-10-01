@@ -137,86 +137,83 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
   };
 
   return (
-    <Card
+    <div
       ref={setNodeRef}
       style={style}
       className={cn(
-        "bg-[#0f172a] border-[#475569] hover:border-[#3b82f6] transition-colors cursor-pointer relative group",
+        "group relative bg-[#0f172a] border border-[#475569] rounded-lg p-3 hover:border-[#3b82f6] transition-all cursor-pointer",
         (isSortableDragging || isDragging) && "opacity-50 shadow-lg scale-105"
       )}
       onClick={handleClick}
     >
       <div
-        className="drag-handle absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
+        className="drag-handle absolute left-1 top-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-10"
         {...attributes}
         {...listeners}
       >
         <GripVertical className="h-3 w-3 text-gray-400" />
       </div>
-      <CardHeader className="py-2 px-3 pl-7">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1 flex-1">
-            <div className="text-white text-sm font-medium">{notebook.title}</div>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="favorite-button h-5 w-5 p-0 hover:bg-gray-700"
-              onClick={handleToggleFavorite}
-            >
-              <Heart
-                className={cn(
-                  "h-3 w-3 transition-colors",
-                  notebook.is_favorite ? "fill-red-500 text-red-500" : "text-gray-400 hover:text-red-500"
-                )}
-              />
-            </Button>
-            <FileText className="h-3 w-3 text-gray-400" />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="action-menu h-6 w-6 p-0 hover:bg-gray-700 opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <MoreHorizontal className="h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push(`/notebooks/${notebook.id}`);
-                  }}
-                  className="cursor-pointer"
-                >
-                  <FileText className="h-3 w-3 mr-2" />
-                  打开记事本
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleDelete}
-                  className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950"
-                >
-                  <Trash2 className="h-3 w-3 mr-2" />
-                  删除记事本
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+
+      <div className="flex items-start justify-between gap-2 pl-5">
+        <div className="flex-1 min-w-0">
+          <h4 className="text-sm font-medium text-white truncate mb-1">{notebook.title}</h4>
+          <p className="text-xs text-gray-400">
+            {formatDistanceToNow(new Date(notebook.updated_at), {
+              addSuffix: true,
+              locale: zhCN,
+            })}
+          </p>
         </div>
-      </CardHeader>
-      <CardContent className="pt-0 pb-2 px-3 pl-7">
-        <div className="text-xs text-gray-400">
-          更新于 {formatDistanceToNow(new Date(notebook.updated_at), {
-            addSuffix: true,
-            locale: zhCN,
-          })}
+
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="favorite-button h-6 w-6 p-0 hover:bg-gray-700"
+            onClick={handleToggleFavorite}
+          >
+            <Heart
+              className={cn(
+                "h-3 w-3 transition-colors",
+                notebook.is_favorite ? "fill-red-500 text-red-500" : "text-gray-400 hover:text-red-500"
+              )}
+            />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="action-menu h-6 w-6 p-0 hover:bg-gray-700 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <MoreHorizontal className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  router.push(`/notebooks/${notebook.id}`);
+                }}
+                className="cursor-pointer"
+              >
+                <FileText className="h-3 w-3 mr-2" />
+                打开记事本
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleDelete}
+                className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950"
+              >
+                <Trash2 className="h-3 w-3 mr-2" />
+                删除记事本
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }, (prev, next) => {
   // ✅ 自定义比较函数,只比较影响UI的关键字段
@@ -301,7 +298,7 @@ function TaskGroup({
               items={notebooks.map(n => n.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-1">
+              <div className="grid grid-cols-2 gap-2">
                 {notebooks.map((notebook) => (
                   <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={onDeleteNotebook} />
                 ))}
@@ -412,14 +409,16 @@ function ProjectGroup({
                 <BookOpen className="h-3 w-3" />
                 <span>项目记事本</span>
               </div>
-              <div className="pl-4 space-y-1">
+              <div className="pl-4">
                 <SortableContext
                   items={projectNotebooks.map(n => n.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {projectNotebooks.map((notebook) => (
-                    <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={onDeleteNotebook} />
-                  ))}
+                  <div className="grid grid-cols-2 gap-2">
+                    {projectNotebooks.map((notebook) => (
+                      <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={onDeleteNotebook} />
+                    ))}
+                  </div>
                 </SortableContext>
               </div>
             </div>
@@ -929,14 +928,16 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
                         </div>
                       </CardHeader>
                       <CardContent className="pt-0 pb-3 px-3">
-                        <div className="pl-4 space-y-1">
+                        <div className="pl-4">
                           <SortableContext
                             items={unassignedNotebooks.map(n => n.id)}
                             strategy={verticalListSortingStrategy}
                           >
-                            {unassignedNotebooks.map((notebook) => (
-                              <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
-                            ))}
+                            <div className="grid grid-cols-2 gap-2">
+                              {unassignedNotebooks.map((notebook) => (
+                                <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
+                              ))}
+                            </div>
                           </SortableContext>
                         </div>
                       </CardContent>
