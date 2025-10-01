@@ -8,14 +8,25 @@ import {
   Brain,
   MessageSquare,
   Wand2,
+  MessagesSquare,
 } from "lucide-react";
 import { ProjectQA } from "@/components/ai/ProjectQA";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
+import { AIConversation } from "@/components/ai/AIConversation";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export default function AIPage() {
-  const [activeTab, setActiveTab] = useState("creator");
+  const [activeTab, setActiveTab] = useState("conversation");
 
   const features = [
+    {
+      id: "conversation",
+      title: "AI对话助手",
+      description: "智能对话，支持项目/任务上下文",
+      icon: MessagesSquare,
+      color: "from-green-500 to-blue-500",
+      badge: "新功能",
+    },
     {
       id: "creator",
       title: "智能项目创建",
@@ -38,6 +49,10 @@ export default function AIPage() {
     <div className="flex flex-col h-full">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
         <TabsList className="bg-gray-800 border-gray-700 p-1">
+          <TabsTrigger value="conversation" className="flex items-center gap-2">
+            <MessagesSquare className="h-4 w-4" />
+            AI对话助手
+          </TabsTrigger>
           <TabsTrigger value="creator" className="flex items-center gap-2">
             <Wand2 className="h-4 w-4" />
             智能项目创建
@@ -48,12 +63,22 @@ export default function AIPage() {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="conversation" className="flex-1 h-full">
+          <ErrorBoundary>
+            <AIConversation />
+          </ErrorBoundary>
+        </TabsContent>
+
         <TabsContent value="creator" className="flex-1 h-full">
-          <SmartProjectCreator />
+          <ErrorBoundary>
+            <SmartProjectCreator />
+          </ErrorBoundary>
         </TabsContent>
 
         <TabsContent value="qa" className="flex-1 h-full">
-          <ProjectQA className="h-full" />
+          <ErrorBoundary>
+            <ProjectQA className="h-full" />
+          </ErrorBoundary>
         </TabsContent>
       </Tabs>
     </div>
