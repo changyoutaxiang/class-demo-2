@@ -13,6 +13,7 @@ import {
   closestCorners,
 } from "@dnd-kit/core";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Clock,
   CheckCircle2,
@@ -20,6 +21,7 @@ import {
   Pause,
   XCircle,
   Target,
+  FolderOpen,
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
 import { KanbanCard } from "@/components/kanban/kanban-card";
@@ -475,9 +477,23 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     <ContextMenuProvider>
       <div className="space-y-6">
         {/* 页面标题 */}
-        <div>
-          <h2 className="text-3xl font-bold text-white">看板视图</h2>
-          <p className="text-gray-400 mt-1">拖拽任务卡片更新状态</p>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex-1">
+            <h2 className="text-3xl font-bold text-white">看板视图</h2>
+            <p className="text-gray-400 mt-1">拖拽任务卡片更新状态</p>
+          </div>
+          {projectId && projectDetails && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push(`/projects/${projectId}`)}
+              className="flex items-center gap-2 whitespace-nowrap shrink-0 max-w-[300px]"
+              title={`查看项目: ${projectDetails.name}`}
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span className="truncate">{projectDetails.name}</span>
+            </Button>
+          )}
         </div>
 
         {/* 筛选栏和操作按钮 */}

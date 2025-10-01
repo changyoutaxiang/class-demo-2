@@ -13,14 +13,11 @@ import {
   DollarSign,
   Brain,
   Cog,
-  ChevronRight,
 } from "lucide-react";
-import { usePageContext } from "@/contexts/page-context";
 
-// Sidebar组件 - 带有动态当前项目显示
+// Sidebar组件 - 全局导航
 export function Sidebar() {
   const pathname = usePathname();
-  const { currentProjectId, currentProjectName } = usePageContext();
 
   const navigation = [
     { name: "仪表盘", href: "/", icon: LayoutDashboard },
@@ -41,40 +38,21 @@ export function Sidebar() {
           <nav className="space-y-1">
             {navigation.map((item) => {
               const isActive = pathname === item.href;
-              const isProjectDetail = pathname.startsWith("/projects/") && !pathname.endsWith("/projects");
-              const showCurrentProject = item.href === "/projects" && currentProjectId && currentProjectName;
 
               return (
-                <div key={item.name}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-[#3b82f6] text-white"
-                        : "text-gray-300 hover:bg-[#475569] hover:text-white"
-                    )}
-                  >
-                    <item.icon className="h-5 w-5 mr-3" />
-                    {item.name}
-                  </Link>
-
-                  {/* 当前项目子菜单 */}
-                  {showCurrentProject && (
-                    <Link
-                      href={`/projects/${currentProjectId}`}
-                      className={cn(
-                        "flex items-center pl-11 pr-3 py-2 mt-1 rounded-md text-sm transition-colors",
-                        isProjectDetail
-                          ? "bg-[#3b82f6]/20 text-[#3b82f6] font-medium"
-                          : "text-gray-400 hover:bg-[#475569] hover:text-white"
-                      )}
-                    >
-                      <ChevronRight className="h-4 w-4 mr-2" />
-                      <span className="truncate">{currentProjectName}</span>
-                    </Link>
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-[#3b82f6] text-white"
+                      : "text-gray-300 hover:bg-[#475569] hover:text-white"
                   )}
-                </div>
+                >
+                  <item.icon className="h-5 w-5 mr-3" />
+                  {item.name}
+                </Link>
               );
             })}
           </nav>
