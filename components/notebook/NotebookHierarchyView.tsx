@@ -18,7 +18,8 @@ import {
   BookOpen,
   Trash2,
   MoreHorizontal,
-  Heart
+  Heart,
+  Zap
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -81,7 +82,7 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
   onDelete?: () => void;
 }) {
   const router = useRouter();
-  const { deleteNotebook, toggleFavorite } = useNotebookStore();
+  const { deleteNotebook, toggleFavorite, updateNotebook } = useNotebookStore();
   const {
     attributes,
     listeners,
@@ -99,7 +100,8 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
   const handleClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('.drag-handle') ||
         (e.target as HTMLElement).closest('.action-menu') ||
-        (e.target as HTMLElement).closest('.favorite-button')) {
+        (e.target as HTMLElement).closest('.favorite-button') ||
+        (e.target as HTMLElement).closest('.featured-button')) {
       e.preventDefault();
       return;
     }
@@ -134,6 +136,28 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
     }
   };
 
+  const handleToggleFeatured = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      // 检查是否已有6个重点文档
+      if (!notebook.is_featured) {
+        const { data: featuredCount } = await fetch('/api/notebooks?featured=true').then(r => r.json());
+        if (featuredCount && featuredCount.length >= 6) {
+          toast.error('最多只能标记6个重点文档');
+          return;
+        }
+      }
+
+      await updateNotebook(notebook.id, { is_featured: !notebook.is_featured });
+      toast.success(notebook.is_featured ? '已取消重点文档' : '已标记为重点文档');
+      onDelete?.(); // 刷新列表
+    } catch (error) {
+      console.error('切换重点文档状态失败:', error);
+      toast.error('操作失败');
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -161,11 +185,26 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
             size="sm"
             className="favorite-button h-6 w-6 p-0 hover:bg-gray-700"
             onClick={handleToggleFavorite}
+            title={notebook.is_favorite ? "取消收藏" : "收藏"}
           >
             <Heart
               className={cn(
                 "h-3 w-3 transition-colors",
                 notebook.is_favorite ? "fill-red-500 text-red-500" : "text-gray-400 hover:text-red-500"
+              )}
+            />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="featured-button h-6 w-6 p-0 hover:bg-gray-700"
+            onClick={handleToggleFeatured}
+            title={notebook.is_featured ? "取消重点文档" : "标记为重点文档"}
+          >
+            <Zap
+              className={cn(
+                "h-3 w-3 transition-colors",
+                notebook.is_featured ? "fill-yellow-500 text-yellow-500" : "text-gray-400 hover:text-yellow-500"
               )}
             />
           </Button>
@@ -211,6 +250,7 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
     prev.notebook.id === next.notebook.id &&
     prev.notebook.title === next.notebook.title &&
     prev.notebook.is_favorite === next.notebook.is_favorite &&
+    prev.notebook.is_featured === next.notebook.is_featured &&
     prev.isDragging === next.isDragging
     // onDelete不需要比较,因为它通常是稳定的引用
   );

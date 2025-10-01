@@ -58,6 +58,7 @@ export default function DashboardPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [featuredProjects, setFeaturedProjects] = useState<FeaturedProject[]>([]); // 重点项目
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null); // 正在切换的项目ID
+  const [featuredNotebooks, setFeaturedNotebooks] = useState<any[]>([]); // 重点文档
 
   // 任务详情对话框状态
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -123,6 +124,27 @@ export default function DashboardPage() {
     }
   }, []); // 无依赖，避免不必要的重新创建
 
+  // 获取重点文档
+  const fetchFeaturedNotebooks = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('notebooks')
+        .select(`
+          *,
+          project:projects(id, name),
+          task:tasks(id, name)
+        `)
+        .eq('is_featured', true)
+        .order('updated_at', { ascending: false })
+        .limit(6);
+
+      if (error) throw error;
+      setFeaturedNotebooks(data || []);
+    } catch (error) {
+      console.error('获取重点文档失败:', error);
+    }
+  }, []);
+
   useEffect(() => {
     // 获取当前用户
     const getCurrentUser = async () => {
@@ -134,11 +156,15 @@ export default function DashboardPage() {
 
     getCurrentUser();
     fetchDashboardData();
+    fetchFeaturedNotebooks();
 
     // ✅ 优化：降低自动刷新频率,利用HTTP缓存
-    const interval = setInterval(fetchDashboardData, 10 * 60 * 1000); // 10分钟刷新(API有5分钟缓存)
+    const interval = setInterval(() => {
+      fetchDashboardData();
+      fetchFeaturedNotebooks();
+    }, 10 * 60 * 1000); // 10分钟刷新(API有5分钟缓存)
     return () => clearInterval(interval);
-  }, [fetchDashboardData]);
+  }, [fetchDashboardData, fetchFeaturedNotebooks]);
 
   // ✅ 使用 useCallback 优化回调函数，避免子组件不必要的重渲染
   const handleTaskClick = useCallback((taskId: string, e?: React.MouseEvent) => {
@@ -355,6 +381,85 @@ export default function DashboardPage() {
                 onClick={() => router.push('/projects')}
               >
                 前往项目列表
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 重点文档展示区 */}
+      <Card className="bg-[#1e293b] border-[#475569]">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-white flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">📄</span>
+              <span>重点文档</span>
+            </div>
+            <Badge variant="secondary" className="font-normal">
+              {featuredNotebooks.length}/6
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
+            </div>
+          ) : featuredNotebooks.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {featuredNotebooks.map((notebook) => (
+                <div
+                  key={notebook.id}
+                  className="bg-[#0f172a] rounded-lg p-4 hover:bg-[#475569]/20 transition-colors cursor-pointer group border border-[#475569] hover:border-[#3b82f6]"
+                  onClick={() => router.push(`/notebooks/${notebook.id}`)}
+                >
+                  {/* 文档标题 */}
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-medium truncate group-hover:text-[#3b82f6] transition-colors">
+                        {notebook.title}
+                      </h4>
+                      <p className="text-xs text-gray-400 mt-1 truncate">
+                        {notebook.project?.name || notebook.task?.name || '未关联项目'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 文档类型和分类 */}
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-purple-500/20 text-purple-500 border-0 text-xs">
+                        {notebook.type === 'meeting_notes' ? '会议记录' :
+                         notebook.type === 'project_overview' ? '项目概览' :
+                         notebook.type === 'task_detail' ? '任务详情' :
+                         notebook.type === 'knowledge' ? '知识库' :
+                         notebook.type === 'weekly_report' ? '周报' :
+                         notebook.type === 'monthly_report' ? '月报' : '其他'}
+                      </Badge>
+                      {notebook.category && (
+                        <span className="text-gray-500">
+                          {notebook.category}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+              <span className="text-4xl mb-3">📄</span>
+              <p className="text-center">暂无重点文档</p>
+              <p className="text-sm text-gray-500 mt-2">
+                在记事本列表中点击闪电图标可标记重点文档（最多6个）
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+                onClick={() => router.push('/notebooks')}
+              >
+                前往记事本
               </Button>
             </div>
           )}
