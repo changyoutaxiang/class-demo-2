@@ -286,10 +286,15 @@ export function AIConversation() {
     <div className="flex h-full gap-4">
       {/* 左侧：对话列表 */}
       <Card className="w-80 flex flex-col">
-        <CardHeader className="flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">对话历史</CardTitle>
-            <Button size="sm" onClick={createConversation} disabled={isLoading}>
+        <CardHeader className="flex-shrink-0 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-lg flex-shrink-0">对话历史</CardTitle>
+            <Button
+              size="sm"
+              onClick={createConversation}
+              disabled={isLoading}
+              className="flex-shrink-0"
+            >
               <Plus className="h-4 w-4 mr-1" />
               新建
             </Button>
