@@ -22,8 +22,6 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
 import {
   DndContext,
   closestCenter,
@@ -154,16 +152,8 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
         <GripVertical className="h-3 w-3 text-gray-400" />
       </div>
 
-      <div className="flex items-start justify-between gap-2 pl-5">
-        <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-medium text-white truncate mb-1">{notebook.title}</h4>
-          <p className="text-xs text-gray-400">
-            {formatDistanceToNow(new Date(notebook.updated_at), {
-              addSuffix: true,
-              locale: zhCN,
-            })}
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2 pl-5">
+        <h4 className="text-sm font-medium text-white truncate flex-1 min-w-0">{notebook.title}</h4>
 
         <div className="flex items-center gap-1 flex-shrink-0">
           <Button
@@ -221,7 +211,6 @@ const DraggableNotebookCard = memo(function DraggableNotebookCard({
     prev.notebook.id === next.notebook.id &&
     prev.notebook.title === next.notebook.title &&
     prev.notebook.is_favorite === next.notebook.is_favorite &&
-    prev.notebook.updated_at === next.notebook.updated_at &&
     prev.isDragging === next.isDragging
     // onDelete不需要比较,因为它通常是稳定的引用
   );
