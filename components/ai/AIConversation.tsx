@@ -23,6 +23,9 @@ import { cn } from '@/lib/utils';
 // 消息长度限制
 const MAX_MESSAGE_LENGTH = 2000;
 
+// 调试模式（只在开发环境启用）
+const DEBUG = process.env.NODE_ENV === 'development';
+
 interface Message {
   id: string;
   role: 'user' | 'assistant';
@@ -42,6 +45,13 @@ interface ConversationContext {
   context_type: 'project' | 'task';
   context_id: string;
   added_at: string;
+  details?: {
+    id: string;
+    name: string;
+    status?: string;
+    priority?: string;
+    project?: { id: string; name: string } | null;
+  } | null;
 }
 
 interface Project {
@@ -158,10 +168,12 @@ export function AIConversation() {
       const response = await fetch(`/api/ai/conversations/${conversationId}/contexts`);
       if (response.ok) {
         const data = await response.json();
+        if (DEBUG) console.log('📂 获取到的上下文:', data.contexts);
         setContexts(data.contexts || []);
       }
     } catch (error) {
       console.error('获取上下文失败:', error);
+      toast.error('获取上下文失败，请刷新页面重试');
     }
   }, []);
 
@@ -225,6 +237,11 @@ export function AIConversation() {
       // 清理和转义输入
       const userMessage = inputMessage.trim();
       setInputMessage('');
+
+      if (DEBUG) {
+        console.log('📤 发送消息:', userMessage);
+        console.log('📂 当前上下文:', contexts);
+      }
 
       // 立即显示用户消息
       const tempId = 'temp-' + Date.now();
@@ -341,25 +358,29 @@ export function AIConversation() {
               {/* 当前上下文列表 */}
               {contexts.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {contexts.map((ctx) => (
-                    <div
-                      key={ctx.id}
-                      className="flex items-center gap-2 px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm"
-                    >
-                      {ctx.context_type === 'project' ? (
-                        <FolderOpen className="h-3 w-3" />
-                      ) : (
-                        <ListTodo className="h-3 w-3" />
-                      )}
-                      <span>{ctx.context_type === 'project' ? '项目' : '任务'}</span>
-                      <button
-                        onClick={() => removeContext(ctx.id)}
-                        className="hover:text-red-400 transition-colors"
+                  {contexts.map((ctx) => {
+                    const displayName = ctx.details?.name || `${ctx.context_type === 'project' ? '项目' : '任务'}: ${ctx.context_id.substring(0, 8)}`;
+
+                    return (
+                      <div
+                        key={ctx.id}
+                        className="flex items-center gap-2 px-3 py-1.5 bg-blue-500/20 text-blue-400 rounded-full text-sm"
                       >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
+                        {ctx.context_type === 'project' ? (
+                          <FolderOpen className="h-3 w-3" />
+                        ) : (
+                          <ListTodo className="h-3 w-3" />
+                        )}
+                        <span className="font-medium">{displayName}</span>
+                        <button
+                          onClick={() => removeContext(ctx.id)}
+                          className="hover:text-red-400 transition-colors ml-1"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -469,7 +490,12 @@ export function AIConversation() {
                   <Input
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && sendMessage()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                      }
+                    }}
                     placeholder="输入消息..."
                     disabled={isSending}
                     className="flex-1"
