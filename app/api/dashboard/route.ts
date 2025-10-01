@@ -124,6 +124,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // ✅ 新增查询 - 重点项目（最多3个）
+    queries.push(
+      supabase
+        .from('projects')
+        .select('id, name, description, status, priority, progress_percentage, project_group_id')
+        .eq('is_featured', true)
+        .order('updated_at', { ascending: false })
+        .limit(3)
+    );
+
     // 并行执行所有查询
     const results = await Promise.allSettled(queries);
 
@@ -136,6 +146,7 @@ export async function GET(request: NextRequest) {
     let weekTasksResult: typeof results[0] | null = null;
     let recentProjectsResult: typeof results[0] | null = null;
     let recentTasksResult: typeof results[0] | null = null;
+    let featuredProjectsResult: typeof results[0] | null = null;
 
     let currentIndex = 3;
     if (includeWeekTasks) {
@@ -145,6 +156,8 @@ export async function GET(request: NextRequest) {
       recentProjectsResult = results[currentIndex++];
       recentTasksResult = results[currentIndex++];
     }
+    // 重点项目总是在最后一个
+    featuredProjectsResult = results[currentIndex++];
 
     // 提取数据并收集失败信息
     const warnings: string[] = [];
@@ -183,6 +196,12 @@ export async function GET(request: NextRequest) {
     if (recentTasksResult && recentTasksResult.status === 'rejected') {
       console.error('Failed to fetch recent tasks:', recentTasksResult.reason);
       warnings.push('最近任务数据加载失败');
+    }
+
+    const featuredProjects: BaseProject[] = featuredProjectsResult && featuredProjectsResult.status === 'fulfilled' ? featuredProjectsResult.value.data || [] : [];
+    if (featuredProjectsResult && featuredProjectsResult.status === 'rejected') {
+      console.error('Failed to fetch featured projects:', featuredProjectsResult.reason);
+      warnings.push('重点项目数据加载失败');
     }
 
     // ✅ 在服务端内存组装数据(比数据库join更快)
@@ -308,6 +327,25 @@ export async function GET(request: NextRequest) {
         ).slice(0, 10)
       : [];
 
+    // 增强重点项目数据
+    const enrichedFeaturedProjects = featuredProjects.map(project => {
+      const tasks = tasksByProject.get(project.id) || [];
+      const totalTasks = tasks.length;
+      const completedTasks = tasks.filter(t => t.status === 'done').length;
+      const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+      // 获取项目组名称
+      const group = projectGroups.find(g => g.id === project.project_group_id);
+
+      return {
+        ...project,
+        task_count: totalTasks,
+        completed_tasks: completedTasks,
+        progress,
+        group_name: group?.name || '',
+      };
+    });
+
     const endTime = Date.now();
 
     const responseData: DashboardResponse = {
@@ -317,6 +355,7 @@ export async function GET(request: NextRequest) {
         weekTasks: enrichedWeekTasks,
         overdueTasks,
         recentAdditions,
+        featuredProjects: enrichedFeaturedProjects,
       },
       meta: {
         timestamp: now.toISOString(),

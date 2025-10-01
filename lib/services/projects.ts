@@ -324,3 +324,153 @@ export async function getProject(id: string) {
     actual_cost: budget?.actual_cost || null,
   }
 }
+
+/**
+ * 切换项目的重点状态
+ *
+ * @param projectId - 项目ID
+ * @param isFeatured - 是否设置为重点项目
+ * @throws {Error} 当超出3个重点项目限制时抛出错误
+ * @returns {Promise<Project>} 更新后的项目数据
+ *
+ * @example
+ * ```typescript
+ * try {
+ *   await toggleFeaturedProject('project-id', true);
+ *   toast.success('已标记为重点项目');
+ * } catch (error) {
+ *   if (error.message.includes('最多只能标记3个')) {
+ *     toast.error('最多只能标记3个重点项目，请先取消其他重点项目');
+ *   }
+ * }
+ * ```
+ */
+export async function toggleFeaturedProject(projectId: string, isFeatured: boolean) {
+  // 如果要设置为重点项目，先检查数量限制
+  if (isFeatured) {
+    const { data: featuredProjects, error: countError } = await supabase
+      .from('projects')
+      .select('id')
+      .eq('is_featured', true)
+
+    if (countError) {
+      console.error('查询重点项目数量失败:', countError)
+      throw countError
+    }
+
+    // 检查是否已达到3个上限（排除当前项目）
+    const currentFeaturedCount = featuredProjects?.filter(p => p.id !== projectId).length || 0
+    if (currentFeaturedCount >= 3) {
+      throw new Error('最多只能标记3个重点项目，请先取消其他重点项目')
+    }
+  }
+
+  // 更新项目的 is_featured 状态
+  const { data, error } = await supabase
+    .from('projects')
+    .update({ is_featured: isFeatured })
+    .eq('id', projectId)
+    .select()
+    .single()
+
+  if (error) {
+    console.error('更新重点项目状态失败:', error)
+    throw error
+  }
+
+  return data
+}
+
+/**
+ * 获取所有重点项目（最多3个）
+ *
+ * @returns {Promise<Project[]>} 重点项目列表，按更新时间倒序排列
+ *
+ * @description
+ * - 自动计算任务进度和预算信息
+ * - 最多返回3个项目
+ * - 包含关联的项目组、任务和预算信息
+ * - 返回的项目包含以下增强字段：
+ *   - task_count: 总任务数
+ *   - completed_tasks: 已完成任务数
+ *   - progress: 项目进度百分比
+ *   - group_name: 所属项目组名称
+ *   - budget: 项目预算
+ *   - allocated_budget: 已分配预算
+ *
+ * @example
+ * ```typescript
+ * const featuredProjects = await getFeaturedProjects();
+ * console.log(`当前有 ${featuredProjects.length} 个重点项目`);
+ * featuredProjects.forEach(project => {
+ *   console.log(`${project.name}: ${project.progress}%`);
+ * });
+ * ```
+ */
+export async function getFeaturedProjects() {
+  const { data, error } = await supabase
+    .from('projects')
+    .select(`
+      *,
+      project_groups!inner(
+        id,
+        name,
+        description
+      ),
+      tasks(
+        id,
+        status,
+        estimated_cost,
+        actual_cost
+      ),
+      project_budgets(
+        id,
+        total_budget,
+        currency
+      )
+    `)
+    .eq('is_featured', true)
+    .order('updated_at', { ascending: false })
+    .limit(3)
+
+  if (error) {
+    console.error('获取重点项目失败:', error)
+    return []
+  }
+
+  // 计算项目进度和预算信息
+  const projectsWithProgress = (data || []).map(project => {
+    const tasks = project.tasks || []
+    const totalTasks = tasks.length
+    const completedTasks = tasks.filter((t: any) => t.status === 'done').length
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
+
+    // 获取预算信息
+    const budget = project.project_budgets?.[0]
+    const totalBudget = budget?.total_budget || 0
+    const projectActualCost = budget?.actual_cost || 0
+
+    // 计算预算汇总信息
+    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+
+    return {
+      ...project,
+      task_count: totalTasks,
+      completed_tasks: completedTasks,
+      progress,
+      group_name: project.project_groups?.name || '',
+      budget: totalBudget,
+      total_budget: totalBudget,
+      actual_cost: projectActualCost,
+      // 预算汇总信息
+      allocated_budget: budgetSummary.allocatedBudget,
+      unallocated_budget: budgetSummary.unallocatedBudget,
+      tasks_estimated_cost: budgetSummary.tasksEstimatedCost,
+      tasks_actual_cost: budgetSummary.tasksActualCost,
+      budget_utilization: budgetSummary.budgetUtilization,
+      cost_performance: budgetSummary.costPerformance,
+    }
+  })
+
+  return projectsWithProgress
+}

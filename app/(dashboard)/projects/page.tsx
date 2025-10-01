@@ -55,6 +55,7 @@ import {
   createProject,
   updateProject,
   deleteProject,
+  toggleFeaturedProject,
 } from "@/lib/services/projects";
 import { formatBudget, getBudgetUtilizationColor } from "@/lib/utils/budget";
 import {
@@ -332,6 +333,18 @@ function ProjectsContent() {
     }
   }, []);
 
+  // ✅ 处理切换重点项目状态 - 使用useCallback缓存
+  const handleToggleFeatured = useCallback(async (projectId: string, isFeatured: boolean) => {
+    try {
+      await toggleFeaturedProject(projectId, isFeatured);
+      toast.success(isFeatured ? "已标记为重点项目" : "已取消重点项目");
+      await loadData();
+    } catch (error: any) {
+      console.error("切换重点项目状态失败:", error);
+      toast.error(error.message || "操作失败，请重试");
+    }
+  }, []);
+
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
     setFormData({
@@ -518,6 +531,7 @@ function ProjectsContent() {
                             getStatusColor={getStatusColor}
                             onEdit={openEditDialog}
                             onDelete={handleDeleteProject}
+                            onToggleFeatured={handleToggleFeatured}
                           />
                         ))}
                       </div>

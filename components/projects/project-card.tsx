@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   Edit,
   Trash2,
   DollarSign,
+  Zap,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { formatBudget, getBudgetUtilizationColor } from "@/lib/utils/budget";
+import { toast } from "sonner";
 
 interface ProjectCardProps {
   project: {
@@ -40,11 +42,13 @@ interface ProjectCardProps {
     owner?: string;
     start_date?: string;
     estimated_end_date?: string;
+    is_featured?: boolean;
   };
   getPriorityColor: (priority: string) => string;
   getStatusColor: (status: string) => string;
   onEdit: (project: any) => void;
   onDelete: (projectId: string) => void;
+  onToggleFeatured?: (projectId: string, isFeatured: boolean) => Promise<void>;
 }
 
 // ✅ 使用React.memo优化ProjectCard渲染性能
@@ -54,8 +58,28 @@ export const ProjectCard = memo(function ProjectCard({
   getStatusColor,
   onEdit,
   onDelete,
+  onToggleFeatured,
 }: ProjectCardProps) {
   const router = useRouter();
+  const [isTogglingFeatured, setIsTogglingFeatured] = useState(false);
+
+  // 处理切换重点项目状态
+  const handleToggleFeatured = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onToggleFeatured || isTogglingFeatured) return;
+
+    setIsTogglingFeatured(true);
+    try {
+      await onToggleFeatured(project.id, !project.is_featured);
+      // 成功提示已在父组件处理，无需重复
+    } catch (error: any) {
+      console.error('切换重点项目状态失败:', error);
+      // ✅ 添加用户可见的错误提示
+      toast.error(error.message || '操作失败，请重试');
+    } finally {
+      setIsTogglingFeatured(false);
+    }
+  };
 
   return (
     <Card
@@ -77,6 +101,25 @@ export const ProjectCard = memo(function ProjectCard({
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {/* 闪电图标按钮 - 标记/取消重点项目 */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`transition-all ${
+                project.is_featured
+                  ? "text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10"
+                  : "text-gray-400 hover:text-yellow-500 hover:bg-yellow-500/10"
+              } ${isTogglingFeatured ? 'opacity-50 cursor-not-allowed' : ''}`}
+              onClick={handleToggleFeatured}
+              disabled={isTogglingFeatured}
+              title={project.is_featured ? "取消重点项目" : "标记为重点项目（最多3个）"}
+            >
+              {isTogglingFeatured ? (
+                <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Zap className={`h-4 w-4 ${project.is_featured ? "fill-yellow-500" : ""}`} />
+              )}
+            </Button>
             <NotebookButton
               projectId={project.id}
               projectTitle={project.name}
@@ -252,9 +295,11 @@ export const ProjectCard = memo(function ProjectCard({
     prev.owner === next.owner &&
     prev.start_date === next.start_date &&
     prev.estimated_end_date === next.estimated_end_date &&
+    prev.is_featured === next.is_featured &&
     prevProps.getPriorityColor === nextProps.getPriorityColor &&
     prevProps.getStatusColor === nextProps.getStatusColor &&
     prevProps.onEdit === nextProps.onEdit &&
-    prevProps.onDelete === nextProps.onDelete
+    prevProps.onDelete === nextProps.onDelete &&
+    prevProps.onToggleFeatured === nextProps.onToggleFeatured
   );
 });

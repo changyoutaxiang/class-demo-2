@@ -40,6 +40,7 @@ import type {
   EnrichedWeekTask,
   OverdueTask,
   RecentAddition,
+  FeaturedProject,
 } from "@/types/dashboard";
 
 // 仪表盘页面 - 重构版本
@@ -53,6 +54,7 @@ export default function DashboardPage() {
   const [upcomingTasks, setUpcomingTasks] = useState<EnrichedWeekTask[]>([]); // 即将到来的任务使用相同类型
   const [recentAdditions, setRecentAdditions] = useState<RecentAddition[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [featuredProjects, setFeaturedProjects] = useState<FeaturedProject[]>([]); // 重点项目
 
   // 任务详情对话框状态
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -81,12 +83,13 @@ export default function DashboardPage() {
       const result = await response.json();
 
       if (result.success) {
-        const { projectGroups, weekTasks, overdueTasks, recentAdditions } = result.data;
+        const { projectGroups, weekTasks, overdueTasks, recentAdditions, featuredProjects } = result.data;
 
         setProjectGroups(projectGroups);
         setWeekTasks(weekTasks);
         setOverdueTasks(overdueTasks);
         setRecentAdditions(recentAdditions);
+        setFeaturedProjects(featuredProjects || []);
 
         // 处理部分查询失败的警告
         if (result.warnings && result.warnings.length > 0) {
@@ -209,60 +212,114 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 统计摘要 - 移到顶部 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-400">活跃项目</p>
-                <p className="text-2xl font-bold text-white">
-                  {projectGroups.reduce((acc, g) => acc + g.projects.length, 0)}
-                </p>
-              </div>
-              <TrendingUp className="h-8 w-8 text-blue-500 opacity-50" />
+      {/* 重点项目展示区 */}
+      <Card className="bg-[#1e293b] border-[#475569]">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-white flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">⚡</span>
+              <span>重点项目</span>
             </div>
-          </CardContent>
-        </Card>
+            <Badge variant="secondary" className="font-normal">
+              {featuredProjects.length}/3
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
+            </div>
+          ) : featuredProjects.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {featuredProjects.map((project) => (
+                <div
+                  key={project.id}
+                  className="bg-[#0f172a] rounded-lg p-4 hover:bg-[#475569]/20 transition-colors cursor-pointer group border border-[#475569] hover:border-[#3b82f6]"
+                  onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                >
+                  {/* 项目标题和优先级 */}
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-medium truncate group-hover:text-[#3b82f6] transition-colors">
+                        {project.name}
+                      </h4>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {project.group_name || '未分组'}
+                      </p>
+                    </div>
+                    <Badge className={`text-xs shrink-0 ml-2 ${
+                      project.priority === 'urgent' ? 'bg-red-500/20 text-red-500' :
+                      project.priority === 'high' ? 'bg-orange-500/20 text-orange-500' :
+                      project.priority === 'medium' ? 'bg-blue-500/20 text-blue-500' :
+                      'bg-gray-500/20 text-gray-500'
+                    }`}>
+                      {project.priority === 'urgent' ? '紧急' :
+                       project.priority === 'high' ? '高' :
+                       project.priority === 'medium' ? '中' : '低'}
+                    </Badge>
+                  </div>
 
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-400">本周任务</p>
-                <p className="text-2xl font-bold text-white">{weekTasks.length}</p>
-              </div>
-              <Calendar className="h-8 w-8 text-green-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
+                  {/* 进度条 */}
+                  <div className="space-y-1 mb-3">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-400">进度</span>
+                      <span className="text-white">{project.progress || 0}%</span>
+                    </div>
+                    <div className="h-1.5 bg-[#1e293b] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 transition-all"
+                        style={{ width: `${project.progress || 0}%` }}
+                      />
+                    </div>
+                  </div>
 
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-400">超期任务</p>
-                <p className="text-2xl font-bold text-red-500">{overdueTasks.length}</p>
-              </div>
-              <AlertTriangle className="h-8 w-8 text-red-500 opacity-50" />
+                  {/* 任务统计 */}
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1 text-gray-400">
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>{project.completed_tasks || 0}/{project.task_count || 0} 任务</span>
+                    </div>
+                    <div className={`flex items-center gap-1 ${
+                      project.status === 'in_progress' ? 'text-blue-500' :
+                      project.status === 'completed' ? 'text-green-500' :
+                      'text-gray-400'
+                    }`}>
+                      <div className={`w-1.5 h-1.5 rounded-full ${
+                        project.status === 'in_progress' ? 'bg-blue-500' :
+                        project.status === 'completed' ? 'bg-green-500' :
+                        'bg-gray-400'
+                      }`} />
+                      <span>
+                        {project.status === 'planning' ? '规划中' :
+                         project.status === 'in_progress' ? '进行中' :
+                         project.status === 'completed' ? '已完成' :
+                         project.status === 'on_hold' ? '搁置中' : '已取消'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-[#1e293b] border-[#475569]">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-400">今日待办</p>
-                <p className="text-2xl font-bold text-yellow-500">
-                  {weekTasks.filter(t => t.category === 'today').length}
-                </p>
-              </div>
-              <Target className="h-8 w-8 text-yellow-500 opacity-50" />
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+              <span className="text-4xl mb-3">⚡</span>
+              <p className="text-center">暂无重点项目</p>
+              <p className="text-sm text-gray-500 mt-2">
+                在项目列表中点击闪电图标可标记重点项目（最多3个）
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+                onClick={() => router.push('/projects')}
+              >
+                前往项目列表
+              </Button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 超期警告 - 只在有超期任务时显示 */}
       {overdueTasks.length > 0 && (

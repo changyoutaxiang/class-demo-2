@@ -221,6 +221,23 @@ export type RecentAddition =
     });
 
 /**
+ * 重点项目（包含统计信息）
+ */
+export interface FeaturedProject {
+  id: string;
+  name: string;
+  description?: string | null;
+  status: ProjectStatus;
+  priority: TaskPriority;
+  progress_percentage: number;
+  project_group_id: string;
+  task_count: number;
+  completed_tasks: number;
+  progress: number;
+  group_name: string;
+}
+
+/**
  * Dashboard数据结构
  */
 export interface DashboardData {
@@ -228,6 +245,7 @@ export interface DashboardData {
   weekTasks: EnrichedWeekTask[];
   overdueTasks: OverdueTask[];
   recentAdditions: RecentAddition[];
+  featuredProjects?: FeaturedProject[];  // 重点项目（最多3个）
 }
 
 /**

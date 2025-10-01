@@ -275,7 +275,11 @@ export function QuickCreatePanel({
                 <Button variant="outline" onClick={handleClose}>
                   取消
                 </Button>
-                <Button onClick={handleAnalyze} disabled={!inputText.trim()}>
+                <Button
+                  variant="ai"
+                  onClick={handleAnalyze}
+                  disabled={!inputText.trim()}
+                >
                   <Sparkles className="mr-2 h-4 w-4" />
                   AI分析
                 </Button>

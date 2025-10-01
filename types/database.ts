@@ -27,6 +27,7 @@ export interface Project {
   budget?: number;
   currency?: string;
   doc_url?: string;
+  is_featured?: boolean;  // 是否为重点项目（最多3个）
   created_at: string;
   updated_at: string;
 }
