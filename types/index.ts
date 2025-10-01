@@ -38,7 +38,7 @@ export interface Project {
   actual_end_date?: string
   progress_percentage: number
   doc_url?: string
-  is_featured?: boolean          // 是否为重点项目（最多3个）
+  is_featured?: boolean          // 是否为重点项目（最多6个）
   created_at: string
   updated_at: string
   // 预算信息（从project_budgets表关联）

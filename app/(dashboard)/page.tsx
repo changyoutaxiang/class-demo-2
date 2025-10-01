@@ -221,7 +221,7 @@ export default function DashboardPage() {
               <span>重点项目</span>
             </div>
             <Badge variant="secondary" className="font-normal">
-              {featuredProjects.length}/3
+              {featuredProjects.length}/6
             </Badge>
           </CardTitle>
         </CardHeader>
@@ -306,7 +306,7 @@ export default function DashboardPage() {
               <span className="text-4xl mb-3">⚡</span>
               <p className="text-center">暂无重点项目</p>
               <p className="text-sm text-gray-500 mt-2">
-                在项目列表中点击闪电图标可标记重点项目（最多3个）
+                在项目列表中点击闪电图标可标记重点项目（最多6个）
               </p>
               <Button
                 variant="outline"

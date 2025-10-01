@@ -124,14 +124,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // ✅ 新增查询 - 重点项目（最多3个）
+    // ✅ 新增查询 - 重点项目（最多6个）
     queries.push(
       supabase
         .from('projects')
         .select('id, name, description, status, priority, progress_percentage, project_group_id')
         .eq('is_featured', true)
         .order('updated_at', { ascending: false })
-        .limit(3)
+        .limit(6)
     );
 
     // 并行执行所有查询

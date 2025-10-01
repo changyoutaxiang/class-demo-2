@@ -112,7 +112,7 @@ export const ProjectCard = memo(function ProjectCard({
               } ${isTogglingFeatured ? 'opacity-50 cursor-not-allowed' : ''}`}
               onClick={handleToggleFeatured}
               disabled={isTogglingFeatured}
-              title={project.is_featured ? "取消重点项目" : "标记为重点项目（最多3个）"}
+              title={project.is_featured ? "取消重点项目" : "标记为重点项目（最多6个）"}
             >
               {isTogglingFeatured ? (
                 <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

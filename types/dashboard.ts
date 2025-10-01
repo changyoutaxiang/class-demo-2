@@ -245,7 +245,7 @@ export interface DashboardData {
   weekTasks: EnrichedWeekTask[];
   overdueTasks: OverdueTask[];
   recentAdditions: RecentAddition[];
-  featuredProjects?: FeaturedProject[];  // 重点项目（最多3个）
+  featuredProjects?: FeaturedProject[];  // 重点项目（最多6个）
 }
 
 /**

@@ -339,8 +339,8 @@ export async function getProject(id: string) {
  *   await toggleFeaturedProject('project-id', true);
  *   toast.success('已标记为重点项目');
  * } catch (error) {
- *   if (error.message.includes('最多只能标记3个')) {
- *     toast.error('最多只能标记3个重点项目，请先取消其他重点项目');
+ *   if (error.message.includes('最多只能标记6个')) {
+ *     toast.error('最多只能标记6个重点项目，请先取消其他重点项目');
  *   }
  * }
  * ```
@@ -358,10 +358,10 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
       throw countError
     }
 
-    // 检查是否已达到3个上限（排除当前项目）
+    // 检查是否已达到6个上限（排除当前项目）
     const currentFeaturedCount = featuredProjects?.filter(p => p.id !== projectId).length || 0
-    if (currentFeaturedCount >= 3) {
-      throw new Error('最多只能标记3个重点项目，请先取消其他重点项目')
+    if (currentFeaturedCount >= 6) {
+      throw new Error('最多只能标记6个重点项目，请先取消其他重点项目')
     }
   }
 
@@ -382,13 +382,13 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
 }
 
 /**
- * 获取所有重点项目（最多3个）
+ * 获取所有重点项目（最多6个）
  *
  * @returns {Promise<Project[]>} 重点项目列表，按更新时间倒序排列
  *
  * @description
  * - 自动计算任务进度和预算信息
- * - 最多返回3个项目
+ * - 最多返回6个项目
  * - 包含关联的项目组、任务和预算信息
  * - 返回的项目包含以下增强字段：
  *   - task_count: 总任务数
@@ -431,7 +431,7 @@ export async function getFeaturedProjects() {
     `)
     .eq('is_featured', true)
     .order('updated_at', { ascending: false })
-    .limit(3)
+    .limit(6)
 
   if (error) {
     console.error('获取重点项目失败:', error)
