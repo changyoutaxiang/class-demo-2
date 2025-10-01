@@ -16,6 +16,7 @@ import {
   BarChart3,
   Plus,
   ArrowRight,
+  Zap,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -35,6 +36,7 @@ import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { TaskCard } from "@/components/dashboard/task-card";
 import { CollapsibleProjectProgress } from "@/components/dashboard/collapsible-project-progress";
 import { toast } from "sonner";
+import { toggleFeaturedProject } from "@/lib/services/projects";
 import type {
   EnrichedProjectGroup,
   EnrichedWeekTask,
@@ -55,6 +57,7 @@ export default function DashboardPage() {
   const [recentAdditions, setRecentAdditions] = useState<RecentAddition[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [featuredProjects, setFeaturedProjects] = useState<FeaturedProject[]>([]); // 重点项目
+  const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null); // 正在切换的项目ID
 
   // 任务详情对话框状态
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -158,6 +161,25 @@ export default function DashboardPage() {
     window.history.pushState({}, '', url.toString());
   }, []);
 
+  // 处理切换重点项目状态
+  const handleToggleFeatured = useCallback(async (projectId: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡到卡片的点击事件
+    if (togglingFeaturedId) return; // 防止重复点击
+
+    setTogglingFeaturedId(projectId);
+    try {
+      // 重点项目卡片中显示的都是已标记的，所以这里取消标记
+      await toggleFeaturedProject(projectId, false);
+      toast.success("已取消重点项目");
+      await fetchDashboardData(); // 刷新数据
+    } catch (error: any) {
+      console.error('取消重点项目失败:', error);
+      toast.error(error.message || '操作失败，请重试');
+    } finally {
+      setTogglingFeaturedId(null);
+    }
+  }, [togglingFeaturedId, fetchDashboardData]);
+
   // ⚠️ 旧的客户端查询函数已移除,现在使用统一的 /api/dashboard API路由
   // 减少了约250行代码,提升了性能和可维护性
 
@@ -240,13 +262,30 @@ export default function DashboardPage() {
                 >
                   {/* 项目标题和优先级 */}
                   <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-white font-medium truncate group-hover:text-[#3b82f6] transition-colors">
-                        {project.name}
-                      </h4>
-                      <p className="text-xs text-gray-400 mt-1">
-                        {project.group_name || '未分组'}
-                      </p>
+                    <div className="flex items-start gap-2 flex-1 min-w-0">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-white font-medium truncate group-hover:text-[#3b82f6] transition-colors">
+                          {project.name}
+                        </h4>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {project.group_name || '未分组'}
+                        </p>
+                      </div>
+                      {/* 闪电图标按钮 - 取消重点项目 */}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 shrink-0 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 transition-all"
+                        onClick={(e) => handleToggleFeatured(project.id, e)}
+                        disabled={togglingFeaturedId === project.id}
+                        title="取消重点项目"
+                      >
+                        {togglingFeaturedId === project.id ? (
+                          <div className="h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Zap className="h-3 w-3 fill-yellow-500" />
+                        )}
+                      </Button>
                     </div>
                     <Badge className={`text-xs shrink-0 ml-2 ${
                       project.priority === 'urgent' ? 'bg-red-500/20 text-red-500' :
