@@ -4,7 +4,6 @@ import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
-import { QuickCreateContainer } from "@/components/ai/quick-create-container";
 import { PageContextProvider } from "@/contexts/page-context";
 
 // 极简布局 - 固定侧边栏宽度68px
@@ -30,9 +29,6 @@ export default function DashboardLayout({
                 {children}
               </div>
             </main>
-
-            {/* AI快速创建气泡 - 固定在右下角 */}
-            <QuickCreateContainer />
           </div>
         </KeyboardShortcutsProvider>
       </PageContextProvider>
