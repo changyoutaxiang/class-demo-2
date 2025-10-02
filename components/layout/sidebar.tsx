@@ -66,7 +66,7 @@ function NavItem({ item, isActive }: NavItemProps) {
         <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-r-full" />
       )}
 
-      <item.icon className="h-5 w-5 transition-transform duration-200 group-hover:scale-110" />
+      <item.icon className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
 
       {/* 新功能提示点 */}
       {item.showBadge && (
@@ -81,7 +81,7 @@ function NavItem({ item, isActive }: NavItemProps) {
   );
 
   const className = cn(
-    "relative flex items-center justify-center h-12 w-12 mx-auto rounded-lg",
+    "relative flex items-center justify-center h-16 w-16 mx-auto rounded-lg",
     "text-sm font-medium transition-all duration-200 ease-in-out group",
     isActive
       ? "bg-gradient-to-r from-[#3b82f6] to-[#2563eb] text-white shadow-lg"
@@ -111,7 +111,7 @@ function NavItem({ item, isActive }: NavItemProps) {
   );
 }
 
-// 极简侧边栏 - 永久68px宽度
+// 极简侧边栏 - 永久102px宽度
 export function Sidebar() {
   const pathname = usePathname();
   const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
@@ -130,10 +130,10 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className="fixed left-0 top-[60px] bottom-0 w-[68px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
+      <aside className="fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
         <TooltipProvider delayDuration={0}>
           <div className="flex flex-col h-full">
-            <div className="flex-1 py-4 px-3">
+            <div className="flex-1 py-4 px-4">
               {/* 主导航 */}
               <nav className="space-y-2">
                 {navigationItems.map((item) => (
@@ -147,7 +147,7 @@ export function Sidebar() {
             </div>
 
             {/* 底部设置链接 */}
-            <div className="border-t border-white/10 py-4 px-3">
+            <div className="border-t border-white/10 py-4 px-4">
               <nav className="space-y-2">
                 {SETTINGS_NAVIGATION.map((item) => (
                   <NavItem
