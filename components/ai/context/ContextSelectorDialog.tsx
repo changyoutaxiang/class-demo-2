@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -131,9 +132,9 @@ export function ContextSelectorDialog({
       <DialogContent className="max-w-4xl max-h-[80vh]">
         <DialogHeader>
           <DialogTitle className="text-xl">选择上下文</DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <DialogDescription className="text-sm text-muted-foreground">
             选择项目或任务作为对话的上下文，AI 将基于这些信息回答问题
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="project" className="flex-1 flex flex-col min-h-0">

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -302,6 +303,9 @@ export function FilePreview({ file, open, onOpenChange }: FilePreviewProps) {
               )}
             </div>
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            文件预览和版本管理
+          </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="preview" className="mt-4">

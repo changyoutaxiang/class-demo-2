@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -230,7 +231,12 @@ export function GlobalSearch() {
       {/* 搜索对话框 */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-2xl bg-[#1e293b] border-[#475569] p-0">
-          <DialogTitle className="sr-only">全局搜索</DialogTitle>
+          <DialogHeader className="sr-only">
+            <DialogTitle>全局搜索</DialogTitle>
+            <DialogDescription>
+              搜索项目、任务或子任务
+            </DialogDescription>
+          </DialogHeader>
           <div className="flex items-center px-4 py-3 border-b border-[#475569]">
             <Search className="h-5 w-5 text-gray-400 mr-3" />
             <Input

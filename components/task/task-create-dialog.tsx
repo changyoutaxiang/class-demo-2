@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface TaskCreateDialogProps {
   open: boolean;
@@ -14,6 +14,9 @@ export function TaskCreateDialog({ open, onOpenChange }: TaskCreateDialogProps) 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>创建任务</DialogTitle>
+          <DialogDescription className="sr-only">
+            创建新任务的对话框
+          </DialogDescription>
         </DialogHeader>
         <div className="p-4">
           <p>任务创建功能开发中...</p>
