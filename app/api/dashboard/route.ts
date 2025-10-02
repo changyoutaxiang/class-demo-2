@@ -285,19 +285,36 @@ export async function GET(request: NextRequest) {
       // ✅ 计算任务分类(今日/明日/本周) - 使用本地时区
       let category: 'today' | 'tomorrow' | 'this_week' = 'this_week';
       if (task.due_date) {
-        // 解析日期并转换为本地时间进行比较
-        const dueDate = parseISO(task.due_date);
-        const localNow = new Date();
-        const localToday = startOfDay(localNow);
-        const localTomorrow = new Date(localToday);
-        localTomorrow.setDate(localTomorrow.getDate() + 1);
-        const dayAfterTomorrow = new Date(localTomorrow);
-        dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+        // 解析日期字符串，获取日期部分
+        const dueDateStr = task.due_date.split('T')[0]; // 获取 YYYY-MM-DD 部分
+        const taskDate = new Date(dueDateStr + 'T00:00:00'); // 创建当天零点的日期对象
 
-        // 使用本地时间进行比较
-        if (dueDate >= localToday && dueDate < localTomorrow) {
+        // 获取今天和明天的日期字符串（使用中国时区UTC+8）
+        const now = new Date();
+        // 转换为中国时区
+        const chinaOffset = 8 * 60; // UTC+8 in minutes
+        const localOffset = now.getTimezoneOffset(); // Local offset in minutes
+        const chinaTime = new Date(now.getTime() + (chinaOffset + localOffset) * 60000);
+
+        const todayStr = chinaTime.toISOString().split('T')[0];
+        const tomorrow = new Date(chinaTime);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+        // 调试日志
+        console.log('Task date comparison:', {
+          taskName: task.name,
+          dueDateStr,
+          todayStr,
+          tomorrowStr,
+          isToday: dueDateStr === todayStr,
+          isTomorrow: dueDateStr === tomorrowStr
+        });
+
+        // 简单的字符串比较，避免时区问题
+        if (dueDateStr === todayStr) {
           category = 'today';
-        } else if (dueDate >= localTomorrow && dueDate < dayAfterTomorrow) {
+        } else if (dueDateStr === tomorrowStr) {
           category = 'tomorrow';
         }
       }
