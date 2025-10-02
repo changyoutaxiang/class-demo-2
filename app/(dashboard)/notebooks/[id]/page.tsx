@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/select';
 import { NotebookType } from '@/types/notebook';
 import { cn } from '@/lib/utils';
+import { gradientSaveButtonStyles } from '@/lib/styles/button-styles';
 
 // 懒加载 PolishDialog 组件以提升初始加载性能
 const PolishDialog = lazy(() =>
@@ -324,7 +325,7 @@ export default function NotebookEditPage() {
                 onClick={handleSave}
                 disabled={isSaving}
                 size="sm"
-                variant="default"
+                className={gradientSaveButtonStyles}
               >
                 {isSaving ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
