@@ -233,7 +233,7 @@ export const TaskCard = React.memo(function TaskCard({
                 {format(parseISO(task.due_date), "MM-dd")}
               </span>
             )}
-            {task.estimated_hours > 0 && (
+            {task.estimated_hours && task.estimated_hours > 0 && (
               <span className="text-xs text-gray-400 flex items-center gap-1">
                 <Timer className="h-3 w-3" />
                 {task.estimated_hours}h

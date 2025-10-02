@@ -123,9 +123,12 @@ export interface BaseProject {
  */
 export interface BaseTask {
   id: string;
+  name: string;
   project_id: string;
   status: TaskStatus;
+  priority: TaskPriority;
   due_date: string | null;
+  estimated_hours: number | null;
 }
 
 /**
@@ -177,7 +180,13 @@ export interface EnrichedWeekTask extends WeekTask {
  * 超期任务
  */
 export interface OverdueTask extends BaseTask {
-  // 继承BaseTask的所有字段
+  project?: {
+    id: string;
+    name: string;
+    project_group?: {
+      name: string;
+    } | null;
+  } | null;
 }
 
 /**

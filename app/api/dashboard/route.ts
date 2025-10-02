@@ -81,10 +81,10 @@ export async function GET(request: NextRequest) {
         .eq('is_archived', false)  // 不显示已归档的项目
         .order('name'),
 
-      // 3. 所有任务 (必需，用于计算进度)
+      // 3. 所有任务 (必需，用于计算进度和超期任务)
       supabase
         .from('tasks')
-        .select('id, project_id, status, due_date'),
+        .select('id, name, project_id, status, priority, due_date, estimated_hours'),
     ];
 
     // 可选查询 - 本周任务
@@ -266,11 +266,22 @@ export async function GET(request: NextRequest) {
     const projectMap = new Map(projects.map(p => [p.id, p]));
     const groupMap = new Map(projectGroups.map(g => [g.id, g]));
 
-    // 增强本周任务 - 添加项目信息和任务分类
-    const enrichedWeekTasks: EnrichedWeekTask[] = weekTasks.map(task => {
+    // 辅助函数：为任务添加项目和项目组信息
+    const enrichTaskWithProject = <T extends { project_id: string }>(task: T) => {
       const project = projectMap.get(task.project_id);
       const group = project ? groupMap.get(project.project_group_id) : null;
+      return {
+        ...task,
+        project: project ? {
+          id: project.id,
+          name: project.name,
+          project_group: group ? { name: group.name } : null
+        } : null
+      };
+    };
 
+    // 增强本周任务 - 添加项目信息和任务分类
+    const enrichedWeekTasks: EnrichedWeekTask[] = weekTasks.map(task => {
       // ✅ 计算任务分类(今日/明日/本周)
       let category: 'today' | 'tomorrow' | 'this_week' = 'this_week';
       if (task.due_date) {
@@ -282,14 +293,11 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      // 使用辅助函数添加项目信息
+      const enrichedTask = enrichTaskWithProject(task);
       return {
-        ...task,
-        category,  // ✅ 添加category字段
-        project: project ? {
-          id: project.id,
-          name: project.name,
-          project_group: group ? { name: group.name } : null
-        } : null
+        ...enrichedTask,
+        category  // ✅ 添加category字段
       };
     });
 
@@ -301,6 +309,7 @@ export async function GET(request: NextRequest) {
             const dueDate = new Date(task.due_date);
             return dueDate < today;
           })
+          .map(enrichTaskWithProject)  // 使用辅助函数
           .slice(0, 20)
       : [];
 
@@ -312,19 +321,10 @@ export async function GET(request: NextRequest) {
             type: 'project' as const,
             project_group: groupMap.get(p.project_group_id)
           })),
-          ...recentTasks.map(t => {
-            const project = projectMap.get(t.project_id);
-            const group = project ? groupMap.get(project.project_group_id) : null;
-            return {
-              ...t,
-              type: 'task' as const,
-              project: project ? {
-                id: project.id,
-                name: project.name,
-                project_group: group ? { name: group.name } : null
-              } : null
-            };
-          })
+          ...recentTasks.map(t => ({
+            ...enrichTaskWithProject(t),
+            type: 'task' as const
+          }))
         ].sort((a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         ).slice(0, 10)
