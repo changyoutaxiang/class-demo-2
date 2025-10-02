@@ -10,6 +10,7 @@ interface Project {
   progress_percentage: number;
   completedTasks: number;
   totalTasks: number;
+  actualTasks?: number; // 实际任务数(排除planning和pending状态)
 }
 
 interface ProjectGroup {
@@ -153,7 +154,7 @@ export const CollapsibleProjectProgress = memo(function CollapsibleProjectProgre
                             {project.name}
                           </span>
                           <span className="text-gray-400 text-xs ml-4 shrink-0">
-                            {project.completedTasks}/{project.totalTasks} 任务
+                            {project.completedTasks}/{project.actualTasks ?? project.totalTasks} 任务
                           </span>
                         </div>
                         <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
@@ -209,7 +210,8 @@ export const CollapsibleProjectProgress = memo(function CollapsibleProjectProgre
           prevProject.name !== nextProject.name ||
           prevProject.progress_percentage !== nextProject.progress_percentage ||
           prevProject.completedTasks !== nextProject.completedTasks ||
-          prevProject.totalTasks !== nextProject.totalTasks) {
+          prevProject.totalTasks !== nextProject.totalTasks ||
+          prevProject.actualTasks !== nextProject.actualTasks) {
         return false;
       }
     }
