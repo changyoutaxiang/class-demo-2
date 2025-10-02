@@ -282,13 +282,22 @@ export async function GET(request: NextRequest) {
 
     // 增强本周任务 - 添加项目信息和任务分类
     const enrichedWeekTasks: EnrichedWeekTask[] = weekTasks.map(task => {
-      // ✅ 计算任务分类(今日/明日/本周)
+      // ✅ 计算任务分类(今日/明日/本周) - 使用本地时区
       let category: 'today' | 'tomorrow' | 'this_week' = 'this_week';
       if (task.due_date) {
+        // 解析日期并转换为本地时间进行比较
         const dueDate = parseISO(task.due_date);
-        if (isToday(dueDate)) {
+        const localNow = new Date();
+        const localToday = startOfDay(localNow);
+        const localTomorrow = new Date(localToday);
+        localTomorrow.setDate(localTomorrow.getDate() + 1);
+        const dayAfterTomorrow = new Date(localTomorrow);
+        dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+
+        // 使用本地时间进行比较
+        if (dueDate >= localToday && dueDate < localTomorrow) {
           category = 'today';
-        } else if (isTomorrow(dueDate)) {
+        } else if (dueDate >= localTomorrow && dueDate < dayAfterTomorrow) {
           category = 'tomorrow';
         }
       }
@@ -373,10 +382,14 @@ export async function GET(request: NextRequest) {
       ...(warnings.length > 0 && { warnings }),
     };
 
-    // ✅ 设置缓存头 - 5分钟私有缓存（防止CDN缓存用户数据）
+    // ✅ 设置缓存头 - 减少缓存时间，避免跨日期边界时出现问题
+    // 计算到下一分钟的秒数，确保在接近零点时缓存时间更短
+    const secondsUntilMidnight = Math.floor((new Date().setHours(24, 0, 0, 0) - Date.now()) / 1000);
+    const cacheSeconds = Math.min(60, secondsUntilMidnight); // 最多缓存60秒，接近零点时更短
+
     return NextResponse.json(responseData, {
       headers: {
-        'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
+        'Cache-Control': `private, max-age=${cacheSeconds}, stale-while-revalidate=120`,
         'Content-Type': 'application/json',
       }
     });
