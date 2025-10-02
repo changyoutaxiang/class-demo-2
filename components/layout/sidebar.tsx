@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,11 +14,8 @@ import {
   DollarSign,
   Brain,
   Cog,
-  ChevronLeft,
-  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -125,20 +121,7 @@ function NavItemComponent({
 // Sidebar组件 - 全局导航
 export function Sidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebarCollapse } = useUIStore();
-
-  // 键盘快捷键支持 (Cmd/Ctrl + B)
-  useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "b") {
-        e.preventDefault();
-        toggleSidebarCollapse();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyPress);
-    return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [toggleSidebarCollapse]);
+  const { sidebarCollapsed } = useUIStore();
 
   return (
     <aside
@@ -148,62 +131,8 @@ export function Sidebar() {
       )}
     >
       <TooltipProvider delayDuration={0}>
-        {/* 折叠按钮 - 更优雅的设计 */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSidebarCollapse}
-              className={cn(
-                "absolute -right-4 top-6 z-50 h-8 w-8 rounded-xl",
-                "bg-gradient-to-br from-[#3b82f6] to-[#2563eb]",
-                "hover:from-[#2563eb] hover:to-[#1d4ed8]",
-                "text-white shadow-lg hover:shadow-xl",
-                "transition-all duration-200 ease-in-out",
-                "border border-white/10",
-                "backdrop-blur-sm",
-                "group",
-              )}
-              aria-label={sidebarCollapsed ? "展开侧边栏" : "折叠侧边栏"}
-            >
-              <ChevronLeft
-                className={cn(
-                  "h-4 w-4 transition-transform duration-300",
-                  sidebarCollapsed && "rotate-180",
-                  "group-hover:scale-110",
-                )}
-              />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent
-            side={sidebarCollapsed ? "right" : "left"}
-            className="bg-[#1e293b]/95 backdrop-blur text-white border-[#3b82f6]/20"
-          >
-            <p className="font-medium">
-              {sidebarCollapsed ? "展开侧边栏" : "折叠侧边栏"} (⌘B)
-            </p>
-          </TooltipContent>
-        </Tooltip>
         <div className="flex flex-col h-full">
           <div className={cn("flex-1", sidebarCollapsed ? "py-4 px-3" : "p-4")}>
-            {/* Logo区域 - 可选 */}
-            <div
-              className={cn(
-                "mb-6 flex items-center justify-center",
-                "h-12 rounded-lg bg-gradient-to-br from-white/5 to-white/10",
-                "backdrop-blur-sm border border-white/10",
-              )}
-            >
-              {sidebarCollapsed ? (
-                <span className="text-lg font-bold text-white">PM</span>
-              ) : (
-                <span className="text-sm font-bold text-white">
-                  项目管理系统
-                </span>
-              )}
-            </div>
-
             {/* 主导航 */}
             <nav className="space-y-2">
               {MAIN_NAVIGATION.map((item) => (
