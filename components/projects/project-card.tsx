@@ -238,7 +238,7 @@ export const ProjectCard = memo(function ProjectCard({
               <span className="text-gray-400">任务进度</span>
             </div>
             <span className="text-white">
-              {project.completed_tasks || 0}/{project.active_task_count ?? project.task_count || 0}
+              {project.completed_tasks || 0}/{(project.active_task_count ?? project.task_count) || 0}
             </span>
           </div>
 
