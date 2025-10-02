@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, CheckCircle, Sparkles, AlertCircle } from 'lucide-react';
 import { ProjectData, TaskData, NoteData, ContentType, PriorityCN, ProjectStatusCN, TaskStatus, Priority } from '@/types/quick-create';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 interface ProjectGroup {
   id: string;
@@ -704,6 +705,23 @@ export function QuickCreateResultEditor({
     );
   };
 
+  const saveButtonStyles = cn(
+    // 基础渐变
+    "bg-gradient-to-r from-blue-600 to-purple-600",
+    "hover:from-blue-700 hover:to-purple-700",
+    // 深色模式渐变
+    "dark:from-blue-500 dark:to-purple-500",
+    "dark:hover:from-blue-600 dark:hover:to-purple-600",
+    // 文字和阴影
+    "text-white shadow-lg hover:shadow-xl",
+    // 过渡效果
+    "transition-all duration-200",
+    // 禁用状态
+    "disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none",
+    "disabled:from-gray-500 disabled:to-gray-600",
+    "dark:disabled:from-gray-600 dark:disabled:to-gray-700"
+  );
+
   return (
     <div className="space-y-6">
       {type === 'project' && renderProjectEditor()}
@@ -714,7 +732,11 @@ export function QuickCreateResultEditor({
         <Button variant="outline" onClick={onCancel} disabled={isSaving}>
           取消
         </Button>
-        <Button onClick={handleSave} disabled={isSaving || (type === 'project' && !selectedGroupId) || (type === 'task' && !selectedProjectId)}>
+        <Button
+          onClick={handleSave}
+          disabled={isSaving || (type === 'project' && !selectedGroupId) || (type === 'task' && !selectedProjectId)}
+          className={saveButtonStyles}
+        >
           {isSaving ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
