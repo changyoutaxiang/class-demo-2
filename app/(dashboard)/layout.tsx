@@ -32,7 +32,7 @@ export default function DashboardLayout({
             <main
               className={cn(
                 "mt-[60px] p-6 h-[calc(100vh-60px)] transition-all duration-300 ease-in-out will-change-[margin-left]",
-                sidebarCollapsed ? "ml-[80px]" : "ml-[280px]"
+                sidebarCollapsed ? "ml-[68px]" : "ml-[280px]"
               )}
             >
               <div className="mx-auto max-w-[1640px] h-full">

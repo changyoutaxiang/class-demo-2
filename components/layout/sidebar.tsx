@@ -58,21 +58,48 @@ interface NavItemComponentProps {
   isCollapsed: boolean;
 }
 
-function NavItemComponent({ item, isActive, isCollapsed }: NavItemComponentProps) {
+function NavItemComponent({
+  item,
+  isActive,
+  isCollapsed,
+}: NavItemComponentProps) {
   const linkContent = (
     <Link
       href={item.href}
       className={cn(
-        "flex items-center rounded-md text-sm font-medium transition-colors",
-        isCollapsed ? "justify-center px-2 py-2" : "px-3 py-2",
+        "relative flex items-center rounded-lg text-sm font-medium",
+        "transition-all duration-200 ease-in-out group",
+        isCollapsed ? "justify-center h-12 w-12 mx-auto" : "px-3 py-2.5",
         isActive
-          ? "bg-[#3b82f6] text-white"
-          : "text-gray-300 hover:bg-[#475569] hover:text-white"
+          ? "bg-gradient-to-r from-[#3b82f6] to-[#2563eb] text-white shadow-lg"
+          : "text-gray-300 hover:bg-white/5 hover:text-white",
       )}
     >
-      <item.icon className={cn("h-5 w-5", !isCollapsed && "mr-3")} />
+      {/* 激活状态指示器 */}
+      {isActive && (
+        <div
+          className={cn(
+            "absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-r-full",
+            isCollapsed ? "-left-2" : "-left-4",
+          )}
+        />
+      )}
+
+      <item.icon
+        className={cn(
+          "h-5 w-5 transition-transform duration-200",
+          !isCollapsed && "mr-3",
+          "group-hover:scale-110",
+        )}
+      />
+
       {!isCollapsed && (
-        <span className="truncate">{item.name}</span>
+        <span className="truncate font-medium">{item.name}</span>
+      )}
+
+      {/* 悬停效果 - 折叠状态 */}
+      {isCollapsed && !isActive && (
+        <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#3b82f6]/0 to-[#2563eb]/0 group-hover:from-[#3b82f6]/10 group-hover:to-[#2563eb]/10 transition-all duration-200" />
       )}
     </Link>
   );
@@ -81,10 +108,11 @@ function NavItemComponent({ item, isActive, isCollapsed }: NavItemComponentProps
   if (isCollapsed) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>
-          {linkContent}
-        </TooltipTrigger>
-        <TooltipContent side="right" className="bg-[#1e293b] text-white border-[#475569]">
+        <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+        <TooltipContent
+          side="right"
+          className="bg-[#1e293b]/95 backdrop-blur text-white border-[#3b82f6]/20 font-medium"
+        >
           <p>{item.name}</p>
         </TooltipContent>
       </Tooltip>
@@ -115,12 +143,12 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-[60px] bottom-0 bg-[#1e293b] border-r border-[#475569] overflow-y-auto transition-all duration-300 ease-in-out z-40 will-change-[width]",
-        sidebarCollapsed ? "w-[80px]" : "w-[280px]"
+        "fixed left-0 top-[60px] bottom-0 bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto transition-all duration-300 ease-in-out z-40 will-change-[width] shadow-2xl",
+        sidebarCollapsed ? "w-[68px]" : "w-[280px]",
       )}
     >
       <TooltipProvider delayDuration={0}>
-        {/* 折叠按钮 */}
+        {/* 折叠按钮 - 更优雅的设计 */}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -128,22 +156,56 @@ export function Sidebar() {
               size="icon"
               onClick={toggleSidebarCollapse}
               className={cn(
-                "absolute -right-3 top-4 z-50 h-6 w-6 rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white shadow-md transition-all",
-                sidebarCollapsed && "rotate-180"
+                "absolute -right-4 top-6 z-50 h-8 w-8 rounded-xl",
+                "bg-gradient-to-br from-[#3b82f6] to-[#2563eb]",
+                "hover:from-[#2563eb] hover:to-[#1d4ed8]",
+                "text-white shadow-lg hover:shadow-xl",
+                "transition-all duration-200 ease-in-out",
+                "border border-white/10",
+                "backdrop-blur-sm",
+                "group",
               )}
               aria-label={sidebarCollapsed ? "展开侧边栏" : "折叠侧边栏"}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft
+                className={cn(
+                  "h-4 w-4 transition-transform duration-300",
+                  sidebarCollapsed && "rotate-180",
+                  "group-hover:scale-110",
+                )}
+              />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side={sidebarCollapsed ? "right" : "left"}>
-            <p>{sidebarCollapsed ? "展开侧边栏" : "折叠侧边栏"} (⌘B)</p>
+          <TooltipContent
+            side={sidebarCollapsed ? "right" : "left"}
+            className="bg-[#1e293b]/95 backdrop-blur text-white border-[#3b82f6]/20"
+          >
+            <p className="font-medium">
+              {sidebarCollapsed ? "展开侧边栏" : "折叠侧边栏"} (⌘B)
+            </p>
           </TooltipContent>
         </Tooltip>
         <div className="flex flex-col h-full">
-          <div className={cn("flex-1", sidebarCollapsed ? "p-2" : "p-4")}>
+          <div className={cn("flex-1", sidebarCollapsed ? "py-4 px-3" : "p-4")}>
+            {/* Logo区域 - 可选 */}
+            <div
+              className={cn(
+                "mb-6 flex items-center justify-center",
+                "h-12 rounded-lg bg-gradient-to-br from-white/5 to-white/10",
+                "backdrop-blur-sm border border-white/10",
+              )}
+            >
+              {sidebarCollapsed ? (
+                <span className="text-lg font-bold text-white">PM</span>
+              ) : (
+                <span className="text-sm font-bold text-white">
+                  项目管理系统
+                </span>
+              )}
+            </div>
+
             {/* 主导航 */}
-            <nav className="space-y-1">
+            <nav className="space-y-2">
               {MAIN_NAVIGATION.map((item) => (
                 <NavItemComponent
                   key={item.href}
@@ -156,8 +218,13 @@ export function Sidebar() {
           </div>
 
           {/* 底部设置链接 */}
-          <div className={cn("border-t border-[#475569]", sidebarCollapsed ? "p-2" : "p-4")}>
-            <nav className="space-y-1">
+          <div
+            className={cn(
+              "border-t border-white/10",
+              sidebarCollapsed ? "py-4 px-3" : "p-4",
+            )}
+          >
+            <nav className="space-y-2">
               {SETTINGS_NAVIGATION.map((item) => (
                 <NavItemComponent
                   key={item.href}
