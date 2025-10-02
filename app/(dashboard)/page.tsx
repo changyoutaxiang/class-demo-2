@@ -35,6 +35,7 @@ import { cn, getStatusColor, getPriorityColor } from "@/lib/utils";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { TaskCard } from "@/components/dashboard/task-card";
 import { CollapsibleProjectProgress } from "@/components/dashboard/collapsible-project-progress";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { toast } from "sonner";
 import { toggleFeaturedProject } from "@/lib/services/projects";
 import type {
@@ -245,6 +246,11 @@ export default function DashboardPage() {
     }
   };
 
+  // 在数据加载期间显示骨架屏，防止CLS
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
+
   return (
     <div className="space-y-6">
       {/* 页面标题 */}
@@ -261,8 +267,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 重点项目展示区 */}
-      <Card className="bg-[#1e293b] border-[#475569]">
+      {/* 重点项目展示区 - 固定最小高度防止CLS */}
+      <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
         <CardHeader className="pb-4">
           <CardTitle className="text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -275,11 +281,7 @@ export default function DashboardPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3b82f6]"></div>
-            </div>
-          ) : featuredProjects.length > 0 ? (
+          {featuredProjects.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {featuredProjects.map((project) => (
                 <div
