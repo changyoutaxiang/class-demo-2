@@ -232,6 +232,7 @@ export interface FeaturedProject {
   progress_percentage: number;
   project_group_id: string;
   task_count: number;
+  active_task_count: number;  // 活动任务数（排除规划中和搁置中的任务）
   completed_tasks: number;
   progress: number;
   group_name: string;

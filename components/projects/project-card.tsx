@@ -66,16 +66,6 @@ export const ProjectCard = memo(function ProjectCard({
   onArchive,
 }: ProjectCardProps) {
   const router = useRouter();
-
-  // 调试：输出任务数数据
-  if (project.name && project.task_count > 0) {
-    console.log(`项目: ${project.name}`, {
-      总任务数: project.task_count,
-      活动任务数: project.active_task_count,
-      已完成任务数: project.completed_tasks,
-      进度: project.progress
-    });
-  }
   const [isTogglingFeatured, setIsTogglingFeatured] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 

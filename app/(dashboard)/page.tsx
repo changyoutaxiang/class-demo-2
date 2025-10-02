@@ -346,7 +346,7 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1 text-gray-400">
                       <CheckCircle2 className="h-3 w-3" />
-                      <span>{project.completed_tasks || 0}/{project.task_count || 0} 任务</span>
+                      <span>{project.completed_tasks || 0}/{(project.active_task_count ?? project.task_count) || 0} 任务</span>
                     </div>
                     <div className={`flex items-center gap-1 ${
                       project.status === 'in_progress' ? 'text-blue-500' :
