@@ -66,6 +66,16 @@ export const ProjectCard = memo(function ProjectCard({
   onArchive,
 }: ProjectCardProps) {
   const router = useRouter();
+
+  // 调试：输出任务数数据
+  if (project.name && project.task_count > 0) {
+    console.log(`项目: ${project.name}`, {
+      总任务数: project.task_count,
+      活动任务数: project.active_task_count,
+      已完成任务数: project.completed_tasks,
+      进度: project.progress
+    });
+  }
   const [isTogglingFeatured, setIsTogglingFeatured] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 
@@ -237,7 +247,7 @@ export const ProjectCard = memo(function ProjectCard({
               <CheckCircle2 className="h-4 w-4 text-green-500" />
               <span className="text-gray-400">任务进度</span>
             </div>
-            <span className="text-white">
+            <span className="text-white" title={`活动任务数: ${project.active_task_count}, 总任务数: ${project.task_count}`}>
               {project.completed_tasks || 0}/{(project.active_task_count ?? project.task_count) || 0}
             </span>
           </div>
