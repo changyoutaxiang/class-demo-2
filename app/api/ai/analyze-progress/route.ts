@@ -42,14 +42,16 @@ export async function POST(request: NextRequest) {
 
     // 计算基础统计
     const totalTasks = tasks?.length || 0;
-    const completedTasks = tasks?.filter(t => t.status === 'completed').length || 0;
+    const completedTasks = tasks?.filter(t => t.status === 'done').length || 0;  // 修正：使用'done'而不是'completed'
     const blockedTasks = tasks?.filter(t => t.status === 'blocked').length || 0;
-    const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
+    const activeTasks = tasks?.filter(t => t.status !== 'planning' && t.status !== 'pending').length || 0;
+    const progressPercentage = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
     // 计算逾期任务
     const now = new Date();
     const overdueTasks = tasks?.filter(t => {
-      if (t.status === 'completed') return false;
+      if (t.status === 'done') return false;  // 修正：使用'done'而不是'completed'
       if (!t.due_date) return false;
       return new Date(t.due_date) < now;
     }).length || 0;

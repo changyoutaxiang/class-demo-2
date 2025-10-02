@@ -335,7 +335,9 @@ export async function GET(request: NextRequest) {
       const tasks = tasksByProject.get(project.id) || [];
       const totalTasks = tasks.length;
       const completedTasks = tasks.filter(t => t.status === 'done').length;
-      const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
+      const activeTasks = tasks.filter(t => t.status !== 'planning' && t.status !== 'pending').length;
+      const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
       // 获取项目组名称
       const group = projectGroups.find(g => g.id === project.project_group_id);
