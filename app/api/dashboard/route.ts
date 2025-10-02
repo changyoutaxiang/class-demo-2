@@ -345,6 +345,7 @@ export async function GET(request: NextRequest) {
       return {
         ...project,
         task_count: totalTasks,
+        active_task_count: activeTasks,  // 添加活动任务数
         completed_tasks: completedTasks,
         progress,
         group_name: group?.name || '',

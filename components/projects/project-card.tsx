@@ -36,6 +36,7 @@ interface ProjectCardProps {
     progress?: number;
     completed_tasks?: number;
     task_count?: number;
+    active_task_count?: number;  // 添加活动任务数类型定义
     budget?: number;
     budget_utilization?: number;
     allocated_budget?: number;
@@ -237,7 +238,7 @@ export const ProjectCard = memo(function ProjectCard({
               <span className="text-gray-400">任务进度</span>
             </div>
             <span className="text-white">
-              {project.completed_tasks || 0}/{project.task_count || 0}
+              {project.completed_tasks || 0}/{project.active_task_count ?? project.task_count || 0}
             </span>
           </div>
 

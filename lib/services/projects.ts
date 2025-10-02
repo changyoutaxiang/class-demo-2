@@ -69,6 +69,7 @@ export async function getProjects() {
     return {
       ...project,
       task_count: totalTasks,
+      active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
       progress,
       group_name: project.project_groups?.name || '',
@@ -484,6 +485,7 @@ export async function getFeaturedProjects() {
     return {
       ...project,
       task_count: totalTasks,
+      active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
       progress,
       group_name: project.project_groups?.name || '',
@@ -608,6 +610,7 @@ export async function getArchivedProjects() {
     return {
       ...project,
       task_count: totalTasks,
+      active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
       progress,
       group_name: project.project_groups?.name || '',

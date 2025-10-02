@@ -141,6 +141,9 @@ export default function ProjectDetailPage() {
           ...projectData,
           group_name: projectData.project_groups?.name || '',
           progress,
+          task_count: totalTasks,
+          active_task_count: activeTasks,  // 添加活动任务数
+          completed_tasks: completedTasks,
           end_date: projectData.estimated_end_date,
         });
 
