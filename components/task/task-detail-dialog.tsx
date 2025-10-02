@@ -427,7 +427,7 @@ export function TaskDetailDialog({
         onOpenChange(open);
       }}
     >
-      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-4xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-4xl max-h-[80vh] overflow-y-auto" aria-describedby="task-detail-description">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl flex items-center gap-2">
@@ -498,7 +498,15 @@ export function TaskDetailDialog({
             <EditingWarning resourceId={taskId} className="mt-2" />
           )}
 
-          {isEditingTask ? (
+          {/* 任务描述 - 始终保持单一ID,动态更新内容 */}
+          <DialogDescription
+            id="task-detail-description"
+            className={isEditingTask ? "sr-only" : "text-gray-400"}
+          >
+            {isEditingTask ? "编辑任务详情" : (task.description || "暂无描述")}
+          </DialogDescription>
+
+          {isEditingTask && (
             <div className="space-y-4">
               <div>
                 <Label className="text-sm text-gray-300">任务描述</Label>
@@ -551,10 +559,6 @@ export function TaskDetailDialog({
                 </div>
               </div>
             </div>
-          ) : (
-            <DialogDescription className="text-gray-400">
-              {task.description || "暂无描述"}
-            </DialogDescription>
           )}
         </DialogHeader>
 

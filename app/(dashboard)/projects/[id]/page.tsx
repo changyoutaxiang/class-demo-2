@@ -579,13 +579,13 @@ export default function ProjectDetailPage() {
             </div>
             <div className="space-y-1">
               <p className="text-sm text-gray-400">状态</p>
-              <Badge className={helpers.getStatusColor(project.status)}>
-                {helpers.getStatusName(project.status)}
+              <Badge className={statusHelpers.getStatusColor(project.status)}>
+                {statusHelpers.getStatusName(project.status)}
               </Badge>
             </div>
             <div className="space-y-1">
               <p className="text-sm text-gray-400">优先级</p>
-              <Badge className={helpers.getPriorityColor(project.priority)}>
+              <Badge className={statusHelpers.getPriorityColor(project.priority)}>
                 {project.priority === "urgent" ? "紧急" :
                  project.priority === "high" ? "高" :
                  project.priority === "medium" ? "中" : "低"}
