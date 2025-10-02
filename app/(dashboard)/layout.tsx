@@ -6,17 +6,13 @@ import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-short
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
 import { QuickCreateContainer } from "@/components/ai/quick-create-container";
 import { PageContextProvider } from "@/contexts/page-context";
-import { useUIStore } from "@/store/ui-store";
-import { cn } from "@/lib/utils";
 
-// 主布局 - PRD 3.2.1定义的布局结构
+// 极简布局 - 固定侧边栏宽度68px
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
-
   return (
     <DashboardAuthGuard>
       <PageContextProvider>
@@ -25,16 +21,11 @@ export default function DashboardLayout({
             {/* Header - 固定高度60px */}
             <Header />
 
-            {/* Sidebar - 展开时280px，折叠时80px */}
+            {/* Sidebar - 永久68px宽度 */}
             <Sidebar />
 
-            {/* 主内容区 - 自适应宽度 */}
-            <main
-              className={cn(
-                "mt-[60px] p-6 h-[calc(100vh-60px)] transition-all duration-300 ease-in-out will-change-[margin-left]",
-                sidebarCollapsed ? "ml-[68px]" : "ml-[280px]"
-              )}
-            >
+            {/* 主内容区 - 固定左边距68px */}
+            <main className="ml-[68px] mt-[60px] p-6 h-[calc(100vh-60px)]">
               <div className="mx-auto max-w-[1640px] h-full">
                 {children}
               </div>
