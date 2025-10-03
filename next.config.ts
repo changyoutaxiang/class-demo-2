@@ -71,7 +71,7 @@ const nextConfig: NextConfig = {
   // 移除 X-Powered-By header
   poweredByHeader: false,
 
-  // 简化的Webpack配置，确保Vercel兼容性
+  // 优化的Webpack配置 - 性能优化阶段二
   webpack: (config, { isServer }) => {
     // 配置tiktoken的wasm文件
     if (isServer) {
@@ -87,6 +87,86 @@ const nextConfig: NextConfig = {
       asyncWebAssembly: true,
       layers: true,
     };
+
+    // ✅ 客户端代码分割优化 - 减少chunk数量
+    if (!isServer) {
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            // 禁用默认分组
+            default: false,
+            defaultVendors: false,
+
+            // 核心框架代码 (React, Next.js等)
+            framework: {
+              name: 'framework',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|next)[\\/]/,
+              priority: 40,
+              enforce: true,
+              reuseExistingChunk: true,
+            },
+
+            // UI组件库 (shadcn/ui, Radix UI等)
+            ui: {
+              name: 'ui-components',
+              test: /[\\/]node_modules[\\/](@radix-ui|class-variance-authority|clsx|tailwind-merge|lucide-react|react-hook-form|sonner|next-themes)[\\/]/,
+              priority: 30,
+              enforce: true,
+              reuseExistingChunk: true,
+            },
+
+            // 代码编辑器 (monaco-editor体积很大,单独分组)
+            editor: {
+              name: 'editor',
+              test: /[\\/]node_modules[\\/](@monaco-editor|monaco-editor)[\\/]/,
+              priority: 28,
+              enforce: true,
+              reuseExistingChunk: true,
+            },
+
+            // 大型第三方库
+            libs: {
+              name: 'libs',
+              test: /[\\/]node_modules[\\/](@dnd-kit|date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|xlsx)[\\/]/,
+              priority: 25,
+              enforce: true,
+              reuseExistingChunk: true,
+            },
+
+            // 其他node_modules依赖 (添加maxSize限制,自动分割过大文件)
+            vendor: {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 20,
+              enforce: true,
+              reuseExistingChunk: true,
+              maxSize: 500000, // 500KB,超过会自动分割成vendor~1.js, vendor~2.js等
+            },
+
+            // 共享组件代码 (被3次以上引用且大于20KB)
+            common: {
+              name: 'common',
+              minChunks: 3, // 提高到3次,减少common体积
+              minSize: 20000, // 至少20KB才打包
+              priority: 10,
+              reuseExistingChunk: true,
+              enforce: true,
+            },
+          },
+        },
+      };
+
+      // 添加性能预算监控
+      if (process.env.NODE_ENV === 'production') {
+        config.performance = {
+          maxAssetSize: 500000, // 单个文件500KB警告
+          maxEntrypointSize: 1000000, // 入口文件1MB警告
+          hints: 'warning',
+        };
+      }
+    }
 
     return config;
   },
