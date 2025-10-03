@@ -20,6 +20,7 @@ export function TemplateManager() {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [selectedTemplate, setSelectedTemplate] = useState<ProjectTemplate | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -68,7 +69,22 @@ export function TemplateManager() {
   };
 
   const handleUseTemplate = async (template: ProjectTemplate) => {
+    if (isCreatingProject) return; // 防止重复点击
+
+    setIsCreatingProject(true);
     try {
+      // 获取当前用户
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        toast({
+          title: '错误',
+          description: '请先登录',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       // 获取项目组列表
       const { data: projectGroups, error: groupError } = await supabase
         .from('project_groups')
@@ -91,10 +107,10 @@ export function TemplateManager() {
         .insert({
           name: `${template.name} - ${new Date().toLocaleDateString()}`,
           description: template.description,
-          group_id: projectGroups[0].id, // 默认使用第一个项目组
-          status: 'active',
+          project_group_id: projectGroups[0].id,
+          status: 'planning', // 使用正确的初始状态
           priority: template.structure.defaultSettings.priority,
-          tags: template.structure.defaultSettings.tags,
+          owner: user.email || user.id, // 使用 owner 字段记录所有者
         })
         .select()
         .single();
@@ -107,11 +123,11 @@ export function TemplateManager() {
           .from('tasks')
           .insert({
             project_id: project.id,
-            title: taskTemplate.name,
+            name: taskTemplate.name,
             description: taskTemplate.description,
-            status: taskTemplate.status,
-            estimated_hours: taskTemplate.estimatedHours,
-            tags: taskTemplate.tags,
+            status: taskTemplate.status || 'planning',
+            estimated_hours: taskTemplate.estimatedHours || 0,
+            owner: user.email || user.id, // 使用 owner 字段
           })
           .select()
           .single();
@@ -119,14 +135,14 @@ export function TemplateManager() {
         if (taskError) throw taskError;
 
         // 创建子任务
-        if (taskTemplate.subtasks.length > 0) {
+        if (taskTemplate.subtasks && taskTemplate.subtasks.length > 0) {
           const subtasks = taskTemplate.subtasks.map(subtask => ({
             task_id: task.id,
-            title: subtask.title,
+            name: subtask.title,
             description: subtask.description,
-            status: 'pending',
-            estimated_hours: subtask.estimatedHours,
-            completed: false,
+            status: 'todo', // 子任务默认为 todo 状态
+            estimated_hours: subtask.estimatedHours || 0,
+            owner: user.email || user.id, // 使用 owner 字段
           }));
 
           const { error: subtaskError } = await supabase
@@ -146,11 +162,26 @@ export function TemplateManager() {
       router.push(`/projects?id=${project.id}`);
     } catch (error) {
       console.error('Error using template:', error);
+
+      // 提供更详细的错误信息
+      let errorMessage = '创建项目失败';
+      if (error instanceof Error) {
+        if (error.message.includes('duplicate')) {
+          errorMessage = '项目名称已存在,请修改后重试';
+        } else if (error.message.includes('foreign key')) {
+          errorMessage = '数据关联错误,请联系管理员';
+        } else {
+          errorMessage = `创建失败: ${error.message}`;
+        }
+      }
+
       toast({
         title: '错误',
-        description: '创建项目失败',
+        description: errorMessage,
         variant: 'destructive',
       });
+    } finally {
+      setIsCreatingProject(false);
     }
   };
 
@@ -172,13 +203,18 @@ export function TemplateManager() {
   };
 
   const handleDeleteTemplate = async (template: ProjectTemplate) => {
+    // 添加删除确认
+    const confirmed = window.confirm(`确定要删除模板"${template.name}"吗?\n此操作无法撤销。`);
+    if (!confirmed) return;
+
     try {
       const response = await fetch(`/api/project-templates?id=${template.id}`, {
         method: 'DELETE'
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete template');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete template');
       }
 
       // 从列表中移除
@@ -191,9 +227,13 @@ export function TemplateManager() {
       });
     } catch (error) {
       console.error('Error deleting template:', error);
+
+      // 发生错误时重新加载列表以确保数据同步
+      loadCustomTemplates();
+
       toast({
         title: '错误',
-        description: '删除模板失败',
+        description: error instanceof Error ? error.message : '删除模板失败',
         variant: 'destructive',
       });
     }
