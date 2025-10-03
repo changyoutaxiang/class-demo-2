@@ -74,9 +74,12 @@ export function TemplateManager() {
     setIsCreatingProject(true);
     try {
       // 获取当前用户
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-      if (!user) {
+      console.log('获取用户结果:', { user, userError });
+
+      if (userError || !user || !user.id) {
+        console.error('用户验证失败:', { user, userError });
         toast({
           title: '错误',
           description: '请先登录',
@@ -84,6 +87,8 @@ export function TemplateManager() {
         });
         return;
       }
+
+      console.log('当前用户ID:', user.id);
 
       // 获取项目组列表
       const { data: projectGroups, error: groupError } = await supabase
