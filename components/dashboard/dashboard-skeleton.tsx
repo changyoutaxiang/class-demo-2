@@ -12,14 +12,6 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
-      {/* 页面标题骨架 */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <div className="h-8 w-32 bg-gray-700 rounded" />
-          <div className="h-4 w-48 bg-gray-700 rounded" />
-        </div>
-        <div className="h-10 w-40 bg-gray-700 rounded" />
-      </div>
 
       {/* 重点项目骨架 - 固定高度防止CLS */}
       <Card className="bg-[#1e293b] border-[#475569] h-[320px]">
