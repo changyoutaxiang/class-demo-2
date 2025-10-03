@@ -108,9 +108,11 @@ export function TemplateManager() {
           name: `${template.name} - ${new Date().toLocaleDateString()}`,
           description: template.description,
           project_group_id: projectGroups[0].id,
-          status: 'planning', // 使用正确的初始状态
+          status: 'planning',
           priority: template.structure.defaultSettings.priority,
-          owner: user.email || user.id, // 使用 owner 字段记录所有者
+          user_id: user.id, // 必填字段
+          created_by: user.id, // 必填字段
+          owner: user.email || user.id,
         })
         .select()
         .single();
@@ -127,7 +129,9 @@ export function TemplateManager() {
             description: taskTemplate.description,
             status: taskTemplate.status || 'planning',
             estimated_hours: taskTemplate.estimatedHours || 0,
-            owner: user.email || user.id, // 使用 owner 字段
+            user_id: user.id, // 必填字段
+            created_by: user.id, // 必填字段
+            owner: user.email || user.id,
           })
           .select()
           .single();
@@ -140,9 +144,11 @@ export function TemplateManager() {
             task_id: task.id,
             name: subtask.title,
             description: subtask.description,
-            status: 'todo', // 子任务默认为 todo 状态
+            status: 'todo',
             estimated_hours: subtask.estimatedHours || 0,
-            owner: user.email || user.id, // 使用 owner 字段
+            user_id: user.id, // 必填字段
+            created_by: user.id, // 必填字段
+            owner: user.email || user.id,
           }));
 
           const { error: subtaskError } = await supabase
