@@ -135,14 +135,16 @@ const nextConfig: NextConfig = {
               reuseExistingChunk: true,
             },
 
-            // 其他node_modules依赖 (添加maxSize限制,自动分割过大文件)
+            // 其他node_modules依赖 (优化后的配置)
             vendor: {
               name: 'vendor',
               test: /[\\/]node_modules[\\/]/,
               priority: 20,
               enforce: true,
               reuseExistingChunk: true,
-              maxSize: 500000, // 500KB,超过会自动分割成vendor~1.js, vendor~2.js等
+              minSize: 30000,    // 30KB - 避免过小的chunk
+              maxSize: 2000000,  // 2MB - 平衡包大小和请求数,从500KB提升到2MB
+              // 目标: 将30+小文件合并为3-5个中等大小的chunk
             },
 
             // 共享组件代码 (被3次以上引用且大于20KB)
@@ -161,8 +163,8 @@ const nextConfig: NextConfig = {
       // 添加性能预算监控
       if (process.env.NODE_ENV === 'production') {
         config.performance = {
-          maxAssetSize: 500000, // 单个文件500KB警告
-          maxEntrypointSize: 1000000, // 入口文件1MB警告
+          maxAssetSize: 2000000, // 单个文件2MB警告 (与vendor maxSize一致)
+          maxEntrypointSize: 3000000, // 入口文件3MB警告
           hints: 'warning',
         };
       }
