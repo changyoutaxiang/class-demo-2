@@ -107,7 +107,8 @@ export async function GET(request: NextRequest) {
         supabase
           .from('projects')
           .select('id, name, status, created_at, created_by, project_group_id')
-          .eq('is_archived', false)  // 不显示已归档的项目
+          .eq('is_archived', false)      // 不显示已归档的项目（用户主动归档的项目）
+          .neq('status', 'completed')    // 不显示已完成的项目（项目使用 'completed' 状态）
           .gte('created_at', threeDaysAgo.toISOString())
           .order('created_at', { ascending: false })
           .limit(10)
@@ -119,7 +120,9 @@ export async function GET(request: NextRequest) {
       queries.push(
         supabase
           .from('tasks')
-          .select('id, name, status, priority, created_at, created_by, project_id')
+          .select('id, name, status, priority, created_at, created_by, project_id, is_archived')
+          .eq('is_archived', false)    // 不显示已归档的任务（用户主动归档的任务）
+          .neq('status', 'done')       // 不显示已完成的任务（任务使用 'done' 状态）
           .gte('created_at', threeDaysAgo.toISOString())
           .order('created_at', { ascending: false })
           .limit(10)
