@@ -538,7 +538,7 @@ export default function ProjectDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Link href={`/notebooks?project_id=${projectId}`}>
+          <Link href={`/notebooks?project_id=${projectId}`} prefetch={false}>
             <Button
               variant="outline"
               className="border-[#475569] text-gray-300 hover:bg-[#475569] hover:text-white"
@@ -547,7 +547,7 @@ export default function ProjectDetailPage() {
               项目记事本
             </Button>
           </Link>
-          <Link href={`/kanban?projectId=${projectId}`}>
+          <Link href={`/kanban?projectId=${projectId}`} prefetch={false}>
             <Button
               variant="outline"
               className="border-[#475569] text-gray-300 hover:bg-[#475569] hover:text-white"

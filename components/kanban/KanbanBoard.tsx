@@ -491,7 +491,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
               title={`查看项目: ${projectDetails.name}`}
               asChild
             >
-              <Link href={`/projects/${projectId}`}>
+              <Link href={`/projects/${projectId}`} prefetch={false}>
                 <FolderOpen className="h-4 w-4" />
                 <span className="truncate">{projectDetails.name}</span>
               </Link>

@@ -92,7 +92,7 @@ function NavItem({ item, isActive }: NavItemProps) {
     <Tooltip>
       <TooltipTrigger asChild>
         {item.href ? (
-          <Link href={item.href} className={className}>
+          <Link href={item.href} className={className} prefetch={false}>
             {content}
           </Link>
         ) : (

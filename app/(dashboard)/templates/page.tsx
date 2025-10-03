@@ -17,7 +17,7 @@ export default function TemplatesPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/projects">
+          <Link href="/projects" prefetch={false}>
             <Button variant="outline" className="border-[#475569] text-gray-300">
               <ArrowLeft className="h-4 w-4 mr-2" />
               返回项目列表
