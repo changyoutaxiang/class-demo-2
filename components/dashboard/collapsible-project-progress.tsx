@@ -29,22 +29,16 @@ export const CollapsibleProjectProgress = memo(function CollapsibleProjectProgre
   projectGroups,
   onProjectClick,
 }: CollapsibleProjectProgressProps) {
-  // 默认全部展开(使用惰性初始化)
+  // 默认全部折叠以提升首屏性能(使用惰性初始化)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set(projectGroups.map(g => g.id))
+    () => new Set() // 空集合表示全部折叠
   );
 
-  // ✅ 同步projectGroups变化,确保新项目组默认展开
+  // ✅ 同步projectGroups变化,清理已删除的项目组ID
   useEffect(() => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev);
-      // 添加新的项目组ID
-      projectGroups.forEach(group => {
-        if (!newSet.has(group.id)) {
-          newSet.add(group.id);
-        }
-      });
-      // 移除已删除的项目组ID
+      // 仅移除已删除的项目组ID，不自动展开新项目组
       const currentGroupIds = new Set(projectGroups.map(g => g.id));
       for (const id of newSet) {
         if (!currentGroupIds.has(id)) {

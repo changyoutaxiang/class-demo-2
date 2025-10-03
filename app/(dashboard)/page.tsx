@@ -81,6 +81,8 @@ const Icons = {
   Plus: lazy(() => import('lucide-react').then(mod => ({ default: mod.Plus }))),
   ArrowRight: lazy(() => import('lucide-react').then(mod => ({ default: mod.ArrowRight }))),
   Zap: lazy(() => import('lucide-react').then(mod => ({ default: mod.Zap }))),
+  ChevronDown: lazy(() => import('lucide-react').then(mod => ({ default: mod.ChevronDown }))),
+  ChevronRight: lazy(() => import('lucide-react').then(mod => ({ default: mod.ChevronRight }))),
 };
 
 // 仪表盘页面 - 优化版
@@ -97,6 +99,7 @@ export default function DashboardPage() {
   const [featuredNotebooks, setFeaturedNotebooks] = useState<any[]>([]);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [isRecentAdditionsExpanded, setIsRecentAdditionsExpanded] = useState(false); // 默认折叠
 
   // 优化：使用统一的Dashboard API路由
   const fetchDashboardData = useCallback(async () => {
@@ -630,11 +633,23 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-      {/* 近期新增模块 */}
-      <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
+      {/* 近期新增模块 - 支持折叠 */}
+      <Card className="bg-[#1e293b] border-[#475569] min-h-[80px]">
         <CardHeader className="pb-4">
           <CardTitle className="text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsRecentAdditionsExpanded(!isRecentAdditionsExpanded)}
+              className="flex items-center gap-2 hover:text-gray-200 transition-colors"
+              aria-expanded={isRecentAdditionsExpanded}
+              aria-controls="recent-additions-content"
+            >
+              <Suspense fallback={<span className="w-5 h-5" />}>
+                {isRecentAdditionsExpanded ? (
+                  <Icons.ChevronDown className="h-5 w-5" />
+                ) : (
+                  <Icons.ChevronRight className="h-5 w-5" />
+                )}
+              </Suspense>
               <Suspense fallback={<span>📈</span>}>
                 <Icons.TrendingUp className="h-5 w-5" />
               </Suspense>
@@ -642,7 +657,7 @@ export default function DashboardPage() {
               <span className="text-xs text-gray-400 font-normal">
                 过去3天
               </span>
-            </div>
+            </button>
             <div className="flex items-center gap-2">
               <Badge variant="secondary" className="font-normal">
                 {recentAdditions.filter(item => item.type === 'project').length} 个项目
@@ -653,7 +668,8 @@ export default function DashboardPage() {
             </div>
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        {isRecentAdditionsExpanded && (
+          <CardContent id="recent-additions-content">
           {recentAdditions.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {recentAdditions.map((item) => (
@@ -743,6 +759,7 @@ export default function DashboardPage() {
             </div>
           )}
         </CardContent>
+      )}
       </Card>
 
       {/* 任务详情对话框 */}
