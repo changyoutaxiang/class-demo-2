@@ -212,16 +212,18 @@ export function GlobalSearch() {
 
   return (
     <>
-      {/* 搜索触发器 */}
+      {/* 搜索触发器 - 响应式优化 */}
       <div
         className="relative flex-1 max-w-xl cursor-pointer"
         onClick={() => setIsOpen(true)}
       >
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-        <div className="pl-10 pr-20 py-2 bg-[#0f172a] border border-[#475569] rounded-md text-gray-400">
-          搜索项目、任务...
+        <Search className="absolute left-2.5 md:left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+        <div className="pl-9 md:pl-10 pr-3 md:pr-20 py-2 bg-[#0f172a] border border-[#475569] rounded-md text-gray-400 text-sm md:text-base truncate">
+          <span className="hidden sm:inline">搜索项目、任务...</span>
+          <span className="sm:hidden">搜索...</span>
         </div>
-        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+        {/* 键盘快捷键提示 - 仅桌面端显示 */}
+        <div className="hidden md:block absolute right-3 top-1/2 transform -translate-y-1/2">
           <kbd className="px-2 py-1 text-xs font-semibold text-gray-400 bg-[#1e293b] border border-[#475569] rounded">
             ⌘K
           </kbd>
