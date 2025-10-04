@@ -6,7 +6,7 @@ import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-short
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
 import { PageContextProvider } from "@/contexts/page-context";
 
-// 极简布局 - 固定侧边栏宽度102px
+// 响应式布局 - 移动端全屏，桌面端固定侧边栏102px
 export default function DashboardLayout({
   children,
 }: {
@@ -17,14 +17,14 @@ export default function DashboardLayout({
       <PageContextProvider>
         <KeyboardShortcutsProvider>
           <div className="min-h-screen bg-[#0f172a]">
-            {/* Header - 固定高度60px */}
+            {/* Header - 响应式高度 */}
             <Header />
 
-            {/* Sidebar - 永久102px宽度 */}
+            {/* Sidebar - 桌面端显示，移动端隐藏 */}
             <Sidebar />
 
-            {/* 主内容区 - 固定左边距102px */}
-            <main className="ml-[102px] mt-[60px] p-6 h-[calc(100vh-60px)]">
+            {/* 主内容区 - 响应式布局 */}
+            <main className="ml-0 lg:ml-[102px] mt-14 md:mt-[60px] p-4 md:p-6 h-[calc(100vh-3.5rem)] md:h-[calc(100vh-60px)]">
               <div className="mx-auto max-w-[1640px] h-full">
                 {children}
               </div>

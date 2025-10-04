@@ -111,7 +111,7 @@ function NavItem({ item, isActive }: NavItemProps) {
   );
 }
 
-// 极简侧边栏 - 永久102px宽度
+// 响应式侧边栏 - 移动端隐藏，桌面端102px宽度
 export function Sidebar() {
   const pathname = usePathname();
   const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
@@ -130,7 +130,7 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className="fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
+      <aside className="hidden lg:block fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
         <TooltipProvider delayDuration={0}>
           <div className="flex flex-col h-full">
             <div className="flex-1 py-4 px-4">
