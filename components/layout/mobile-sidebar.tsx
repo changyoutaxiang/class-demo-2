@@ -16,10 +16,8 @@ import {
   Brain,
   Cog,
   Sparkles,
-  X,
   type LucideIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { QuickCreatePanel } from "@/components/ai/quick-create-panel";
 import { usePageContext } from "@/contexts/page-context";
 
@@ -79,19 +77,9 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
         >
           {/* 头部 */}
           <SheetHeader className="p-6 pb-4 border-b border-[#2d3748]">
-            <div className="flex items-center justify-between">
-              <SheetTitle className="text-white text-lg font-bold">
-                项目管理系统
-              </SheetTitle>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onOpenChange(false)}
-                className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
+            <SheetTitle className="text-white text-lg font-bold">
+              项目管理系统
+            </SheetTitle>
           </SheetHeader>
 
           {/* 主导航 */}
