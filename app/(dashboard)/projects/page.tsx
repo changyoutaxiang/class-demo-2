@@ -526,25 +526,20 @@ function ProjectsContent() {
 
             return (
               <div key={group.id} className="bg-[#1e293b] rounded-lg border border-[#475569]">
-                {/* 项目组标题栏 */}
+                {/* 项目组标题栏 - 简化版 */}
                 <div
-                  className="flex items-center justify-between p-4 cursor-pointer hover:bg-[#2a3649] transition-colors"
+                  className="flex items-center gap-3 p-4 cursor-pointer hover:bg-[#2a3649] transition-colors"
                   onClick={() => toggleGroup(group.id)}
                 >
-                  <div className="flex items-center gap-3">
-                    <ChevronRight
-                      className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
-                        isExpanded ? 'rotate-90' : ''
-                      }`}
-                    />
-                    <h3 className="text-lg font-semibold text-white">{group.name}</h3>
-                    <Badge variant="secondary" className="bg-[#475569] text-gray-300">
-                      {groupProjects.length} 个项目
-                    </Badge>
-                  </div>
-                  {group.description && (
-                    <p className="text-sm text-gray-400">{group.description}</p>
-                  )}
+                  <ChevronRight
+                    className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
+                      isExpanded ? 'rotate-90' : ''
+                    }`}
+                  />
+                  <h3 className="text-lg font-semibold text-white">{group.name}</h3>
+                  <Badge variant="secondary" className="bg-[#475569] text-gray-300">
+                    {groupProjects.length} 个项目
+                  </Badge>
                 </div>
 
                 {/* 项目卡片区域 - 添加动画效果 */}
