@@ -29,7 +29,6 @@ import { KanbanCard } from "@/components/kanban/kanban-card";
 import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
-import { KanbanStats } from "@/components/kanban/KanbanStats";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 import { Task, TaskStatus } from "@/types";
 import { useKanbanTasks } from "@/hooks/use-tasks";
@@ -567,14 +566,6 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
             </DndContext>
           </div>
         )}
-
-        {/* 统计信息 */}
-        <KanbanStats
-          kanbanData={kanbanData}
-          columns={columns}
-          loading={loading}
-          error={error}
-        />
 
         {/* 创建任务对话框 */}
         <TaskCreateDialog
