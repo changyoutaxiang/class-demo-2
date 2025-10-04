@@ -414,20 +414,36 @@ function ProjectsContent() {
 
   return (
     <div className="space-y-6">
-      {/* 页面标题和操作栏 */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl font-bold text-white">
-            {showArchived ? "归档项目" : "项目管理"}
-          </h2>
-          <p className="text-gray-400 mt-1">
-            {showArchived ? "查看和管理已归档的项目" : "管理所有项目和任务"}
-          </p>
+      {/* 页面标题和操作栏 - 响应式优化 */}
+      <div className="space-y-4">
+        {/* 标题区域 */}
+        <div className="flex justify-between items-start gap-4">
+          <div className="flex-1 min-w-0">
+            <h2 className="text-2xl md:text-3xl font-bold text-white truncate">
+              {showArchived ? "归档项目" : "项目管理"}
+            </h2>
+            <p className="text-sm md:text-base text-gray-400 mt-1 hidden sm:block">
+              {showArchived ? "查看和管理已归档的项目" : "管理所有项目和任务"}
+            </p>
+          </div>
+          {/* 移动端：只显示新建按钮 */}
+          <div className="flex gap-2 sm:hidden shrink-0">
+            <Button
+              onClick={() => setIsCreateDialogOpen(true)}
+              size="sm"
+              className="bg-[#3b82f6] hover:bg-[#2563eb] text-white h-9"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
+
+        {/* 操作按钮区域 - 桌面端显示 */}
+        <div className="hidden sm:flex gap-2 flex-wrap">
           <Button
             variant="outline"
             onClick={() => setShowArchived(!showArchived)}
+            size="sm"
             className={`border-[#475569] ${
               showArchived
                 ? "text-orange-400 bg-orange-500/10 hover:bg-orange-500/20"
@@ -440,27 +456,30 @@ function ProjectsContent() {
           </Button>
           <Button
             variant="outline"
-            size="icon"
+            size="sm"
             onClick={toggleAllGroups}
             className="border-[#475569] text-gray-300 hover:bg-[#475569]"
             title={allExpanded ? "全部折叠" : "全部展开"}
           >
             {allExpanded ? (
-              <Minimize2 className="h-4 w-4" />
+              <Minimize2 className="h-4 w-4 mr-2" />
             ) : (
-              <Maximize2 className="h-4 w-4" />
+              <Maximize2 className="h-4 w-4 mr-2" />
             )}
+            <span className="hidden md:inline">{allExpanded ? "全部折叠" : "全部展开"}</span>
           </Button>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => setIsTemplateDialogOpen(true)}
             className="border-[#10b981] text-[#10b981] hover:bg-[#10b981] hover:text-white"
           >
             <BookTemplate className="h-4 w-4 mr-2" />
-            从模板创建
+            <span className="hidden lg:inline">从</span>模板<span className="hidden lg:inline">创建</span>
           </Button>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => setIsSmartCreateDialogOpen(true)}
             className="border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-white"
           >
@@ -469,6 +488,7 @@ function ProjectsContent() {
           </Button>
           <Button
             onClick={() => setIsCreateDialogOpen(true)}
+            size="sm"
             className="bg-[#3b82f6] hover:bg-[#2563eb] text-white"
           >
             <Plus className="h-4 w-4 mr-2" />
