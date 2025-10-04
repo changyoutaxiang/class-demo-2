@@ -71,6 +71,145 @@ const nextConfig: NextConfig = {
   // 移除 X-Powered-By header
   poweredByHeader: false,
 
+  // 🔧 修复MIME类型问题：确保静态资源使用正确的Content-Type
+  async headers() {
+    return [
+      // ===== 优先级1: Next.js构建资源（优先匹配，防止被覆盖） =====
+      {
+        // Next.js静态资源目录（带hash的不可变资源）
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+
+      // ===== 优先级2: 静态文件MIME类型修复（排除_next目录） =====
+      {
+        // CSS文件（排除_next目录，避免冲突）
+        source: '/:path((?!_next).*).css',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'text/css; charset=utf-8',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+      {
+        // JavaScript文件（排除_next目录）
+        source: '/:path((?!_next).*).js',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/javascript; charset=utf-8',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+      {
+        // WebAssembly文件（用于tiktoken等）
+        source: '/:path*.wasm',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/wasm',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+      {
+        // JSON文件
+        source: '/:path*.json',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/json; charset=utf-8',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+      {
+        // SVG文件
+        source: '/:path*.svg',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'image/svg+xml',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+        ],
+      },
+
+      // ===== 优先级3: 全局安全头部 =====
+      {
+        // 为所有页面添加安全防护头部
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY', // 防止点击劫持攻击
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff', // 防止MIME类型嗅探
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin', // 控制Referer信息泄露
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()', // 禁用不需要的浏览器API
+          },
+        ],
+      },
+
+      // ===== 优先级4: 其他静态资源缓存策略 =====
+      {
+        // public目录下的静态文件（可能更新的资源）
+        source: '/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, must-revalidate', // 1天缓存，需重新验证
+          },
+        ],
+      },
+      {
+        // favicon和其他不常变化的文件
+        source: '/(favicon.ico|robots.txt|sitemap.xml)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800', // 1周缓存
+          },
+        ],
+      },
+    ];
+  },
+
   // 优化的Webpack配置 - 性能优化阶段二
   webpack: (config, { isServer }) => {
     // 配置tiktoken的wasm文件
