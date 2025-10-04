@@ -184,24 +184,36 @@ function NotebooksContent({ projectId, taskId, projectTitle, taskTitle }: Notebo
   return (
     <div className="container mx-auto p-6">
       <DebugInfo />
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <FileText className="h-8 w-8 text-primary" />
-          <div>
-            <h1 className="text-3xl font-bold">记事本</h1>
-            <p className="text-muted-foreground">
-              {projectId && '项目记事本'}
-              {taskId && '任务记事本'}
-              {!projectId && !taskId && '所有记事本'}
-            </p>
+      {/* 页面标题和操作栏 - 响应式优化 */}
+      <div className="space-y-4 mb-6">
+        {/* 标题区域 */}
+        <div className="flex justify-between items-start gap-4">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <FileText className="h-6 w-6 md:h-8 md:w-8 text-primary hidden sm:block shrink-0" />
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-3xl font-bold truncate">记事本</h1>
+              <p className="text-sm md:text-base text-muted-foreground hidden sm:block">
+                {projectId && '项目记事本'}
+                {taskId && '任务记事本'}
+                {!projectId && !taskId && '所有记事本'}
+              </p>
+            </div>
+          </div>
+          {/* 移动端：只显示新建按钮 */}
+          <div className="flex gap-2 sm:hidden shrink-0">
+            <Button onClick={() => setCreateDialogOpen(true)} size="sm" className="h-9">
+              <Plus className="h-4 w-4" />
+            </Button>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setCreateDialogOpen(true)}>
+
+        {/* 操作按钮区域 - 桌面端显示 */}
+        <div className="hidden sm:flex gap-2">
+          <Button onClick={() => setCreateDialogOpen(true)} size="sm">
             <Plus className="h-4 w-4 mr-2" />
             新建记事本
           </Button>
-          <Button onClick={() => setTemplateSelectorOpen(true)} variant="outline">
+          <Button onClick={() => setTemplateSelectorOpen(true)} variant="outline" size="sm">
             <Layout className="h-4 w-4 mr-2" />
             从模板创建
           </Button>
