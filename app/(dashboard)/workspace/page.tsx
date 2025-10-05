@@ -1,7 +1,8 @@
 import { Metadata } from 'next';
-import { getFeaturedProjects, getFeaturedDocuments } from '@/lib/data/workspace';
+import { getFeaturedProjects, getFeaturedDocuments, getWeekTasksForMatrix } from '@/lib/data/workspace';
 import { FeaturedProjects } from './components/featured-projects';
 import { FeaturedDocuments } from './components/featured-documents';
+import { WeekTaskMatrix } from './components/week-task-matrix';
 import { formatFullDate } from '@/lib/utils/date';
 
 export const metadata: Metadata = {
@@ -39,13 +40,14 @@ export const dynamic = 'force-dynamic';
  */
 export default async function WorkspacePage() {
   // 并行获取数据以优化性能
-  const [projectsResult, documentsResult] = await Promise.all([
+  const [projectsResult, documentsResult, tasksResult] = await Promise.all([
     getFeaturedProjects(),
     getFeaturedDocuments(),
+    getWeekTasksForMatrix(),
   ]);
 
   // 检查是否有任何数据加载错误
-  const hasError = projectsResult.error || documentsResult.error;
+  const hasError = projectsResult.error || documentsResult.error || tasksResult.error;
 
   // 如果有错误,显示错误状态
   if (hasError) {
@@ -108,19 +110,8 @@ export default async function WorkspacePage() {
       {/* 重点项目模块 */}
       <FeaturedProjects initialData={projectsResult.data} />
 
-      {/* 本周任务矩阵 - 第二阶段实现 */}
-      <div className="bg-[#1e293b] border border-[#475569] rounded-lg p-6">
-        <h2 className="text-xl font-semibold text-white mb-4">
-          📊 本周任务矩阵
-        </h2>
-        <div className="text-center py-12">
-          <div className="text-6xl mb-4">🎯</div>
-          <p className="text-gray-400 mb-2">艾森豪威尔矩阵</p>
-          <p className="text-sm text-gray-500">
-            第二阶段开发中...
-          </p>
-        </div>
-      </div>
+      {/* 艾森豪威尔矩阵 */}
+      <WeekTaskMatrix initialData={tasksResult.data} />
 
       {/* 重点文档模块 */}
       <FeaturedDocuments initialData={documentsResult.data} />

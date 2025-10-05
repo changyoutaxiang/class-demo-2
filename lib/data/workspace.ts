@@ -203,6 +203,7 @@ export async function getWeekTasksForMatrix(): Promise<{
         )
       `
       )
+      .not('due_date', 'is', null) // 排除没有完成时间的任务
       .gte('due_date', startDate.toISOString())
       .lte('due_date', endDate.toISOString())
       .in('status', ['todo', 'in_progress', 'blocked'])
