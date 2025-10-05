@@ -23,7 +23,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { QuadrantTasks, TaskWithQuadrant, Quadrant } from '@/types/workspace';
-import { TaskCard } from './task-card';
+import { MatrixTaskCard } from './matrix-task-card';
 import { QuadrantDropzone } from './quadrant-dropzone';
 
 interface DraggableMatrixProps {
@@ -153,6 +153,11 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
 
   const totalTasks = Object.values(tasks).reduce((sum, taskList) => sum + taskList.length, 0);
 
+  // 刷新数据的回调
+  const handleUpdate = () => {
+    router.refresh();
+  };
+
   return (
     <DndContext
       sensors={sensors}
@@ -191,6 +196,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             description="立即处理"
             tasks={tasks['do-first']}
             color="red"
+            onUpdate={handleUpdate}
           />
 
           <QuadrantDropzone
@@ -199,6 +205,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             description="安排时间"
             tasks={tasks.schedule}
             color="blue"
+            onUpdate={handleUpdate}
           />
 
           <QuadrantDropzone
@@ -207,6 +214,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             description="考虑委托"
             tasks={tasks.delegate}
             color="yellow"
+            onUpdate={handleUpdate}
           />
 
           <QuadrantDropzone
@@ -215,6 +223,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             description="考虑取消"
             tasks={tasks.eliminate}
             color="gray"
+            onUpdate={handleUpdate}
           />
         </div>
       </section>
@@ -223,7 +232,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       <DragOverlay>
         {activeTask ? (
           <div className="opacity-90 scale-105 rotate-2">
-            <TaskCard task={activeTask} />
+            <MatrixTaskCard task={activeTask} onUpdate={handleUpdate} isDragging />
           </div>
         ) : null}
       </DragOverlay>

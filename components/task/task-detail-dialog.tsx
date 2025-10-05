@@ -429,8 +429,8 @@ export function TaskDetailDialog({
     >
       <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-4xl max-h-[80vh] overflow-y-auto" aria-describedby="task-detail-description">
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl flex items-center gap-2">
+          <div className="flex items-center justify-between pr-12">
+            <DialogTitle className="text-xl flex items-center gap-2 flex-1">
               {isEditingTask ? (
                 <Input
                   value={taskForm.name}
@@ -453,7 +453,15 @@ export function TaskDetailDialog({
               )}
             </DialogTitle>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {/* 协作状态指示器 */}
+              <ActiveUsersIndicator
+                resourceId={taskId}
+                size="md"
+                showActivity={true}
+                maxUsers={3}
+              />
+
               {isEditingTask ? (
                 <>
                   <Button
@@ -482,14 +490,6 @@ export function TaskDetailDialog({
                   编辑
                 </Button>
               )}
-
-              {/* 协作状态指示器 */}
-              <ActiveUsersIndicator
-                resourceId={taskId}
-                size="md"
-                showActivity={true}
-                maxUsers={3}
-              />
             </div>
           </div>
 

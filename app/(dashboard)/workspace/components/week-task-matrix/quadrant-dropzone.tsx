@@ -17,6 +17,7 @@ interface QuadrantDropzoneProps {
   description: string;
   tasks: TaskWithQuadrant[];
   color: 'red' | 'blue' | 'yellow' | 'gray';
+  onUpdate: () => void;
 }
 
 export function QuadrantDropzone({
@@ -25,6 +26,7 @@ export function QuadrantDropzone({
   description,
   tasks,
   color,
+  onUpdate,
 }: QuadrantDropzoneProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: quadrant,
@@ -89,7 +91,7 @@ export function QuadrantDropzone({
             {isOver ? '释放以放置任务' : '暂无任务'}
           </p>
         ) : (
-          tasks.map((task) => <DraggableTask key={task.id} task={task} />)
+          tasks.map((task) => <DraggableTask key={task.id} task={task} onUpdate={onUpdate} />)
         )}
       </div>
     </div>
