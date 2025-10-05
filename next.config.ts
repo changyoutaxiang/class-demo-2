@@ -32,9 +32,7 @@ const nextConfig: NextConfig = {
       '@radix-ui/react-collapsible',
 
       // 其他大型库
-      '@dnd-kit/core',
-      '@dnd-kit/sortable',
-      '@dnd-kit/utilities',
+      // 注意：@dnd-kit 与 optimizePackageImports 不兼容，已移除
       'date-fns',
       'zustand',
       'react-markdown',

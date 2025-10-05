@@ -36,6 +36,10 @@ export function DroppableColumn({
     id: id,
   });
 
+  // 过滤掉没有 id 的任务，避免 undefined 错误
+  const validTasks = tasks.filter(t => t && t.id);
+  const taskIds = validTasks.map(t => t.id);
+
   return (
     <div className="flex-shrink-0 w-[320px]">
       <Card className={`bg-[#1e293b] border-[#475569] h-full ${isOver ? 'border-blue-500' : ''}`}>
@@ -49,22 +53,21 @@ export function DroppableColumn({
               </CardTitle>
             </div>
             <Badge className="bg-[#475569] text-gray-300">
-              {tasks.length}
+              {validTasks.length}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <SortableContext
-            items={tasks.map((t) => t.id)}
+            items={taskIds}
             strategy={verticalListSortingStrategy}
-            id={id}
           >
             <div
               ref={setNodeRef}
               className={`space-y-2 min-h-[200px] p-1 ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
               data-column={id}
             >
-              {tasks.map((task) => (
+              {validTasks.map((task) => (
                 <KanbanCard
                   key={task.id}
                   task={task}
@@ -75,7 +78,7 @@ export function DroppableColumn({
                   onNotebook={onNotebookClick}
                 />
               ))}
-              {tasks.length === 0 && (
+              {validTasks.length === 0 && (
                 <div className="text-center py-8 text-gray-500 text-sm">
                   暂无任务
                 </div>
