@@ -87,7 +87,7 @@ export async function getFeaturedProjects(): Promise<{
     const result = (projects || []).map((project) => {
       const tasks = project.tasks || [];
       const totalTasks = tasks.length;
-      const completedTasks = tasks.filter((t) => t.status === 'completed').length;
+      const completedTasks = tasks.filter((t) => t.status === 'done').length; // 使用'done'而不是'completed'
       const inProgressTasks = tasks.filter((t) => t.status === 'in_progress').length;
 
       // 动态计算进度(排除规划中和待办状态的任务)
