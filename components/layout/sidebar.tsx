@@ -15,6 +15,7 @@ import {
   Brain,
   Cog,
   Sparkles,
+  Briefcase,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -38,6 +39,7 @@ interface NavItem {
 // 主导航配置
 const MAIN_NAVIGATION: NavItem[] = [
   { name: "仪表盘", href: "/", icon: LayoutDashboard },
+  { name: "工作台", href: "/workspace", icon: Briefcase },
   { name: "项目管理", href: "/projects", icon: FolderOpen },
   { name: "项目模板", href: "/templates", icon: FileText },
   { name: "记事本", href: "/notebooks", icon: BookOpen },
