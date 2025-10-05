@@ -243,7 +243,7 @@ export function withApiErrorHandling(
 }
 
 // 错误日志记录
-export function logError(error: CustomError | Error, context?: string) {
+export function logError(error: CustomError | Error, context?: string, details?: any) {
   const logData = {
     timestamp: new Date().toISOString(),
     context,
@@ -253,6 +253,7 @@ export function logError(error: CustomError | Error, context?: string) {
       statusCode: error.statusCode,
       details: error.details
     }),
+    ...(details && { additionalDetails: details }),
     stack: error.stack
   }
 

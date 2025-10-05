@@ -135,6 +135,12 @@ OPENROUTER_API_KEY=sk-or-v1-ac5fa8751fc0f93c2ce108173f59b2f70837ce9b6980c0a25961
 
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# 性能优化 (可选)
+# 运行时 Zod 类型验证开关
+# 默认值: true (启用验证，推荐用于开发和测试环境)
+# 生产环境如需优化性能可设置为 false，但会降低运行时类型安全性
+# ENABLE_RUNTIME_VALIDATION=false
 ```
 
 ### 开发命令
