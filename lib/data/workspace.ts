@@ -142,10 +142,10 @@ export async function getFeaturedProjects(): Promise<{
 }
 
 /**
- * 获取本周任务并分配到矩阵象限
+ * 获取近期任务并分配到矩阵象限
  *
  * 逻辑：
- * - 查询本周（周一到周日）截止的任务
+ * - 查询今天+未来7天截止的任务(滚动窗口)
  * - 仅包含未完成的任务（todo, in_progress, blocked）
  * - 根据紧急性和重要性自动分配到 4 个象限
  * - 支持用户手动设置的紧急性标记
@@ -165,10 +165,13 @@ export async function getWeekTasksForMatrix(): Promise<{
   try {
     const supabase = await createServerSupabaseClient();
 
-    // 计算本周范围（周一到周日）
+    // 计算滚动窗口范围（今天 + 未来7天）
     const now = new Date();
-    const startDate = startOfWeek(now, { weekStartsOn: 1 });
-    const endDate = endOfWeek(now, { weekStartsOn: 1 });
+    now.setHours(0, 0, 0, 0); // 设置为今天的开始时间
+    const startDate = now;
+    const endDate = new Date(now);
+    endDate.setDate(endDate.getDate() + 7); // 未来7天
+    endDate.setHours(23, 59, 59, 999); // 设置为第7天的结束时间
 
     // 查询本周任务
     const { data: tasks, error } = await supabase
