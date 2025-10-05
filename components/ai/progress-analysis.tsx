@@ -53,9 +53,7 @@ export function ProgressAnalysis({ projectId, projectName, className }: Progress
   const [expanded, setExpanded] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  useEffect(() => {
-    analyzeProgress();
-  }, [projectId]);
+  // 移除自动分析,只在用户主动点击时执行
 
   const analyzeProgress = async () => {
     setLoading(true);
@@ -318,9 +316,19 @@ export function ProgressAnalysis({ projectId, projectName, className }: Progress
             )}
           </>
         ) : (
-          <div className="text-center py-8 text-gray-400">
-            <Brain className="h-12 w-12 mx-auto mb-2 text-gray-600" />
-            <p>点击刷新按钮开始分析</p>
+          <div className="text-center py-8 space-y-3">
+            <Brain className="h-12 w-12 mx-auto text-purple-400/50" />
+            <div className="space-y-1">
+              <p className="text-gray-300 font-medium">准备就绪</p>
+              <p className="text-sm text-gray-500">点击右上角的刷新按钮开始AI分析</p>
+            </div>
+            <Button
+              onClick={analyzeProgress}
+              className="bg-purple-500 hover:bg-purple-600 text-white"
+            >
+              <Brain className="h-4 w-4 mr-2" />
+              开始分析
+            </Button>
           </div>
         )}
       </CardContent>
