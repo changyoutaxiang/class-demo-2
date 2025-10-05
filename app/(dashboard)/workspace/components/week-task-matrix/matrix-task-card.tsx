@@ -31,7 +31,7 @@ import {
 
 interface MatrixTaskCardProps {
   task: TaskWithQuadrant;
-  onUpdate: () => void;
+  onUpdate: (completedTaskId?: string) => void;
   isDragging?: boolean;
 }
 
@@ -75,10 +75,11 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
    * 处理任务完成后的回调
    */
   const handleTaskComplete = () => {
-    // 延迟300ms等待动画完成后刷新数据
+    // 立即乐观更新：从UI中移除任务
+    onUpdate(task.id);
+    // 延迟关闭对话框，等待动画
     setTimeout(() => {
       setIsDetailOpen(false);
-      onUpdate();
     }, 300);
   };
 

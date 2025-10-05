@@ -11,7 +11,7 @@
  * - 项目组筛选
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -48,6 +48,11 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   // 筛选状态
   const [timeRange, setTimeRange] = useState<TimeRange>(7); // 默认7天
   const [selectedProjectGroup, setSelectedProjectGroup] = useState<string | null>(null); // null = 全部
+
+  // 同步 initialData 的变化到本地状态（处理刷新）
+  useEffect(() => {
+    setTasks(initialData);
+  }, [initialData]);
 
   // 配置拖拽传感器
   const sensors = useSensors(
@@ -207,8 +212,21 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
 
   const totalTasks = Object.values(filteredTasks).reduce((sum, taskList) => sum + taskList.length, 0);
 
-  // 刷新数据的回调
-  const handleUpdate = () => {
+  // 刷新数据的回调 - 支持乐观更新
+  const handleUpdate = (completedTaskId?: string) => {
+    // 如果提供了 taskId，立即从本地状态中移除（乐观更新）
+    if (completedTaskId) {
+      setTasks(prevTasks => {
+        const newTasks = { ...prevTasks };
+        // 从所有象限中移除已完成的任务
+        (Object.keys(newTasks) as Quadrant[]).forEach(quadrant => {
+          newTasks[quadrant] = newTasks[quadrant].filter(t => t.id !== completedTaskId);
+        });
+        return newTasks;
+      });
+    }
+
+    // 同时触发服务器刷新（确保数据一致性）
     router.refresh();
   };
 

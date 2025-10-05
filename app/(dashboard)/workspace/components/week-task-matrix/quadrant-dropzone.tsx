@@ -17,7 +17,7 @@ interface QuadrantDropzoneProps {
   description: string;
   tasks: TaskWithQuadrant[];
   color: 'red' | 'blue' | 'yellow' | 'gray';
-  onUpdate: () => void;
+  onUpdate: (completedTaskId?: string) => void;
 }
 
 export function QuadrantDropzone({

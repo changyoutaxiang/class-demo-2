@@ -16,7 +16,7 @@ import type { TaskWithQuadrant } from '@/types/workspace';
 
 interface DraggableTaskProps {
   task: TaskWithQuadrant;
-  onUpdate: () => void;
+  onUpdate: (completedTaskId?: string) => void;
 }
 
 export function DraggableTask({ task, onUpdate }: DraggableTaskProps) {

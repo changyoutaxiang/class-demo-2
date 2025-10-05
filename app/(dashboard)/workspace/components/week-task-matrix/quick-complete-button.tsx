@@ -65,6 +65,8 @@ export function QuickCompleteButton({
       toast.error('完成任务失败', {
         description: '请重试或检查网络连接',
       });
+    } finally {
+      // 无论成功或失败，都重置 loading 状态
       setIsCompleting(false);
     }
   };
