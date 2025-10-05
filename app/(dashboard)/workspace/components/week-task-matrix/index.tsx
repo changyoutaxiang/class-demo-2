@@ -15,6 +15,7 @@
  */
 
 import type { QuadrantTasks } from '@/types/workspace';
+import { TaskCard } from './task-card';
 
 interface WeekTaskMatrixProps {
   initialData: QuadrantTasks;
@@ -83,15 +84,12 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
             </span>
           </h3>
           <p className="text-xs text-gray-500 mb-3">立即处理</p>
-          {/* 任务卡片列表 - 待实现 */}
-          <div className="space-y-2 text-sm text-gray-400">
+          <div className="space-y-2">
             {initialData['do-first'].length === 0 ? (
-              <p className="text-center py-4">暂无任务</p>
+              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
             ) : (
               initialData['do-first'].map((task) => (
-                <div key={task.id} className="p-2 bg-gray-800/50 rounded">
-                  {task.name}
-                </div>
+                <TaskCard key={task.id} task={task} />
               ))
             )}
           </div>
@@ -106,14 +104,12 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
             </span>
           </h3>
           <p className="text-xs text-gray-500 mb-3">安排时间</p>
-          <div className="space-y-2 text-sm text-gray-400">
+          <div className="space-y-2">
             {initialData.schedule.length === 0 ? (
-              <p className="text-center py-4">暂无任务</p>
+              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
             ) : (
               initialData.schedule.map((task) => (
-                <div key={task.id} className="p-2 bg-gray-800/50 rounded">
-                  {task.name}
-                </div>
+                <TaskCard key={task.id} task={task} />
               ))
             )}
           </div>
@@ -128,14 +124,12 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
             </span>
           </h3>
           <p className="text-xs text-gray-500 mb-3">考虑委托</p>
-          <div className="space-y-2 text-sm text-gray-400">
+          <div className="space-y-2">
             {initialData.delegate.length === 0 ? (
-              <p className="text-center py-4">暂无任务</p>
+              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
             ) : (
               initialData.delegate.map((task) => (
-                <div key={task.id} className="p-2 bg-gray-800/50 rounded">
-                  {task.name}
-                </div>
+                <TaskCard key={task.id} task={task} />
               ))
             )}
           </div>
@@ -150,14 +144,12 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
             </span>
           </h3>
           <p className="text-xs text-gray-500 mb-3">考虑取消</p>
-          <div className="space-y-2 text-sm text-gray-400">
+          <div className="space-y-2">
             {initialData.eliminate.length === 0 ? (
-              <p className="text-center py-4">暂无任务</p>
+              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
             ) : (
               initialData.eliminate.map((task) => (
-                <div key={task.id} className="p-2 bg-gray-800/50 rounded">
-                  {task.name}
-                </div>
+                <TaskCard key={task.id} task={task} />
               ))
             )}
           </div>
