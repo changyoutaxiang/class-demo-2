@@ -15,7 +15,7 @@
  */
 
 import type { QuadrantTasks } from '@/types/workspace';
-import { TaskCard } from './task-card';
+import { DraggableMatrix } from './draggable-matrix';
 
 interface WeekTaskMatrixProps {
   initialData: QuadrantTasks;
@@ -52,109 +52,5 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
     );
   }
 
-  return (
-    <section
-      className="bg-[#1e293b] border border-[#475569] rounded-lg p-6"
-      aria-labelledby="task-matrix-title"
-    >
-      {/* 模块标题 */}
-      <div className="mb-6">
-        <h2
-          id="task-matrix-title"
-          className="text-xl font-semibold text-white flex items-center gap-2"
-        >
-          📊 艾森豪威尔矩阵
-          <span className="text-sm text-gray-400 font-normal">
-            (未来7天 · {totalTasks} 个任务)
-          </span>
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-          基于重要性和紧急性管理任务优先级
-        </p>
-      </div>
-
-      {/* 四象限网格 - 待实现 */}
-      <div className="grid grid-cols-2 gap-4">
-        {/* 第一象限: 重要且紧急 */}
-        <div className="border border-red-500/50 bg-red-500/10 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-red-400 mb-2">
-            🔥 重要且紧急
-            <span className="ml-2 text-xs text-gray-400">
-              ({initialData['do-first'].length})
-            </span>
-          </h3>
-          <p className="text-xs text-gray-500 mb-3">立即处理</p>
-          <div className="space-y-2">
-            {initialData['do-first'].length === 0 ? (
-              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
-            ) : (
-              initialData['do-first'].map((task) => (
-                <TaskCard key={task.id} task={task} />
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* 第二象限: 重要不紧急 */}
-        <div className="border border-blue-500/50 bg-blue-500/10 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-blue-400 mb-2">
-            📅 重要不紧急
-            <span className="ml-2 text-xs text-gray-400">
-              ({initialData.schedule.length})
-            </span>
-          </h3>
-          <p className="text-xs text-gray-500 mb-3">安排时间</p>
-          <div className="space-y-2">
-            {initialData.schedule.length === 0 ? (
-              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
-            ) : (
-              initialData.schedule.map((task) => (
-                <TaskCard key={task.id} task={task} />
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* 第三象限: 不重要但紧急 */}
-        <div className="border border-yellow-500/50 bg-yellow-500/10 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-            ⚡ 不重要但紧急
-            <span className="ml-2 text-xs text-gray-400">
-              ({initialData.delegate.length})
-            </span>
-          </h3>
-          <p className="text-xs text-gray-500 mb-3">考虑委托</p>
-          <div className="space-y-2">
-            {initialData.delegate.length === 0 ? (
-              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
-            ) : (
-              initialData.delegate.map((task) => (
-                <TaskCard key={task.id} task={task} />
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* 第四象限: 不重要不紧急 */}
-        <div className="border border-gray-500/50 bg-gray-500/10 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-gray-400 mb-2">
-            📋 不重要不紧急
-            <span className="ml-2 text-xs text-gray-400">
-              ({initialData.eliminate.length})
-            </span>
-          </h3>
-          <p className="text-xs text-gray-500 mb-3">考虑取消</p>
-          <div className="space-y-2">
-            {initialData.eliminate.length === 0 ? (
-              <p className="text-center py-4 text-sm text-gray-400">暂无任务</p>
-            ) : (
-              initialData.eliminate.map((task) => (
-                <TaskCard key={task.id} task={task} />
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  return <DraggableMatrix initialData={initialData} />;
 }
