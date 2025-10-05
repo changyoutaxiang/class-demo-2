@@ -7,9 +7,11 @@
  * - 使用@dnd-kit实现拖拽
  * - 支持象限间移动任务
  * - 拖拽后更新任务的优先级和紧急性
+ * - 时间范围筛选（1天/3天/7天）
+ * - 项目组筛选
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -22,6 +24,10 @@ import {
 } from '@dnd-kit/core';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Calendar, Filter, X } from 'lucide-react';
+import { differenceInDays, parseISO } from 'date-fns';
 import type { QuadrantTasks, TaskWithQuadrant, Quadrant } from '@/types/workspace';
 import { MatrixTaskCard } from './matrix-task-card';
 import { QuadrantDropzone } from './quadrant-dropzone';
@@ -30,11 +36,18 @@ interface DraggableMatrixProps {
   initialData: QuadrantTasks;
 }
 
+// 时间范围选项
+type TimeRange = 1 | 3 | 7;
+
 export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState<QuadrantTasks>(initialData);
   const [activeTask, setActiveTask] = useState<TaskWithQuadrant | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // 筛选状态
+  const [timeRange, setTimeRange] = useState<TimeRange>(7); // 默认7天
+  const [selectedProjectGroup, setSelectedProjectGroup] = useState<string | null>(null); // null = 全部
 
   // 配置拖拽传感器
   const sensors = useSensors(
@@ -131,9 +144,10 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       router.refresh();
     } catch (error) {
       // 回滚UI
+      console.error('移动任务失败:', error);
       setTasks(tasks);
       toast.error('移动失败', {
-        description: '请稍后重试',
+        description: error instanceof Error ? error.message : '请稍后重试',
       });
     } finally {
       setIsUpdating(false);
@@ -151,7 +165,47 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
     return labels[quadrant];
   };
 
-  const totalTasks = Object.values(tasks).reduce((sum, taskList) => sum + taskList.length, 0);
+  // 获取所有项目组列表（去重）
+  const projectGroups = useMemo(() => {
+    const groups = new Map<string, string>();
+    Object.values(tasks).forEach(taskList => {
+      taskList.forEach((task: TaskWithQuadrant) => {
+        if (task.project.groupName) {
+          groups.set(task.project.groupName, task.project.groupName);
+        }
+      });
+    });
+    return Array.from(groups.values()).sort();
+  }, [tasks]);
+
+  // 根据筛选条件过滤任务
+  const filteredTasks = useMemo<QuadrantTasks>(() => {
+    const now = new Date();
+
+    // 对每个象限的任务进行筛选
+    const filterTaskList = (taskList: TaskWithQuadrant[]) => {
+      return taskList.filter(task => {
+        // 时间范围筛选：过期任务始终显示，未来任务根据时间范围筛选
+        const daysUntilDue = differenceInDays(parseISO(task.dueDate), now);
+        const withinTimeRange = daysUntilDue < 0 || daysUntilDue <= timeRange;
+
+        // 项目组筛选
+        const matchesProjectGroup = selectedProjectGroup === null ||
+          task.project.groupName === selectedProjectGroup;
+
+        return withinTimeRange && matchesProjectGroup;
+      });
+    };
+
+    return {
+      'do-first': filterTaskList(tasks['do-first']),
+      'schedule': filterTaskList(tasks.schedule),
+      'delegate': filterTaskList(tasks.delegate),
+      'eliminate': filterTaskList(tasks.eliminate),
+    };
+  }, [tasks, timeRange, selectedProjectGroup]);
+
+  const totalTasks = Object.values(filteredTasks).reduce((sum, taskList) => sum + taskList.length, 0);
 
   // 刷新数据的回调
   const handleUpdate = () => {
@@ -169,21 +223,123 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
         className="bg-[#1e293b] border border-[#475569] rounded-lg p-6"
         aria-labelledby="task-matrix-title"
       >
-        {/* 模块标题 */}
+        {/* 模块标题和筛选 */}
         <div className="mb-6">
-          <h2
-            id="task-matrix-title"
-            className="text-xl font-semibold text-white flex items-center gap-2"
-          >
-            📊 艾森豪威尔矩阵
-            <span className="text-sm text-gray-400 font-normal">
-              (未来7天 · {totalTasks} 个任务)
-            </span>
-            {isUpdating && (
-              <span className="text-xs text-blue-400">更新中...</span>
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              id="task-matrix-title"
+              className="text-xl font-semibold text-white flex items-center gap-2"
+            >
+              📊 艾森豪威尔矩阵
+              <span className="text-sm text-gray-400 font-normal">
+                (未来{timeRange}天 · {totalTasks} 个任务)
+              </span>
+              {isUpdating && (
+                <span className="text-xs text-blue-400">更新中...</span>
+              )}
+            </h2>
+          </div>
+
+          {/* 筛选栏 */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* 时间范围筛选 */}
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-gray-400" />
+              <span className="text-sm text-gray-400">时间范围：</span>
+              <div className="flex gap-1">
+                {([1, 3, 7] as TimeRange[]).map(days => (
+                  <Button
+                    key={days}
+                    size="sm"
+                    variant={timeRange === days ? "default" : "outline"}
+                    className={`h-7 px-3 text-xs ${
+                      timeRange === days
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                        : 'border-[#475569] text-gray-300 hover:bg-[#475569]'
+                    }`}
+                    onClick={() => setTimeRange(days)}
+                    aria-label={`显示未来${days}天的任务`}
+                    aria-pressed={timeRange === days}
+                  >
+                    {days}天
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* 项目组筛选 */}
+            {projectGroups.length > 0 && (
+              <>
+                <div className="h-4 w-px bg-[#475569]" />
+                <div className="flex items-center gap-2">
+                  <Filter className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm text-gray-400">项目组：</span>
+                  <div className="flex flex-wrap gap-1">
+                    <Button
+                      size="sm"
+                      variant={selectedProjectGroup === null ? "default" : "outline"}
+                      className={`h-7 px-3 text-xs ${
+                        selectedProjectGroup === null
+                          ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                          : 'border-[#475569] text-gray-300 hover:bg-[#475569]'
+                      }`}
+                      onClick={() => setSelectedProjectGroup(null)}
+                      aria-label="显示所有项目组"
+                      aria-pressed={selectedProjectGroup === null}
+                    >
+                      全部
+                    </Button>
+                    {projectGroups.map(group => (
+                      <Button
+                        key={group}
+                        size="sm"
+                        variant={selectedProjectGroup === group ? "default" : "outline"}
+                        className={`h-7 px-3 text-xs ${
+                          selectedProjectGroup === group
+                            ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                            : 'border-[#475569] text-gray-300 hover:bg-[#475569]'
+                        }`}
+                        onClick={() => setSelectedProjectGroup(group)}
+                        aria-label={`筛选${group}项目组`}
+                        aria-pressed={selectedProjectGroup === group}
+                      >
+                        {group}
+                        {selectedProjectGroup === group && (
+                          <X className="h-3 w-3 ml-1" aria-hidden="true" />
+                        )}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </>
             )}
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
+
+            {/* 筛选提示 */}
+            {(timeRange !== 7 || selectedProjectGroup !== null) && (
+              <Badge variant="secondary" className="text-xs">
+                已筛选
+              </Badge>
+            )}
+          </div>
+
+          {/* 空状态提示 */}
+          {totalTasks === 0 && Object.values(tasks).some(list => list.length > 0) && (
+            <div className="mt-4 p-3 bg-yellow-900/20 border border-yellow-700 rounded-lg">
+              <p className="text-yellow-200 text-sm">
+                ⚠️ 当前筛选条件没有找到任务，尝试调整时间范围或项目组筛选
+              </p>
+            </div>
+          )}
+
+          {totalTasks === 0 && Object.values(tasks).every(list => list.length === 0) && (
+            <div className="mt-4 p-3 bg-gray-800/50 border border-gray-700 rounded-lg">
+              <p className="text-gray-400 text-sm">
+                📝 暂无任务，去创建一些任务吧！
+              </p>
+            </div>
+          )}
+
+          <p className="text-sm text-gray-500 mt-3">
             基于重要性和紧急性管理任务优先级 · 可拖拽移动
           </p>
         </div>
@@ -194,7 +350,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             quadrant="do-first"
             title="🔥 重要且紧急"
             description="立即处理"
-            tasks={tasks['do-first']}
+            tasks={filteredTasks['do-first']}
             color="red"
             onUpdate={handleUpdate}
           />
@@ -203,7 +359,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             quadrant="schedule"
             title="📅 重要不紧急"
             description="安排时间"
-            tasks={tasks.schedule}
+            tasks={filteredTasks.schedule}
             color="blue"
             onUpdate={handleUpdate}
           />
@@ -212,7 +368,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             quadrant="delegate"
             title="⚡ 不重要但紧急"
             description="考虑委托"
-            tasks={tasks.delegate}
+            tasks={filteredTasks.delegate}
             color="yellow"
             onUpdate={handleUpdate}
           />
@@ -221,7 +377,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             quadrant="eliminate"
             title="📋 不重要不紧急"
             description="考虑取消"
-            tasks={tasks.eliminate}
+            tasks={filteredTasks.eliminate}
             color="gray"
             onUpdate={handleUpdate}
           />
