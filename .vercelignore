@@ -1,0 +1,4 @@
+# 清理缓存,强制重新构建
+.vercel
+.next
+node_modules
