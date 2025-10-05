@@ -83,12 +83,20 @@ export async function getFeaturedProjects(): Promise<{
       throw mapSupabaseError(error);
     }
 
-    // 计算每个项目的任务统计
+    // 计算每个项目的任务统计和真实进度
     const result = (projects || []).map((project) => {
       const tasks = project.tasks || [];
       const totalTasks = tasks.length;
       const completedTasks = tasks.filter((t) => t.status === 'completed').length;
       const inProgressTasks = tasks.filter((t) => t.status === 'in_progress').length;
+
+      // 动态计算进度(排除规划中和待办状态的任务)
+      const planningTasks = tasks.filter((t) => t.status === 'planning').length;
+      const pendingTasks = tasks.filter((t) => t.status === 'pending').length;
+      const actualTasks = totalTasks - planningTasks - pendingTasks;
+      const calculatedProgress = actualTasks > 0
+        ? Math.round((completedTasks / actualTasks) * 100)
+        : 0;
 
       return {
         id: project.id,
@@ -96,7 +104,7 @@ export async function getFeaturedProjects(): Promise<{
         description: project.description,
         status: project.status,
         priority: project.priority,
-        progress: project.progress_percentage || 0,
+        progress: calculatedProgress, // 使用动态计算的进度,而不是数据库字段
         startDate: project.start_date,
         endDate: project.end_date,
         updatedAt: project.updated_at,
