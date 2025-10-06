@@ -125,6 +125,8 @@ export function createValidationErrorResponse(errors: ValidationDetail[]) {
 
 /**
  * 通用API验证装饰器
+ *
+ * Next.js 15+: params 是 Promise,需要 await
  */
 export function withValidation<TBody = any, TQuery = any, TParams = any>(
   handler: (
@@ -141,18 +143,21 @@ export function withValidation<TBody = any, TQuery = any, TParams = any>(
     params?: z.ZodSchema<TParams>
   }
 ) {
-  return withApiErrorHandling(async (request: NextRequest, { params }: { params: any }) => {
+  return withApiErrorHandling(async (request: NextRequest, routeContext: { params: Promise<any> }) => {
     const context: any = {}
+
+    // Next.js 15+: params 是 Promise,需要 await
+    const resolvedParams = await routeContext.params
 
     // 验证路径参数
     if (validationSchemas?.params) {
-      const paramsValidation = validatePathParams(params, validationSchemas.params)
+      const paramsValidation = validatePathParams(resolvedParams, validationSchemas.params)
       if (!paramsValidation.success) {
         createValidationErrorResponse(paramsValidation.errors!)
       }
       context.params = paramsValidation.data
     } else {
-      context.params = params
+      context.params = resolvedParams
     }
 
     // 验证查询参数

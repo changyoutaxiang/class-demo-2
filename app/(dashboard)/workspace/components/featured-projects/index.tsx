@@ -20,13 +20,44 @@ import { useState, useCallback, useTransition } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { toggleFeaturedProject } from '@/lib/services/projects';
+import { toggleFeaturedProject, updateProject, getProjectGroups } from '@/lib/services/projects';
+import { ProjectCard } from './project-card';
 import type { FeaturedProject } from '@/types/workspace';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { UserSelector } from "@/components/members/UserSelector";
+import { useMembersStore } from "@/lib/stores/members-store";
+import { MemberRole } from "@/types/user";
+import { ProjectStatus as DBProjectStatus } from "@/types";
+import { Priority as ProjectPriority } from "@/types";
+import { Loader2, Plus, X, Users } from "lucide-react";
 
 interface FeaturedProjectsProps {
   initialData: FeaturedProject[];
+}
+
+// 项目组类型定义
+interface ProjectGroup {
+  id: string;
+  name: string;
+  color?: string | null;
 }
 
 // 常量定义
@@ -37,6 +68,268 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const [isPending, startTransition] = useTransition();
   const [projects, setProjects] = useState(initialData);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
+
+  // 编辑对话框相关状态
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
+
+  // 表单数据
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    group_id: "",
+    status: "planning" as DBProjectStatus,
+    priority: "medium" as ProjectPriority,
+    start_date: "",
+    end_date: "",
+    owner: "",
+    budget: "",
+    actual_cost: "",
+  });
+
+  // 成员选择相关状态
+  const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
+  const [tempUserId, setTempUserId] = useState<string>('');
+  const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
+  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
+
+  // 获取store方法
+  const { addProjectMember, getUserById } = useMembersStore();
+
+  // 加载项目组数据
+  const loadProjectGroups = useCallback(async () => {
+    try {
+      const groups = await getProjectGroups();
+      if (!groups || groups.length === 0) {
+        toast.warning('暂无项目组，请先在项目管理页面创建项目组');
+      }
+      setProjectGroups(groups || []);
+    } catch (error) {
+      console.error('加载项目组失败:', error);
+      toast.error('加载项目组失败，请稍后重试');
+      setProjectGroups([]); // 确保状态一致
+    }
+  }, []);
+
+  // 重置表单
+  const resetForm = useCallback(() => {
+    setFormData({
+      name: "",
+      description: "",
+      group_id: "",
+      status: "planning" as DBProjectStatus,
+      priority: "medium" as ProjectPriority,
+      start_date: "",
+      end_date: "",
+      owner: "",
+      budget: "",
+      actual_cost: "",
+    });
+    setSelectedMembers([]);
+    setTempUserId('');
+    setTempUserRole('member');
+  }, []);
+
+  // 刷新项目数据
+  const refreshProjects = useCallback(() => {
+    startTransition(() => {
+      router.refresh();
+    });
+  }, [router, startTransition]);
+
+  // 打开编辑对话框
+  const openEditDialog = useCallback(async (projectId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    // 查找项目
+    const project = projects.find(p => p.id === projectId);
+    if (!project) {
+      toast.error('项目不存在');
+      return;
+    }
+
+    setSelectedProject(project);
+    setFormData({
+      name: project.name,
+      description: project.description || "",
+      group_id: project.projectGroup?.id || "",
+      status: project.status,
+      priority: project.priority,
+      start_date: project.startDate || "",
+      end_date: project.endDate || "",
+      owner: project.owner?.id || "",
+      budget: "",  // FeaturedProject 类型中没有 budget 字段
+      actual_cost: "",  // FeaturedProject 类型中没有 actual_cost 字段
+    });
+
+    // 加载项目组数据
+    await loadProjectGroups();
+
+    // 先打开对话框，显示加载状态
+    setIsEditDialogOpen(true);
+    setIsLoadingMembers(true);
+
+    // 异步加载项目的现有成员
+    try {
+      const store = useMembersStore.getState();
+      if (!store.initialized) {
+        // 等待 initialize 完成
+        await store.initialize();
+      }
+
+      const existingMembers = store.getProjectMembers(projectId);
+      const membersList = existingMembers.map(member => ({
+        userId: member.user_id,
+        role: member.role,
+      }));
+      setSelectedMembers(membersList);
+    } catch (error) {
+      console.error('加载项目成员失败:', error);
+      toast.error('加载项目成员失败');
+      setSelectedMembers([]);
+    } finally {
+      setIsLoadingMembers(false);
+    }
+  }, [projects, loadProjectGroups]);
+
+  // 辅助函数：将字符串转换为数字（处理空字符串和无效数字）
+  const parseNumber = (value: string): number | undefined => {
+    if (!value || value.trim() === '') return undefined;
+    const num = parseFloat(value);
+    return isNaN(num) ? undefined : num;
+  };
+
+  // 处理编辑项目
+  const handleEditProject = useCallback(async () => {
+    if (!selectedProject || !formData.name) {
+      toast.error("请填写必填字段");
+      return;
+    }
+
+    // 日期验证：结束日期不能早于开始日期
+    if (formData.start_date && formData.end_date) {
+      const startDate = new Date(formData.start_date);
+      const endDate = new Date(formData.end_date);
+      if (endDate < startDate) {
+        toast.error("结束日期不能早于开始日期");
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      // 准备项目数据（将空字符串转换为 undefined，避免数据库日期字段错误）
+      const projectData = {
+        name: formData.name,
+        description: formData.description || undefined,
+        group_id: formData.group_id || undefined,
+        status: formData.status,
+        priority: formData.priority,
+        start_date: formData.start_date || undefined,
+        end_date: formData.end_date || undefined,
+        owner: formData.owner || undefined,
+        budget: parseNumber(formData.budget),        // 字符串转数字
+        actual_cost: parseNumber(formData.actual_cost), // 字符串转数字
+      };
+
+      await updateProject(selectedProject.id, projectData);
+
+      // 同步成员列表
+      const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
+      const existingMembers = getProjectMembers(selectedProject.id);
+      const existingUserIds = existingMembers.map(m => m.user_id);
+      const selectedUserIds = selectedMembers.map(m => m.userId);
+
+      let removedCount = 0;
+      let addedCount = 0;
+      let updatedCount = 0;
+      const failedOperations: string[] = [];
+
+      // 删除被移除的成员
+      for (const existingMember of existingMembers) {
+        if (!selectedUserIds.includes(existingMember.user_id)) {
+          try {
+            const success = removeMember(selectedProject.id, existingMember.user_id);
+            if (success) {
+              removedCount++;
+            } else {
+              const user = getUserById(existingMember.user_id);
+              failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
+            }
+          } catch (error) {
+            console.error('删除成员失败:', error);
+            const user = getUserById(existingMember.user_id);
+            failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
+          }
+        }
+      }
+
+      // 添加新成员和更新角色
+      for (const selectedMember of selectedMembers) {
+        try {
+          if (!existingUserIds.includes(selectedMember.userId)) {
+            // 新成员
+            const result = await addProjectMember(selectedProject.id, selectedMember.userId, selectedMember.role);
+            if (result) {
+              addedCount++;
+            } else {
+              const user = getUserById(selectedMember.userId);
+              failedOperations.push(`添加 ${user?.name || '未知用户'} 失败（可能已存在）`);
+            }
+          } else {
+            // 现有成员，检查角色是否变化
+            const existingMember = existingMembers.find(m => m.user_id === selectedMember.userId);
+            if (existingMember && existingMember.role !== selectedMember.role) {
+              const result = updateMemberRole(selectedProject.id, selectedMember.userId, selectedMember.role);
+              if (result) {
+                updatedCount++;
+              } else {
+                const user = getUserById(selectedMember.userId);
+                failedOperations.push(`更新 ${user?.name || '未知用户'} 角色失败`);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('成员操作失败:', error);
+          const user = getUserById(selectedMember.userId);
+          failedOperations.push(`操作 ${user?.name || '未知用户'} 失败`);
+        }
+      }
+
+      // 构建反馈消息
+      const operations = [];
+      if (addedCount > 0) operations.push(`添加 ${addedCount} 人`);
+      if (removedCount > 0) operations.push(`移除 ${removedCount} 人`);
+      if (updatedCount > 0) operations.push(`更新 ${updatedCount} 人角色`);
+
+      if (failedOperations.length === 0) {
+        if (operations.length > 0) {
+          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
+        } else {
+          toast.success("项目信息更新成功");
+        }
+      } else {
+        if (operations.length > 0) {
+          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
+        } else {
+          toast.success("项目信息更新成功");
+        }
+        toast.warning(`部分成员操作失败:\n${failedOperations.join('\n')}`);
+      }
+
+      setIsEditDialogOpen(false);
+      setSelectedProject(null);
+      resetForm();
+      refreshProjects();
+    } catch (error) {
+      console.error("更新项目失败:", error);
+      toast.error("更新项目失败，请重试");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [selectedProject, formData, selectedMembers, addProjectMember, getUserById, resetForm, refreshProjects]);
 
   // 取消重点项目 - 使用乐观更新
   const handleToggleFeatured = useCallback(async (projectId: string, e: React.MouseEvent) => {
@@ -100,7 +393,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+          <div className="flex-col items-center justify-center py-12 text-gray-400">
             <span className="text-4xl mb-3">⚡</span>
             <p className="text-center">暂无重点项目</p>
             <p className="text-sm text-gray-500 mt-2">
@@ -121,112 +414,316 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   }
 
   return (
-    <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">⚡</span>
-            <span>重点项目</span>
+    <>
+      <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-white flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">⚡</span>
+              <span>重点项目</span>
+            </div>
+            <Badge variant="secondary" className="font-normal">
+              {projects.length}/{MAX_FEATURED_PROJECTS}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {projects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onToggleFeatured={handleToggleFeatured}
+                isTogglingFeatured={togglingFeaturedId === project.id}
+                onEdit={openEditDialog}
+              />
+            ))}
           </div>
-          <Badge variant="secondary" className="font-normal">
-            {projects.length}/{MAX_FEATURED_PROJECTS}
-          </Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {projects.map((project) => (
-            <div
-              key={project.id}
-              className="bg-[#0f172a] rounded-lg p-4 hover:bg-[#475569]/20 transition-colors cursor-pointer group border border-[#475569] hover:border-[#3b82f6]"
-              onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-start gap-2 flex-1 min-w-0">
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-white font-medium truncate group-hover:text-[#3b82f6] transition-colors">
-                      {project.name}
-                    </h4>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {project.projectGroup.name || '未分组'}
-                    </p>
+
+          {/* 提示：最多显示数量 */}
+          {projects.length === MAX_FEATURED_PROJECTS && (
+            <p className="text-xs text-gray-500 text-center mt-4">
+              最多显示 {MAX_FEATURED_PROJECTS} 个重点项目
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 编辑项目对话框 */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>编辑项目</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              修改项目信息
+            </DialogDescription>
+          </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">项目名称</Label>
+              <Input
+                id="edit-name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="bg-[#0f172a] border-[#475569]"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-group">项目组</Label>
+              <Select
+                value={formData.group_id}
+                onValueChange={(value) => setFormData({ ...formData, group_id: value })}
+              >
+                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                  <SelectValue placeholder="选择项目组" />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#475569]">
+                  {projectGroups.map((group) => (
+                    <SelectItem key={group.id} value={group.id} className="text-white">
+                      {group.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-description">项目描述</Label>
+            <Textarea
+              id="edit-description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-status">状态</Label>
+              <Select
+                value={formData.status}
+                onValueChange={(value) => setFormData({ ...formData, status: value as ProjectStatus })}
+              >
+                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#475569]">
+                  <SelectItem value="planning" className="text-white">规划中</SelectItem>
+                  <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
+                  <SelectItem value="completed" className="text-white">已完成</SelectItem>
+                  <SelectItem value="archived" className="text-white">已归档</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-priority">优先级</Label>
+              <Select
+                value={formData.priority}
+                onValueChange={(value) => setFormData({ ...formData, priority: value as ProjectPriority })}
+              >
+                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#1e293b] border-[#475569]">
+                  <SelectItem value="urgent" className="text-white">紧急</SelectItem>
+                  <SelectItem value="high" className="text-white">高</SelectItem>
+                  <SelectItem value="medium" className="text-white">中</SelectItem>
+                  <SelectItem value="low" className="text-white">低</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-start_date">开始日期</Label>
+              <Input
+                id="edit-start_date"
+                type="date"
+                value={formData.start_date}
+                onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                className="bg-[#0f172a] border-[#475569]"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-end_date">结束日期</Label>
+              <Input
+                id="edit-end_date"
+                type="date"
+                value={formData.end_date}
+                onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                className="bg-[#0f172a] border-[#475569]"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-owner">项目负责人</Label>
+              <UserSelector
+                value={formData.owner}
+                onValueChange={(value) => setFormData({ ...formData, owner: value })}
+                placeholder="选择项目负责人"
+                className="bg-[#0f172a] border-[#475569]"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-budget">项目预算 (元)</Label>
+              <Input
+                id="edit-budget"
+                type="number"
+                placeholder="0"
+                value={formData.budget}
+                onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+                className="bg-[#0f172a] border-[#475569]"
+              />
+            </div>
+          </div>
+
+          {/* 成员管理区域 */}
+          <div className="space-y-3 pt-2 border-t border-[#475569]">
+            <Label>项目成员</Label>
+
+            {isLoadingMembers ? (
+              <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
+                <div className="flex items-center gap-2 text-gray-400">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-sm">加载成员中...</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {/* 添加成员 */}
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <UserSelector
+                      value={tempUserId}
+                      onValueChange={setTempUserId}
+                      projectId={selectedProject?.id}
+                      excludeMembers={false}
+                      placeholder="选择成员"
+                      className="bg-[#0f172a] border-[#475569]"
+                    />
                   </div>
+                  <Select value={tempUserRole} onValueChange={(value) => setTempUserRole(value as MemberRole)}>
+                    <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[#1e293b] border-[#475569]">
+                      <SelectItem value="admin" className="text-white">管理员</SelectItem>
+                      <SelectItem value="member" className="text-white">成员</SelectItem>
+                      <SelectItem value="viewer" className="text-white">观察者</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 shrink-0 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 transition-all"
-                    onClick={(e) => handleToggleFeatured(project.id, e)}
-                    disabled={togglingFeaturedId === project.id}
-                    title="取消重点项目"
+                    type="button"
+                    onClick={() => {
+                      if (!tempUserId) {
+                        toast.warning("请先选择用户");
+                        return;
+                      }
+                      if (selectedMembers.some(m => m.userId === tempUserId)) {
+                        toast.warning("该用户已添加");
+                        return;
+                      }
+                      setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                      setTempUserId('');
+                      setTempUserRole('member');
+                      toast.success("成员已添加");
+                    }}
+                    disabled={!tempUserId}
+                    className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {togglingFeaturedId === project.id ? (
-                      <div className="h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <Zap className="h-3 w-3 fill-yellow-500" />
-                    )}
+                    <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-                <Badge className={`text-xs shrink-0 ml-2 ${
-                  project.priority === 'urgent' ? 'bg-red-500/20 text-red-500' :
-                  project.priority === 'high' ? 'bg-orange-500/20 text-orange-500' :
-                  project.priority === 'medium' ? 'bg-blue-500/20 text-blue-500' :
-                  'bg-gray-500/20 text-gray-500'
-                }`}>
-                  {project.priority === 'urgent' ? '紧急' :
-                   project.priority === 'high' ? '高' :
-                   project.priority === 'medium' ? '中' : '低'}
-                </Badge>
-              </div>
 
-              <div className="space-y-1 mb-3">
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-400">进度</span>
-                  <span className="text-white">{project.progress || 0}%</span>
-                </div>
-                <div className="h-1.5 bg-[#1e293b] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 transition-all"
-                    style={{ width: `${project.progress || 0}%` }}
-                  />
-                </div>
-              </div>
+                {/* 已选成员列表 */}
+                {selectedMembers.length > 0 ? (
+                  <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569] max-h-64 overflow-y-auto">
+                    <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
+                    {selectedMembers.map((member, index) => {
+                      const user = getUserById(member.userId);
+                      if (!user) return null;
 
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1 text-gray-400">
-                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>{project.taskStats.completed || 0}/{project.taskStats.total || 0} 任务</span>
-                </div>
-                <div className={`flex items-center gap-1 ${
-                  project.status === 'active' ? 'text-blue-500' :
-                  project.status === 'completed' ? 'text-green-500' :
-                  'text-gray-400'
-                }`}>
-                  <div className={`w-1.5 h-1.5 rounded-full ${
-                    project.status === 'active' ? 'bg-blue-500' :
-                    project.status === 'completed' ? 'bg-green-500' :
-                    'bg-gray-400'
-                  }`} />
-                  <span>
-                    {project.status === 'planning' ? '规划中' :
-                     project.status === 'active' ? '进行中' :
-                     project.status === 'completed' ? '已完成' :
-                     project.status === 'on_hold' ? '搁置中' : '已取消'}
-                  </span>
-                </div>
+                      return (
+                        <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="text-sm truncate">{user.name}</span>
+                            <Select
+                              value={member.role}
+                              onValueChange={(value) => {
+                                const updated = [...selectedMembers];
+                                updated[index] = { ...updated[index], role: value as MemberRole };
+                                setSelectedMembers(updated);
+                              }}
+                            >
+                              <SelectTrigger className="h-6 w-24 bg-[#0f172a] border-[#475569] text-xs">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="bg-[#1e293b] border-[#475569]">
+                                <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
+                                <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
+                                <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-4 bg-[#0f172a] rounded-lg border border-[#475569] text-center">
+                    <Users className="h-8 w-8 text-gray-500 mx-auto mb-2" />
+                    <p className="text-sm text-gray-400">暂无成员，请添加项目成员</p>
+                  </div>
+                )}
               </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
+              <Input
+                id="edit-actual-cost"
+                type="number"
+                placeholder="0"
+                value={formData.actual_cost}
+                onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
+                className="bg-[#0f172a] border-[#475569]"
+              />
             </div>
-          ))}
+            <div></div>
+          </div>
         </div>
-
-        {/* 提示：最多显示数量 */}
-        {projects.length === MAX_FEATURED_PROJECTS && (
-          <p className="text-xs text-gray-500 text-center mt-4">
-            最多显示 {MAX_FEATURED_PROJECTS} 个重点项目
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setIsEditDialogOpen(false)}
+            className="border-[#475569] text-gray-300 hover:bg-[#475569]"
+          >
+            取消
+          </Button>
+          <Button
+            type="submit"
+            onClick={handleEditProject}
+            disabled={isSubmitting}
+            className="bg-[#3b82f6] hover:bg-[#2563eb]"
+          >
+            {isSubmitting ? '保存中...' : '保存'}
+          </Button>
+        </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

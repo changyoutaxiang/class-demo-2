@@ -6,8 +6,8 @@ import dynamic from "next/dynamic";
 import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 
 // 动态导入看板组件，提升初始加载性能
-const KanbanBoard = dynamic(
-  () => import("@/components/kanban/KanbanBoard").then(mod => ({ default: mod.KanbanBoard })),
+const DynamicKanbanBoard = dynamic(
+  () => import("@/components/kanban/KanbanBoard").then((mod) => mod.KanbanBoard),
   {
     loading: () => <KanbanLoadingSkeleton />,
     ssr: false // 看板组件不需要服务端渲染
@@ -19,7 +19,7 @@ function KanbanPageWrapper() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('projectId');
 
-  return <KanbanBoard projectId={projectId} />;
+  return <DynamicKanbanBoard projectId={projectId} />;
 }
 
 

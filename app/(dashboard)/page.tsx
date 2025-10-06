@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase/client";
+import { format, parseISO, differenceInHours } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -61,12 +62,7 @@ const DashboardSkeleton = dynamic(
   { ssr: false }
 );
 
-// 2. 按需导入date-fns函数
-const format = lazy(() => import('date-fns').then(mod => ({ default: mod.format })));
-const startOfWeek = lazy(() => import('date-fns').then(mod => ({ default: mod.startOfWeek })));
-const endOfWeek = lazy(() => import('date-fns').then(mod => ({ default: mod.endOfWeek })));
-const differenceInHours = lazy(() => import('date-fns').then(mod => ({ default: mod.differenceInHours })));
-const parseISO = lazy(() => import('date-fns').then(mod => ({ default: mod.parseISO })));
+// 2. date-fns 函数已在顶部静态导入，不需要 lazy 加载
 
 // 3. 动态导入lucide图标（减少初始包大小）
 const Icons = {
@@ -85,8 +81,13 @@ const Icons = {
   ChevronRight: lazy(() => import('lucide-react').then(mod => ({ default: mod.ChevronRight }))),
 };
 
+// Next.js 15 修复: 显式类型声明，避免自动注入 params 导致的只读属性错误
+interface DashboardPageProps {
+  // 空接口：此页面不需要 params 或 searchParams
+}
+
 // 仪表盘页面 - 优化版
-export default function DashboardPage() {
+export default function DashboardPage({}: DashboardPageProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [projectGroups, setProjectGroups] = useState<EnrichedProjectGroup[]>([]);
@@ -216,7 +217,6 @@ export default function DashboardPage() {
 
   // 获取相对时间显示
   const getRelativeTime = useCallback((createdAt: string) => {
-    const { parseISO, differenceInHours, format } = require('date-fns');
     const date = parseISO(createdAt);
     const now = new Date();
     const hours = differenceInHours(now, date);
@@ -251,12 +251,7 @@ export default function DashboardPage() {
         <div>
           <h2 className="text-3xl font-bold text-white">仪表盘</h2>
           <p className="text-gray-400 mt-1">
-            <Suspense fallback="加载中...">
-              {(() => {
-                const { format } = require('date-fns');
-                return format(new Date(), "yyyy年MM月dd日 EEEE", { locale: zhCN });
-              })()}
-            </Suspense>
+            {format(new Date(), "yyyy年MM月dd日 EEEE", { locale: zhCN })}
           </p>
         </div>
         <div className="flex items-center gap-2 text-sm text-gray-400">
@@ -362,7 +357,7 @@ export default function DashboardPage() {
                         {project.status === 'planning' ? '规划中' :
                          project.status === 'in_progress' ? '进行中' :
                          project.status === 'completed' ? '已完成' :
-                         project.status === 'on_hold' ? '搁置中' : '已取消'}
+                         project.status === 'archived' ? '已归档' : '未知状态'}
                       </span>
                     </div>
                   </div>

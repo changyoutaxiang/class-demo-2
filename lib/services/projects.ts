@@ -197,8 +197,9 @@ export async function updateProject(id: string, updates: any) {
 
   // 如果有预算或实际成本更新，处理项目预算
   if (updates.budget !== undefined || updates.actual_cost !== undefined) {
-    const budgetValue = updates.budget === "" ? null : parseFloat(updates.budget)
-    const actualCostValue = updates.actual_cost === "" ? null : parseFloat(updates.actual_cost)
+    // budget 和 actual_cost 现在可能是 number | undefined
+    const budgetValue = typeof updates.budget === 'number' ? updates.budget : null
+    const actualCostValue = typeof updates.actual_cost === 'number' ? updates.actual_cost : null
 
     if ((budgetValue && budgetValue > 0) || (actualCostValue && actualCostValue > 0)) {
       // 检查是否已存在预算记录

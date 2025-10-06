@@ -1,4 +1,4 @@
-import { createBrowserClient } from '@supabase/ssr';
+import { supabase } from '@/lib/supabase/client';
 import { format } from 'date-fns';
 
 export interface BackupMetadata {
@@ -26,10 +26,8 @@ export interface BackupData {
 }
 
 export class BackupManager {
-  private supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  // ✅ 使用统一的浏览器客户端实例
+  private supabase = supabase;
 
   // 创建备份
   async createBackup(name?: string): Promise<BackupData> {

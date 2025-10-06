@@ -5,13 +5,15 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
 import { DashboardAuthGuard } from "@/components/auth/auth-guard";
 import { PageContextProvider } from "@/contexts/page-context";
+import { ReactNode } from "react";
 
 // 响应式布局 - 移动端全屏，桌面端固定侧边栏102px
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Next.js 15 修复: 显式类型声明，避免自动注入 params 导致的只读属性错误
+interface DashboardLayoutProps {
+  children: ReactNode;
+}
+
+export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <DashboardAuthGuard>
       <PageContextProvider>

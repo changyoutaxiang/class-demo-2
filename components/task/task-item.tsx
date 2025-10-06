@@ -24,6 +24,7 @@ import { TimeStats } from "@/components/time/time-stats";
 import SubtaskItem from "./subtask-item";
 import { toast } from "sonner";
 import { Task, Subtask, SubtaskDependency, TaskStatus, Priority } from "@/types";
+import { UserDisplay } from "@/components/members/UserSelector";
 
 // 子任务类型（带映射字段） - 继承原始Subtask并扩展
 interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
@@ -106,10 +107,17 @@ const TaskItem = React.memo<TaskItemProps>(({
             </Badge>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 text-sm text-gray-400">
-              <User className="h-4 w-4" />
-              <span>{task.assignee}</span>
-            </div>
+            {task.assignee ? (
+              <UserDisplay
+                userId={task.assignee}
+                showAvatar={true}
+                showDepartment={false}
+                avatarSize="xs"
+                className="text-sm text-gray-400"
+              />
+            ) : (
+              <span className="text-sm text-gray-400">未分配</span>
+            )}
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-400">
                 {task.subtasks?.length || 0} 子任务

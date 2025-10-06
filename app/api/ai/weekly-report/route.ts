@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseClient } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
-
-const supabase = createSupabaseClient();
 
 interface WeeklyReportSection {
   title: string;
@@ -31,6 +29,7 @@ interface WeeklyReport {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createClient();
     const { startDate, endDate, projectGroupId } = await request.json();
 
     // 设置默认日期范围（最近一周）

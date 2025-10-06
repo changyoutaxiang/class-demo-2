@@ -29,11 +29,12 @@ export const metadata: Metadata = {
   description: "专业的项目管理工具，支持AI智能分析",
 };
 
-export default function RootLayout({
-  children,
-}: {
+// Next.js 15 修复: 显式类型声明，避免自动注入 params 导致的只读属性错误
+interface RootLayoutProps {
   children: React.ReactNode;
-}) {
+}
+
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <body className="font-sans antialiased">

@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseClient } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
-
-const supabase = createSupabaseClient();
 
 interface RiskAlert {
   riskType: 'timeline' | 'resource' | 'quality' | 'scope' | 'dependency' | 'communication';
@@ -27,6 +25,7 @@ interface RiskAnalysis {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createClient();
     const { projectId } = await request.json();
 
     if (!projectId) {

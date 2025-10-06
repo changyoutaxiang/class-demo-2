@@ -52,6 +52,7 @@ export async function getFeaturedProjects(): Promise<{
   try {
     const supabase = await createServerSupabaseClient();
 
+    // Step 1: 查询项目数据（包含 owner VARCHAR 字段）
     const { data: projects, error } = await supabase
       .from('projects')
       .select(
@@ -65,6 +66,7 @@ export async function getFeaturedProjects(): Promise<{
         start_date,
         end_date,
         updated_at,
+        owner,
         project_group:project_groups!inner(
           id,
           name
@@ -83,18 +85,90 @@ export async function getFeaturedProjects(): Promise<{
       throw mapSupabaseError(error);
     }
 
-    // 计算每个项目的任务统计和真实进度
+    // Step 2: 批量获取用户信息
+    let usersMap = new Map<string, { id: string; name: string; avatar: string | null }>();
+
+    if (projects && projects.length > 0) {
+      // 收集所有非空的 owner ID
+      const ownerIds = projects
+        .map((p) => p.owner)
+        .filter((id): id is string => Boolean(id));
+
+      if (ownerIds.length > 0) {
+        // 支持两种 owner 格式：UUID 或姓名
+        // 需要分别查询，因为 UUID 字段无法直接与姓名字符串比较
+
+        // 判断哪些是 UUID 格式 (8-4-4-4-12 格式)
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const uuidOwners = ownerIds.filter((id) => uuidRegex.test(id));
+        const nameOwners = ownerIds.filter((id) => !uuidRegex.test(id));
+
+        let allUsers: any[] = [];
+
+        // 查询通过 UUID
+        if (uuidOwners.length > 0) {
+          const { data: uuidUsers, error: uuidError } = await supabase
+            .from('users')
+            .select('id, name, avatar')
+            .in('id', uuidOwners);
+
+          if (uuidError) {
+            logError(uuidError, 'getFeaturedProjects:users:uuid', {
+              context: 'Failed to fetch users by UUID',
+              uuidOwners,
+            });
+          } else if (uuidUsers) {
+            allUsers = [...allUsers, ...uuidUsers];
+          }
+        }
+
+        // 查询通过姓名
+        if (nameOwners.length > 0) {
+          const { data: nameUsers, error: nameError } = await supabase
+            .from('users')
+            .select('id, name, avatar')
+            .in('name', nameOwners);
+
+          if (nameError) {
+            logError(nameError, 'getFeaturedProjects:users:name', {
+              context: 'Failed to fetch users by name',
+              nameOwners,
+            });
+          } else if (nameUsers) {
+            allUsers = [...allUsers, ...nameUsers];
+          }
+        }
+
+        // 创建用户 Map 以便快速查找 (O(1))
+        // 同时支持通过 id 和 name 查找，因为 owner 字段可能存储任一格式
+        if (allUsers.length > 0) {
+          allUsers.forEach((u) => {
+            const userData = {
+              id: u.id,
+              name: u.name,
+              avatar: u.avatar || null,
+            };
+            usersMap.set(u.id, userData); // 通过 UUID 查找
+            usersMap.set(u.name, userData); // 通过姓名查找
+          });
+        }
+      }
+    }
+
+    // Step 3: 计算每个项目的任务统计和真实进度，合并用户信息
     const result = (projects || []).map((project) => {
       const tasks = project.tasks || [];
       const totalTasks = tasks.length;
       const completedTasks = tasks.filter((t) => t.status === 'done').length;
       const inProgressTasks = tasks.filter((t) => t.status === 'in_progress').length;
 
-      // 计算进度：使用总任务数作为分母，确保显示和计算一致
-      // 进度 = 已完成任务数 / 总任务数
-      const calculatedProgress = totalTasks > 0
-        ? Math.round((completedTasks / totalTasks) * 100)
-        : 0;
+      // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
+      // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts:58-59）
+      const activeTasks = tasks.filter((t) => t.status !== 'planning' && t.status !== 'pending').length;
+      const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
+
+      // 从 Map 中获取用户信息（支持通过 UUID 或姓名查找）
+      const owner = project.owner ? usersMap.get(project.owner) || null : null;
 
       return {
         id: project.id,
@@ -102,7 +176,7 @@ export async function getFeaturedProjects(): Promise<{
         description: project.description,
         status: project.status,
         priority: project.priority,
-        progress: calculatedProgress,
+        progress,
         startDate: project.start_date,
         endDate: project.end_date,
         updatedAt: project.updated_at,
@@ -115,7 +189,9 @@ export async function getFeaturedProjects(): Promise<{
           total: totalTasks,
           completed: completedTasks,
           inProgress: inProgressTasks,
+          active: activeTasks,  // 添加活动任务数（排除planning和pending）
         },
+        owner,
       };
     });
 

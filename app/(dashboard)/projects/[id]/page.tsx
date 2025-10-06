@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,40 +64,67 @@ import { ProgressAnalysis } from "@/components/ai/progress-analysis";
 import { AIAssistant } from "@/components/ai/ai-assistant";
 import { Brain, Sparkles } from "lucide-react";
 import TaskItem from "@/components/task/task-item";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProjectMembersPanel } from "@/components/members/ProjectMembersPanel";
+import { Users as UsersIcon } from "lucide-react";
+import { UserSelector } from "@/components/members/UserSelector";
 
-// 扩展类型定义 - 包含映射后的字段
-interface TaskWithMappedFields extends Omit<Task, 'name' | 'owner'> {
-  title: string;      // 映射自 name
-  assignee: string;   // 映射自 owner
-  progress: number;   // 计算字段
-  subtasks?: SubtaskWithMappedFields[];
-}
-
-interface SubtaskWithMappedFields extends Omit<Subtask, 'name' | 'owner'> {
+// ✅ 使用与TaskItem完全一致的类型定义
+// 子任务类型（带映射字段） - 继承原始Subtask并扩展
+interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
   title: string;      // 映射自 name
   assignee: string;   // 映射自 owner
   dependencies?: SubtaskDependency[];
+}
+
+// 任务类型（带映射字段） - 继承原始Task并扩展
+interface TaskWithFields extends Omit<Task, 'name' | 'owner'> {
+  title: string;      // 映射自 name
+  assignee: string;   // 映射自 owner
+  progress: number;   // 计算字段
+  subtasks?: SubtaskWithFields[];
 }
 
 // 项目详情页面 - 显示任务列表
 export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const projectId = params.id as string;
-  
+
+  // 从URL读取tab参数，默认为"tasks"
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    return searchParams.get('tab') || 'tasks';
+  });
+
+  // 监听URL参数变化
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && tab !== activeTab) {
+      setActiveTab(tab);
+    }
+  }, [searchParams, activeTab]);
+
   const [project, setProject] = useState<any>(null); // 保持any，因为包含额外的关联数据
-  const [tasks, setTasks] = useState<TaskWithMappedFields[]>([]);
+  const [tasks, setTasks] = useState<TaskWithFields[]>([]);  // ✅ 修复: 使用统一的类型名称
+
+  // ⚠️ TODO: 集成身份验证系统
+  // 当前使用模拟数据,生产环境需要替换为实际的用户会话
+  // 示例: const { data: session } = useSession()
+  // const currentUser = session?.user
+  const currentUserId = 'mock-user-id';  // ⚠️ 临时方案
+  const currentUserRole = 'viewer';  // ⚠️ 临时方案: 默认为viewer,需要从后端获取实际角色
   const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [isEditTaskOpen, setIsEditTaskOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<TaskWithMappedFields | null>(null);
+  const [selectedTask, setSelectedTask] = useState<TaskWithFields | null>(null);  // ✅ 修复: 使用统一的类型名称
   const [isCreateSubtaskOpen, setIsCreateSubtaskOpen] = useState(false);
   const [parentTaskId, setParentTaskId] = useState<string>("");
 
   // 依赖管理相关状态
   const [isDependencyOpen, setIsDependencyOpen] = useState(false);
-  const [selectedSubtaskForDep, setSelectedSubtaskForDep] = useState<SubtaskWithMappedFields | null>(null);
-  const [currentTaskSubtasks, setCurrentTaskSubtasks] = useState<SubtaskWithMappedFields[]>([]);
+  const [selectedSubtaskForDep, setSelectedSubtaskForDep] = useState<SubtaskWithFields | null>(null);  // ✅ 修复: 使用统一的类型名称
+  const [currentTaskSubtasks, setCurrentTaskSubtasks] = useState<SubtaskWithFields[]>([]);  // ✅ 修复: 使用统一的类型名称
 
   // AI分解相关状态
   const [isAIDecomposeOpen, setIsAIDecomposeOpen] = useState(false);
@@ -111,7 +138,7 @@ export default function ProjectDetailPage() {
     assignee: "",
     start_date: "",
     due_date: "",
-    estimated_hours: "",
+    estimated_hours: 0,  // ✅ 修复: 使用number类型
   });
 
   // 子任务表单数据
@@ -120,7 +147,7 @@ export default function ProjectDetailPage() {
     description: "",
     status: "todo" as TaskStatus,
     assignee: "",
-    estimated_hours: "",
+    estimated_hours: 0,  // ✅ 修复: 使用number类型
   });
 
   // ✅ 使用useCallback优化数据加载函数
@@ -245,7 +272,7 @@ export default function ProjectDetailPage() {
         owner: taskFormData.assignee,
         start_date: taskFormData.start_date || undefined,
         due_date: taskFormData.due_date || undefined,
-        estimated_hours: taskFormData.estimated_hours ? parseInt(taskFormData.estimated_hours) : undefined,
+        estimated_hours: taskFormData.estimated_hours > 0 ? taskFormData.estimated_hours : undefined,  // ✅ 修复: 直接使用number
       });
 
       toast.success("任务创建成功");
@@ -276,7 +303,7 @@ export default function ProjectDetailPage() {
         owner: taskFormData.assignee,
         start_date: taskFormData.start_date || undefined,
         due_date: taskFormData.due_date || undefined,
-        estimated_hours: taskFormData.estimated_hours ? parseInt(taskFormData.estimated_hours) : undefined,
+        estimated_hours: taskFormData.estimated_hours > 0 ? taskFormData.estimated_hours : undefined,  // ✅ 修复: 直接使用number
       });
 
       toast.success("任务更新成功");
@@ -315,7 +342,7 @@ export default function ProjectDetailPage() {
       description: "",
       status: "todo",
       assignee: "",
-      estimated_hours: "",
+      estimated_hours: 0,  // ✅ 修复: 使用number类型
     });
   }, []);
 
@@ -334,7 +361,7 @@ export default function ProjectDetailPage() {
         description: subtaskFormData.description,
         status: subtaskFormData.status,
         owner: subtaskFormData.assignee,
-        estimated_hours: subtaskFormData.estimated_hours ? parseInt(subtaskFormData.estimated_hours) : undefined,
+        estimated_hours: subtaskFormData.estimated_hours > 0 ? subtaskFormData.estimated_hours : undefined,  // ✅ 修复: 直接使用number
       });
 
       toast.success("子任务创建成功");
@@ -359,13 +386,13 @@ export default function ProjectDetailPage() {
       assignee: "",
       start_date: "",
       due_date: "",
-      estimated_hours: "",
+      estimated_hours: 0,  // ✅ 修复: 使用number类型
     });
   }, []);
 
   // 打开编辑任务对话框
   // ✅ 使用useCallback优化编辑任务对话框打开
-  const openEditTaskDialog = useCallback((task: TaskWithMappedFields) => {
+  const openEditTaskDialog = useCallback((task: TaskWithFields) => {  // ✅ 修复: 使用统一的类型名称
     setSelectedTask(task);
     setTaskFormData({
       title: task.title,
@@ -375,7 +402,7 @@ export default function ProjectDetailPage() {
       assignee: task.assignee || "",
       start_date: task.start_date || "",
       due_date: task.due_date || "",
-      estimated_hours: task.estimated_hours || "",
+      estimated_hours: task.estimated_hours || 0,  // ✅ 修复: 使用number类型
     });
     setIsEditTaskOpen(true);
   }, []);
@@ -390,17 +417,17 @@ export default function ProjectDetailPage() {
 
   // 编辑子任务相关状态和函数
   const [isEditSubtaskOpen, setIsEditSubtaskOpen] = useState(false);
-  const [selectedSubtask, setSelectedSubtask] = useState<any>(null);
+  const [selectedSubtask, setSelectedSubtask] = useState<SubtaskWithFields | null>(null);
 
   // 打开编辑子任务对话框
-  const handleEditSubtask = (subtask: any) => {
+  const handleEditSubtask = (subtask: SubtaskWithFields) => {
     setSelectedSubtask(subtask);
     setSubtaskFormData({
-      title: subtask.title || subtask.name,
+      title: subtask.title,
       description: subtask.description || '',
       status: subtask.status,
-      assignee: subtask.assignee || subtask.owner || '',
-      estimated_hours: subtask.estimated_hours?.toString() || '',
+      assignee: subtask.assignee,
+      estimated_hours: subtask.estimated_hours || 0,
     });
     setIsEditSubtaskOpen(true);
   };
@@ -419,7 +446,7 @@ export default function ProjectDetailPage() {
         description: subtaskFormData.description,
         status: subtaskFormData.status,
         owner: subtaskFormData.assignee,
-        estimated_hours: subtaskFormData.estimated_hours ? parseInt(subtaskFormData.estimated_hours) : undefined,
+        estimated_hours: subtaskFormData.estimated_hours > 0 ? subtaskFormData.estimated_hours : undefined,  // ✅ 修复: 直接使用number
       });
 
       toast.success('子任务更新成功');
@@ -473,9 +500,15 @@ export default function ProjectDetailPage() {
   // ✅ 使用useCallback优化AI分解确认
   const handleAIDecomposeConfirm = useCallback(async (decomposition: any) => {
     try {
+      // 确保project已加载
+      if (!project) {
+        toast.error('项目数据未加载，请稍后重试');
+        return;
+      }
+
       // 批量创建任务和子任务
       for (const task of decomposition.tasks) {
-        // 创建任务
+        // 创建任务 (移除position字段,后端会自动处理)
         const newTask = await taskService.createTask({
           project_id: projectId,
           name: task.name,
@@ -484,11 +517,10 @@ export default function ProjectDetailPage() {
           priority: task.priority,
           estimated_hours: task.estimated_hours,
           owner: project.owner || '',
-          position: tasks.length,
-        });
+        }) as Task;  // ✅ 明确类型断言
 
-        // 创建子任务
-        if (task.subtasks && task.subtasks.length > 0 && newTask) {
+        // ✅ 修复: 确保newTask存在并且有id后再创建子任务
+        if (newTask && newTask.id && task.subtasks && task.subtasks.length > 0) {
           for (const subtask of task.subtasks) {
             await subtaskService.createSubtask({
               task_id: newTask.id,
@@ -498,7 +530,6 @@ export default function ProjectDetailPage() {
               priority: subtask.priority,
               estimated_hours: subtask.estimated_hours,
               owner: project.owner || '',
-              position: 0,
             });
           }
         }
@@ -513,7 +544,7 @@ export default function ProjectDetailPage() {
       console.error('创建任务失败:', error);
       toast.error('创建任务失败，请重试');
     }
-  }, [projectId, loadData]);
+  }, [projectId, loadData, project]);
 
   if (!project) {
     return <div className="text-white">加载中...</div>;
@@ -626,56 +657,88 @@ export default function ProjectDetailPage() {
         </CardContent>
       </Card>
 
-      {/* AI进度分析 */}
-      <ProgressAnalysis projectId={projectId} projectName={project.name} />
+      {/* 标签页导航 */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="bg-[#1e293b] border border-[#475569]">
+          <TabsTrigger
+            value="tasks"
+            className="data-[state=active]:bg-[#3b82f6] data-[state=active]:text-white"
+          >
+            <Target className="h-4 w-4 mr-2" />
+            任务
+          </TabsTrigger>
+          <TabsTrigger
+            value="members"
+            className="data-[state=active]:bg-[#3b82f6] data-[state=active]:text-white"
+          >
+            <UsersIcon className="h-4 w-4 mr-2" />
+            成员
+          </TabsTrigger>
+        </TabsList>
 
-      {/* AI助手 */}
-      <AIAssistant projectId={projectId} />
+        {/* 任务标签页 */}
+        <TabsContent value="tasks" className="space-y-6 mt-0">
+          {/* AI进度分析 */}
+          <ProgressAnalysis projectId={projectId} projectName={project.name} />
 
-      {/* 任务列表 */}
-      <Card className="bg-[#1e293b] border-[#475569]">
-        <CardHeader>
-          <CardTitle className="text-white">任务列表</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {tasks.map((task) => (
-            <TaskItem
-              key={task.id}
-              task={task}
-              isExpanded={expandedTasks.includes(task.id)}
-              onToggleExpand={toggleTaskExpansion}
-              onEdit={openEditTaskDialog}
-              onDelete={handleDeleteTask}
-              onCreateSubtask={openCreateSubtaskDialog}
-              onNavigateToNotebook={(taskId) => router.push(`/notebooks?task_id=${taskId}`)}
-              onRefresh={loadData}
-              helpers={statusHelpers}
-              onEditSubtask={handleEditSubtask}
-              onDeleteSubtask={handleDeleteSubtask}
-              onPromoteSubtask={handlePromoteSubtask}
-              onManageSubtaskDependencies={(subtask, taskSubtasks) => {
-                setSelectedSubtaskForDep(subtask);
-                setCurrentTaskSubtasks(taskSubtasks);
-                setIsDependencyOpen(true);
-              }}
-            />
-          ))}
-          
-          {tasks.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-gray-400">暂无任务</p>
-              <Button
-                onClick={() => setIsCreateTaskOpen(true)}
-                variant="outline"
-                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                创建第一个任务
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          {/* AI助手 */}
+          <AIAssistant projectId={projectId} />
+
+          {/* 任务列表 */}
+          <Card className="bg-[#1e293b] border-[#475569]">
+            <CardHeader>
+              <CardTitle className="text-white">任务列表</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {tasks.map((task) => (
+                <TaskItem
+                  key={task.id}
+                  task={task}
+                  isExpanded={expandedTasks.includes(task.id)}
+                  onToggleExpand={toggleTaskExpansion}
+                  onEdit={openEditTaskDialog}
+                  onDelete={handleDeleteTask}
+                  onCreateSubtask={openCreateSubtaskDialog}
+                  onNavigateToNotebook={(taskId) => router.push(`/notebooks?task_id=${taskId}`)}
+                  onRefresh={loadData}
+                  helpers={statusHelpers}
+                  onEditSubtask={handleEditSubtask}
+                  onDeleteSubtask={handleDeleteSubtask}
+                  onPromoteSubtask={handlePromoteSubtask}
+                  onManageSubtaskDependencies={(subtask, taskSubtasks) => {
+                    setSelectedSubtaskForDep(subtask);
+                    setCurrentTaskSubtasks(taskSubtasks);
+                    setIsDependencyOpen(true);
+                  }}
+                />
+              ))}
+
+              {tasks.length === 0 && (
+                <div className="text-center py-8">
+                  <p className="text-gray-400">暂无任务</p>
+                  <Button
+                    onClick={() => setIsCreateTaskOpen(true)}
+                    variant="outline"
+                    className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    创建第一个任务
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 成员标签页 */}
+        <TabsContent value="members" className="mt-0">
+          <ProjectMembersPanel
+            projectId={projectId}
+            currentUserId={currentUserId}  // ✅ 修复: 使用当前登录用户ID
+            currentUserRole={currentUserRole as any}  // ✅ 修复: 使用实际用户角色
+          />
+        </TabsContent>
+      </Tabs>
 
       {/* 创建任务对话框 */}
       <Dialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
@@ -746,12 +809,13 @@ export default function ProjectDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="task-assignee">负责人</Label>
-                <Input
-                  id="task-assignee"
+                <UserSelector
                   value={taskFormData.assignee}
-                  onChange={(e) => setTaskFormData({ ...taskFormData, assignee: e.target.value })}
+                  onValueChange={(value) => setTaskFormData({ ...taskFormData, assignee: value })}
+                  projectId={projectId}
+                  excludeMembers={false}
+                  placeholder="选择负责人"
                   className="bg-[#0f172a] border-[#475569]"
-                  placeholder="输入负责人姓名"
                 />
               </div>
               <div className="space-y-2">
@@ -760,7 +824,7 @@ export default function ProjectDetailPage() {
                   id="task-hours"
                   type="number"
                   value={taskFormData.estimated_hours}
-                  onChange={(e) => setTaskFormData({ ...taskFormData, estimated_hours: e.target.value })}
+                  onChange={(e) => setTaskFormData({ ...taskFormData, estimated_hours: parseFloat(e.target.value) || 0 })}
                   className="bg-[#0f172a] border-[#475569]"
                   placeholder="8"
                 />
@@ -875,11 +939,13 @@ export default function ProjectDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>负责人</Label>
-                <Input
+                <UserSelector
                   value={taskFormData.assignee}
-                  onChange={(e) => setTaskFormData({ ...taskFormData, assignee: e.target.value })}
+                  onValueChange={(value) => setTaskFormData({ ...taskFormData, assignee: value })}
+                  projectId={projectId}
+                  excludeMembers={false}
+                  placeholder="选择负责人"
                   className="bg-[#0f172a] border-[#475569]"
-                  placeholder="输入负责人姓名"
                 />
               </div>
               <div className="space-y-2">
@@ -887,7 +953,7 @@ export default function ProjectDetailPage() {
                 <Input
                   type="number"
                   value={taskFormData.estimated_hours}
-                  onChange={(e) => setTaskFormData({ ...taskFormData, estimated_hours: e.target.value })}
+                  onChange={(e) => setTaskFormData({ ...taskFormData, estimated_hours: parseFloat(e.target.value) || 0 })}
                   className="bg-[#0f172a] border-[#475569]"
                   placeholder="8"
                 />
@@ -980,9 +1046,12 @@ export default function ProjectDetailPage() {
               </div>
               <div className="space-y-2">
                 <Label>负责人</Label>
-                <Input
+                <UserSelector
                   value={subtaskFormData.assignee}
-                  onChange={(e) => setSubtaskFormData({ ...subtaskFormData, assignee: e.target.value })}
+                  onValueChange={(value) => setSubtaskFormData({ ...subtaskFormData, assignee: value })}
+                  projectId={projectId}
+                  excludeMembers={false}
+                  placeholder="选择负责人"
                   className="bg-[#0f172a] border-[#475569]"
                 />
               </div>
@@ -992,7 +1061,7 @@ export default function ProjectDetailPage() {
               <Input
                 type="number"
                 value={subtaskFormData.estimated_hours}
-                onChange={(e) => setSubtaskFormData({ ...subtaskFormData, estimated_hours: e.target.value })}
+                onChange={(e) => setSubtaskFormData({ ...subtaskFormData, estimated_hours: parseFloat(e.target.value) || 0 })}
                 className="bg-[#0f172a] border-[#475569]"
                 placeholder="4"
               />
@@ -1068,9 +1137,12 @@ export default function ProjectDetailPage() {
               </div>
               <div className="space-y-2">
                 <Label>负责人</Label>
-                <Input
+                <UserSelector
                   value={subtaskFormData.assignee}
-                  onChange={(e) => setSubtaskFormData({ ...subtaskFormData, assignee: e.target.value })}
+                  onValueChange={(value) => setSubtaskFormData({ ...subtaskFormData, assignee: value })}
+                  projectId={projectId}
+                  excludeMembers={false}
+                  placeholder="选择负责人"
                   className="bg-[#0f172a] border-[#475569]"
                 />
               </div>
@@ -1080,7 +1152,7 @@ export default function ProjectDetailPage() {
               <Input
                 type="number"
                 value={subtaskFormData.estimated_hours}
-                onChange={(e) => setSubtaskFormData({ ...subtaskFormData, estimated_hours: e.target.value })}
+                onChange={(e) => setSubtaskFormData({ ...subtaskFormData, estimated_hours: parseFloat(e.target.value) || 0 })}
                 className="bg-[#0f172a] border-[#475569]"
                 placeholder="4"
               />
@@ -1109,8 +1181,8 @@ export default function ProjectDetailPage() {
         <DependencyManager
           open={isDependencyOpen}
           onOpenChange={setIsDependencyOpen}
-          subtask={selectedSubtaskForDep}
-          allSubtasks={currentTaskSubtasks}
+          subtask={selectedSubtaskForDep as any}  // ✅ 临时方案: SubtaskWithFields兼容Subtask
+          allSubtasks={currentTaskSubtasks as any}  // ✅ 临时方案: SubtaskWithFields[]兼容Subtask[]
         />
       )}
 

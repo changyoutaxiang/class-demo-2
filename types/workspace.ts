@@ -7,6 +7,8 @@
  * - 重点文档类型
  */
 
+import type { ProjectStatus } from '@/types';
+
 /**
  * 艾森豪威尔矩阵象限类型
  *
@@ -26,11 +28,6 @@ export type TaskStatus = 'todo' | 'in_progress' | 'blocked' | 'done' | 'cancelle
  * 任务优先级
  */
 export type TaskPriority = 'urgent' | 'high' | 'medium' | 'low';
-
-/**
- * 项目状态
- */
-export type ProjectStatus = 'planning' | 'active' | 'completed' | 'on_hold' | 'cancelled';
 
 /**
  * 带象限信息的任务
@@ -111,7 +108,13 @@ export interface FeaturedProject {
     total: number;
     completed: number;
     inProgress: number;
+    active: number;  // 活动任务数（排除planning和pending）
   };
+  owner?: {
+    id: string;
+    name: string;
+    avatar?: string | null;
+  } | null;
 }
 
 /**
@@ -175,9 +178,9 @@ export const TaskStatusSchema = z.enum(['todo', 'in_progress', 'blocked', 'done'
 export const TaskPrioritySchema = z.enum(['urgent', 'high', 'medium', 'low']);
 
 /**
- * 项目状态 Schema
+ * 项目状态 Schema（与数据库约束一致）
  */
-export const ProjectStatusSchema = z.enum(['planning', 'active', 'completed', 'on_hold', 'cancelled']);
+export const ProjectStatusSchema = z.enum(['planning', 'in_progress', 'completed', 'archived']);
 
 /**
  * 象限类型 Schema
@@ -200,6 +203,16 @@ const TaskStatsSchema = z.object({
   total: z.number().int().min(0),
   completed: z.number().int().min(0),
   inProgress: z.number().int().min(0),
+  active: z.number().int().min(0),  // 活动任务数（排除planning和pending）
+});
+
+/**
+ * 负责人 Schema
+ */
+const OwnerSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  avatar: z.string().nullable().optional(),
 });
 
 /**
@@ -217,6 +230,7 @@ export const FeaturedProjectSchema = z.object({
   updatedAt: z.string(),
   projectGroup: ProjectGroupSchema,
   taskStats: TaskStatsSchema,
+  owner: OwnerSchema.nullable().optional(),
 });
 
 /**

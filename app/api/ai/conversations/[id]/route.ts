@@ -8,7 +8,7 @@ import { ConversationService } from '@/lib/ai/conversation';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -23,8 +23,9 @@ export async function GET(
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
+    const { id } = await params;
     const conversationService = new ConversationService();
-    const conversation = await conversationService.getConversation(params.id);
+    const conversation = await conversationService.getConversation(id);
 
     // 检查权限（RLS 会处理，但这里也做一次检查）
     if (conversation.user_id !== user.id) {
@@ -44,7 +45,7 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -66,8 +67,9 @@ export async function PATCH(
       return NextResponse.json({ error: '标题不能为空' }, { status: 400 });
     }
 
+    const { id } = await params;
     const conversationService = new ConversationService();
-    await conversationService.updateConversationTitle(params.id, title);
+    await conversationService.updateConversationTitle(id, title);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
@@ -82,7 +84,7 @@ export async function PATCH(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -97,8 +99,9 @@ export async function DELETE(
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
+    const { id } = await params;
     const conversationService = new ConversationService();
-    await conversationService.deleteConversation(params.id);
+    await conversationService.deleteConversation(id);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

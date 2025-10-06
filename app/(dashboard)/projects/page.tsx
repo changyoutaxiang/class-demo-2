@@ -2,30 +2,21 @@
 
 import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Plus,
   Search,
   ChevronRight,
-  MoreVertical,
-  Calendar,
-  Users,
-  CheckCircle2,
-  TrendingUp,
-  AlertCircle,
-  Clock,
-  Edit,
-  Trash2,
   FolderOpen,
   Loader2,
   Maximize2,
   Minimize2,
   Sparkles,
-  DollarSign,
   BookTemplate,
   Archive,
+  X,
+  Users,
 } from "lucide-react";
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
@@ -48,7 +39,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ProjectPriority, ProjectStatus } from "@/types/database";
+import { ProjectPriority, ProjectStatus } from "@/types";
 import { toast } from "sonner";
 import {
   getProjects,
@@ -68,6 +59,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UserSelector } from "@/components/members/UserSelector";
+import { useMembersStore } from "@/lib/stores/members-store";
+import { MemberRole } from "@/types/user";
 
 // 内部组件
 function ProjectsContent() {
@@ -103,6 +97,15 @@ function ProjectsContent() {
     budget: "", // 项目预算
     actual_cost: "", // 项目实际成本
   });
+
+  // 成员选择相关状态
+  const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
+  const [tempUserId, setTempUserId] = useState<string>('');
+  const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
+  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
+
+  // 获取store方法
+  const { addProjectMember, getUserById } = useMembersStore();
 
   // ✅ 加载展开状态
   const loadExpandedState = useCallback(() => {
@@ -193,14 +196,13 @@ function ProjectsContent() {
     setAllExpanded(!allExpanded);
   }, [allExpanded, projectGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
 
-  // ✅ 状态颜色映射 - 使用useCallback缓存
+  // ✅ 状态颜色映射 - 使用useCallback缓存（与数据库约束一致）
   const getStatusColor = useCallback((status: string) => {
     const colors: Record<string, string> = {
       planning: "bg-gray-500",
       in_progress: "bg-blue-500",
       completed: "bg-green-500",
-      on_hold: "bg-yellow-500",
-      cancelled: "bg-red-500",
+      archived: "bg-yellow-500",
     };
     return colors[status] || "bg-gray-500";
   }, []);
@@ -225,31 +227,58 @@ function ProjectsContent() {
 
     setIsSubmitting(true);
     try {
-      // 转换budget和actual_cost为数字
-      // 注意：parseFloat("")返回NaN，需要特殊处理
-      const budgetValue = formData.budget && formData.budget !== ""
-        ? parseFloat(formData.budget)
-        : undefined; // 使用undefined而不是0，让数据库使用默认值
-
-      const actualCostValue = formData.actual_cost && formData.actual_cost !== ""
-        ? parseFloat(formData.actual_cost)
-        : undefined;
-
+      // 准备项目数据
+      // budget和actual_cost保持字符串类型,由服务层处理转换
       const projectData = {
-        ...formData,
-        budget: budgetValue,
-        actual_cost: actualCostValue,
+        name: formData.name,
+        description: formData.description,
+        group_id: formData.group_id,
+        status: formData.status,
+        priority: formData.priority,
+        start_date: formData.start_date,
+        end_date: formData.end_date,
+        owner: formData.owner,
+        budget: formData.budget || undefined,
+        actual_cost: formData.actual_cost || undefined,
       };
 
-      console.log('创建项目前的数据处理:', {
-        原始budget: formData.budget,
-        转换后budget: budgetValue,
-        原始actual_cost: formData.actual_cost,
-        转换后actual_cost: actualCostValue
-      });
+      const newProject = await createProject(projectData) as any;
 
-      await createProject(projectData);
-      toast.success("项目创建成功");
+      // 如果创建成功且有选中的成员，添加成员到项目
+      if (newProject?.id && selectedMembers.length > 0) {
+        let successCount = 0;
+        const failedMembers: string[] = [];
+
+        for (const member of selectedMembers) {
+          try {
+            const result = await addProjectMember(newProject.id, member.userId, member.role);
+            if (result) {
+              successCount++;
+            } else {
+              // addProjectMember返回null表示用户已经是成员
+              const user = getUserById(member.userId);
+              failedMembers.push(user?.name || '未知用户');
+            }
+          } catch (error) {
+            console.error('添加成员失败:', error);
+            const user = getUserById(member.userId);
+            failedMembers.push(user?.name || '未知用户');
+          }
+        }
+
+        // 根据结果显示不同的提示
+        if (successCount > 0 && failedMembers.length === 0) {
+          toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
+        } else if (successCount > 0 && failedMembers.length > 0) {
+          toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
+          toast.error(`以下成员添加失败: ${failedMembers.join(', ')}`);
+        } else if (successCount === 0) {
+          toast.warning(`项目创建成功，但所有成员添加失败`);
+        }
+      } else {
+        toast.success("项目创建成功");
+      }
+
       setIsCreateDialogOpen(false);
 
       // 自动展开新建项目所在的组
@@ -277,31 +306,106 @@ function ProjectsContent() {
 
     setIsSubmitting(true);
     try {
-      // 转换budget和actual_cost为数字
-      // 注意：parseFloat("")返回NaN，需要特殊处理
-      const budgetValue = formData.budget && formData.budget !== ""
-        ? parseFloat(formData.budget)
-        : undefined;
-
-      const actualCostValue = formData.actual_cost && formData.actual_cost !== ""
-        ? parseFloat(formData.actual_cost)
-        : undefined;
-
+      // 准备项目数据
+      // budget和actual_cost保持字符串类型,由服务层处理转换
       const projectData = {
-        ...formData,
-        budget: budgetValue,
-        actual_cost: actualCostValue,
+        name: formData.name,
+        description: formData.description,
+        group_id: formData.group_id,
+        status: formData.status,
+        priority: formData.priority,
+        start_date: formData.start_date,
+        end_date: formData.end_date,
+        owner: formData.owner,
+        budget: formData.budget || undefined,
+        actual_cost: formData.actual_cost || undefined,
       };
 
-      console.log('更新项目前的数据处理:', {
-        原始budget: formData.budget,
-        转换后budget: budgetValue,
-        原始actual_cost: formData.actual_cost,
-        转换后actual_cost: actualCostValue
-      });
-
       await updateProject(selectedProject.id, projectData);
-      toast.success("项目更新成功");
+
+      // 同步成员列表 - 添加详细的错误处理和统计
+      const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
+      const existingMembers = getProjectMembers(selectedProject.id);
+      const existingUserIds = existingMembers.map(m => m.user_id);
+      const selectedUserIds = selectedMembers.map(m => m.userId);
+
+      let removedCount = 0;
+      let addedCount = 0;
+      let updatedCount = 0;
+      const failedOperations: string[] = [];
+
+      // 删除被移除的成员
+      for (const existingMember of existingMembers) {
+        if (!selectedUserIds.includes(existingMember.user_id)) {
+          try {
+            const success = removeMember(selectedProject.id, existingMember.user_id);
+            if (success) {
+              removedCount++;
+            } else {
+              const user = getUserById(existingMember.user_id);
+              failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
+            }
+          } catch (error) {
+            console.error('删除成员失败:', error);
+            const user = getUserById(existingMember.user_id);
+            failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
+          }
+        }
+      }
+
+      // 添加新成员和更新角色
+      for (const selectedMember of selectedMembers) {
+        try {
+          if (!existingUserIds.includes(selectedMember.userId)) {
+            // 新成员
+            const result = await addProjectMember(selectedProject.id, selectedMember.userId, selectedMember.role);
+            if (result) {
+              addedCount++;
+            } else {
+              const user = getUserById(selectedMember.userId);
+              failedOperations.push(`添加 ${user?.name || '未知用户'} 失败（可能已存在）`);
+            }
+          } else {
+            // 现有成员，检查角色是否变化
+            const existingMember = existingMembers.find(m => m.user_id === selectedMember.userId);
+            if (existingMember && existingMember.role !== selectedMember.role) {
+              const result = updateMemberRole(selectedProject.id, selectedMember.userId, selectedMember.role);
+              if (result) {
+                updatedCount++;
+              } else {
+                const user = getUserById(selectedMember.userId);
+                failedOperations.push(`更新 ${user?.name || '未知用户'} 角色失败`);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('成员操作失败:', error);
+          const user = getUserById(selectedMember.userId);
+          failedOperations.push(`操作 ${user?.name || '未知用户'} 失败`);
+        }
+      }
+
+      // 构建详细的反馈消息
+      const operations = [];
+      if (addedCount > 0) operations.push(`添加 ${addedCount} 人`);
+      if (removedCount > 0) operations.push(`移除 ${removedCount} 人`);
+      if (updatedCount > 0) operations.push(`更新 ${updatedCount} 人角色`);
+
+      if (failedOperations.length === 0) {
+        if (operations.length > 0) {
+          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
+        } else {
+          toast.success("项目信息更新成功");
+        }
+      } else {
+        if (operations.length > 0) {
+          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
+        } else {
+          toast.success("项目信息更新成功");
+        }
+        toast.warning(`部分成员操作失败:\n${failedOperations.join('\n')}`);
+      }
+
       setIsEditDialogOpen(false);
       setSelectedProject(null);
       resetForm();
@@ -372,6 +476,9 @@ function ProjectsContent() {
       budget: "",
       actual_cost: "",
     });
+    setSelectedMembers([]);
+    setTempUserId('');
+    setTempUserRole('member');
   }, []);
 
   // ✅ 处理智能项目创建成功 - 使用useCallback缓存
@@ -395,7 +502,7 @@ function ProjectsContent() {
   }, [router, loadData]); // ✅ 添加loadData依赖
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
-  const openEditDialog = useCallback((project: any) => {
+  const openEditDialog = useCallback(async (project: any) => {
     setSelectedProject(project);
     setFormData({
       name: project.name,
@@ -409,7 +516,35 @@ function ProjectsContent() {
       budget: project.budget ? project.budget.toString() : "",
       actual_cost: project.actual_cost ? project.actual_cost.toString() : "",
     });
+
+    // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
+    setIsLoadingMembers(true);
+
+    // 异步加载项目的现有成员 - 确保Store已初始化
+    try {
+      const store = useMembersStore.getState();
+      // 显式触发初始化（如果需要）
+      if (!store.initialized) {
+        store.initialize();
+      }
+
+      // 使用setTimeout模拟异步加载，确保UI有时间渲染加载状态
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const existingMembers = store.getProjectMembers(project.id);
+      const membersList = existingMembers.map(member => ({
+        userId: member.user_id,
+        role: member.role,
+      }));
+      setSelectedMembers(membersList);
+    } catch (error) {
+      console.error('加载项目成员失败:', error);
+      toast.error('加载项目成员失败');
+      setSelectedMembers([]);
+    } finally {
+      setIsLoadingMembers(false);
+    }
   }, []);
 
   return (
@@ -699,11 +834,11 @@ function ProjectsContent() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="owner">负责人</Label>
-                <Input
-                  id="owner"
+                <Label htmlFor="owner">项目负责人</Label>
+                <UserSelector
                   value={formData.owner}
-                  onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                  onValueChange={(value) => setFormData({ ...formData, owner: value })}
+                  placeholder="选择项目负责人"
                   className="bg-[#0f172a] border-[#475569]"
                 />
               </div>
@@ -717,6 +852,86 @@ function ProjectsContent() {
                   onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
                   className="bg-[#0f172a] border-[#475569]"
                 />
+              </div>
+            </div>
+
+            {/* 成员选择区域 */}
+            <div className="space-y-3">
+              <Label>项目成员（可选）</Label>
+              <div className="space-y-2">
+                {/* 添加成员 */}
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <UserSelector
+                      value={tempUserId}
+                      onValueChange={setTempUserId}
+                      placeholder="选择成员"
+                      className="bg-[#0f172a] border-[#475569]"
+                    />
+                  </div>
+                  <Select value={tempUserRole} onValueChange={(value) => setTempUserRole(value as MemberRole)}>
+                    <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[#1e293b] border-[#475569]">
+                      <SelectItem value="admin" className="text-white">管理员</SelectItem>
+                      <SelectItem value="member" className="text-white">成员</SelectItem>
+                      <SelectItem value="viewer" className="text-white">观察者</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (!tempUserId) {
+                        toast.warning("请先选择用户");
+                        return;
+                      }
+                      if (selectedMembers.some(m => m.userId === tempUserId)) {
+                        toast.warning("该用户已添加");
+                        return;
+                      }
+                      setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                      setTempUserId('');
+                      setTempUserRole('member');
+                      toast.success("成员已添加");
+                    }}
+                    disabled={!tempUserId}
+                    className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {/* 已选成员列表 */}
+                {selectedMembers.length > 0 && (
+                  <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569]">
+                    <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
+                    {selectedMembers.map((member, index) => {
+                      const user = getUserById(member.userId);
+                      if (!user) return null;
+
+                      return (
+                        <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="text-sm truncate">{user.name}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {member.role === 'admin' ? '管理员' : member.role === 'member' ? '成员' : '观察者'}
+                            </Badge>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -871,11 +1086,11 @@ function ProjectsContent() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-owner">负责人</Label>
-                <Input
-                  id="edit-owner"
+                <Label htmlFor="edit-owner">项目负责人</Label>
+                <UserSelector
                   value={formData.owner}
-                  onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                  onValueChange={(value) => setFormData({ ...formData, owner: value })}
+                  placeholder="选择项目负责人"
                   className="bg-[#0f172a] border-[#475569]"
                 />
               </div>
@@ -891,6 +1106,118 @@ function ProjectsContent() {
                 />
               </div>
             </div>
+
+            {/* 成员管理区域 */}
+            <div className="space-y-3 pt-2 border-t border-[#475569]">
+              <Label>项目成员</Label>
+
+              {isLoadingMembers ? (
+                <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span className="text-sm">加载成员中...</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {/* 添加成员 */}
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <UserSelector
+                        value={tempUserId}
+                        onValueChange={setTempUserId}
+                        projectId={selectedProject?.id}
+                        excludeMembers={false}
+                        placeholder="选择成员"
+                        className="bg-[#0f172a] border-[#475569]"
+                      />
+                    </div>
+                    <Select value={tempUserRole} onValueChange={(value) => setTempUserRole(value as MemberRole)}>
+                      <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-[#1e293b] border-[#475569]">
+                        <SelectItem value="admin" className="text-white">管理员</SelectItem>
+                        <SelectItem value="member" className="text-white">成员</SelectItem>
+                        <SelectItem value="viewer" className="text-white">观察者</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (!tempUserId) {
+                          toast.warning("请先选择用户");
+                          return;
+                        }
+                        if (selectedMembers.some(m => m.userId === tempUserId)) {
+                          toast.warning("该用户已添加");
+                          return;
+                        }
+                        setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                        setTempUserId('');
+                        setTempUserRole('member');
+                        toast.success("成员已添加");
+                      }}
+                      disabled={!tempUserId}
+                      className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {/* 已选成员列表 */}
+                  {selectedMembers.length > 0 ? (
+                    <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569] max-h-64 overflow-y-auto">
+                      <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
+                      {selectedMembers.map((member, index) => {
+                        const user = getUserById(member.userId);
+                        if (!user) return null;
+
+                        return (
+                          <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                              <span className="text-sm truncate">{user.name}</span>
+                              <Select
+                                value={member.role}
+                                onValueChange={(value) => {
+                                  const updated = [...selectedMembers];
+                                  updated[index] = { ...updated[index], role: value as MemberRole };
+                                  setSelectedMembers(updated);
+                                }}
+                              >
+                                <SelectTrigger className="h-6 w-24 bg-[#0f172a] border-[#475569] text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-[#1e293b] border-[#475569]">
+                                  <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
+                                  <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
+                                  <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
+                              className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-[#0f172a] rounded-lg border border-[#475569] text-center">
+                      <Users className="h-8 w-8 text-gray-500 mx-auto mb-2" />
+                      <p className="text-sm text-gray-400">暂无成员，请添加项目成员</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>

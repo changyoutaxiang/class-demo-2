@@ -8,7 +8,7 @@ import { ConversationService } from '@/lib/ai/conversation';
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string; contextId: string } }
+  { params }: { params: Promise<{ id: string; contextId: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -23,16 +23,17 @@ export async function DELETE(
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
+    const { id, contextId } = await params;
     const conversationService = new ConversationService();
 
     // 检查对话权限
-    const conversation = await conversationService.getConversation(params.id);
+    const conversation = await conversationService.getConversation(id);
     if (conversation.user_id !== user.id) {
       return NextResponse.json({ error: '无权访问' }, { status: 403 });
     }
 
     // 删除上下文
-    await conversationService.removeContext(params.contextId);
+    await conversationService.removeContext(contextId);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

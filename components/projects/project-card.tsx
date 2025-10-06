@@ -25,6 +25,7 @@ import {
 import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { formatBudget, getBudgetUtilizationColor } from "@/lib/utils/budget";
 import { toast } from "sonner";
+import { UserDisplay } from "@/components/members/UserSelector";
 
 interface ProjectCardProps {
   project: {
@@ -296,10 +297,18 @@ export const ProjectCard = memo(function ProjectCard({
 
           {/* 其他信息 */}
           <div className="grid grid-cols-1 gap-2">
-            {project.owner && (
+            {project.owner ? (
+              <UserDisplay
+                userId={project.owner}
+                showAvatar={true}
+                showDepartment={false}
+                avatarSize="xs"
+                className="text-sm text-gray-400"
+              />
+            ) : (
               <div className="flex items-center gap-2 text-sm">
-                <Users className="h-4 w-4 text-blue-500" />
-                <span className="text-gray-400">{project.owner}</span>
+                <Users className="h-4 w-4 text-gray-400" />
+                <span className="text-gray-400">未分配负责人</span>
               </div>
             )}
             {(project.start_date || project.estimated_end_date) && (
@@ -316,7 +325,7 @@ export const ProjectCard = memo(function ProjectCard({
                 {project.status === "planning" ? "规划中" :
                  project.status === "in_progress" ? "进行中" :
                  project.status === "completed" ? "已完成" :
-                 project.status === "on_hold" ? "搁置中" : "已取消"}
+                 project.status === "archived" ? "已归档" : "未知状态"}
               </span>
             </div>
           </div>
@@ -338,6 +347,7 @@ export const ProjectCard = memo(function ProjectCard({
     prev.progress === next.progress &&
     prev.completed_tasks === next.completed_tasks &&
     prev.task_count === next.task_count &&
+    prev.active_task_count === next.active_task_count &&
     prev.budget === next.budget &&
     prev.budget_utilization === next.budget_utilization &&
     prev.allocated_budget === next.allocated_budget &&

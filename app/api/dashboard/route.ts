@@ -133,7 +133,17 @@ export async function GET(request: NextRequest) {
     queries.push(
       supabase
         .from('projects')
-        .select('id, name, description, status, priority, progress_percentage, project_group_id')
+        .select(`
+          id,
+          name,
+          description,
+          status,
+          priority,
+          progress_percentage,
+          project_group_id,
+          owner_id,
+          owner:profiles!owner_id(id, full_name, avatar_url)
+        `)
         .eq('is_featured', true)
         .eq('is_archived', false)  // 不显示已归档的项目
         .order('updated_at', { ascending: false })
@@ -371,6 +381,23 @@ export async function GET(request: NextRequest) {
       // 获取项目组名称
       const group = projectGroups.find(g => g.id === project.project_group_id);
 
+      // 安全地处理负责人信息 - 使用类型守卫
+      let owner = null;
+      try {
+        const projectData = project as any;
+        const ownerProfile = projectData.owner;  // 使用 owner 字段（对应查询中的别名）
+
+        if (ownerProfile && ownerProfile.id && ownerProfile.full_name) {
+          owner = {
+            id: ownerProfile.id,
+            name: ownerProfile.full_name,
+            avatar: ownerProfile.avatar_url || null
+          };
+        }
+      } catch (error) {
+        console.warn(`Failed to parse owner for project ${project.id}:`, error);
+      }
+
       return {
         ...project,
         task_count: totalTasks,
@@ -378,6 +405,7 @@ export async function GET(request: NextRequest) {
         completed_tasks: completedTasks,
         progress,
         group_name: group?.name || '',
+        owner,  // 添加负责人信息
       };
     });
 

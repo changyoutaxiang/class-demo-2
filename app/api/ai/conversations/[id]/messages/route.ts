@@ -8,7 +8,7 @@ import { ConversationService } from '@/lib/ai/conversation';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -23,8 +23,9 @@ export async function GET(
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
+    const { id } = await params;
     const conversationService = new ConversationService();
-    const messages = await conversationService.getConversationHistory(params.id);
+    const messages = await conversationService.getConversationHistory(id);
 
     return NextResponse.json({ messages });
   } catch (error: any) {
@@ -39,7 +40,7 @@ export async function GET(
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient(request);
@@ -61,10 +62,11 @@ export async function POST(
       return NextResponse.json({ error: '消息内容不能为空' }, { status: 400 });
     }
 
+    const { id } = await params;
     const conversationService = new ConversationService();
 
     // 检查对话权限
-    const conversation = await conversationService.getConversation(params.id);
+    const conversation = await conversationService.getConversation(id);
     if (conversation.user_id !== user.id) {
       return NextResponse.json({ error: '无权访问' }, { status: 403 });
     }
@@ -72,7 +74,7 @@ export async function POST(
     // 如果请求流式响应
     if (stream) {
       const responseStream = await conversationService.sendMessage(
-        params.id,
+        id,
         message,
         { stream: true }
       );
@@ -122,7 +124,7 @@ export async function POST(
     }
 
     // 普通响应
-    const response = await conversationService.sendMessage(params.id, message);
+    const response = await conversationService.sendMessage(id, message);
 
     return NextResponse.json({
       message: response,

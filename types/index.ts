@@ -10,6 +10,9 @@ export type TaskType = 'task' | 'milestone'
 // 优先级
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 
+// 项目优先级别名(与Priority相同,用于向后兼容)
+export type ProjectPriority = Priority
+
 // 依赖类型
 export type DependencyType = 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish'
 
@@ -199,3 +202,6 @@ export interface ProjectRisk {
   created_at: string
   updated_at: string
 }
+
+// 导出用户和成员相关类型
+export * from './user'

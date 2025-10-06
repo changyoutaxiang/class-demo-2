@@ -161,13 +161,22 @@ const nextConfig: NextConfig = {
             // 大型第三方库
             libs: {
               name: 'libs',
-              test: /[\\/]node_modules[\\/](@dnd-kit|date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|xlsx)[\\/]/,
+              test: /[\\/]node_modules[\\/](date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|xlsx)[\\/]/,
               priority: 25,
               enforce: true,
               reuseExistingChunk: true,
             },
 
-            // 其他node_modules依赖 (优化后的配置)
+            // DnD Kit 组件库 (单独处理，避免代码分割问题)
+            dndkit: {
+              name: 'dndkit',
+              test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/,
+              priority: 22,
+              enforce: true,
+              reuseExistingChunk: true,
+            },
+
+            // 其他node_modules依赖
             vendor: {
               name: 'vendor',
               test: /[\\/]node_modules[\\/]/,
@@ -175,7 +184,7 @@ const nextConfig: NextConfig = {
               enforce: true,
               reuseExistingChunk: true,
               minSize: 30000,    // 30KB - 避免过小的chunk
-              maxSize: 2000000,  // 2MB - 平衡包大小和请求数,从500KB提升到2MB
+              maxSize: 2000000,  // 2MB - 平衡包大小和请求数
               // 目标: 将30+小文件合并为3-5个中等大小的chunk
             },
 
