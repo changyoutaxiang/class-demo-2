@@ -1,28 +1,31 @@
 /**
- * Dashboard页面骨架屏组件 - 性能优化版本
+ * 后台应用通用加载骨架屏组件 - 性能优化版本
  *
- * 优化目标：
- * - ✅ 减少CLS：使用固定高度预留空间，与真实内容完全匹配
- * - ✅ 改善感知性能：用户立即看到页面结构
- * - ✅ 无障碍支持：添加ARIA标签，支持屏幕阅读器
+ * 用途: 所有后台页面的通用加载状态
+ * - 工作台、项目管理、看板视图、记事本等
  *
- * 设计原则：
- * - 所有条件渲染的模块（如超期警告）也预留空间
- * - 使用固定高度（h-[Xpx]）而不是最小高度（min-h）
- * - 骨架屏数量基于历史平均值，不求完美匹配
+ * 优化目标:
+ * - ✅ 减少CLS: 使用固定高度预留空间,与真实内容完全匹配
+ * - ✅ 改善感知性能: 用户立即看到页面结构
+ * - ✅ 无障碍支持: 添加ARIA标签,支持屏幕阅读器
+ *
+ * 设计原则:
+ * - 所有条件渲染的模块(如超期警告)也预留空间
+ * - 使用固定高度(h-[Xpx])而不是最小高度(min-h)
+ * - 骨架屏数量基于历史平均值,不求完美匹配
  */
 export default function DashboardLoading() {
   return (
     <div
       className="space-y-6"
-      data-loading="dashboard-skeleton"
+      data-loading="page-skeleton"
       role="status"
-      aria-label="仪表盘加载中"
+      aria-label="页面加载中"
       aria-live="polite"
     >
       {/* 屏幕阅读器提示 */}
       <span className="sr-only absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0">
-        正在加载仪表盘数据，请稍候...
+        正在加载页面数据,请稍候...
       </span>
 
       {/* 页面标题骨架 */}
