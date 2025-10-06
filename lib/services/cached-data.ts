@@ -6,13 +6,6 @@
 import { supabase } from '@/lib/supabase/client';
 import { apiCache, CacheStrategies } from '@/lib/cache/api-cache';
 
-export interface DashboardData {
-  projects: any[];
-  projectGroups: any[];
-  aiConfig?: any;
-  timestamp: number;
-}
-
 export interface ProjectTasksData {
   tasks: any[];
   project: any;
@@ -24,56 +17,6 @@ export interface ProjectTasksData {
  * 缓存优化的数据服务类
  */
 export class CachedDataService {
-  /**
-   * 获取仪表板所需的全部数据（合并多个API调用）
-   * @param groupFilter 项目组筛选
-   * @returns 仪表板数据
-   */
-  async getDashboardData(groupFilter?: string): Promise<DashboardData> {
-    const cacheKey = `dashboard_data_${groupFilter || 'all'}`;
-
-    // 尝试从缓存获取
-    const cached = apiCache.get(cacheKey);
-    if (cached) {
-      console.log('Cache hit: Dashboard data');
-      return cached;
-    }
-
-    console.log('Cache miss: Loading dashboard data from server');
-
-    // 并发获取所有数据
-    const [projectGroupsResult, projectsResult] = await Promise.allSettled([
-      // 获取项目组
-      supabase
-        .from('project_groups')
-        .select('*')
-        .order('display_order'),
-
-      // 获取项目
-      this.getProjectsWithFilter(groupFilter),
-    ]);
-
-    // 处理结果
-    const projectGroups = projectGroupsResult.status === 'fulfilled'
-      ? projectGroupsResult.value.data || []
-      : [];
-
-    const projects = projectsResult.status === 'fulfilled'
-      ? projectsResult.value
-      : [];
-
-    const data: DashboardData = {
-      projects,
-      projectGroups,
-      timestamp: Date.now()
-    };
-
-    // 缓存数据
-    apiCache.set(cacheKey, data, CacheStrategies.PROJECT_DATA);
-
-    return data;
-  }
-
   /**
    * 获取项目任务数据（看板专用）
    * @param projectId 项目ID
@@ -230,7 +173,6 @@ export class CachedDataService {
    */
   invalidateTasksCache(projectId: string): void {
     apiCache.delete(`project_tasks_${projectId}`);
-    apiCache.deleteByPattern('dashboard_data');
     console.log(`Invalidated cache for project: ${projectId}`);
   }
 
@@ -238,7 +180,6 @@ export class CachedDataService {
    * 使项目相关缓存失效
    */
   invalidateProjectsCache(): void {
-    apiCache.deleteByPattern('dashboard_data');
     apiCache.deleteByPattern('project_tasks');
     console.log('Invalidated all projects cache');
   }

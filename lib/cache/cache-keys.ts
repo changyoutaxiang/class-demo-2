@@ -55,7 +55,6 @@ export const cacheKeys = {
   // 报告相关
   reports: {
     all: ['reports'] as const,
-    dashboard: () => [...cacheKeys.reports.all, 'dashboard'] as const,
     weekly: (week: string) => [...cacheKeys.reports.all, 'weekly', week] as const,
     monthly: (month: string) => [...cacheKeys.reports.all, 'monthly', month] as const,
   },

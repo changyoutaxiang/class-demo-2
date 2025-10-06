@@ -6,27 +6,6 @@ import { supabase } from '@/lib/supabase/client';
 
 // 预取策略
 export const prefetchStrategies = {
-  // 预取仪表盘数据
-  dashboard: async () => {
-    await queryClient.prefetchQuery({
-      queryKey: cacheKeys.reports.dashboard(),
-      queryFn: async () => {
-        const [projects, tasks, timeEntries] = await Promise.all([
-          supabase.from('projects').select('*').order('created_at', { ascending: false }),
-          supabase.from('tasks').select('*').order('created_at', { ascending: false }),
-          supabase.from('time_entries').select('*').order('created_at', { ascending: false }),
-        ]);
-
-        return {
-          projects: projects.data || [],
-          tasks: tasks.data || [],
-          timeEntries: timeEntries.data || [],
-        };
-      },
-      staleTime: 1000 * 60 * 10, // 10分钟
-    });
-  },
-
   // 预取项目列表
   projectList: async () => {
     await queryClient.prefetchQuery({
@@ -249,9 +228,7 @@ export class SmartPrefetch {
 
   // 路由即将变化时预取
   static onRouteChange(path: string) {
-    if (path === '/' || path === '/dashboard') {
-      this.queue(() => prefetchStrategies.dashboard(), 'dashboard');
-    } else if (path === '/projects') {
+    if (path === '/projects') {
       this.queue(() => prefetchStrategies.projectList(), 'project-list');
     } else if (path.startsWith('/projects/')) {
       const projectId = path.split('/')[2];
