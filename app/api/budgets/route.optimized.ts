@@ -5,11 +5,11 @@ import { MemoryCache } from '@/lib/cache/memory-cache';
 // =====================================================
 // 缓存配置
 // =====================================================
-const cache = new MemoryCache({
-  ttl: 5 * 60 * 1000, // 5分钟
-  maxSize: 100,
-  name: 'budgets-cache'
-});
+const cache = new MemoryCache(
+  5 * 60 * 1000, // ttl: 5分钟
+  100,           // maxSize: 100条
+  60000          // cleanupInterval: 1分钟
+);
 
 // =====================================================
 // 工具函数
