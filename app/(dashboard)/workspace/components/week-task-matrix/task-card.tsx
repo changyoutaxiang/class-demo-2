@@ -49,7 +49,7 @@ export function TaskCard({ task }: TaskCardProps) {
 
   return (
     <Link
-      href={`/projects/${task.project.id}`}
+      href={`/kanban?projectId=${task.project.id}`}
       className="block p-3 bg-gray-800/50 hover:bg-gray-800 border border-gray-700/50 hover:border-gray-600 rounded-lg transition-all cursor-pointer group"
     >
       {/* 任务标题 */}

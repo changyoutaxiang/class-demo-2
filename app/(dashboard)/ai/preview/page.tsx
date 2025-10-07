@@ -118,7 +118,7 @@ export default function ProjectPreviewPage() {
         sessionStorage.removeItem(`conversation_${conversationId}`);
 
         setTimeout(() => {
-          router.push(`/projects/${data.projectId}`);
+          router.push(`/kanban?projectId=${data.projectId}`);
         }, 1000);
       } else {
         throw new Error(data.error || '创建失败');

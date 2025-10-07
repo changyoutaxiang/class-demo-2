@@ -155,7 +155,7 @@ export function GlobalSearch() {
 
     switch (result.type) {
       case "project":
-        router.push(`/projects/${result.id}`);
+        router.push(`/kanban?projectId=${result.id}`);
         break;
       case "task":
         if (result.projectId) {

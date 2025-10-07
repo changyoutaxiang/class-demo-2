@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   DndContext,
   DragEndEvent,
@@ -22,7 +21,6 @@ import {
   Pause,
   XCircle,
   Target,
-  FolderOpen,
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
 import { KanbanCard } from "@/components/kanban/kanban-card";
@@ -483,20 +481,6 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
             <h2 className="text-3xl font-bold text-white">看板视图</h2>
             <p className="text-gray-400 mt-1">拖拽任务卡片更新状态</p>
           </div>
-          {projectId && projectDetails && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex items-center gap-2 whitespace-nowrap shrink-0 max-w-[300px]"
-              title={`查看项目: ${projectDetails.name}`}
-              asChild
-            >
-              <Link href={`/projects/${projectId}`} prefetch={false}>
-                <FolderOpen className="h-4 w-4" />
-                <span className="truncate">{projectDetails.name}</span>
-              </Link>
-            </Button>
-          )}
         </div>
 
         {/* 筛选栏和操作按钮 */}
