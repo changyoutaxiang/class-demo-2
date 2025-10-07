@@ -240,7 +240,7 @@ export async function PUT(
         notebook_id: id,
         user_id: user.id,
         error: error.message,
-        code: (error as Error).error.code,
+        code: (error as any).code,
       });
       return NextResponse.json(
         { error: error.message },
@@ -258,7 +258,7 @@ export async function PUT(
   } catch (error) {
     console.error('❌ Unexpected error in PUT /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? (error as Error).error.stack : undefined,
+      stack: error instanceof Error ? error.stack : undefined,
     });
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -320,7 +320,7 @@ export async function DELETE(
         notebook_id: id,
         user_id: user.id,
         error: error.message,
-        code: (error as Error).error.code,
+        code: (error as any).code,
       });
       return NextResponse.json(
         { error: error.message },
@@ -338,7 +338,7 @@ export async function DELETE(
   } catch (error) {
     console.error('❌ Unexpected error in DELETE /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? (error as Error).error.stack : undefined,
+      stack: error instanceof Error ? error.stack : undefined,
     });
     return NextResponse.json(
       { error: 'Internal server error' },
