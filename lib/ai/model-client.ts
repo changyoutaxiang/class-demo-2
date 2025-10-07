@@ -2,6 +2,8 @@
  * AI模型客户端 - 支持多模型和降级策略
  */
 
+import { logger } from '@/lib/utils/logger';
+
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -60,7 +62,7 @@ export async function callAIModel(
   // 尝试每个模型，直到成功
   for (const model of models) {
     try {
-      console.log(`Attempting to use model: ${model}`);
+      logger.debug('尝试使用AI模型', { model, modelType });
 
       const response = await fetch(OPENROUTER_API_URL, {
         method: 'POST',
@@ -80,7 +82,18 @@ export async function callAIModel(
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`Model ${model} failed:`, errorText);
+
+        // 安全日志：只记录元数据，不记录用户输入内容
+        logger.error('AI模型调用失败', {
+          model,
+          status: response.status,
+          error: errorText,
+          requestMeta: {
+            messageCount: messages.length,
+            temperature,
+            maxTokens: max_tokens,
+          },
+        });
 
         // 如果是模型不可用，尝试下一个
         if (response.status === 404 || response.status === 400) {
@@ -98,11 +111,11 @@ export async function callAIModel(
         throw new Error('No content received from AI');
       }
 
-      console.log(`Successfully used model: ${model}`);
+      logger.info('AI模型调用成功', { model, contentLength: content.length });
       return content;
 
     } catch (error) {
-      console.error(`Error with model ${model}:`, error);
+      logger.error('AI模型异常', { model, error });
       lastError = error as Error;
 
       // 如果是最后一个模型，抛出错误
@@ -158,7 +171,7 @@ export function parseAIResponse(content: string): any {
 
           return JSON.parse(jsonContent);
         } catch (e) {
-          console.warn('Failed to parse JSON from markdown block:', e);
+          logger.warn('Markdown JSON解析失败', { error: e });
         }
       }
     }
@@ -204,7 +217,7 @@ export function parseAIResponse(content: string): any {
 
         return JSON.parse(jsonStr);
       } catch (e) {
-        console.warn('Failed to parse extracted JSON:', e);
+        logger.warn('提取的JSON解析失败', { error: e });
 
         // 尝试更激进的清理
         try {
@@ -216,7 +229,7 @@ export function parseAIResponse(content: string): any {
             .trim();
           return JSON.parse(cleaned);
         } catch (e2) {
-          console.warn('Failed to parse cleaned JSON:', e2);
+          logger.warn('清理后的JSON解析失败', { error: e2 });
         }
       }
     }
@@ -229,7 +242,7 @@ export function parseAIResponse(content: string): any {
         jsonStr = jsonStr.replace(/,\s*([}\]])/g, '$1');
         return JSON.parse(jsonStr);
       } catch (e) {
-        console.warn('Failed to parse JSON array:', e);
+        logger.warn('JSON数组解析失败', { error: e });
       }
     }
 
@@ -239,19 +252,22 @@ export function parseAIResponse(content: string): any {
       try {
         return JSON.parse(trimmedContent);
       } catch (e) {
-        console.warn('Failed to parse trimmed content as JSON:', e);
+        logger.warn('清理内容JSON解析失败', { error: e });
       }
     }
 
     // 如果所有方法都失败了，记录详细错误信息
-    console.error('Failed to parse AI response as JSON');
-    console.error('Content preview (first 500 chars):', content.substring(0, 500));
-    console.error('Content length:', content.length);
+    logger.error('AI响应JSON解析完全失败', {
+      contentPreview: content.substring(0, 500),
+      contentLength: content.length,
+    });
 
     return null;
   } catch (error) {
-    console.error('Unexpected error in parseAIResponse:', error);
-    console.error('Content type:', typeof content);
+    logger.error('parseAIResponse异常', {
+      error,
+      contentType: typeof content,
+    });
     return null;
   }
 }

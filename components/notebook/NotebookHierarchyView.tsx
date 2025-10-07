@@ -549,7 +549,7 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
       console.log('开始加载层级数据...');
       try {
         // 清除可能损坏的缓存
-        hierarchyCache.clear();
+        hierarchyCache.clearAll();
 
         // 直接加载数据，不使用缓存（暂时）
         const [projectsRes, tasksRes] = await Promise.all([
@@ -671,7 +671,7 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
       if (category.id === 'ai-training') {
         console.log('AI训练营调试:', {
           categoryId: category.id,
-          projectGroupId,
+          projectGroupId: category.project_group_id,
           totalProjects: projects.length,
           categoryProjects: categoryProjects.length,
           categoryNotebooks: categoryNotebooks.length,

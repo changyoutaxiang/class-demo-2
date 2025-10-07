@@ -87,12 +87,34 @@ export const MDEditor = dynamic(
 // ============================================
 
 /**
- * Excel 导出功能 (~300KB)
+ * Excel 导出功能 - ExcelJS (~250KB)
  * 仅在用户点击导出时加载
+ *
+ * ExcelJS特性:
+ * - 更好的TypeScript支持
+ * - 丰富的Excel格式控制(样式、公式、图表)
+ * - 更现代的API设计
+ * - 支持流式写入大文件
  */
 export const loadExcelExport = async () => {
-  const XLSX = await import('xlsx');
-  return XLSX;
+  try {
+    const ExcelJS = await import('exceljs');
+
+    if (!ExcelJS.default) {
+      throw new Error('ExcelJS模块加载成功但缺少默认导出');
+    }
+
+    return ExcelJS.default;
+  } catch (error) {
+    console.error('❌ 加载ExcelJS失败:', error);
+
+    // 提供用户友好的错误信息
+    const errorMessage = error instanceof Error
+      ? `Excel导出功能加载失败: ${error.message}`
+      : '无法加载Excel导出功能，请检查网络连接或刷新页面重试';
+
+    throw new Error(errorMessage);
+  }
 };
 
 /**
@@ -150,16 +172,32 @@ export const withLoadingToast = async <T,>(
  * import { loadExcelExport, withLoadingToast } from '@/lib/dynamic-imports';
  *
  * const handleExport = async () => {
- *   const XLSX = await withLoadingToast(
+ *   const ExcelJS = await withLoadingToast(
  *     loadExcelExport,
  *     '准备导出...'
  *   );
  *
- *   // 使用 XLSX 导出数据
- *   const ws = XLSX.utils.json_to_sheet(data);
- *   const wb = XLSX.utils.book_new();
- *   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
- *   XLSX.writeFile(wb, 'export.xlsx');
+ *   // 使用 ExcelJS 导出数据
+ *   const workbook = new ExcelJS.Workbook();
+ *   const worksheet = workbook.addWorksheet('Sheet1');
+ *
+ *   // 添加表头
+ *   worksheet.columns = [
+ *     { header: 'ID', key: 'id', width: 10 },
+ *     { header: 'Name', key: 'name', width: 30 }
+ *   ];
+ *
+ *   // 添加数据
+ *   worksheet.addRows(data);
+ *
+ *   // 导出文件
+ *   const buffer = await workbook.xlsx.writeBuffer();
+ *   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+ *   const url = URL.createObjectURL(blob);
+ *   const a = document.createElement('a');
+ *   a.href = url;
+ *   a.download = 'export.xlsx';
+ *   a.click();
  * };
  * ```
  */

@@ -57,8 +57,8 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
       setEditingGroup(group);
       setFormData({
         name: group.name,
-        description: group.description || "",
-        display_order: group.display_order,
+        description: group.description ?? "",  // ✅ null 转为空字符串
+        display_order: group.display_order ?? 0,  // ✅ null 转为默认值
       });
     } else {
       setEditingGroup(null);

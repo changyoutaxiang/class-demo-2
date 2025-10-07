@@ -352,13 +352,11 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
                   id: 'blank',
                   name: '空白记事本',
                   description: '创建一个全新的空白记事本',
-                  type: 'blank',
-                  structure: { title: '', sections: [] },
+                  content: '',
                   variables: {},
                   is_system: true,
                   usage_count: 0,
-                  created_at: new Date().toISOString(),
-                  updated_at: new Date().toISOString()
+                  created_at: new Date().toISOString()
                 } as NotebookTemplate);
                 setNotebookTitle('新建记事本');
               }}>

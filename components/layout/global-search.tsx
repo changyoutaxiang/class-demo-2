@@ -78,8 +78,8 @@ export function GlobalSearch() {
             id: project.id,
             type: "project",
             name: project.name,
-            description: project.description,
-            status: project.status,
+            description: project.description ?? undefined,
+            status: project.status ?? undefined,
           });
         });
       }
@@ -97,9 +97,9 @@ export function GlobalSearch() {
             id: task.id,
             type: "task",
             name: task.name,
-            description: task.description,
-            status: task.status,
-            priority: task.priority,
+            description: task.description ?? undefined,
+            status: task.status ?? undefined,
+            priority: task.priority ?? undefined,
             projectName: task.project?.name,
             projectId: task.project?.id,
           });
@@ -119,9 +119,9 @@ export function GlobalSearch() {
             id: subtask.id,
             type: "subtask",
             name: subtask.name,
-            description: subtask.description,
-            status: subtask.status,
-            priority: subtask.priority,
+            description: subtask.description ?? undefined,
+            status: subtask.status ?? undefined,
+            priority: subtask.priority ?? undefined,
             taskName: subtask.task?.name,
             taskId: subtask.task?.id,
             projectName: subtask.task?.project?.name,

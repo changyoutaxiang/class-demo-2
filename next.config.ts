@@ -3,10 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // 基础配置
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false, // ✅ 已启用类型检查 - 任务5 (2025-10-06)
   },
   eslint: {
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: false, // ✅ 已启用 ESLint 检查 - Day 5 P0-1 (2025-10-07)
   },
 
   // ✅ 启用包导入优化 - 性能优化阶段一
@@ -161,7 +161,7 @@ const nextConfig: NextConfig = {
             // 大型第三方库
             libs: {
               name: 'libs',
-              test: /[\\/]node_modules[\\/](date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|xlsx)[\\/]/,
+              test: /[\\/]node_modules[\\/](date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|exceljs)[\\/]/,
               priority: 25,
               enforce: true,
               reuseExistingChunk: true,

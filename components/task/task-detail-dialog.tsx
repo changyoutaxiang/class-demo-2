@@ -40,7 +40,7 @@ import {
   FileText,
   Layout,
 } from "lucide-react";
-import { TaskStatus, TaskPriority } from "@/types";
+import { TaskStatus, Priority } from "@/types";
 import { subtaskService } from "@/lib/services/subtasks";
 import { taskService } from "@/lib/services/tasks";
 import { toast } from "sonner";
@@ -70,7 +70,7 @@ interface Subtask {
   name: string;
   description?: string;
   status: TaskStatus;
-  priority: TaskPriority;
+  priority: Priority;
   owner?: string;
   estimated_hours?: number;
   actual_hours?: number;
@@ -103,7 +103,7 @@ export function TaskDetailDialog({
     name: "",
     description: "",
     status: "todo" as TaskStatus,
-    priority: "medium" as TaskPriority,
+    priority: "medium" as Priority,
     owner: "",
     estimated_hours: 0,
     start_date: "",
@@ -121,7 +121,7 @@ export function TaskDetailDialog({
     name: "",
     description: "",
     status: "todo" as TaskStatus,
-    priority: "medium" as TaskPriority,
+    priority: "medium" as Priority,
     owner: "",
     estimated_hours: 0,
     start_date: "",
@@ -176,7 +176,7 @@ export function TaskDetailDialog({
 
       // 加载子任务
       const subtasksData = await subtaskService.getTaskSubtasks(taskId);
-      setSubtasks(subtasksData);
+      setSubtasks(subtasksData as any);
 
       // 加载记事本
       await fetchNotebooks();
@@ -373,7 +373,7 @@ export function TaskDetailDialog({
     }
   };
 
-  const getPriorityColor = (priority: TaskPriority) => {
+  const getPriorityColor = (priority: Priority) => {
     switch (priority) {
       case "urgent":
         return "bg-red-600 text-white";
@@ -400,8 +400,8 @@ export function TaskDetailDialog({
     return names[status] || status;
   };
 
-  const getPriorityName = (priority: TaskPriority) => {
-    const names: Record<TaskPriority, string> = {
+  const getPriorityName = (priority: Priority) => {
+    const names: Record<Priority, string> = {
       urgent: "紧急",
       high: "高",
       medium: "中",
@@ -524,7 +524,7 @@ export function TaskDetailDialog({
                   <Label className="text-sm text-gray-300">优先级</Label>
                   <Select
                     value={taskForm.priority}
-                    onValueChange={(value) => setTaskForm({ ...taskForm, priority: value as TaskPriority })}
+                    onValueChange={(value) => setTaskForm({ ...taskForm, priority: value as Priority })}
                   >
                     <SelectTrigger className="bg-[#0f172a] border-[#475569] text-white mt-1">
                       <SelectValue />
@@ -795,7 +795,7 @@ export function TaskDetailDialog({
                                 {subtask.due_date && (
                                   <span>截止: {subtask.due_date}</span>
                                 )}
-                                {subtask.estimated_hours > 0 && (
+                                {(subtask.estimated_hours ?? 0) > 0 && (
                                   <span>预估: {subtask.estimated_hours}h</span>
                                 )}
                               </div>
@@ -858,7 +858,7 @@ export function TaskDetailDialog({
                 <div className="grid grid-cols-2 gap-2">
                   <Select
                     value={subtaskForm.priority}
-                    onValueChange={(value) => setSubtaskForm({ ...subtaskForm, priority: value as TaskPriority })}
+                    onValueChange={(value) => setSubtaskForm({ ...subtaskForm, priority: value as Priority })}
                   >
                     <SelectTrigger className="bg-[#1e293b] border-[#475569]">
                       <SelectValue />

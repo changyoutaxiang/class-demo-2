@@ -1,8 +1,19 @@
 import { queryClient } from './query-client';
 import { cacheKeys } from './cache-keys';
 import { supabase } from '@/lib/supabase/client';
+import { Tables } from '@/lib/supabase/database.types';
 
 // ✅ 使用统一的浏览器客户端实例
+
+// 带关联数据的任务类型
+type TaskWithRelations = Tables<'tasks'> & {
+  project?: {
+    id: string
+    name: string
+    // ✅ 移除不存在的 color 字段
+  } | null
+  subtasks?: Tables<'subtasks'>[]
+}
 
 // 预取策略
 export const prefetchStrategies = {
@@ -91,8 +102,7 @@ export const prefetchStrategies = {
             *,
             project:projects!inner (
               id,
-              name,
-              color
+              name
             ),
             subtasks (*)
           `);
@@ -103,20 +113,20 @@ export const prefetchStrategies = {
 
         const { data } = await query.order('display_order');
 
-        // 按状态分组
-        const columns = {
-          planning: [] as any[],
-          todo: [] as any[],
-          in_progress: [] as any[],
-          completed: [] as any[],
-          blocked: [] as any[],
-          on_hold: [] as any[],
+        // ✅ 按状态分组 - 使用明确的类型定义
+        const columns: Record<string, TaskWithRelations[]> = {
+          planning: [],
+          todo: [],
+          in_progress: [],
+          completed: [],
+          blocked: [],
+          on_hold: [],
         };
 
         data?.forEach(task => {
-          const status = task.status as keyof typeof columns;
-          if (columns[status]) {
-            columns[status].push(task);
+          const status = task.status;
+          if (status && columns[status]) {
+            columns[status].push(task as TaskWithRelations);
           }
         });
 

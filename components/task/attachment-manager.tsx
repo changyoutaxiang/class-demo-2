@@ -62,8 +62,8 @@ export function AttachmentManager({
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setAttachments(data || []);
-      onAttachmentsChange?.(data || []);
+      setAttachments((data || []) as any);
+      onAttachmentsChange?.((data || []) as any);
     } catch (error) {
       console.error("Error loading attachments:", error);
       toast.error("加载附件失败");
@@ -123,7 +123,7 @@ export function AttachmentManager({
           .single();
 
         if (error) throw error;
-        uploadedFiles.push(data);
+        uploadedFiles.push(data as any);
       } catch (error) {
         console.error("Upload error:", error);
         toast.error(`上传 ${file.name} 失败`);

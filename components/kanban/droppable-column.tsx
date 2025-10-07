@@ -13,7 +13,7 @@ interface DroppableColumnProps {
   color: string;
   icon: any;
   tasks: any[];
-  getPriorityColor: (priority: string) => string;
+  getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
   onEditTask?: (task: any) => void;
   onDeleteTask?: (taskId: string) => void;
   onTaskClick?: (taskId: string) => void;

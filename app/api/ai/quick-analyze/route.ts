@@ -1,23 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 import { quickAnalyzeSchema } from '@/lib/validations/api';
-import { createRouteHandlerClient } from '@/lib/supabase/server';
+import { withAuth } from '@/lib/middleware/with-auth';
 import { QuickAnalyzeRequest } from '@/types/quick-create';
 import { QuickAnalyzer } from '@/lib/ai/quick-create/analyzer';
 
-export const POST = withValidation<QuickAnalyzeRequest>(
-  async (request: NextRequest, { body }: { body: QuickAnalyzeRequest }) => {
+export const POST = withAuth(async (request, { user }) => {
+  try {
+    const body: QuickAnalyzeRequest = await request.json();
+
+    if (!body) {
+      return createErrorResponse('请求体不能为空', 400);
+    }
     const startTime = Date.now();
     const requestId = crypto.randomUUID();
-
-    const supabase = await createRouteHandlerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return createErrorResponse('未授权访问', 401);
-    }
 
     console.log(`[AI Quick Analyze] ${requestId} - Request started`, {
       userId: user.id,
@@ -68,8 +64,8 @@ export const POST = withValidation<QuickAnalyzeRequest>(
       });
       throw error;
     }
-  },
-  {
-    body: quickAnalyzeSchema,
+  } catch (error: any) {
+    console.error('[AI Quick Analyze] Error:', error);
+    return createErrorResponse(error.message || '分析失败', 500);
   }
-);
+});

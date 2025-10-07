@@ -80,7 +80,7 @@ export function ProjectDecomposeDialog({
       setDecomposition(data);
 
       // 默认选中所有任务
-      const allIndexes = new Set(data.tasks.map((_: any, i: number) => i));
+      const allIndexes = new Set<number>(data.tasks.map((_: any, i: number) => i));
       setSelectedTasks(allIndexes);
 
       toast.success("AI分解成功！请查看并调整结果");

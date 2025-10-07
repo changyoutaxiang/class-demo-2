@@ -90,15 +90,22 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
     if (terminationAnalysis.qualityGaps && terminationAnalysis.qualityGaps.length > 0) {
       const gaps = terminationAnalysis.qualityGaps.slice(0, 2);
       parts.push('\n**当前待改进：**');
-      gaps.forEach((gap: any) => {
-        const dimName = {
+      // ✅ 定义维度类型
+      type DimensionKey = 'clarity' | 'depth' | 'readiness' | 'health';
+      interface QualityGap {
+        dimension: DimensionKey;
+        currentScore: number;
+        targetScore: number;
+      }
+      gaps.forEach((gap: QualityGap) => {
+        const dimName: Record<DimensionKey, string> = {
           clarity: '清晰度',
           depth: '深度',
           readiness: '准备度',
           health: '健康度',
-        }[gap.dimension];
+        };
         parts.push(
-          `- ${dimName}: ${gap.currentScore}/${gap.targetScore}分`
+          `- ${dimName[gap.dimension]}: ${gap.currentScore}/${gap.targetScore}分`
         );
       });
     }

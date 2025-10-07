@@ -221,6 +221,10 @@ export async function getNotebookCategoryByProject(projectId: string): Promise<N
     }
 
     // 再获取项目组分类信息
+    // ✅ 处理 project_group_id 可能为 null 的情况
+    if (!project.project_group_id) {
+      return null;
+    }
     return await getNotebookCategoryById(project.project_group_id);
   } catch (error) {
     console.error('通过项目获取分类失败:', error);

@@ -42,17 +42,11 @@ export async function GET(request: NextRequest) {
     }
 
     // 记录搜索历史（异步，不影响响应）
-    supabase
+    void supabase
       .from('notebook_search_history')
       .insert({
         search_query: query,
         result_count: data?.length || 0
-      })
-      .then(() => {
-        // 静默处理，不影响主流程
-      })
-      .catch(err => {
-        console.error('Failed to log search history:', err);
       });
 
     // 获取总数（用于分页）

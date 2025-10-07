@@ -115,7 +115,7 @@ ${tasks?.map(t => `- ${t.name} (${t.status}, 优先级: ${t.priority})`).join('\
       '你是一个专业的项目管理分析师，擅长识别项目风险和提供改进建议。',
       analysisPrompt,
       {
-        temperature: 'balanced',
+        temperature: 'quality_analysis', // 修复:使用正确的温度模式枚举值
         parseJson: true,
         maxRetries: 2,
       }

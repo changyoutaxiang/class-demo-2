@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
-import type { TaskStatus, TaskPriority } from '@/types'
+import type { TaskStatus, Priority } from '@/types'
 
 // 子任务服务层 - PRD 2.1.1定义的子任务管理
 export const subtaskService = {

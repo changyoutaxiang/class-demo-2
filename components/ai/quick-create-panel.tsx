@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, Sparkles, FileText, Folder, StickyNote, AlertCircle } from 'lucide-react';
-import { ContentType, QuickAnalyzeResponse } from '@/types/quick-create';
+import { ContentType, QuickAnalyzeResponse, QuickAnalyzeSuccessResponse } from '@/types/quick-create';
 import { QuickCreateResultEditor } from './quick-create-result-editor';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -17,7 +17,7 @@ interface QuickCreatePanelProps {
   type: ContentType;
   isOpen: boolean;
   onClose: () => void;
-  onAnalysisComplete?: (data: QuickAnalyzeResponse['data']) => void;
+  onAnalysisComplete?: (data: QuickAnalyzeSuccessResponse['data']) => void;
   contextProjectId?: string | null;
   contextProjectName?: string | null;
 }
@@ -42,7 +42,7 @@ export function QuickCreatePanel({
   const [selectedType, setSelectedType] = useState<ContentType>(type);
   const [inputText, setInputText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [analysisResult, setAnalysisResult] = useState<QuickAnalyzeResponse['data'] | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<QuickAnalyzeSuccessResponse['data'] | null>(null);
 
   useEffect(() => {
     if (isOpen) {

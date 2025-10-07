@@ -38,7 +38,8 @@ export async function getProjects() {
       project_budgets(
         id,
         total_budget,
-        currency
+        currency,
+        actual_cost
       )
     `)
     .eq('is_archived', false)  // 默认不显示已归档的项目
@@ -107,6 +108,10 @@ export async function createProject(project: {
     // 获取当前用户
     const { data: { user } } = await supabase.auth.getUser()
 
+    if (!user) {
+      throw new Error('用户未登录')
+    }
+
     // 创建项目
     const { data: projectData, error: projectError } = await supabase
       .from('projects')
@@ -119,8 +124,8 @@ export async function createProject(project: {
         start_date: project.start_date || null,
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
         owner: project.owner || null,
-        user_id: user?.id,
-        created_by: user?.id,
+        user_id: user.id,
+        created_by: user.id,
       })
       .select()
       .single()
@@ -453,7 +458,8 @@ export async function getFeaturedProjects() {
       project_budgets(
         id,
         total_budget,
-        currency
+        currency,
+        actual_cost
       )
     `)
     .eq('is_featured', true)
@@ -580,7 +586,8 @@ export async function getArchivedProjects() {
       project_budgets(
         id,
         total_budget,
-        currency
+        currency,
+        actual_cost
       )
     `)
     .eq('is_archived', true)  // 只查询已归档的项目

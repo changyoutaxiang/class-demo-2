@@ -27,8 +27,8 @@ interface ContextSelectorDialogProps {
   isLoading?: boolean;
 }
 
-// 优先级显示映射
-const getPriorityDisplay = (priority?: string) => {
+// 优先级显示映射 - ✅ 接受 null 或 undefined
+const getPriorityDisplay = (priority?: string | null) => {
   const map: Record<string, { label: string; className: string }> = {
     urgent: { label: '紧急', className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
     high: { label: '高', className: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
@@ -38,8 +38,8 @@ const getPriorityDisplay = (priority?: string) => {
   return map[priority || 'medium'] || map.medium;
 };
 
-// 状态显示映射
-const getStatusDisplay = (status?: string, isProject: boolean = false) => {
+// 状态显示映射 - ✅ 接受 null 或 undefined
+const getStatusDisplay = (status?: string | null, isProject: boolean = false) => {
   const map: Record<string, { label: string; className: string }> = {
     planning: { label: '规划中', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
     todo: { label: '待办', className: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },

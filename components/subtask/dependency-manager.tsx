@@ -50,7 +50,7 @@ export function DependencyManager({
     try {
       setLoading(true);
       const data = await subtaskService.getSubtaskDependencies(subtask.id);
-      setDependencies(data);
+      setDependencies(data as any);
     } catch (error) {
       console.error("加载依赖关系失败:", error);
       toast.error("加载依赖关系失败");

@@ -1,5 +1,8 @@
 // 记事本系统类型定义
 
+// 从常量文件重新导出分类类型
+export type { NotebookCategory } from '@/lib/constants/notebook-categories';
+
 export interface Notebook {
   id: string;
   category?: string | null;  // 项目组ID（顶级分类）
@@ -15,6 +18,7 @@ export interface Notebook {
   version?: number;
   is_archived?: boolean;
   is_favorite?: boolean;  // 是否收藏
+  is_featured?: boolean;  // 是否标记为重点文档（工作台显示）
   created_at: string;
   updated_at: string;
 }
@@ -74,6 +78,7 @@ export interface UpdateNotebookInput {
   tags?: string[];
   is_archived?: boolean;
   is_favorite?: boolean;  // 是否收藏
+  is_featured?: boolean;  // 是否标记为重点文档
 }
 
 export interface NotebookFilters {

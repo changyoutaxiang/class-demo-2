@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase/client';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
+import { withAuth } from '@/lib/middleware/with-auth';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/supabase/database.types';
 
 interface NLCommand {
   type: 'create_task' | 'update_task' | 'query_status' | 'create_project' | 'general_help';
@@ -9,7 +11,7 @@ interface NLCommand {
   explanation: string;
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request, { user, supabase }) => {
   try {
     const { message, projectId } = await request.json();
 
@@ -23,14 +25,14 @@ export async function POST(request: NextRequest) {
     // 获取项目上下文（如果提供了projectId）
     let projectContext = null;
     if (projectId) {
-      projectContext = await getProjectContext(projectId);
+      projectContext = await getProjectContext(projectId, supabase);
     }
 
     // 解析自然语言命令
-    const command = await parseNaturalLanguage(message, projectContext);
+    const command = await parseNaturalLanguage(message, projectContext, supabase);
 
-    // 执行命令
-    const result = await executeCommand(command, projectId);
+    // 执行命令（user.id 已自动注入）
+    const result = await executeCommand(command, projectId, supabase, user.id);
 
     return NextResponse.json({
       command,
@@ -44,9 +46,9 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
-async function getProjectContext(projectId: string) {
+async function getProjectContext(projectId: string, supabase: SupabaseClient<Database>) {
   try {
     const { data: project, error: projectError } = await supabase
       .from('projects')
@@ -88,7 +90,7 @@ async function getProjectContext(projectId: string) {
   }
 }
 
-async function parseNaturalLanguage(message: string, context: any): Promise<NLCommand> {
+async function parseNaturalLanguage(message: string, context: any, supabase: SupabaseClient<Database>): Promise<NLCommand> {
 
   const contextInfo = context ? `
 当前项目背景：
@@ -235,19 +237,19 @@ ${contextInfo}
   }
 }
 
-async function executeCommand(command: NLCommand, projectId?: string): Promise<any> {
+async function executeCommand(command: NLCommand, projectId: string | undefined, supabase: SupabaseClient<Database>, userId: string): Promise<any> {
   switch (command.type) {
     case 'create_task':
-      return await createTask(command.params, projectId);
+      return await createTask(command.params, projectId, supabase, userId);
 
     case 'update_task':
-      return await updateTask(command.params, projectId);
+      return await updateTask(command.params, projectId, supabase);
 
     case 'query_status':
-      return await queryStatus(command.params, projectId);
+      return await queryStatus(command.params, projectId, supabase);
 
     case 'create_project':
-      return await createProject(command.params);
+      return await createProject(command.params, supabase, userId);
 
     case 'general_help':
       return {
@@ -259,7 +261,7 @@ async function executeCommand(command: NLCommand, projectId?: string): Promise<a
   }
 }
 
-async function createTask(params: any, projectId?: string) {
+async function createTask(params: any, projectId: string | undefined, supabase: SupabaseClient<Database>, userId: string) {
   if (!projectId) {
     return { error: '需要在项目上下文中创建任务' };
   }
@@ -276,8 +278,9 @@ async function createTask(params: any, projectId?: string) {
         owner: params.owner || null,
         due_date: params.due_date || null,
         estimated_hours: 0,
-        actual_hours: 0
-      })
+        actual_hours: 0,
+        user_id: userId, // P0 修复：添加 user_id
+      } as any) // 临时保留：待 P1 类型定义完成后移除
       .select()
       .single();
 
@@ -294,7 +297,7 @@ async function createTask(params: any, projectId?: string) {
   }
 }
 
-async function updateTask(params: any, projectId?: string) {
+async function updateTask(params: any, projectId: string | undefined, supabase: SupabaseClient<Database>) {
   try {
     // 首先查找任务
     let query = supabase
@@ -318,8 +321,8 @@ async function updateTask(params: any, projectId?: string) {
     const updateData: any = {};
     updateData[params.field] = params.value;
 
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any) // 临时保留：动态字段更新
       .update(updateData)
       .eq('id', task.id)
       .select()
@@ -338,7 +341,7 @@ async function updateTask(params: any, projectId?: string) {
   }
 }
 
-async function queryStatus(params: any, projectId?: string) {
+async function queryStatus(params: any, projectId: string | undefined, supabase: SupabaseClient<Database>) {
   try {
     let query = supabase
       .from('tasks')
@@ -387,12 +390,13 @@ async function queryStatus(params: any, projectId?: string) {
   }
 }
 
-async function createProject(params: any) {
+async function createProject(params: any, supabase: SupabaseClient<Database>, userId: string) {
   try {
-    // 这里简化处理，实际应该让用户选择项目组
+    // P0 修复：只查询用户自己的项目组
     const { data: defaultGroup } = await supabase
       .from('project_groups')
       .select('id')
+      .eq('created_by', userId)
       .limit(1)
       .single();
 
@@ -408,7 +412,8 @@ async function createProject(params: any) {
         description: params.description || '',
         status: 'planning',
         priority: params.priority || 'medium',
-        progress_percentage: 0
+        progress_percentage: 0,
+        user_id: userId, // P0 修复：添加 user_id
       })
       .select()
       .single();

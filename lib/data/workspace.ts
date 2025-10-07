@@ -27,12 +27,23 @@ import {
 /**
  * 运行时类型验证配置
  *
- * 开发环境启用以快速发现数据问题
- * 生产环境可选择性禁用以优化性能
+ * 默认行为:
+ * - 开发环境(NODE_ENV=development): 启用
+ * - 生产环境(NODE_ENV=production): 禁用
  *
- * 临时禁用以调试validation错误
+ * 环境变量控制(优先级最高):
+ * - ENABLE_RUNTIME_VALIDATION=true: 强制启用(包括生产环境)
+ * - ENABLE_RUNTIME_VALIDATION=false: 强制禁用(包括开发环境)
+ *
+ * 使用场景:
+ * - 开发环境快速发现数据问题
+ * - 生产环境排查异常时临时启用
+ * - 性能测试时强制禁用
  */
-const ENABLE_RUNTIME_VALIDATION = false; // process.env.ENABLE_RUNTIME_VALIDATION !== 'false';
+const ENABLE_RUNTIME_VALIDATION =
+  process.env.ENABLE_RUNTIME_VALIDATION === 'true' ||
+  (process.env.ENABLE_RUNTIME_VALIDATION !== 'false' &&
+    process.env.NODE_ENV !== 'production');
 
 /**
  * 获取重点项目
@@ -86,7 +97,7 @@ export async function getFeaturedProjects(): Promise<{
     }
 
     // Step 2: 批量获取用户信息
-    let usersMap = new Map<string, { id: string; name: string; avatar: string | null }>();
+    const usersMap = new Map<string, { id: string; name: string; avatar: string | null }>();
 
     if (projects && projects.length > 0) {
       // 收集所有非空的 owner ID
@@ -170,6 +181,11 @@ export async function getFeaturedProjects(): Promise<{
       // 从 Map 中获取用户信息（支持通过 UUID 或姓名查找）
       const owner = project.owner ? usersMap.get(project.owner) || null : null;
 
+      // ✅ 处理 project_group - Supabase !inner 查询返回单个对象，但类型推断为数组
+      const projectGroup = Array.isArray(project.project_group)
+        ? project.project_group[0]
+        : project.project_group;
+
       return {
         id: project.id,
         name: project.name,
@@ -181,8 +197,8 @@ export async function getFeaturedProjects(): Promise<{
         endDate: project.end_date,
         updatedAt: project.updated_at,
         projectGroup: {
-          id: project.project_group.id,
-          name: project.project_group.name,
+          id: projectGroup?.id || '',
+          name: projectGroup?.name || '',
           color: '#3B82F6', // 默认蓝色,因为project_groups表没有color字段
         },
         taskStats: {
@@ -201,7 +217,7 @@ export async function getFeaturedProjects(): Promise<{
       if (!validation.success) {
         const validationError = new Error('重点项目数据验证失败');
         logError(validationError, 'getFeaturedProjects:validation', {
-          errors: validation.error.errors,
+          errors: validation.error.issues,  // ✅ Zod 错误使用 issues 而不是 errors
         });
         return { data: [], error: validationError };
       }
@@ -296,7 +312,7 @@ export async function getWeekTasksForMatrix(): Promise<{
       if (!validation.success) {
         const validationError = new Error('任务矩阵数据验证失败');
         logError(validationError, 'getWeekTasksForMatrix:validation', {
-          errors: validation.error.errors,
+          errors: validation.error.issues,  // ✅ Zod 错误使用 issues
         });
         return {
           data: {
@@ -436,20 +452,26 @@ export async function getFeaturedDocuments(): Promise<{
       throw mapSupabaseError(error);
     }
 
-    const result = (documents || []).map((doc) => ({
-      id: doc.id,
-      title: doc.title,
-      description: '', // notebooks表没有description字段
-      category: doc.type || 'meeting', // notebooks表使用type字段而不是category
-      updatedAt: doc.updated_at,
-      project: doc.project
-        ? {
-            id: doc.project.id,
-            name: doc.project.name,
-            color: '#3B82F6', // 默认蓝色,因为projects表没有color字段
-          }
-        : null,
-    }));
+    const result = (documents || []).map((doc) => {
+      // ✅ 处理 project - Supabase 查询可能返回数组
+      const projectRaw = doc.project;
+      const project = Array.isArray(projectRaw) ? projectRaw[0] : projectRaw;
+
+      return {
+        id: doc.id,
+        title: doc.title,
+        description: '', // notebooks表没有description字段
+        category: doc.type || 'meeting', // notebooks表使用type字段而不是category
+        updatedAt: doc.updated_at,
+        project: project
+          ? {
+              id: project.id,
+              name: project.name,
+              color: '#3B82F6', // 默认蓝色,因为projects表没有color字段
+            }
+          : null,
+      };
+    });
 
     // 运行时类型验证（可配置）
     if (ENABLE_RUNTIME_VALIDATION) {
@@ -457,7 +479,7 @@ export async function getFeaturedDocuments(): Promise<{
       if (!validation.success) {
         const validationError = new Error('重点文档数据验证失败');
         logError(validationError, 'getFeaturedDocuments:validation', {
-          errors: validation.error.errors,
+          errors: validation.error.issues,  // ✅ Zod 错误使用 issues
         });
         return { data: [], error: validationError };
       }

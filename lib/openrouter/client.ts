@@ -1,4 +1,4 @@
-import { OpenRouterResponse, ProjectDecomposition } from "./types";
+import { ProjectDecomposition } from "./types";
 import { callAIModel, parseAIResponse, generateProjectDecomposePrompt, ModelType } from "@/lib/ai/model-client";
 
 export class OpenRouterClient {

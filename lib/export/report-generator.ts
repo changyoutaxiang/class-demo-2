@@ -1,5 +1,6 @@
 // ✅ 动态导入 - 按需加载重度库
 import { loadPDFExport, loadExcelExport } from "@/lib/dynamic-imports";
+import type ExcelJS from "exceljs"; // 🔧 添加类型导入以提高类型安全
 import {
   Document,
   Paragraph,
@@ -400,23 +401,53 @@ export class ReportGenerator {
     projectData: ProjectData[],
     options: ReportOptions
   ): Promise<Blob> {
-    // ✅ 动态加载 Excel 库
-    const XLSX = await loadExcelExport();
-    const workbook = XLSX.utils.book_new();
+    // ✅ 动态加载 ExcelJS 库
+    const ExcelJS = await loadExcelExport();
+    const workbook = new ExcelJS.Workbook();
 
-    // 概览表
-    const overviewData: any[][] = [
-      [options.title],
-      [""],
-      ["生成时间", format(new Date(), "yyyy-MM-dd HH:mm:ss", { locale: zhCN })],
-      ["作者", options.author || "系统生成"],
-      [""],
-      ["项目概览"],
-      ["项目名称", "状态", "进度", "任务数", "已完成", "进行中", "阻塞"],
-    ];
+    // 设置工作簿元数据
+    workbook.creator = options.author || "系统生成";
+    workbook.created = new Date();
+    workbook.modified = new Date();
 
+    // ========== 概览表 ==========
+    const overviewSheet = workbook.addWorksheet("概览");
+
+    // 标题行
+    overviewSheet.addRow([options.title]);
+    overviewSheet.mergeCells("A1:G1");
+    overviewSheet.getCell("A1").font = { size: 16, bold: true };
+    overviewSheet.getCell("A1").alignment = { horizontal: "center" };
+
+    // 元数据
+    overviewSheet.addRow([]);
+    overviewSheet.addRow(["生成时间", format(new Date(), "yyyy-MM-dd HH:mm:ss", { locale: zhCN })]);
+    overviewSheet.addRow(["作者", options.author || "系统生成"]);
+    overviewSheet.addRow([]);
+
+    // 项目概览标题
+    overviewSheet.addRow(["项目概览"]);
+    const headerRow = overviewSheet.addRow([
+      "项目名称",
+      "状态",
+      "进度",
+      "任务数",
+      "已完成",
+      "进行中",
+      "阻塞",
+    ]);
+
+    // 设置表头样式
+    headerRow.font = { bold: true };
+    headerRow.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE0E0E0" },
+    };
+
+    // 添加项目数据
     projectData.forEach((project) => {
-      overviewData.push([
+      overviewSheet.addRow([
         project.name,
         project.status,
         `${project.progress}%`,
@@ -427,29 +458,51 @@ export class ReportGenerator {
       ]);
     });
 
-    const overviewSheet = XLSX.utils.aoa_to_sheet(overviewData);
-    XLSX.utils.book_append_sheet(workbook, overviewSheet, "概览");
-
-    // 任务详情表
-    const tasksData: any[][] = [
-      ["任务详情"],
-      [""],
-      [
-        "项目",
-        "任务标题",
-        "状态",
-        "优先级",
-        "负责人",
-        "开始日期",
-        "截止日期",
-        "进度",
-      ],
+    // 设置列宽
+    overviewSheet.columns = [
+      { width: 30 }, // 项目名称
+      { width: 12 }, // 状态
+      { width: 10 }, // 进度
+      { width: 10 }, // 任务数
+      { width: 10 }, // 已完成
+      { width: 10 }, // 进行中
+      { width: 10 }, // 阻塞
     ];
 
+    // ========== 任务详情表 ==========
+    const tasksSheet = workbook.addWorksheet("任务");
+
+    // 标题
+    tasksSheet.addRow(["任务详情"]);
+    tasksSheet.mergeCells("A1:H1");
+    tasksSheet.getCell("A1").font = { size: 14, bold: true };
+    tasksSheet.getCell("A1").alignment = { horizontal: "center" };
+
+    tasksSheet.addRow([]);
+
+    // 表头
+    const tasksHeaderRow = tasksSheet.addRow([
+      "项目",
+      "任务标题",
+      "状态",
+      "优先级",
+      "负责人",
+      "开始日期",
+      "截止日期",
+      "进度",
+    ]);
+    tasksHeaderRow.font = { bold: true };
+    tasksHeaderRow.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE0E0E0" },
+    };
+
+    // 添加任务数据
     projectData.forEach((project) => {
       if (project.tasks) {
         project.tasks.forEach((task) => {
-          tasksData.push([
+          tasksSheet.addRow([
             project.name,
             task.title,
             task.status,
@@ -463,17 +516,45 @@ export class ReportGenerator {
       }
     });
 
-    const tasksSheet = XLSX.utils.aoa_to_sheet(tasksData);
-    XLSX.utils.book_append_sheet(workbook, tasksSheet, "任务");
+    // 设置列宽
+    tasksSheet.columns = [
+      { width: 25 }, // 项目
+      { width: 35 }, // 任务标题
+      { width: 12 }, // 状态
+      { width: 10 }, // 优先级
+      { width: 15 }, // 负责人
+      { width: 15 }, // 开始日期
+      { width: 15 }, // 截止日期
+      { width: 10 }, // 进度
+    ];
 
-    // 时间跟踪表（如果包含）
+    // ========== 时间跟踪表（如果包含）==========
     if (options.includeTimeTracking) {
-      const timeData: any[][] = [
-        ["时间跟踪"],
-        [""],
-        ["项目", "任务", "总工时（小时）", "记录数"],
-      ];
+      const timeSheet = workbook.addWorksheet("时间跟踪");
 
+      // 标题
+      timeSheet.addRow(["时间跟踪"]);
+      timeSheet.mergeCells("A1:D1");
+      timeSheet.getCell("A1").font = { size: 14, bold: true };
+      timeSheet.getCell("A1").alignment = { horizontal: "center" };
+
+      timeSheet.addRow([]);
+
+      // 表头
+      const timeHeaderRow = timeSheet.addRow([
+        "项目",
+        "任务",
+        "总工时（小时）",
+        "记录数",
+      ]);
+      timeHeaderRow.font = { bold: true };
+      timeHeaderRow.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFE0E0E0" },
+      };
+
+      // 添加时间数据
       projectData.forEach((project) => {
         if (project.tasks) {
           project.tasks.forEach((task) => {
@@ -482,7 +563,7 @@ export class ReportGenerator {
                 (sum, entry) => sum + entry.duration_minutes,
                 0
               );
-              timeData.push([
+              timeSheet.addRow([
                 project.name,
                 task.title,
                 (totalMinutes / 60).toFixed(2),
@@ -493,12 +574,17 @@ export class ReportGenerator {
         }
       });
 
-      const timeSheet = XLSX.utils.aoa_to_sheet(timeData);
-      XLSX.utils.book_append_sheet(workbook, timeSheet, "时间跟踪");
+      // 设置列宽
+      timeSheet.columns = [
+        { width: 25 }, // 项目
+        { width: 35 }, // 任务
+        { width: 18 }, // 总工时
+        { width: 12 }, // 记录数
+      ];
     }
 
     // 生成二进制数据
-    const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const excelBuffer = await workbook.xlsx.writeBuffer();
     return new Blob([excelBuffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });

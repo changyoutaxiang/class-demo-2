@@ -121,16 +121,16 @@ export class BackupManager {
         await this.clearAllData();
       }
 
-      // 按依赖顺序恢复数据
+      // ✅ 按依赖顺序恢复数据 - 使用 as const 保留字面量类型
       const restoreOrder = [
-        { table: 'project_groups', data: backup.data.project_groups },
-        { table: 'projects', data: backup.data.projects },
-        { table: 'tasks', data: backup.data.tasks },
-        { table: 'subtasks', data: backup.data.subtasks },
-        { table: 'subtask_dependencies', data: backup.data.subtask_dependencies },
-        { table: 'tags', data: backup.data.tags },
-        { table: 'attachments', data: backup.data.attachments },
-        { table: 'time_entries', data: backup.data.time_entries },
+        { table: 'project_groups' as const, data: backup.data.project_groups },
+        { table: 'projects' as const, data: backup.data.projects },
+        { table: 'tasks' as const, data: backup.data.tasks },
+        { table: 'subtasks' as const, data: backup.data.subtasks },
+        { table: 'subtask_dependencies' as const, data: backup.data.subtask_dependencies },
+        { table: 'tags' as const, data: backup.data.tags },
+        { table: 'attachments' as const, data: backup.data.attachments },
+        { table: 'time_entries' as const, data: backup.data.time_entries },
       ];
 
       for (const { table, data } of restoreOrder) {
@@ -139,7 +139,7 @@ export class BackupManager {
           const batchSize = 100;
           for (let i = 0; i < data.length; i += batchSize) {
             const batch = data.slice(i, i + batchSize);
-            const { error } = await this.supabase.from(table).insert(batch);
+            const { error } = await this.supabase.from(table).insert(batch as any);
             if (error) {
               console.error(`恢复表 ${table} 失败:`, error);
               throw error;
@@ -157,6 +157,7 @@ export class BackupManager {
   private async clearAllData(): Promise<void> {
     try {
       // 按依赖顺序删除数据
+      // ✅ 使用 as const 保留字面量类型
       const tables = [
         'time_entries',
         'attachments',
@@ -166,7 +167,7 @@ export class BackupManager {
         'tasks',
         'projects',
         'project_groups'
-      ];
+      ] as const;
 
       for (const table of tables) {
         const { error } = await this.supabase.from(table).delete().neq('id', '00000000-0000-0000-0000-000000000000');

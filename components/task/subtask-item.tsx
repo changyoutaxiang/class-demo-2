@@ -29,10 +29,11 @@ interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
 interface SubtaskItemProps {
   subtask: SubtaskWithFields;
   // 将辅助函数合并为一个对象，避免每次渲染创建新引用
+  // ✅ 修复：接受 string | null 以匹配数据库类型
   helpers: {
-    getStatusColor: (status: string) => string;
-    getStatusIcon: (status: string) => React.ReactNode;
-    getStatusName: (status: string) => string;
+    getStatusColor: (status: string | null) => string;
+    getStatusIcon: (status: string | null) => React.ReactNode;
+    getStatusName: (status: string | null) => string;
   };
   onEdit: (subtask: SubtaskWithFields) => void;
   onDelete: (subtaskId: string) => void;
@@ -58,7 +59,9 @@ const SubtaskItem = React.memo<SubtaskItemProps>(({
           </Badge>
           <span className="text-white text-sm">{subtask.title}</span>
           {subtask.dependencies && subtask.dependencies.length > 0 && (
-            <Link2 className="h-3 w-3 text-purple-400" title="有依赖关系" />
+            <span title="有依赖关系">
+              <Link2 className="h-3 w-3 text-purple-400" />
+            </span>
           )}
         </div>
         <div className="flex items-center gap-2">

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 interface MenuItem {
-  label: string;
+  label?: string;
   icon?: React.ReactNode;
   onClick?: () => void;
   divider?: boolean;

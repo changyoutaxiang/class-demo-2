@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { logger } from '@/lib/utils/logger';
 import { ContextBuilder } from './context-builder';
 import { getTokenManager } from './token-manager';
 import type {
@@ -205,7 +206,7 @@ export class ConversationService {
         contextSnapshot = { preview: contextText.substring(0, 500) };
       }
     } catch (error) {
-      console.error('构建上下文快照失败:', error);
+      logger.error('构建上下文快照失败', { contextType, contextId, error });
     }
 
     const { data, error } = await supabase
@@ -276,15 +277,15 @@ export class ConversationService {
       onToken?: (token: string) => void;
     }
   ): Promise<string | ReadableStream> {
-    console.log(`\n📨 发送消息到对话 ${conversationId}`);
+    logger.debug('发送消息到对话', { conversationId });
 
     // 1. 获取对话历史
     const history = await this.getConversationHistory(conversationId);
-    console.log(`📚 对话历史: ${history.length} 条消息`);
+    logger.debug('对话历史', { count: history.length });
 
     // 2. 获取上下文
     const contexts = await this.getConversationContexts(conversationId);
-    console.log(`📂 上下文数量: ${contexts.length} 个`);
+    logger.debug('上下文数量', { count: contexts.length });
 
     let contextText = '';
     let contextSnapshot: Record<string, any> = {};
@@ -292,13 +293,13 @@ export class ConversationService {
     if (contexts.length > 0) {
       contextText = await this.buildFullContext(contexts);
       const contextTokens = await this.tokenManager.countTokens(contextText);
-      console.log(`📊 原始上下文: ${contextTokens.toLocaleString()} tokens`);
+      logger.debug('原始上下文', { tokens: contextTokens });
 
       // 3. 检查并压缩上下文
       if (await this.tokenManager.needsCompression(contextText)) {
-        console.log(`⚠️ 上下文过大，开始压缩...`);
+        logger.info('上下文过大，开始压缩');
         contextText = await this.tokenManager.compressContext(contextText, contextTokens);
-        console.log(`✅ 压缩完成`);
+        logger.info('压缩完成');
       }
 
       contextSnapshot = {
@@ -313,7 +314,7 @@ export class ConversationService {
     for (const msg of messages) {
       totalTokens += await this.tokenManager.countTokens(msg.content);
     }
-    console.log(`💬 总 token 数: ${totalTokens.toLocaleString()}`);
+    logger.debug('总token数', { totalTokens });
 
     // 5. 保存用户消息
     await this.saveMessage(conversationId, 'user', userMessage, {
@@ -406,7 +407,11 @@ ${contextText}
         }
         return null;
       } catch (error) {
-        console.error(`构建上下文失败 (${ctx.context_type}:${ctx.context_id}):`, error);
+        logger.error('构建上下文失败', {
+          contextType: ctx.context_type,
+          contextId: ctx.context_id,
+          error,
+        });
         return `\n# ⚠️ 上下文加载失败: ${ctx.context_type} ${ctx.context_id}\n`;
       }
     });

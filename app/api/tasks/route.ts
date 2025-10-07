@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from '@/lib/supabase/server';
 import { createTaskSchema, taskQuerySchema } from '@/lib/validations/api';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
+import { withAuth } from '@/lib/middleware/with-auth';
 
 const statusMap: Record<string, string> = {
   '规划中': 'planning',
@@ -20,10 +21,10 @@ const priorityMap: Record<string, string> = {
 };
 
 export const GET = withValidation(
-  async (req: NextRequest, { query }: { query: any }) => {
+  async (req: NextRequest, { query }: { query?: any }) => {
     try {
       const supabase = await createClient();
-      const { projectId, status, priority, assignee, page, limit } = query;
+      const { projectId, status, priority, assignee, page, limit } = query || {};
       const offset = (page - 1) * limit;
 
       let dbQuery = supabase
@@ -93,29 +94,22 @@ export const GET = withValidation(
   }
 );
 
-export const POST = withValidation(
-  async (req: NextRequest, { body }: { body: any }) => {
-    try {
-      const supabase = await createClient();
-      const {
-        title,
-        description,
-        project_id,
-        priority,
-        status,
-        start_date,
-        due_date,
-        assigned_to,
-        tags
-      } = body;
+export const POST = withAuth(async (req, { user, supabase }) => {
+  try {
+    const body = await req.json();
+    const {
+      title,
+      description,
+      project_id,
+      priority,
+      status,
+      start_date,
+      due_date,
+      assigned_to,
+      tags
+    } = body || {};
 
-      console.log('[API /api/tasks POST] 接收到的请求体:', JSON.stringify(body, null, 2));
-
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        return createErrorResponse('未登录，请先登录', 401);
-      }
+    console.log('[API /api/tasks POST] 接收到的请求体:', JSON.stringify(body, null, 2));
 
       const dbStatus = statusMap[status] || status;
       const dbPriority = priorityMap[priority] || priority;
@@ -176,13 +170,9 @@ export const POST = withValidation(
           .eq("id", project_id);
       }
 
-      return createSuccessResponse(task, "任务创建成功", 201);
-    } catch (error) {
-      console.error("Error creating task:", error);
-      return createErrorResponse("创建任务失败", 500);
-    }
-  },
-  {
-    body: createTaskSchema
+    return createSuccessResponse(task, "任务创建成功", 201);
+  } catch (error) {
+    console.error("Error creating task:", error);
+    return createErrorResponse("创建任务失败", 500);
   }
-);
+});

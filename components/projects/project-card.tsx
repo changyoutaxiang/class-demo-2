@@ -31,10 +31,10 @@ interface ProjectCardProps {
   project: {
     id: string;
     name: string;
-    description?: string;
-    priority: string;
-    status: string;
-    progress?: number;
+    description?: string | null;  // ✅ 允许 null
+    priority: string | null;  // ✅ 允许 null
+    status: string | null;  // ✅ 允许 null
+    progress?: number | null;  // ✅ 允许 null
     completed_tasks?: number;
     task_count?: number;
     active_task_count?: number;  // 添加活动任务数类型定义
@@ -48,8 +48,8 @@ interface ProjectCardProps {
     is_featured?: boolean;
     is_archived?: boolean;
   };
-  getPriorityColor: (priority: string) => string;
-  getStatusColor: (status: string) => string;
+  getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
+  getStatusColor: (status: string | null) => string;  // ✅ 接受 null
   onEdit: (project: any) => void;
   onDelete: (projectId: string) => void;
   onToggleFeatured?: (projectId: string, isFeatured: boolean) => Promise<void>;
