@@ -147,7 +147,7 @@ function calculateEstimatedEndDate(remainingTasks: number, velocityData: any[]):
   return estimatedDate.toISOString().split('T')[0];
 }
 
-function isProjectOnTrack(project: unknown, statusDistribution: unknown): boolean {
+function isProjectOnTrack(project: any, statusDistribution: any): boolean {
   if (!project.end_date) return true;
 
   const now = new Date();
@@ -165,7 +165,7 @@ function isProjectOnTrack(project: unknown, statusDistribution: unknown): boolea
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-function identifyRisks(project: unknown, tasks: any[], timeStats: unknown): any[] {
+function identifyRisks(project: any, tasks: any[], timeStats: any): any[] {
   const risks = [];
 
   if (project.end_date) {
