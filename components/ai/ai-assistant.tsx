@@ -140,7 +140,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
         message += `项目详情：\n• 名称：${result.project.name}\n• 状态：${result.project.status}\n• 优先级：${result.project.priority}`;
       } else if (command.type === 'query_status' && result.tasks) {
         if (result.tasks.length > 0) {
-          message += `任务列表：\n${result.tasks.map((task: unknown, index: number) =>
+          message += `任务列表：\n${result.tasks.map((task: any, index: number) =>
             `${index + 1}. ${task.name} - ${task.status} ${task.priority ? `(${task.priority})` : ''}`
           ).join('\n')}`;
         } else {
