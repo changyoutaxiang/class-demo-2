@@ -46,7 +46,7 @@ export function SmartProjectCreator({
         onProjectCreated(projectId);
       }
     } catch (err: unknown) {
-      setError(err.message || '项目生成失败，请重试');
+      setError(err instanceof Error ? err.message : '项目生成失败，请重试');
       setIsGenerating(false);
     }
   };
