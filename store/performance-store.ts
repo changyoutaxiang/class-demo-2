@@ -33,6 +33,9 @@ interface PerformanceStore {
   aiConfigCache: Map<string, CacheItem>;
   lastUpdate: Map<string, number>;
 
+  // 索引签名,用于动态访问缓存
+  [key: string]: any;
+
   // 性能指标
   metrics: PerformanceMetrics;
   isOptimizedMode: boolean;
@@ -278,16 +281,26 @@ export const usePerformanceStore = create<PerformanceStore>()(
         isOptimizedMode: state.isOptimizedMode,
         lastUpdate: Array.from(state.lastUpdate.entries()),
       }),
-      // 自定义序列化
-      serialize: (state) => JSON.stringify(state),
-      deserialize: (str) => {
-        const data = JSON.parse(str);
-        // 重建Map对象
-        data.lastUpdate = new Map(data.lastUpdate || []);
-        data.projectsCache = new Map();
-        data.tasksCache = new Map();
-        data.aiConfigCache = new Map();
-        return data;
+      // 使用 storage 选项自定义序列化
+      storage: {
+        getItem: (name: string) => {
+          const str = localStorage.getItem(name);
+          if (!str) return null;
+          const data = JSON.parse(str);
+          // 重建 Map 对象
+          if (data.state) {
+            data.state.lastUpdate = new Map(data.state.lastUpdate || []);
+            data.state.projectsCache = new Map();
+            data.state.tasksCache = new Map();
+            data.state.aiConfigCache = new Map();
+          }
+          return data;
+        },
+        setItem: (name: string, value: any) => {
+          const str = JSON.stringify(value);
+          localStorage.setItem(name, str);
+        },
+        removeItem: (name: string) => localStorage.removeItem(name),
       },
     }
   )
@@ -305,7 +318,9 @@ export const usePerformanceMonitor = () => {
       const entries = list.getEntries();
       entries.forEach((entry) => {
         if (entry.entryType === 'navigation') {
-          const loadTime = entry.loadEventEnd - entry.fetchStart;
+          // 使用 PerformanceNavigationTiming 类型
+          const navEntry = entry as PerformanceNavigationTiming;
+          const loadTime = navEntry.loadEventEnd - navEntry.fetchStart;
           store.recordPageLoadTime(loadTime);
           console.log(`Page load time for ${pageName}: ${loadTime}ms`);
         }

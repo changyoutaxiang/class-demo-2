@@ -1,24 +1,26 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
+import { Task } from '@/types';
+import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
 
-interface Task {
-  id: string;
-  title: string;
-  description?: string;
-  project_id: string;
-  status: string;
-  priority: string;
-  assigned_to?: string;
-  start_date?: string;
-  due_date?: string;
-  progress: number;
-  order_index?: number;
-  created_at: string;
-  updated_at: string;
-  subtasks?: any[];
-  tags?: any[];
-  attachments?: any[];
-  time_entries?: any[];
+// 数据库原始类型
+type DbTask = Tables<'tasks'>;
+type DbTaskInsert = TablesInsert<'tasks'>;
+type DbTaskUpdate = TablesUpdate<'tasks'>;
+
+/**
+ * 将数据库任务标准化为应用层任务类型
+ * 处理字段名称差异和扩展字段
+ */
+function normalizeTask(dbTask: DbTask): Task {
+  return {
+    ...dbTask,
+    // 扩展字段（数据库中不存在）
+    baseline_start: undefined,
+    baseline_end: undefined,
+    baseline_progress: undefined,
+    cost_variance: undefined,
+  };
 }
 
 interface TaskFilters {
@@ -91,14 +93,15 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         .from('tasks')
         .select(`
           *,
-          subtasks(id, title, status, progress),
+          subtasks(id, name, status),
           tags(*),
           attachments(id, filename),
           time_entries(duration_minutes)
         `);
 
-      if (projectId || filters.projectId) {
-        query = query.eq('project_id', projectId || filters.projectId);
+      const effectiveProjectId = projectId || filters.projectId;
+      if (effectiveProjectId) {
+        query = query.eq('project_id', effectiveProjectId);
       }
 
       if (filters.status && filters.status.length > 0) {
@@ -110,11 +113,11 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       }
 
       if (filters.assignee) {
-        query = query.eq('assigned_to', filters.assignee);
+        query = query.eq('owner', filters.assignee);
       }
 
       if (filters.search) {
-        query = query.or(`title.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
+        query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
       }
 
       if (filters.dateRange) {
@@ -128,7 +131,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       const { data, error } = await query;
 
       if (error) throw error;
-      set({ tasks: data || [], loading: false });
+      set({ tasks: (data || []).map(normalizeTask), loading: false });
     } catch (error: any) {
       set({ error: error.message, loading: false });
     }
@@ -154,7 +157,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         .single();
 
       if (error) throw error;
-      set({ activeTask: data, loading: false });
+      set({ activeTask: data ? normalizeTask(data as DbTask) : null, loading: false });
     } catch (error: any) {
       set({ error: error.message, loading: false });
     }
@@ -163,20 +166,25 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   createTask: async (task) => {
     set({ loading: true, error: null });
     try {
+      // 过滤掉扩展字段，只保留数据库支持的字段
+      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbTask } = task as any;
+
       const { data, error } = await supabase
         .from('tasks')
-        .insert(task)
+        .insert(dbTask as DbTaskInsert)
         .select()
         .single();
 
       if (error) throw error;
 
+      const normalizedTask = normalizeTask(data);
+
       set((state) => ({
-        tasks: [data, ...state.tasks],
+        tasks: [normalizedTask, ...state.tasks],
         loading: false
       }));
 
-      return data;
+      return normalizedTask;
     } catch (error: any) {
       set({ error: error.message, loading: false });
       return null;
@@ -186,18 +194,23 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   updateTask: async (id, updates) => {
     set({ loading: true, error: null });
     try {
+      // 过滤掉扩展字段，只保留数据库支持的字段
+      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbUpdates } = updates as any;
+
       const { data, error } = await supabase
         .from('tasks')
-        .update(updates)
+        .update(dbUpdates as DbTaskUpdate)
         .eq('id', id)
         .select()
         .single();
 
       if (error) throw error;
 
+      const normalizedTask = normalizeTask(data);
+
       set((state) => ({
-        tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...data } : t)),
-        activeTask: state.activeTask?.id === id ? { ...state.activeTask, ...data } : state.activeTask,
+        tasks: state.tasks.map((t) => (t.id === id ? normalizedTask : t)),
+        activeTask: state.activeTask?.id === id ? normalizedTask : state.activeTask,
         loading: false
       }));
     } catch (error: any) {
@@ -229,17 +242,22 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   batchUpdateTasks: async (ids, updates) => {
     set({ loading: true, error: null });
     try {
+      // 过滤掉扩展字段，只保留数据库支持的字段
+      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbUpdates } = updates as any;
+
       const { data, error } = await supabase
         .from('tasks')
-        .update(updates)
+        .update(dbUpdates as DbTaskUpdate)
         .in('id', ids)
         .select();
 
       if (error) throw error;
 
+      const normalizedUpdates = normalizeTask({ ...dbUpdates } as DbTask);
+
       set((state) => ({
         tasks: state.tasks.map((t) =>
-          ids.includes(t.id) ? { ...t, ...updates } : t
+          ids.includes(t.id) ? { ...t, ...normalizedUpdates } : t
         ),
         loading: false
       }));
@@ -251,9 +269,9 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   moveTask: async (taskId, newStatus, newIndex) => {
     set({ loading: true, error: null });
     try {
-      const updates: any = { status: newStatus };
+      const updates: DbTaskUpdate = { status: newStatus };
       if (newIndex !== undefined) {
-        updates.order_index = newIndex;
+        updates.position = newIndex;
       }
 
       const { data, error } = await supabase
@@ -265,8 +283,10 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
       if (error) throw error;
 
+      const normalizedTask = normalizeTask(data);
+
       set((state) => ({
-        tasks: state.tasks.map((t) => (t.id === taskId ? { ...t, ...data } : t)),
+        tasks: state.tasks.map((t) => (t.id === taskId ? normalizedTask : t)),
         loading: false
       }));
     } catch (error: any) {

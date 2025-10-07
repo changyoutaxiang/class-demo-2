@@ -132,7 +132,9 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
 
     budgets.forEach(budget => {
       // 按状态统计
-      byStatus[budget.status] = (byStatus[budget.status] || 0) + 1;
+      if (budget.status) {
+        byStatus[budget.status] = (byStatus[budget.status] || 0) + 1;
+      }
 
       // 按类别统计
       if (budget.category) {

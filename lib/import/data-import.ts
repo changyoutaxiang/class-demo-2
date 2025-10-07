@@ -363,8 +363,22 @@ export async function importTasksFromCSV(
           });
         }
 
+        // 获取当前用户
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+          reject(new Error("用户未登录"));
+          return;
+        }
+
+        // 为任务添加 user_id 字段
+        const tasksWithUserId = tasks.map(task => ({
+          ...task,
+          user_id: user.id,
+          created_by: user.id
+        }));
+
         // 批量插入任务
-        const { data, error } = await supabase.from("tasks").insert(tasks).select();
+        const { data, error } = await supabase.from("tasks").insert(tasksWithUserId).select();
 
         if (error) throw error;
 
