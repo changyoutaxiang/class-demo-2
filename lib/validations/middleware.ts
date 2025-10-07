@@ -38,7 +38,7 @@ export async function validateRequestBody<T>(
         }))
       }
     }
-  } catch (error) {
+  } catch {
     return {
       success: false,
       errors: [{ field: 'body', message: '请求体格式错误，必须是有效的JSON' }]
@@ -76,7 +76,7 @@ export function validateSearchParams<T>(
         }))
       }
     }
-  } catch (error) {
+  } catch {
     return {
       success: false,
       errors: [{ field: 'params', message: '查询参数格式错误' }]
@@ -108,7 +108,7 @@ export function validatePathParams<T>(
         }))
       }
     }
-  } catch (error) {
+  } catch {
     return {
       success: false,
       errors: [{ field: 'path', message: '路径参数格式错误' }]
@@ -233,7 +233,7 @@ export class ApiValidator {
     return validation.data!
   }
 
-  static validateParams<T>(params: any, schema: z.ZodSchema<T>) {
+  static validateParams<T>(params: unknown, schema: z.ZodSchema<T>) {
     const validation = validatePathParams(params, schema)
     if (!validation.success) {
       throw new Error(JSON.stringify(validation.errors))
@@ -258,7 +258,7 @@ export function createErrorResponse(message: string, status: number = 400, detai
 /**
  * 创建标准的成功响应
  */
-export function createSuccessResponse(data: any, message?: string, status: number = 200) {
+export function createSuccessResponse(data: unknown, message?: string, status: number = 200) {
   return NextResponse.json(
     {
       success: true,

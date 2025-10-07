@@ -31,10 +31,10 @@ export async function GET(
       history: data || [],
       total: data?.length || 0,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Get history exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }

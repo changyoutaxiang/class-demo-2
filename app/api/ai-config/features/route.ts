@@ -72,16 +72,16 @@ export async function GET(request: NextRequest) {
       grouped: groupedByCategory,
       total: features.length,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Get features exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }
 }
 
-async function getConfigStats(supabase: any): Promise<NextResponse> {
+async function getConfigStats(supabase: Awaited<ReturnType<typeof createClient>>): Promise<NextResponse> {
   try {
     const [
       { data: allFeatures, error: featuresError },
@@ -119,10 +119,10 @@ async function getConfigStats(supabase: any): Promise<NextResponse> {
     };
 
     return NextResponse.json(stats);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Get stats exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to get stats' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to get stats' },
       { status: 500 }
     );
   }

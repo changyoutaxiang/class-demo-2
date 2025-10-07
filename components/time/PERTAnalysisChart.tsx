@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { PERTAnalysis, ThreePointEstimate } from '@/types/professional';
+import { PERTAnalysis} from '@/types/professional';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Clock,
   AlertTriangle,
   TrendingUp,

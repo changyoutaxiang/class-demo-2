@@ -66,7 +66,7 @@ export function ConfigEditor({ feature, onUpdate }: ConfigEditorProps) {
       if (!response.ok) throw new Error('Failed to load models');
 
       const data = await response.json();
-      setModels(data.models || []);
+      setModels((data as any).models || []);
     } catch (error) {
       console.error('Error loading models:', error);
     }
@@ -95,17 +95,17 @@ export function ConfigEditor({ feature, onUpdate }: ConfigEditorProps) {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to update feature');
+        throw new Error((error as Error)?.message || 'Failed to update feature');
       }
 
       const data = await response.json();
-      onUpdate(data.feature);
+      onUpdate((data as any).feature);
       setHasChanges(false);
 
       alert('✅ 配置已保存成功！');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving config:', error);
-      alert(`❌ 保存失败: ${error.message}`);
+      alert(`❌ 保存失败: ${(error as Error).message}`);
     } finally {
       setSaving(false);
     }

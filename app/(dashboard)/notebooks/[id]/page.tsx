@@ -92,7 +92,7 @@ export default function NotebookEditPage() {
       setSavedIndicator(true);
       setTimeout(() => setSavedIndicator(false), 2000);
       toast.success('记事本已保存');
-    } catch (error) {
+    } catch {
       toast.error('保存失败，请重试');
     } finally {
       setIsSaving(false);
@@ -304,7 +304,7 @@ export default function NotebookEditPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {typeOptions.map((option) => (
+                  {typeOptions.map((option: any) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>

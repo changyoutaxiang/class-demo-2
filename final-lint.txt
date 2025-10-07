@@ -1,0 +1,1075 @@
+
+> project-manager@0.1.0 lint
+> eslint
+
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/__tests__/logger.test.ts
+  31:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(auth)/layout.tsx
+  14:9   warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  15:10  warning  'user' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(auth)/login/page.tsx
+  16:9  warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/ai/page.tsx
+   6:3  warning  'Brain' is defined but never used              @typescript-eslint/no-unused-vars
+  19:9  warning  'features' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/ai/preview/page.tsx
+   40:6   warning  React Hook useEffect has missing dependencies: 'generateMarkdown', 'router', and 'toast'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   42:56  warning  Unexpected any. Specify a different type                                                                                                      @typescript-eslint/no-explicit-any
+   62:21  warning  Unexpected any. Specify a different type                                                                                                      @typescript-eslint/no-explicit-any
+  125:21  warning  Unexpected any. Specify a different type                                                                                                      @typescript-eslint/no-explicit-any
+  251:18  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                               react/no-unescaped-entities
+  251:25  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                               react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/budgets/page.tsx
+   58:5   warning  'isLoading' is assigned a value but never used                                                                                                       @typescript-eslint/no-unused-vars
+   64:54  warning  Unexpected any. Specify a different type                                                                                                             @typescript-eslint/no-explicit-any
+   87:6   warning  React Hook useEffect has missing dependencies: 'fetchBudgets', 'fetchProjects', and 'projectId'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   95:15  warning  'groupProjects' is assigned a value but never used                                                                                                   @typescript-eslint/no-unused-vars
+  105:6   warning  React Hook useEffect has a missing dependency: 'fetchBudgets'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+  126:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  139:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  150:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  237:48  warning  Unexpected any. Specify a different type                                                                                                             @typescript-eslint/no-explicit-any
+  250:42  warning  Unexpected any. Specify a different type                                                                                                             @typescript-eslint/no-explicit-any
+  385:95  warning  Unexpected any. Specify a different type                                                                                                             @typescript-eslint/no-explicit-any
+  447:91  warning  Unexpected any. Specify a different type                                                                                                             @typescript-eslint/no-explicit-any
+  577:38  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/notebooks/[id]/page.tsx
+  95:14  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/notebooks/page.tsx
+  14:3  warning  'DropdownMenu' is defined but never used         @typescript-eslint/no-unused-vars
+  15:3  warning  'DropdownMenuContent' is defined but never used  @typescript-eslint/no-unused-vars
+  16:3  warning  'DropdownMenuItem' is defined but never used     @typescript-eslint/no-unused-vars
+  17:3  warning  'DropdownMenuTrigger' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/projects/[id]/page.tsx
+    17:3   warning  'MoreVertical' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+    18:3   warning  'Edit' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+    19:3   warning  'Trash2' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+    20:3   warning  'ChevronDown' is defined but never used                                                                             @typescript-eslint/no-unused-vars
+    21:3   warning  'ChevronRight' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+    22:3   warning  'User' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+    23:3   warning  'Calendar' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+    25:3   warning  'Link2' is defined but never used                                                                                   @typescript-eslint/no-unused-vars
+    29:3   warning  'DropdownMenu' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+    30:3   warning  'DropdownMenuContent' is defined but never used                                                                     @typescript-eslint/no-unused-vars
+    31:3   warning  'DropdownMenuItem' is defined but never used                                                                        @typescript-eslint/no-unused-vars
+    32:3   warning  'DropdownMenuTrigger' is defined but never used                                                                     @typescript-eslint/no-unused-vars
+   105:42  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   159:49  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   161:46  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   175:49  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   180:51  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   181:45  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   211:35  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   286:6   warning  React Hook useCallback has a missing dependency: 'resetTaskForm'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   318:6   warning  React Hook useCallback has a missing dependency: 'resetTaskForm'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   499:70  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   736:49  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+  1182:45  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+  1183:47  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/projects/page.tsx
+    25:3   warning  'DropdownMenu' is defined but never used           @typescript-eslint/no-unused-vars
+    26:3   warning  'DropdownMenuContent' is defined but never used    @typescript-eslint/no-unused-vars
+    27:3   warning  'DropdownMenuItem' is defined but never used       @typescript-eslint/no-unused-vars
+    28:3   warning  'DropdownMenuTrigger' is defined but never used    @typescript-eslint/no-unused-vars
+    67:44  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+    68:54  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+    74:58  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   115:16  warning  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   157:35  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   245:62  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   445:21  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   459:21  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   505:54  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  1292:9   warning  'searchParams' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/config-editor.tsx
+  106:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/config-history.tsx
+  10:25  warning  Unexpected any. Specify a different type                                                                        @typescript-eslint/no-explicit-any
+  20:6   warning  React Hook useEffect has a missing dependency: 'loadHistory'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  59:21  warning  Unexpected any. Specify a different type                                                                        @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/prompt-editor.tsx
+  153:67  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  153:70  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/test-console.tsx
+  22:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  25:16  warning  'e' is defined but never used             @typescript-eslint/no-unused-vars
+  38:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/page.tsx
+  21:6  warning  React Hook useEffect has a missing dependency: 'loadFeatures'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/page.tsx
+   37:3   warning  'Download' is defined but never used               @typescript-eslint/no-unused-vars
+   38:3   warning  'Upload' is defined but never used                 @typescript-eslint/no-unused-vars
+   64:21  warning  'setShortcuts' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  326:66  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  384:69  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/workspace/components/featured-projects/index.tsx
+  68:10  warning  'isPending' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/[key]/history/route.ts
+  34:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/[key]/rollback/route.ts
+   52:7   warning  'id' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   53:7   warning  'created_at' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   54:7   warning  'updated_at' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   55:7   warning  'version' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  120:19  warning  Unexpected any. Specify a different type         @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/[key]/route.ts
+   38:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   67:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  134:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/[key]/test/route.ts
+  41:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/route.ts
+   75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   98:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  104:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  105:65  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  122:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/models/route.ts
+  40:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/analyze-progress/route.ts
+  114:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  142:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/chat/route.ts
+  9:22  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/conversations/[id]/contexts/[contextId]/route.ts
+  39:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/conversations/[id]/contexts/route.ts
+   66:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/conversations/[id]/messages/route.ts
+   31:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:24  warning  'e' is defined but never used             @typescript-eslint/no-unused-vars
+  133:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/conversations/[id]/route.ts
+   36:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/conversations/route.ts
+  15:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/create-from-markdown/route.ts
+  52:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/decompose-project/route.ts
+  20:24  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/dialogue/route.ts
+   73:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   97:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  106:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  136:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  181:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/generate-markdown/route.ts
+  54:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/generate-project/route.ts
+  161:71  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  186:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  210:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/natural-language/route.ts
+  70:31  error  Parsing error: Identifier expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/progress-analysis/route.ts
+  162:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/qa/route.ts
+   11:7   warning  'context_sources' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   31:28  warning  Unexpected any. Specify a different type              @typescript-eslint/no-explicit-any
+  113:24  warning  Unexpected any. Specify a different type              @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/quick-analyze/route.ts
+  52:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  65:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/risk-alert/route.ts
+   73:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   76:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   77:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   78:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  105:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  193:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  194:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  242:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  242:88  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/task-recommendation/route.ts
+   59:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   74:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   77:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  136:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  177:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  187:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai/weekly-report/route.ts
+   80:13   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  136:53   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  141:51   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  146:166  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  265:39   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  279:26   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  303:35   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  322:13   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  323:10   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/backup/route.ts
+    4:27  warning  'request' is defined but never used       @typescript-eslint/no-unused-vars
+  132:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/budgets/clear/route.ts
+  5:30  warning  'request' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/budgets/fix/route.ts
+   5:28  warning  'request' is defined but never used       @typescript-eslint/no-unused-vars
+  43:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/budgets/sync/route.ts
+    5:28  warning  'request' is defined but never used       @typescript-eslint/no-unused-vars
+   56:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/critical-path/route.ts
+  128:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  166:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  207:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/kanban/route.ts
+    6:6   warning  'TaskWithRelations' is defined but never used  @typescript-eslint/no-unused-vars
+  284:31  warning  Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/notebook-templates/route.ts
+  5:27  warning  'request' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/notebooks/[id]/related/route.ts
+  30:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  53:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/notebooks/route.ts
+    9:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   19:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   96:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  103:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/notebooks/templates/route.ts
+  5:27  warning  'request' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/project-templates/route.ts
+  133:11  warning  'userId' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  197:11  warning  'userId' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/projects/[id]/stats/route.ts
+   31:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   32:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   35:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   36:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   37:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   38:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   39:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   40:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   44:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   45:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   46:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   47:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   50:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   59:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   65:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   67:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   85:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  137:74  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  161:79  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:52  warning  'timeStats' is defined but never used     @typescript-eslint/no-unused-vars
+  167:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  175:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  185:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  196:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/projects/route.ts
+   37:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   82:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  115:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/tasks/[id]/route.ts
+   48:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   49:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   50:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   54:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:57  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   74:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  230:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/tasks/batch/route.ts
+   69:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   77:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  125:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  142:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  168:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  212:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  277:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/tasks/route.ts
+   24:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   75:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  162:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/AIConversation.tsx
+  137:14  warning  '_' is defined but never used              @typescript-eslint/no-unused-vars
+  216:18  warning  '_' is defined but never used              @typescript-eslint/no-unused-vars
+  263:14  warning  '_' is defined but never used              @typescript-eslint/no-unused-vars
+  308:15  warning  'data' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  317:14  warning  '_' is defined but never used              @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/ProjectQA.tsx
+   65:10  warning  'isLoadingOptions' is assigned a value but never used            @typescript-eslint/no-unused-vars
+   65:28  warning  'setIsLoadingOptions' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  295:67  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  455:41  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  455:47  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/SmartProjectCreator.tsx
+  48:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/ai-assistant.tsx
+   14:3   warning  'XCircle' is defined but never used       @typescript-eslint/no-unused-vars
+   17:3   warning  'Clock' is defined but never used         @typescript-eslint/no-unused-vars
+   19:3   warning  'AlertCircle' is defined but never used   @typescript-eslint/no-unused-vars
+   33:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  123:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  140:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/dialogue/DialogueContainer.tsx
+  106:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  125:16  warning  'parseError' is defined but never used    @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/progress-analysis.tsx
+   9:3   warning  'TrendingUp' is defined but never used    @typescript-eslint/no-unused-vars
+  10:3   warning  'TrendingDown' is defined but never used  @typescript-eslint/no-unused-vars
+  74:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/project-breakdown.tsx
+   12:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   19:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   56:14  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  138:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  144:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/project-decompose-dialog.tsx
+  21:3   warning  'AlertCircle' is defined but never used   @typescript-eslint/no-unused-vars
+  83:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/quick-create-panel.tsx
+  310:83  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  311:83  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ai/quick-create-result-editor.tsx
+   35:45  warning  Unexpected any. Specify a different type                                                                          @typescript-eslint/no-explicit-any
+   83:6   warning  React Hook useEffect has a missing dependency: 'fetchProjects'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   89:6   warning  React Hook useEffect has a missing dependency: 'fetchTasks'. Either include it or remove the dependency array     react-hooks/exhaustive-deps
+  213:17  warning  Unexpected any. Specify a different type                                                                          @typescript-eslint/no-explicit-any
+  315:24  warning  Unexpected any. Specify a different type                                                                          @typescript-eslint/no-explicit-any
+  318:18  warning  'e' is defined but never used                                                                                     @typescript-eslint/no-unused-vars
+  328:13  warning  'result' is assigned a value but never used                                                                       @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/backup/backup-manager-ui.tsx
+   19:3   warning  'Download' is defined but never used                                                                                                                   @typescript-eslint/no-unused-vars
+   20:3   warning  'Upload' is defined but never used                                                                                                                     @typescript-eslint/no-unused-vars
+   29:3   warning  'CheckCircle' is defined but never used                                                                                                                @typescript-eslint/no-unused-vars
+   82:6   warning  React Hook useEffect has missing dependencies: 'loadAutoBackupConfig', 'loadBackups', and 'toast'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  114:14  warning  '_' is defined but never used                                                                                                                          @typescript-eslint/no-unused-vars
+  145:14  warning  '_' is defined but never used                                                                                                                          @typescript-eslint/no-unused-vars
+  170:14  warning  '_' is defined but never used                                                                                                                          @typescript-eslint/no-unused-vars
+  287:49  warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  389:45  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                        react/no-unescaped-entities
+  389:50  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                        react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/budget/EVMChart.tsx
+  32:5  warning  'estimateToComplete' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/collaboration/collaborative-task-card.tsx
+  18:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/data/data-management.tsx
+   64:3   warning  'projectGroups' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   78:52  warning  Unexpected any. Specify a different type            @typescript-eslint/no-explicit-any
+  222:69  warning  Unexpected any. Specify a different type            @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/debug/PerformanceMonitor.tsx
+   22:3   warning  'AlertTriangle' is defined but never used                                                                          @typescript-eslint/no-unused-vars
+   77:75  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+   81:82  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+   84:42  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  184:6   warning  React Hook useEffect has a missing dependency: 'collectMetrics'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  189:6   warning  React Hook useEffect has a missing dependency: 'collectMetrics'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/debug/SupabaseConnectionTest.tsx
+   14:13  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+   66:13  warning  'supabase' is assigned a value but never used                                                                      @typescript-eslint/no-unused-vars
+  124:37  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  129:28  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  147:57  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  168:6   warning  React Hook useEffect has a missing dependency: 'runDiagnostics'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/files/file-list.tsx
+   34:3   warning  'History' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   35:3   warning  'Edit' is defined but never used                                                                               @typescript-eslint/no-unused-vars
+   47:25  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+   48:26  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+   70:3   warning  'onFileSelect' is defined but never used                                                                       @typescript-eslint/no-unused-vars
+   84:6   warning  React Hook useEffect has a missing dependency: 'fetchFiles'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  204:14  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images    jsx-a11y/alt-text
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/files/file-manager.tsx
+  22:3   warning  'Download' is defined but never used      @typescript-eslint/no-unused-vars
+  23:3   warning  'Trash2' is defined but never used        @typescript-eslint/no-unused-vars
+  42:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  74:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/files/file-preview.tsx
+   18:3   warning  'X' is defined but never used                                                                                                                                                                                                                                                            @typescript-eslint/no-unused-vars
+   22:3   warning  'Maximize2' is defined but never used                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+   61:6   warning  React Hook useEffect has a missing dependency: 'fetchVersions'. Either include it or remove the dependency array                                                                                                                                                                         react-hooks/exhaustive-deps
+  153:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/files/file-uploader.tsx
+   23:30  warning  Unexpected any. Specify a different type                                                                     @typescript-eslint/no-explicit-any
+  162:14  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/KanbanBoard.tsx
+  52:21  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/TaskCreateDialog.tsx
+  41:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/TaskEditDialog.tsx
+  41:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/TaskFilters.tsx
+  20:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  23:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/batch-actions-toolbar.tsx
+  15:3  warning  'Edit' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/droppable-column.tsx
+  14:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  15:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/kanban/kanban-card.tsx
+  36:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/layout/user-menu.tsx
+  98:12  error  'Settings' is not defined  react/jsx-no-undef
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/members/ProjectMembersPanel.tsx
+  59:3  warning  'currentUserId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/MarkdownPreview.tsx
+  83:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  83:13  warning  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images                                                                                                                                                                                jsx-a11y/alt-text
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/NotebookCategoryView.tsx
+  6:27  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/NotebookHierarchyView.tsx
+  505:9   warning  The 'safeNotebooks' conditional could make the dependencies of useMemo Hook (at line 747) change on every render. Move it inside the useMemo callback. Alternatively, wrap the initialization of 'safeNotebooks' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  507:9   warning  'router' is assigned a value but never used                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+  518:10  warning  'overId' is assigned a value but never used                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+  766:11  warning  'overId' is assigned a value but never used                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+  767:43  warning  Unexpected any. Specify a different type                                                                                                                                                                                                    @typescript-eslint/no-explicit-any
+  773:20  warning  Unexpected any. Specify a different type                                                                                                                                                                                                    @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/PolishDialog.tsx
+  101:77  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/SearchAndFilter.tsx
+  24:3  warning  'Calendar' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/VersionHistory.tsx
+  14:3  warning  'CardContent' is defined but never used                                                                           @typescript-eslint/no-unused-vars
+  47:6  warning  React Hook useEffect has a missing dependency: 'fetchVersions'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/notebook/template-selector.tsx
+  55:10  warning  'loading' is assigned a value but never used                                                                       @typescript-eslint/no-unused-vars
+  65:6   warning  React Hook useEffect has a missing dependency: 'fetchTemplates'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  95:57  warning  'value' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/project/project-template-selector-new.tsx
+   35:3   warning  'Sparkles' is defined but never used                             @typescript-eslint/no-unused-vars
+   39:3   warning  'StarOff' is defined but never used                              @typescript-eslint/no-unused-vars
+   42:3   warning  'User' is defined but never used                                 @typescript-eslint/no-unused-vars
+   43:3   warning  'Calendar' is defined but never used                             @typescript-eslint/no-unused-vars
+   44:3   warning  'ArrowLeft' is defined but never used                            @typescript-eslint/no-unused-vars
+   47:3   warning  'BookTemplate' is defined but never used                         @typescript-eslint/no-unused-vars
+   64:14  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  187:31  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  203:63  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  257:56  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  296:27  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  305:27  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  438:74  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  499:17  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  499:42  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  561:68  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+  575:58  warning  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/project/project-template-selector.tsx
+  320:17  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  320:42  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/projects/project-card.tsx
+   53:21  warning  Unexpected any. Specify a different type     @typescript-eslint/no-explicit-any
+   82:21  warning  Unexpected any. Specify a different type     @typescript-eslint/no-explicit-any
+   97:11  warning  'action' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  110:21  warning  Unexpected any. Specify a different type     @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/search/global-search.tsx
+  8:14  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/subtask/dependency-manager.tsx
+   42:10  warning  'loading' is assigned a value but never used                                                                         @typescript-eslint/no-unused-vars
+   53:31  warning  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   66:6   warning  React Hook useEffect has a missing dependency: 'loadDependencies'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  157:41  warning  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/task/attachment-manager.tsx
+  97:27  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/task/subtask-item.tsx
+  20:17  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/task/task-detail-dialog.tsx
+    8:3   warning  'DialogFooter' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   37:3   warning  'Link2' is defined but never used                                                                                   @typescript-eslint/no-unused-vars
+   41:3   warning  'Layout' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+   90:36  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   92:10  warning  'dependencies' is assigned a value but never used                                                                   @typescript-eslint/no-unused-vars
+   92:52  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+   93:10  warning  'loading' is assigned a value but never used                                                                        @typescript-eslint/no-unused-vars
+   98:46  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+  140:6   warning  React Hook useEffect has a missing dependency: 'loadTaskDetails'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  179:35  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/task/task-item.tsx
+  15:3  warning  'User' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/template/create-template-dialog.tsx
+  12:17  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/template/template-manager.tsx
+  21:10  warning  'selectedTemplate' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  21:28  warning  'setSelectedTemplate' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time-tracking/time-entries-list.tsx
+  49:6   warning  React Hook useEffect has a missing dependency: 'fetchTimeEntries'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  74:34  warning  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+  77:62  warning  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time-tracking/time-tracker.tsx
+   8:3  warning  'Select' is defined but never used         @typescript-eslint/no-unused-vars
+   9:3  warning  'SelectContent' is defined but never used  @typescript-eslint/no-unused-vars
+  10:3  warning  'SelectItem' is defined but never used     @typescript-eslint/no-unused-vars
+  11:3  warning  'SelectTrigger' is defined but never used  @typescript-eslint/no-unused-vars
+  12:3  warning  'SelectValue' is defined but never used    @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time/PERTAnalysisChart.tsx
+  8:3  warning  'Clock' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time/ScheduleAlertsPanel.tsx
+  17:3  warning  'RefreshCw' is defined but never used           @typescript-eslint/no-unused-vars
+  34:3  warning  'onAutoCheck' is defined but never used         @typescript-eslint/no-unused-vars
+  35:3  warning  'isLoading' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time/time-stats.tsx
+  45:6   warning  React Hook useEffect has a missing dependency: 'fetchTimeStats'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  58:24  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/time/time-tracker.tsx
+   18:3   warning  'Clock' is defined but never used         @typescript-eslint/no-unused-vars
+  146:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ui/avatar.tsx
+  25:3  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  25:3  warning  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images                                                                                                                                                                                jsx-a11y/alt-text
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ui/collapsible.tsx
+  3:13  warning  'React' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/ui/context-menu.tsx
+  14:3   warning  'MoreHorizontal' is defined but never used    @typescript-eslint/no-unused-vars
+  28:11  warning  'ContextMenuProps' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/components/virtual-scroll/virtual-grid.tsx
+  112:19  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/create-test-user.ts
+  59:38  error  Parsing error: Identifier expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/hooks/use-gantt.ts
+   99:21  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  100:18  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  166:6   warning  React Hook useEffect has a missing dependency: 'fetchGanttData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  228:19  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/hooks/use-tasks.ts
+   24:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+  135:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+  179:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/conversation/context-builder.ts
+   95:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  151:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/conversation/conversation-service.ts
+    9:3   warning  'ContextItem' is defined but never used   @typescript-eslint/no-unused-vars
+  155:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  157:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  198:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  291:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/conversation/token-manager.ts
+   74:16  warning  '_' is defined but never used        @typescript-eslint/no-unused-vars
+  381:45  warning  'promise' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/conversation/types.ts
+  10:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  21:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  23:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/dialogue/dialogue-orchestrator.ts
+   7:3   warning  'ConversationState' is defined but never used  @typescript-eslint/no-unused-vars
+  69:51  warning  Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  78:51  warning  Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  87:54  warning  Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+  87:70  warning  Unexpected any. Specify a different type       @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/dialogue/question-generator.ts
+   7:3   warning  'QuestionType' is defined but never used  @typescript-eslint/no-unused-vars
+  90:18  warning  'index' is defined but never used         @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/dialogue/termination-analyzer.ts
+    5:3   warning  'TerminationDecision' is defined but never used  @typescript-eslint/no-unused-vars
+   67:5   warning  'intent' is defined but never used               @typescript-eslint/no-unused-vars
+  155:15  warning  Unexpected any. Specify a different type         @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/generation/project-creator.ts
+  132:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  168:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  190:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  205:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  214:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  254:22  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/generation/simplified-creator.ts
+  146:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/generation/simplified-generator.ts
+  142:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/model-client.ts
+  138:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  202:18  warning  'e' is defined but never used             @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/openrouter-client.ts
+  162:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/quick-create/analyzer.ts
+  5:3  warning  'ContentType' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/quick-create/project-matcher.ts
+  166:32  warning  'userId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/quick-create/task-matcher.ts
+  157:29  warning  'userId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/ai/unified-service.ts
+    5:3   warning  'AIFeatureConfig' is defined but never used     @typescript-eslint/no-unused-vars
+    7:3   warning  'TestConfigResponse' is defined but never used  @typescript-eslint/no-unused-vars
+   56:31  warning  Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  162:21  warning  Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  181:75  warning  Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  205:5   warning  'modelUsed' is defined but never used           @typescript-eslint/no-unused-vars
+  206:5   warning  'usage' is defined but never used               @typescript-eslint/no-unused-vars
+  206:12  warning  Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  207:5   warning  'executionTimeMs' is defined but never used     @typescript-eslint/no-unused-vars
+  208:5   warning  'success' is defined but never used             @typescript-eslint/no-unused-vars
+  209:5   warning  'errorMessage' is defined but never used        @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/backup/backup-manager.ts
+   17:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   18:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   19:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   20:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   21:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   22:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   23:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   24:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  142:79  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  215:18  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/cache/api-cache.ts
+    7:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   21:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   43:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  152:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  157:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/cache/cache-keys.ts
+  66:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/cache/hierarchy-cache.ts
+  12:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/data/workspace.ts
+  117:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  352:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  396:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/dynamic-imports.tsx
+  148:3  warning  'message' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/error/error-handler.ts
+   33:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   40:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   47:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   63:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   87:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   93:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  130:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  220:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  234:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  236:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  246:82  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/export/data-export.ts
+   12:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   13:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   14:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   15:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   16:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   17:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   18:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  115:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  126:22  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  188:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/export/report-generator.ts
+   3:13  warning  'ExcelJS' is defined but never used      @typescript-eslint/no-unused-vars
+  14:3   warning  'BorderStyle' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/import/data-import.ts
+   30:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  253:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  308:16  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  346:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/middleware/with-auth.ts
+  139:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/openrouter/client.ts
+   61:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/openrouter/service.ts
+    3:3   warning  'TaskDecomposition' is defined but never used      @typescript-eslint/no-unused-vars
+   84:5   warning  'attemptCount' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   85:14  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  257:23  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  417:35  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  493:11  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  581:56  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/openrouter/types.ts
+  92:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/services/cached-data.ts
+   10:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   11:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   12:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   82:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  119:70  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  151:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/services/projects.ts
+   57:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   59:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  141:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  178:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  181:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  223:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  241:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  479:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  481:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  605:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  607:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/services/subtasks.ts
+   39:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  160:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/services/tasks.ts
+   94:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  152:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/storage/storage-client.ts
+  370:5   warning  'fileId' is defined but never used     @typescript-eslint/no-unused-vars
+  371:5   warning  'newFile' is defined but never used    @typescript-eslint/no-unused-vars
+  372:5   warning  'changes' is defined but never used    @typescript-eslint/no-unused-vars
+  457:25  warning  'fileId' is defined but never used     @typescript-eslint/no-unused-vars
+  486:5   warning  'fileId' is defined but never used     @typescript-eslint/no-unused-vars
+  487:5   warning  'versionId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/supabase/auth-helpers.ts
+  21:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/undo-redo/history-manager.ts
+    5:9  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  216:9  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/utils/budget.ts
+  84:3  warning  'excludeTaskId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/utils/logger.ts
+  151:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  160:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  160:70  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  184:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  206:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  271:12  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  279:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  316:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  325:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  332:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  339:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  346:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  346:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  357:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  361:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  362:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  363:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  364:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/lib/validations/middleware.ts
+   41:12  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+   79:12  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  111:12  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  236:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  248:86  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  261:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/middleware.ts
+   54:53  warning  Unexpected any. Specify a different type    @typescript-eslint/no-explicit-any
+   62:41  warning  Unexpected any. Specify a different type    @typescript-eslint/no-explicit-any
+  101:29  warning  'error' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/scripts/analyze-bundle.js
+    8:12  error    A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+    9:14  error    A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   10:22  error    A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   29:10  warning  'formatSize' is defined but never used   @typescript-eslint/no-unused-vars
+   88:12  warning  '_' is defined but never used            @typescript-eslint/no-unused-vars
+  122:14  warning  '_' is defined but never used            @typescript-eslint/no-unused-vars
+  136:12  warning  '_' is defined but never used            @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/scripts/apply-storage-policies.ts
+  37:24  error  Parsing error: Identifier expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/scripts/check-node-version.js
+  1:21  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:22  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  3:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:14  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/scripts/setup-storage.ts
+  40:25  error  Parsing error: ',' expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/scripts/test-logger-fixes.ts
+   33:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   40:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   41:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  142:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/ai-store.ts
+  185:24  error  Parsing error: Identifier expected
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/aiStore.ts
+    6:3   warning  'ProjectStructure' is defined but never used  @typescript-eslint/no-unused-vars
+   11:3   warning  'KnowledgeBase' is defined but never used     @typescript-eslint/no-unused-vars
+   61:71  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+   66:82  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+   66:98  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+   67:39  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  408:77  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  412:26  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  512:86  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  516:26  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  551:45  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  616:50  warning  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/alertStore.ts
+  15:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/collaboration-store.ts
+  13:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/performance-store.ts
+   11:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   37:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  299:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  390:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/project-store.ts
+    7:6   warning  'DbProject' is defined but never used                      @typescript-eslint/no-unused-vars
+    9:6   warning  'DbProjectUpdate' is defined but never used                @typescript-eslint/no-unused-vars
+   13:38  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+   37:25  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+   78:21  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+  104:21  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+  115:9   warning  'allocated_budget' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  116:9   warning  'unallocated_budget' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  117:9   warning  'tasks_estimated_cost' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  118:9   warning  'tasks_actual_cost' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  119:9   warning  'budget_utilization' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  120:9   warning  'cost_performance' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  156:21  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+  168:9   warning  'allocated_budget' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  169:9   warning  'unallocated_budget' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  170:9   warning  'tasks_estimated_cost' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  171:9   warning  'tasks_actual_cost' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  172:9   warning  'budget_utilization' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  173:9   warning  'cost_performance' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  202:21  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+  222:21  warning  Unexpected any. Specify a different type                   @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/task-store.ts
+  135:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  161:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  170:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  188:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  198:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  216:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  237:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  246:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  264:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  292:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/time-store.ts
+  144:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  166:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  188:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  207:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  485:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  541:28  warning  'projectId' is defined but never used     @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/timeEstimateStore.ts
+   21:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  138:25  warning  'projectId' is defined but never used     @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/store/ui-store.ts
+  41:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  97:11  warning  'get' is defined but never used           @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/test-ai-conversation-api.ts
+   22:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   28:11  warning  'Conversation' is defined but never used  @typescript-eslint/no-unused-vars
+  111:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  139:17  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+  205:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  205:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  205:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  211:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  211:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  211:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  213:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/test-notebook-api.js
+  38:16  warning  'e' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/types/ai-config.ts
+  13:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  52:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  53:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  76:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/types/ai-dialogue.ts
+  129:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/types/index.ts
+  101:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/types/notebook.ts
+  53:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/types/professional.ts
+   33:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   44:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   45:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  199:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  311:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 706 problems (22 errors, 684 warnings)
+

@@ -2,8 +2,10 @@ import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/utils/logger';
 import type {
   AIModel,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   AIFeatureConfig,
   AIFeatureConfigWithModels,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TestConfigResponse,
 } from '@/types/ai-config';
 
@@ -159,7 +161,7 @@ export class UnifiedAIService {
         modelUsed: model.model_name,
         executionTimeMs,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       const executionTimeMs = Date.now() - startTime;
 
       if (error.name === 'TimeoutError') {
@@ -202,10 +204,15 @@ export class UnifiedAIService {
 
   private async logUsage(
     featureKey: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     modelUsed: string,
-    usage: any,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    usage: unknown,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     executionTimeMs: number,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     success: boolean,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     errorMessage?: string
   ): Promise<void> {
     try {

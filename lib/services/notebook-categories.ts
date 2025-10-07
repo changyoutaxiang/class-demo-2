@@ -1,6 +1,5 @@
 // 动态记事本分类服务 - 基于项目组数据
 import { supabase } from '@/lib/supabase/client';
-import { ProjectGroup } from '@/types';
 
 // 分类图标映射 - 根据项目组名称自动匹配图标
 const CATEGORY_ICON_MAP: Record<string, string> = {

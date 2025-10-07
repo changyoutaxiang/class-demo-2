@@ -29,6 +29,7 @@ export function EVMChart({ metrics }: EVMChartProps) {
     schedulePerformanceIndex,
     budgetAtCompletion,
     estimateAtCompletion,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     estimateToComplete,
     varianceAtCompletion,
   } = metrics;

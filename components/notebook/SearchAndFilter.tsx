@@ -21,6 +21,7 @@ import {
   Search,
   Filter,
   X,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Calendar,
   Tag,
   FileText,
@@ -186,7 +187,7 @@ export function SearchAndFilter({
 
   const handleTagToggle = (tag: string) => {
     const newTags = selectedTags.includes(tag)
-      ? selectedTags.filter((t) => t !== tag)
+      ? selectedTags.filter((t: any) => t !== tag)
       : [...selectedTags, tag];
     
     setSelectedTags(newTags);
@@ -364,7 +365,7 @@ export function SearchAndFilter({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">所有类型</SelectItem>
-                    {typeOptions.map((option) => (
+                    {typeOptions.map((option: any) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -407,7 +408,7 @@ export function SearchAndFilter({
                   标签
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {availableTags.map((tag) => (
+                  {availableTags.map((tag: any) => (
                     <Badge
                       key={tag}
                       variant={selectedTags.includes(tag) ? 'default' : 'outline'}
@@ -468,7 +469,7 @@ export function SearchAndFilter({
             </Badge>
           )}
           
-          {selectedTags.map((tag) => (
+          {selectedTags.map((tag: any) => (
             <Badge key={tag} variant="secondary" className="gap-1">
               {tag}
               <button

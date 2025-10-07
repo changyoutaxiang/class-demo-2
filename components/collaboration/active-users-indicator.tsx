@@ -98,7 +98,7 @@ export function ActiveUsersIndicator({
       <div className={cn('flex items-center space-x-1', className)}>
         {/* 用户头像 */}
         <div className="flex -space-x-1">
-          {visibleUsers.map((user) => (
+          {visibleUsers.map((user: any) => (
             <Tooltip key={user.user_id}>
               <TooltipTrigger asChild>
                 <div className="relative">

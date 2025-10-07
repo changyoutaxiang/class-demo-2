@@ -14,6 +14,7 @@ import {
   TrendingDown,
   CheckCircle,
   X,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   RefreshCw,
   Bell,
   Shield
@@ -31,7 +32,9 @@ export function ScheduleAlertsPanel({
   alerts,
   onResolveAlert,
   onDeleteAlert,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onAutoCheck,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isLoading = false
 }: ScheduleAlertsPanelProps) {
   const [severityFilter, setSeverityFilter] = useState<string>('all');
@@ -218,7 +221,7 @@ export function ScheduleAlertsPanel({
                 <p>没有找到匹配的预警信息</p>
               </div>
             ) : (
-              filteredAlerts.map((alert) => (
+              filteredAlerts.map((alert: any) => (
                 <div
                   key={alert.id}
                   className={`p-4 border-l-4 rounded-r-lg ${

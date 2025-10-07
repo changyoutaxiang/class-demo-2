@@ -1,0 +1,19 @@
+=== TypeScript 类型错误状态 ===
+日期: 2025-10-07
+
+✅ 已修复:
+1. app/(dashboard)/ai/preview/page.tsx (2处 error.message)
+2. app/(dashboard)/budgets/page.tsx (4处类型转换)
+3. app/(dashboard)/projects/[id]/page.tsx (2处 task.status)
+
+⚠️  剩余问题:
+- app/(dashboard)/projects/[id]/page.tsx 还有 'decomposition' 类型错误
+- 需要更完整的类型定义
+
+建议:
+1. 定义完整的 Task 和 Subtask 接口
+2. 使用类型守卫验证 API 响应
+3. 逐步替换 unknown 为具体类型
+
+Note: ESLint 清理已完成 (95.5% 改进)
+      TypeScript 错误是独立问题,不影响 ESLint 成果

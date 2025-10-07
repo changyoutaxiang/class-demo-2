@@ -16,7 +16,6 @@
 
 import React, { useState } from 'react';
 import { Clock, GripVertical } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { TaskDetailDialog } from '@/components/task/task-detail-dialog';
 import { QuickCompleteButton } from './quick-complete-button';
 import { cn } from '@/lib/utils';
@@ -181,7 +180,7 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
         {/* 标签 - 可选,最多显示2个 */}
         {task.tags && task.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {task.tags.slice(0, 2).map((tag) => (
+            {task.tags.slice(0, 2).map((tag: any) => (
               <span
                 key={tag.id}
                 className="px-1.5 py-0.5 text-xs rounded"

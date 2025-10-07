@@ -50,8 +50,7 @@ export async function GET(
       blocked: data.subtasks?.filter((s: any) => s.status === "阻塞中").length || 0,
     };
 
-    const totalTimeMinutes = data.time_entries?.reduce(
-      (sum: number, entry: any) => sum + (entry.duration_minutes || 0), 0
+    const totalTimeMinutes = data.time_entries?.reduce((sum: number, entry: any) => sum + (entry.duration_minutes || 0), 0
     ) || 0;
 
     const enrichedTask = {
@@ -70,8 +69,7 @@ export async function GET(
         hasBlockedDependencies: data.subtasks?.some((s: any) =>
           s.dependencies?.some((d: any) => d.depends_on?.status !== "已完成")
         ) || false,
-        totalDependencies: data.subtasks?.reduce(
-          (sum: number, s: any) => sum + (s.dependencies?.length || 0), 0
+        totalDependencies: data.subtasks?.reduce((sum: number, s: any) => sum + (s.dependencies?.length || 0), 0
         ) || 0
       }
     };

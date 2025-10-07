@@ -148,7 +148,7 @@ function simpleHash(str: string): string {
 /**
  * 判断是否为基本包装对象（Date, RegExp等）
  */
-function isPrimitiveObject(value: any): boolean {
+function isPrimitiveObject(value: unknown): boolean {
   return value instanceof Date ||
          value instanceof RegExp ||
          value instanceof Error;
@@ -157,7 +157,7 @@ function isPrimitiveObject(value: any): boolean {
 /**
  * 递归脱敏对象（支持循环引用检测）
  */
-function sanitizeValue(value: any, depth = 0, seen = new WeakSet()): any {
+function sanitizeValue(value: unknown, depth = 0, seen = new WeakSet()): any {
   // 防止无限递归
   if (depth > 10) return '[深度超限]';
 
@@ -268,7 +268,7 @@ function getCallerLocation(): string {
 
     // 降级处理：返回清理后的调用栈行
     return caller.replace(/^at\s+/, '').substring(0, 50);
-  } catch (error) {
+  } catch {
     return 'unknown';
   }
 }
@@ -343,7 +343,7 @@ export const logger = {
   /**
    * 手动脱敏对象（用于特殊场景）
    */
-  sanitize(value: any): any {
+  sanitize(value: unknown): any {
     return sanitizeValue(value);
   },
 

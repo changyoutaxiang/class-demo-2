@@ -19,6 +19,7 @@ import {
   Clock,
   Zap,
   RefreshCw,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   AlertTriangle,
   CheckCircle
 } from 'lucide-react';
@@ -74,11 +75,11 @@ export function PerformanceMonitor() {
   const collectMetrics = () => {
     // Web Vitals
     if (typeof window !== 'undefined' && 'performance' in window) {
-      const navigation = performance.getEntriesByType('navigation')[0] as any;
+      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
       const paint = performance.getEntriesByType('paint');
 
       const fcp = paint.find(entry => entry.name === 'first-contentful-paint');
-      const lcp = performance.getEntriesByType('largest-contentful-paint')[0] as any;
+      const lcp = performance.getEntriesByType('largest-contentful-paint')[0] as PerformanceEntry;
 
       // 内存使用情况
       const memoryInfo = (performance as any).memory || {
@@ -181,11 +182,13 @@ export function PerformanceMonitor() {
     }, 2000);
 
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRefresh]);
 
   // 初始收集
   useEffect(() => {
     collectMetrics();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 键盘快捷键显示/隐藏

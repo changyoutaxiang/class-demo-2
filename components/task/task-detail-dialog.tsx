@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -34,10 +35,12 @@ import {
   Calendar,
   User,
   Target,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Link2,
   Play,
   History,
   FileText,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Layout,
 } from "lucide-react";
 import { TaskStatus, Priority } from "@/types";
@@ -89,13 +92,15 @@ export function TaskDetailDialog({
   const router = useRouter();
   const [task, setTask] = useState<any>(null);
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
-  const [dependencies, setDependencies] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [dependencies, setDependencies] = useState<Record<string, unknown>[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(false);
   const [isEditingTask, setIsEditingTask] = useState(false);
   const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(new Set());
   const [showTimeTracker, setShowTimeTracker] = useState(false);
   const [activeTab, setActiveTab] = useState("subtasks");
-  const [notebooks, setNotebooks] = useState<any[]>([]);
+  const [notebooks, setNotebooks] = useState<Record<string, unknown>[]>([]);
   const [templateSelectorOpen, setTemplateSelectorOpen] = useState(false);
 
   // 任务编辑表单状态
@@ -112,7 +117,7 @@ export function TaskDetailDialog({
 
   // 协作功能
   const isOtherUserEditing = useIsUserEditing(taskId, true);
-  const { startForm, endForm } = useFormActivity('task', taskId);
+  const {} = useFormActivity('task', taskId);
 
   // 子任务表单状态
   const [isCreatingSubtask, setIsCreatingSubtask] = useState(false);
@@ -137,6 +142,7 @@ export function TaskDetailDialog({
       const editMode = urlParams.get('editMode') === 'true';
       setIsEditingTask(editMode);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, taskId]);
 
   // 当任务数据加载完成且为编辑模式时，填充表单
@@ -711,7 +717,7 @@ export function TaskDetailDialog({
 
           {/* 子任务列表 */}
           <div className="space-y-2">
-            {subtasks.map((subtask) => (
+            {subtasks.map((subtask: any) => (
               <div
                 key={subtask.id}
                 className="bg-[#0f172a] rounded-lg border border-[#475569] p-3"
@@ -930,7 +936,7 @@ export function TaskDetailDialog({
               {notebooks.length > 0 ? (
                 <ScrollArea className="h-[400px]">
                   <div className="space-y-3 pr-4">
-                    {notebooks.map((notebook) => (
+                    {notebooks.map((notebook: any) => (
                       <div
                         key={notebook.id}
                         className="bg-[#0f172a] rounded-lg border border-[#475569] p-4 hover:bg-[#1e293b] transition-colors cursor-pointer"

@@ -39,14 +39,11 @@ import {
 import { Plus, DollarSign, TrendingUp, AlertTriangle, PieChart, Edit, Trash2, RefreshCw } from 'lucide-react';
 import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
-
 // 内部组件
 interface BudgetsContentProps {
   projectId: string | null;
 }
-
 function BudgetsContent({ projectId }: BudgetsContentProps) {
-
   const {
     budgets,
     fetchBudgets,
@@ -55,13 +52,12 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     deleteBudget,
     getBudgetStatistics,
     getEVMMetrics,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     isLoading
   } = useBudgetStore();
-
   const { projects, fetchProjects } = useProjectStore();
-
   const [selectedProject, setSelectedProject] = useState<string>(projectId || 'all');
-  const [projectGroups, setProjectGroups] = useState<any[]>([]);
+  const [projectGroups, setProjectGroups] = useState<Array<{ id: string; name: string }>>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<ProjectBudget | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -74,7 +70,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     earned_value: 0,
     status: 'draft',
   });
-
   useEffect(() => {
     fetchProjects();
     // 获取项目组数据
@@ -84,15 +79,16 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     } else {
       fetchBudgets();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
   useEffect(() => {
     if (selectedProject && selectedProject !== 'all') {
       // 检查是否选择的是项目组
       if (selectedProject.startsWith('group_')) {
         // 获取该项目组下所有项目的ID
         const groupId = selectedProject.replace('group_', '');
-        const groupProjects = projects.filter(p => p.project_group_id === groupId);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const _groupProjects = projects.filter(p => p.project_group_id === groupId);
         // 获取该项目组下所有项目的预算
         fetchBudgets(); // 先获取所有预算
       } else {
@@ -102,19 +98,17 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     } else {
       fetchBudgets();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProject, projects]);
-
   const handleCreateBudget = async () => {
     if (!selectedProject || selectedProject === 'all') {
       toast.error('请选择具体项目');
       return;
     }
-
     if (!formData.budget_name) {
       toast.error('请输入预算名称');
       return;
     }
-
     try {
       await createBudget({
         ...formData,
@@ -123,48 +117,40 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       toast.success('预算创建成功');
       setIsCreateDialogOpen(false);
       resetForm();
-    } catch (error) {
+    } catch {
       toast.error('创建预算失败');
     }
   };
-
   const handleUpdateBudget = async () => {
     if (!editingBudget) return;
-
     try {
       await updateBudget(editingBudget.id, formData);
       toast.success('预算更新成功');
       setEditingBudget(null);
       resetForm();
-    } catch (error) {
+    } catch {
       toast.error('更新预算失败');
     }
   };
-
   const handleDeleteBudget = async (id: string) => {
     if (!confirm('确定要删除这个预算吗？')) return;
-
     try {
       await deleteBudget(id);
       toast.success('预算删除成功');
-    } catch (error) {
+    } catch {
       toast.error('删除预算失败');
     }
   };
-
   const handleSyncBudgets = async () => {
     setIsSyncing(true);
     try {
       const response = await fetch('/api/budgets/sync', {
         method: 'POST',
       });
-
       if (!response.ok) {
         throw new Error('同步失败');
       }
-
       const result = await response.json();
-
       if (result.synced > 0 || result.updated > 0) {
         toast.success(`同步成功！新增 ${result.synced} 条，更新 ${result.updated} 条预算记录`);
         // 重新加载预算列表
@@ -183,7 +169,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       setIsSyncing(false);
     }
   };
-
   const resetForm = () => {
     setFormData({
       budget_name: '',
@@ -195,7 +180,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       status: 'draft',
     });
   };
-
   const startEdit = (budget: ProjectBudget) => {
     setEditingBudget(budget);
     setFormData({
@@ -209,7 +193,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     });
     setIsCreateDialogOpen(true);
   };
-
   // 根据选择获取筛选后的预算数据
   const getFilteredBudgets = () => {
     if (selectedProject === 'all') {
@@ -223,9 +206,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       return budgets.filter(b => b.project_id === selectedProject);
     }
   };
-
   const filteredBudgets = getFilteredBudgets();
-
   // 使用筛选后的预算计算统计数据
   const stats = (() => {
     if (selectedProject === 'all') {
@@ -234,12 +215,11 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       const groupId = selectedProject.replace('group_', '');
       const groupProjects = projects.filter(p => p.project_group_id === groupId);
       const projectIds = groupProjects.map(p => p.id);
-      return getBudgetStatistics(projectIds as any);
+      return getBudgetStatistics(projectIds);
     } else {
       return getBudgetStatistics(selectedProject);
     }
   })();
-
   const evmMetrics = (() => {
     if (selectedProject === 'all') {
       return getEVMMetrics();
@@ -247,12 +227,11 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       const groupId = selectedProject.replace('group_', '');
       const groupProjects = projects.filter(p => p.project_group_id === groupId);
       const projectIds = groupProjects.map(p => p.id);
-      return getEVMMetrics(projectIds as any);
+      return getEVMMetrics(projectIds);
     } else {
       return getEVMMetrics(selectedProject);
     }
   })();
-
   const getCategoryColor = (category?: string) => {
     if (!category) return 'bg-gray-100 text-gray-800';
     const colors: Record<string, string> = {
@@ -265,7 +244,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     };
     return colors[category] || 'bg-gray-100 text-gray-800';
   };
-
   const getCategoryLabel = (category?: string) => {
     if (!category) return '未分类';
     const labels: Record<string, string> = {
@@ -278,7 +256,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     };
     return labels[category] || category;
   };
-
   const getStatusColor = (status?: string) => {
     if (!status) return 'bg-gray-100 text-gray-800';
     const colors: Record<string, string> = {
@@ -290,11 +267,9 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     };
     return colors[status] || 'bg-gray-100 text-gray-800';
   };
-
   const formatCurrency = (amount: number) => {
     return `¥${amount.toLocaleString('zh-CN')}`;
   };
-
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -312,7 +287,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">所有项目</SelectItem>
-
               {/* 项目组选项 */}
               {projectGroups.length > 0 && (
                 <>
@@ -324,7 +298,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                   ))}
                 </>
               )}
-
               {/* 项目选项（按项目组分组） */}
               {projectGroups.map(group => {
                 const groupProjects = projects.filter(p => p.project_group_id === group.id);
@@ -382,7 +355,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                     <Label htmlFor="category">预算类别</Label>
                     <Select
                       value={formData.category}
-                      onValueChange={(value) => setFormData({ ...formData, category: value as any })}
+                      onValueChange={(value) => setFormData({ ...formData, category: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -444,7 +417,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                   <Label htmlFor="status">状态</Label>
                   <Select
                     value={formData.status}
-                    onValueChange={(value) => setFormData({ ...formData, status: value as any })}
+                    onValueChange={(value) => setFormData({ ...formData, status: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -471,7 +444,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
           </Dialog>
         </div>
       </div>
-
       {/* 统计卡片 */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
@@ -517,7 +489,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
           </CardContent>
         </Card>
       </div>
-
       {/* 主要内容区域 */}
       <Tabs defaultValue="evm" className="space-y-4">
         <TabsList>
@@ -525,7 +496,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
           <TabsTrigger value="budgets">预算列表</TabsTrigger>
           <TabsTrigger value="analysis">成本分析</TabsTrigger>
         </TabsList>
-
         <TabsContent value="evm" className="space-y-4">
           <Card>
             <CardHeader>
@@ -539,7 +509,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
             </CardContent>
           </Card>
         </TabsContent>
-
         <TabsContent value="budgets" className="space-y-4">
           <Card>
             <CardHeader>
@@ -574,7 +543,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                             try {
                               await updateBudget(budget.id, { category: value });
                               toast.success('类别更新成功');
-                            } catch (error) {
+                            } catch {
                               toast.error('更新类别失败');
                             }
                           }}
@@ -627,7 +596,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
             </CardContent>
           </Card>
         </TabsContent>
-
         <TabsContent value="analysis" className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Card>
@@ -647,7 +615,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                 </div>
               </CardContent>
             </Card>
-
             <Card>
               <CardHeader>
                 <CardTitle>按状态分布</CardTitle>
@@ -671,15 +638,12 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
     </div>
   );
 }
-
 // 使用useSearchParams的包装组件
 function BudgetsPageWrapper() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id');
-
   return <BudgetsContent projectId={projectId} />;
 }
-
 // 主页面组件
 export default function BudgetsPage() {
   return (

@@ -79,7 +79,7 @@ export function FeaturedDocuments({ initialData }: FeaturedDocumentsProps) {
 
       {/* 文档网格 */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {initialData.map((document) => (
+        {initialData.map((document: any) => (
           <DocumentCard key={document.id} document={document} />
         ))}
       </div>

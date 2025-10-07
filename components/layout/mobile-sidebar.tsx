@@ -84,7 +84,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
           {/* 主导航 */}
           <nav className="px-4 py-4 space-y-1">
-            {MAIN_NAVIGATION.map((item) => {
+            {MAIN_NAVIGATION.map((item: any) => {
               const isActive = pathname === item.href;
               return (
                 <Link
@@ -128,7 +128,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
           {/* 设置导航 */}
           <nav className="px-4 py-4 space-y-1">
-            {SETTINGS_NAVIGATION.map((item) => {
+            {SETTINGS_NAVIGATION.map((item: any) => {
               const isActive = pathname === item.href;
               return (
                 <Link

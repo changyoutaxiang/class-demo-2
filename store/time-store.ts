@@ -141,7 +141,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
 
       if (error) throw error;
       set({ timeEntries: data || [], loading: false });
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ error: error.message, loading: false });
     }
   },
@@ -151,7 +151,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('time_entries')
-        .insert(entry as any)
+        .insert(entry as unknown)
         .select()
         .single();
 
@@ -163,7 +163,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
       }));
 
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ error: error.message, loading: false });
       return null;
     }
@@ -185,7 +185,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
         timeEntries: state.timeEntries.map((e) => (e.id === id ? data : e)),
         loading: false,
       }));
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ error: error.message, loading: false });
     }
   },
@@ -204,7 +204,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
         timeEntries: state.timeEntries.filter((e) => e.id !== id),
         loading: false,
       }));
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ error: error.message, loading: false });
     }
   },
@@ -482,7 +482,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
       });
 
       set({ timeStats: stats, loading: false });
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ error: error.message, loading: false });
     }
   },
@@ -538,6 +538,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
       .reduce((sum, e) => sum + (e.duration_minutes || 0), 0);
   },
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   getTotalTimeForProject: (projectId) => {
     // Would need project-task mapping to implement
     return 0;

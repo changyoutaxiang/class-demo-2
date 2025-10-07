@@ -2,6 +2,7 @@ import { OpenRouterClient } from '../openrouter-client';
 import { ProjectMatcher } from './project-matcher';
 import { TaskMatcher } from './task-matcher';
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ContentType,
   TaskData,
   ProjectData,

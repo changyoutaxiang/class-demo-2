@@ -4,6 +4,7 @@ import { questionGenerator } from './question-generator';
 import { terminationAnalyzer } from './termination-analyzer';
 import {
   ConversationMessage,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ConversationState,
   AIDialogueRequest,
   AIDialogueResponse,
@@ -38,7 +39,7 @@ export class DialogueOrchestrator {
       assistantMessage = this.formatPauseMessage(terminationAnalysis);
     } else {
       const questions = await questionGenerator.generateQuestions(messages, quality, intent);
-      suggestedQuestions = questions.map((q) => q.question);
+      suggestedQuestions = questions.map((q: any) => q.question);
       assistantMessage = this.formatContinueMessage(terminationAnalysis, questions);
     }
 
@@ -66,7 +67,7 @@ export class DialogueOrchestrator {
     return [...history, newMessage];
   }
 
-  private formatReadyMessage(terminationAnalysis: any): string {
+  private formatReadyMessage(terminationAnalysis: unknown): string {
     return `太好了！✅ ${terminationAnalysis.reasoning}
 
 **下一步：**
@@ -75,7 +76,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
 你可以点击"生成项目"按钮，或者继续完善细节。`;
   }
 
-  private formatPauseMessage(terminationAnalysis: any): string {
+  private formatPauseMessage(terminationAnalysis: unknown): string {
     return `💡 ${terminationAnalysis.reasoning}
 
 **建议：**
@@ -84,7 +85,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
 如果你想继续，请告诉我更多信息。如果准备好了，也可以直接生成项目。`;
   }
 
-  private formatContinueMessage(terminationAnalysis: any, questions: any[]): string {
+  private formatContinueMessage(terminationAnalysis: unknown, questions: any[]): string {
     const parts = [`让我们继续完善项目细节。${terminationAnalysis.reasoning}`];
 
     if (terminationAnalysis.qualityGaps && terminationAnalysis.qualityGaps.length > 0) {
@@ -135,7 +136,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
 你的任务是根据用户的输入，提供建设性的回应和引导。
 保持友好、鼓励和专业的语气。`,
       },
-      ...conversationHistory.slice(-6).map((msg) => ({
+      ...conversationHistory.slice(-6).map((msg: any) => ({
         role: msg.role,
         content: msg.content,
       })),

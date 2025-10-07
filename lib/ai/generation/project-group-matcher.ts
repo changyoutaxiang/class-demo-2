@@ -105,7 +105,7 @@ export class ProjectGroupMatcher {
   }
 
   private buildMatchPrompt(structure: AIGeneratedStructure, intent: ProjectIntent): string {
-    const taskNames = structure.tasks.map((task) => task.name).join('、');
+    const taskNames = structure.tasks.map((task: any) => task.name).join('、');
 
     return `# 项目信息
 **项目名称**: ${structure.project.name}
@@ -121,7 +121,7 @@ export class ProjectGroupMatcher {
   }
 
   private validateMatchResult(result: MatchResult): void {
-    const validGroupIds: string[] = FIXED_PROJECT_GROUPS.map((g) => g.id);
+    const validGroupIds: string[] = FIXED_PROJECT_GROUPS.map((g: any) => g.id);
 
     if (!validGroupIds.includes(result.projectGroupId)) {
       throw new Error(`无效的项目组ID: ${result.projectGroupId}`);
@@ -146,7 +146,7 @@ export class ProjectGroupMatcher {
     const text = `${structure.project.name} ${structure.project.description} ${intent.mainGoal} ${intent.keyAspects.join(' ')}`.toLowerCase();
 
     for (const group of FIXED_PROJECT_GROUPS) {
-      const matchedKeywords = group.keywords.filter((keyword) =>
+      const matchedKeywords = group.keywords.filter((keyword: any) =>
         text.includes(keyword.toLowerCase())
       );
 

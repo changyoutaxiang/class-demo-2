@@ -355,7 +355,7 @@ export const NotebookFavoriteView = memo(function NotebookFavoriteView({ noteboo
       {/* 记事本列表 */}
       {filteredNotebooks.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredNotebooks.map((notebook) => (
+          {filteredNotebooks.map((notebook: any) => (
             <FavoriteNotebookCard key={notebook.id} notebook={notebook} />
           ))}
         </div>

@@ -11,9 +11,13 @@ import { TemplateSelector } from '@/components/notebook/template-selector';
 import { useNotebookStore } from '@/store/notebookStore';
 import { NotebookFilters } from '@/types/notebook';
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuContent,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuItem,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 

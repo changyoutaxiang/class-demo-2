@@ -43,7 +43,7 @@ export default function FilesPage() {
         filesByType: {},
       };
 
-      filesData.forEach((file) => {
+      filesData.forEach((file: any) => {
         const type = file.mime_type?.split("/")[0] || "other";
         stats.filesByType[type] = (stats.filesByType[type] || 0) + 1;
       });

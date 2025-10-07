@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   Card,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   CardContent,
   CardDescription,
   CardHeader,
@@ -44,6 +45,7 @@ export function VersionHistory({
     if (isOpen) {
       fetchVersions();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, notebookId]);
 
   const fetchVersions = async () => {
@@ -149,7 +151,7 @@ export function VersionHistory({
               ) : (
                 <ScrollArea className="h-[calc(100%-3rem)]">
                   <div className="space-y-2">
-                    {versions.map((version) => (
+                    {versions.map((version: any) => (
                       <Card
                         key={version.id}
                         className={`cursor-pointer transition-colors ${

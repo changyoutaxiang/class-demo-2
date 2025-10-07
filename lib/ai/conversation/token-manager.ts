@@ -71,7 +71,7 @@ export class TokenManager {
     if (this.encoder) {
       try {
         return this.encoder.encode(text).length;
-      } catch (error) {
+      } catch {
         // 使用估算
       }
     }
@@ -378,6 +378,7 @@ if (typeof process !== 'undefined') {
     process.exit(1);
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   process.on('unhandledRejection', (reason, promise) => {
     console.error('未处理的Promise拒绝:', reason);
     cleanup();

@@ -72,7 +72,7 @@ export function TemplateCard({ template, onUse, onEdit, onDelete }: TemplateCard
           {template.structure.defaultSettings.tags.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
               <Tag className="w-4 h-4 text-muted-foreground" />
-              {template.structure.defaultSettings.tags.map((tag) => (
+              {template.structure.defaultSettings.tags.map((tag: any) => (
                 <Badge key={tag} variant="secondary" className="text-xs">
                   {tag}
                 </Badge>

@@ -49,9 +49,13 @@ export async function POST(
     const configToRestore = historyRecord.new_config;
 
     const {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       id,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       created_at,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       updated_at,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       version,
       ...restoreData
     } = configToRestore;
@@ -117,10 +121,10 @@ export async function POST(
       feature,
       message: `Successfully rolled back to version ${version_to_restore}`,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Rollback exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }

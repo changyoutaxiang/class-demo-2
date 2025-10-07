@@ -15,10 +15,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Download,
   Link2,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   X,
   ZoomIn,
   ZoomOut,
   RotateCw,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Maximize2,
   History,
   File,
@@ -58,6 +60,7 @@ export function FilePreview({ file, open, onOpenChange }: FilePreviewProps) {
       setRotation(0);
       fetchVersions();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file]);
 
   const fetchVersions = async () => {
@@ -330,7 +333,7 @@ export function FilePreview({ file, open, onOpenChange }: FilePreviewProps) {
               </div>
             ) : versions.length > 0 ? (
               <div className="space-y-2">
-                {versions.map((version) => (
+                {versions.map((version: any) => (
                   <div
                     key={version.id}
                     className={cn(

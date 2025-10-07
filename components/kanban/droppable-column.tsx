@@ -67,7 +67,7 @@ export function DroppableColumn({
               className={`space-y-2 min-h-[200px] p-1 ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
               data-column={id}
             >
-              {validTasks.map((task) => (
+              {validTasks.map((task: any) => (
                 <KanbanCard
                   key={task.id}
                   task={task}

@@ -96,7 +96,7 @@ export const subtaskService = {
           error,
           insertData,
           errorMessage: error.message,
-          errorCode: error.code,
+          errorCode: (error as Error).error.code,
           errorDetails: error.details,
           errorHint: error.hint
         })
@@ -183,7 +183,7 @@ export const subtaskService = {
         subtaskId,
         updates: cleanedUpdates,
         errorMessage: error.message,
-        errorCode: error.code,
+        errorCode: (error as Error).error.code,
         errorDetails: error.details,
         errorHint: error.hint
       })

@@ -129,7 +129,7 @@ export class ProjectCreator {
           .from('ai_conversations')
           .update({ generated_project_id: projectId })
           .eq('id', conversationId);
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Task/Subtask creation failed, rolling back...', error);
 
         try {
@@ -165,7 +165,7 @@ export class ProjectCreator {
               error: `创建任务失败，回滚失败！项目ID ${projectId} 可能存在孤立数据。错误: ${error.message}`,
             };
           }
-        } catch (rollbackError: any) {
+        } catch (rollbackError: unknown) {
           console.error('Rollback process failed:', rollbackError);
           return {
             success: false,
@@ -175,7 +175,7 @@ export class ProjectCreator {
 
         return {
           success: false,
-          error: error.message || '创建任务失败，已回滚所有更改',
+          error: (error instanceof Error ? error.message : String(error)) || '创建任务失败，已回滚所有更改',
         };
       }
 
@@ -187,11 +187,11 @@ export class ProjectCreator {
           subtasks: totalSubtasksCreated,
         },
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Project creation failed:', error);
       return {
         success: false,
-        error: error.message || '项目创建过程发生未知错误',
+        error: (error instanceof Error ? error.message : String(error)) || '项目创建过程发生未知错误',
       };
     }
   }

@@ -145,6 +145,7 @@ export const loadPDFExport = async () => {
  */
 export const withLoadingToast = async <T,>(
   loader: () => Promise<T>,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   message: string = '加载中...'
 ): Promise<T> => {
   // 可以集成 toast 通知

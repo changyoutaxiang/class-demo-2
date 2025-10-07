@@ -6,7 +6,7 @@ import { ThreePointEstimate, PERTAnalysis } from '@/types/professional';
  * @returns PERT分析结果
  */
 export function calculatePERTAnalysis(estimate: ThreePointEstimate): PERTAnalysis {
-  const { optimistic, most_likely, pessimistic, expected, standard_deviation } = estimate;
+  const { expected, standard_deviation } = estimate;
 
   // 计算概率范围 (基于正态分布)
   const probability_ranges = [

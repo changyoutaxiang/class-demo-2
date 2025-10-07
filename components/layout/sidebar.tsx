@@ -136,7 +136,7 @@ export function Sidebar() {
             <div className="flex-1 py-4 px-4">
               {/* 主导航 */}
               <nav className="space-y-2">
-                {navigationItems.map((item) => (
+                {navigationItems.map((item: any) => (
                   <NavItem
                     key={item.name}
                     item={item}
@@ -149,7 +149,7 @@ export function Sidebar() {
             {/* 底部设置链接 */}
             <div className="border-t border-white/10 py-4 px-4">
               <nav className="space-y-2">
-                {SETTINGS_NAVIGATION.map((item) => (
+                {SETTINGS_NAVIGATION.map((item: any) => (
                   <NavItem
                     key={item.href}
                     item={item}

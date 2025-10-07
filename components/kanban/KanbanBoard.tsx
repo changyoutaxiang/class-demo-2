@@ -30,7 +30,7 @@ import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
-import { Task, TaskStatus } from "@/types";
+import { TaskStatus } from "@/types";
 import { useKanbanTasks } from "@/hooks/use-tasks";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
@@ -49,7 +49,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const { setCurrentProject, clearContext } = usePageContext();
 
   // 使用真实数据Hook
-  const { kanbanData, loading, error, moveTask, reload } = useKanbanTasks(projectId || undefined);
+  const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
 
   // 状态管理
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   // 加载项目组数据
   useEffect(() => {
     const loadProjectGroups = async () => {
-      const { data, error } = await supabase
+      const { data} = await supabase
         .from('project_groups')
         .select('*')
         .order('display_order');
@@ -292,7 +292,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
 
   // ✅ 过滤任务 - 使用useCallback缓存
   const filterTasks = useCallback((columnTasks: any[]) => {
-    return columnTasks.filter((task) => {
+    return columnTasks.filter((task: any) => {
       const matchesSearch =
         task.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         task.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -532,7 +532,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-              {columns.map((column) => {
+              {columns.map((column: any) => {
                 const columnTasks = filterTasks(kanbanData[column.id] || []);
 
                 return (

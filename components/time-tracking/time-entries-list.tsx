@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Calendar, Trash2, Edit } from "lucide-react";
+import { Clock, Calendar, Trash2} from "lucide-react";
 import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { supabase } from "@/lib/supabase/client";
@@ -46,6 +46,7 @@ export function TimeEntriesList({ taskId, limit = 10 }: TimeEntriesListProps) {
 
   useEffect(() => {
     fetchTimeEntries();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
 
   const fetchTimeEntries = async () => {
@@ -156,7 +157,7 @@ export function TimeEntriesList({ taskId, limit = 10 }: TimeEntriesListProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {entries.map((entry) => (
+              {entries.map((entry: any) => (
                 <TableRow key={entry.id} className="border-[#475569]">
                   <TableCell>
                     <div>

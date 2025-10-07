@@ -1,5 +1,4 @@
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { Database } from './database.types'
@@ -24,12 +23,12 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set({
             name,
             value,
-            ...options,
+            ...(options as object),
           })
           response.cookies.set({
             name,
             value,
-            ...options,
+            ...(options as object),
           })
         },
         remove(name: string, options: any) {
@@ -37,12 +36,12 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set({
             name,
             value: '',
-            ...options,
+            ...(options as object),
           })
           response.cookies.set({
             name,
             value: '',
-            ...options,
+            ...(options as object),
           })
         },
       },

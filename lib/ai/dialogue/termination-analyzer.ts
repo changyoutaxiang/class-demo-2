@@ -2,6 +2,7 @@ import {
   ConversationQuality,
   ProjectIntent,
   TerminationAnalysis,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TerminationDecision,
   QualityDimension,
 } from '@/types/ai-dialogue';
@@ -64,6 +65,7 @@ export class TerminationAnalyzer {
 
   private createReadyDecision(
     quality: ConversationQuality,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     intent: ProjectIntent
   ): TerminationAnalysis {
     return {

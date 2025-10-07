@@ -49,7 +49,7 @@ export function QuickCreateBubble({ onOpenPanel, className }: QuickCreateBubbleP
     <div className={cn('relative', className)}>
       {isExpanded && (
         <div className="absolute bottom-full right-0 mb-2 flex flex-col gap-2">
-          {quickActions.map((action) => {
+          {quickActions.map((action: any) => {
             const Icon = action.icon;
             return (
               <Button

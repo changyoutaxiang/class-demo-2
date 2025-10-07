@@ -11,6 +11,7 @@ import {
   Flag,
   ArrowUp,
   ArrowDown,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   MoreHorizontal,
   FileText,
   Share2,
@@ -25,6 +26,7 @@ interface MenuItem {
   shortcut?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface ContextMenuProps {
   items: MenuItem[];
   onClose?: () => void;

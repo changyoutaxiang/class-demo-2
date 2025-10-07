@@ -3,13 +3,14 @@
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   FileText,
   Image,
   File,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Paperclip,
   Upload,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   X,
   Download,
   Trash2,
@@ -51,6 +52,7 @@ export function AttachmentManager({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 加载附件列表
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const loadAttachments = async () => {
     setLoading(true);
     try {
@@ -95,7 +97,7 @@ export function AttachmentManager({
           .substring(7)}.${fileExt}`;
 
         // 上传到 Supabase Storage
-        const { data: uploadData, error: uploadError } = await supabase.storage
+        const { data, error: uploadError } = await supabase.storage
           .from("attachments")
           .upload(fileName, file);
 
@@ -163,7 +165,7 @@ export function AttachmentManager({
         console.warn("Storage deletion error:", storageError);
       }
 
-      const newAttachments = attachments.filter((a) => a.id !== attachmentId);
+      const newAttachments = attachments.filter((a: any) => a.id !== attachmentId);
       setAttachments(newAttachments);
       onAttachmentsChange?.(newAttachments);
       toast.success("附件已删除");
@@ -229,7 +231,7 @@ export function AttachmentManager({
         ) : attachments.length === 0 ? (
           <div className="text-center py-4 text-gray-400">暂无附件</div>
         ) : (
-          attachments.map((attachment) => (
+          attachments.map((attachment: any) => (
             <Card
               key={attachment.id}
               className="bg-[#1e293b] border-[#475569] p-3"

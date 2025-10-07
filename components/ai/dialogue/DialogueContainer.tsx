@@ -19,7 +19,7 @@ interface DialogueContainerProps {
   className?: string;
 }
 
-export function DialogueContainer({ onProjectReady, className }: DialogueContainerProps) {
+export function DialogueContainer({ className }: DialogueContainerProps) {
   const router = useRouter();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -61,7 +61,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     const recentMessages = messages.slice(-6);
-    const cleanMessages = recentMessages.map((msg) => ({
+    const cleanMessages = recentMessages.map((msg: any) => ({
       role: msg.role,
       content: msg.content,
       timestamp: msg.timestamp,
@@ -103,7 +103,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
       setConversationId(data.conversationId);
       setCurrentResponse(data);
       setLastFailedMessage(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timeoutId);
 
       let errorMessage = '发送消息失败，请重试';
@@ -122,6 +122,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
         } else if (typeof err === 'string') {
           errorMessage = err;
         }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (parseError) {
         errorMessage = '发生未知错误，请重试';
       }
@@ -334,7 +335,7 @@ export function DialogueContainer({ onProjectReady, className }: DialogueContain
                 {currentResponse.terminationAnalysis.decision === 'continue' && (
                   <div className="text-xs text-gray-400 space-y-2">
                     <p>还有一些细节需要完善：</p>
-                    {currentResponse.terminationAnalysis.qualityGaps?.slice(0, 2).map((gap) => (
+                    {currentResponse.terminationAnalysis.qualityGaps?.slice(0, 2).map((gap: any) => (
                       <div key={gap.dimension} className="flex items-center justify-between">
                         <span className="capitalize">{gap.dimension}</span>
                         <span className="text-gray-500">

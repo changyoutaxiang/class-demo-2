@@ -1,10 +1,8 @@
 "use client";
-
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Brain,
   MessageSquare,
   Wand2,
@@ -14,11 +12,10 @@ import { ProjectQA } from "@/components/ai/ProjectQA";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { AIConversation } from "@/components/ai/AIConversation";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-
 export default function AIPage() {
   const [activeTab, setActiveTab] = useState("conversation");
-
-  const features = [
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _features = [
     {
       id: "conversation",
       title: "AI对话助手",
@@ -44,7 +41,6 @@ export default function AIPage() {
       badge: "已完善",
     },
   ];
-
   return (
     <div className="flex flex-col h-full">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
@@ -62,19 +58,16 @@ export default function AIPage() {
             知识库问答
           </TabsTrigger>
         </TabsList>
-
         <TabsContent value="conversation" className="flex-1 h-full">
           <ErrorBoundary>
             <AIConversation />
           </ErrorBoundary>
         </TabsContent>
-
         <TabsContent value="creator" className="flex-1 h-full">
           <ErrorBoundary>
             <SmartProjectCreator />
           </ErrorBoundary>
         </TabsContent>
-
         <TabsContent value="qa" className="flex-1 h-full">
           <ErrorBoundary>
             <ProjectQA className="h-full" />

@@ -39,6 +39,7 @@ export function DependencyManager({
   allSubtasks,
 }: DependencyManagerProps) {
   const [dependencies, setDependencies] = useState<SubtaskDependency[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(false);
   const [selectedSubtask, setSelectedSubtask] = useState<string>("");
   const [dependencyType, setDependencyType] = useState<string>("finish_to_start");
@@ -63,6 +64,7 @@ export function DependencyManager({
     if (open && subtask?.id) {
       loadDependencies();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, subtask?.id]);
 
   // 创建依赖

@@ -77,7 +77,7 @@ export class IntentAnalyzer {
 
   private formatConversation(messages: ConversationMessage[]): string {
     return messages
-      .map((msg) => {
+      .map((msg: any) => {
         const role = msg.role === 'user' ? '用户' : 'AI';
         return `${role}: ${msg.content}`;
       })
@@ -93,8 +93,8 @@ export class IntentAnalyzer {
       intent.confidence = 70;
     }
 
-    intent.keyAspects = intent.keyAspects?.filter((aspect) => aspect.trim().length > 0) || [];
-    intent.uncertainties = intent.uncertainties?.filter((u) => u.trim().length > 0) || [];
+    intent.keyAspects = intent.keyAspects?.filter((aspect: any) => aspect.trim().length > 0) || [];
+    intent.uncertainties = intent.uncertainties?.filter((u: any) => u.trim().length > 0) || [];
 
     return intent;
   }

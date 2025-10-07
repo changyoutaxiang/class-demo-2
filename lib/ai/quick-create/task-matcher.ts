@@ -89,7 +89,7 @@ export class TaskMatcher {
         return [];
       }
 
-      return data.map((t) => {
+      return data.map((t: any) => {
         const taskWithProject = t as unknown as TaskWithProject;
         return {
           id: taskWithProject.id,
@@ -136,7 +136,7 @@ export class TaskMatcher {
         return [];
       }
 
-      return data.map((t) => {
+      return data.map((t: any) => {
         const taskWithProject = t as unknown as TaskWithProject;
         return {
           id: taskWithProject.id,
@@ -154,6 +154,7 @@ export class TaskMatcher {
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   private async getAllTasks(userId: string): Promise<TaskInfo[]> {
     try {
       const supabase = await createRouteHandlerClient();
@@ -182,7 +183,7 @@ export class TaskMatcher {
         return [];
       }
 
-      return data.map((t) => {
+      return data.map((t: any) => {
         const taskWithProject = t as unknown as TaskWithProject;
         return {
           id: taskWithProject.id,
@@ -232,7 +233,7 @@ export class TaskMatcher {
       if (!matchedTask) {
         console.warn('[TaskMatcher] AI returned invalid task ID:', {
           returned_id: result.matched_task_id,
-          available_ids: tasks.map((t) => t.id),
+          available_ids: tasks.map((t: any) => t.id),
         });
         return undefined;
       }

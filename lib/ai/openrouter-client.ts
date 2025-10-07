@@ -100,7 +100,7 @@ export class OpenRouterClient {
       logger.error('OpenRouter API调用失败', {
         status: response.status,
         statusText: response.statusText,
-        errorMessage: error.error?.message,
+        errorMessage: (error as Error)?.message?.message,
         // 只记录元数据，不泄露用户输入内容
         requestMeta: {
           model: request.model,
@@ -110,7 +110,7 @@ export class OpenRouterClient {
         },
       });
 
-      throw new Error(`OpenRouter API error: ${error.error?.message || response.statusText}`);
+      throw new Error(`OpenRouter API error: ${(error as Error)?.message?.message || response.statusText}`);
     }
 
     const data: OpenRouterResponse = await response.json();

@@ -1,5 +1,6 @@
 // ✅ 动态导入 - 按需加载重度库
 import { loadPDFExport, loadExcelExport } from "@/lib/dynamic-imports";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type ExcelJS from "exceljs"; // 🔧 添加类型导入以提高类型安全
 import {
   Document,
@@ -11,6 +12,7 @@ import {
   TableCell,
   WidthType,
   AlignmentType,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   BorderStyle,
   Packer,
 } from "docx";
@@ -198,7 +200,7 @@ export class ReportGenerator {
           yPosition += 5;
 
           if (options.includeSubtasks && task.subtasks) {
-            task.subtasks.forEach((subtask) => {
+            task.subtasks.forEach((subtask: any) => {
               doc.text(
                 `   - ${subtask.title} [${subtask.status}]`,
                 30,
@@ -446,7 +448,7 @@ export class ReportGenerator {
     };
 
     // 添加项目数据
-    projectData.forEach((project) => {
+    projectData.forEach((project: any) => {
       overviewSheet.addRow([
         project.name,
         project.status,
@@ -499,9 +501,9 @@ export class ReportGenerator {
     };
 
     // 添加任务数据
-    projectData.forEach((project) => {
+    projectData.forEach((project: any) => {
       if (project.tasks) {
-        project.tasks.forEach((task) => {
+        project.tasks.forEach((task: any) => {
           tasksSheet.addRow([
             project.name,
             task.title,
@@ -555,9 +557,9 @@ export class ReportGenerator {
       };
 
       // 添加时间数据
-      projectData.forEach((project) => {
+      projectData.forEach((project: any) => {
         if (project.tasks) {
-          project.tasks.forEach((task) => {
+          project.tasks.forEach((task: any) => {
             if (task.time_entries && task.time_entries.length > 0) {
               const totalMinutes = task.time_entries.reduce(
                 (sum, entry) => sum + entry.duration_minutes,
@@ -620,7 +622,7 @@ export class ReportGenerator {
     markdown += "| 项目名称 | 状态 | 进度 | 任务数 | 已完成 | 进行中 | 阻塞 |\n";
     markdown += "|---------|------|------|--------|--------|--------|------|\n";
 
-    projectData.forEach((project) => {
+    projectData.forEach((project: any) => {
       markdown += `| ${project.name} | ${project.status} | ${
         project.progress
       }% | ${project.stats?.totalTasks || 0} | ${
@@ -693,7 +695,7 @@ export class ReportGenerator {
           // 子任务
           if (options.includeSubtasks && task.subtasks && task.subtasks.length > 0) {
             markdown += "   - 子任务:\n";
-            task.subtasks.forEach((subtask) => {
+            task.subtasks.forEach((subtask: any) => {
               markdown += `     - ${subtask.title} [${subtask.status}]\n`;
             });
           }

@@ -107,7 +107,7 @@ class StorageClient {
     const filePath = `${folder}/${fileName}`;
 
     // 上传文件
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from(bucket)
       .upload(filePath, file, {
         cacheControl: "3600",
@@ -367,8 +367,11 @@ class StorageClient {
 
   // 创建文件版本 - 功能未实现
   async createFileVersion(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     fileId: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     newFile: File,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     changes?: string
   ): Promise<FileVersion> {
     throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");
@@ -454,6 +457,7 @@ class StorageClient {
   }
 
   // 获取文件版本历史 - 功能未实现
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async getFileVersions(fileId: string): Promise<FileVersion[]> {
     throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");
 
@@ -483,7 +487,9 @@ class StorageClient {
 
   // 恢复到指定版本 - 功能未实现
   async restoreVersion(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     fileId: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     versionId: string
   ): Promise<void> {
     throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");

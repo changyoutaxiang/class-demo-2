@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Square,
   Trash2,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Edit,
   Flag,
   Clock,
@@ -19,7 +20,6 @@ import {
   XCircle,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
 
 interface BatchActionsToolbarProps {
   selectedCount: number;

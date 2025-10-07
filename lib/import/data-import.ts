@@ -27,7 +27,7 @@ export interface ImportResult {
 /**
  * 验证导入数据格式
  */
-export function validateImportData(data: any): { valid: boolean; errors: string[] } {
+export function validateImportData(data: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
   // 检查必要字段
@@ -305,7 +305,7 @@ export async function importFromJSON(file: File): Promise<ExportData> {
         const content = e.target?.result as string;
         const data = JSON.parse(content);
         resolve(data);
-      } catch (error) {
+      } catch {
         reject(new Error("无法解析JSON文件"));
       }
     };
@@ -331,18 +331,18 @@ export async function importTasksFromCSV(
     reader.onload = async (e) => {
       try {
         const content = e.target?.result as string;
-        const lines = content.split("\n").filter((line) => line.trim());
+        const lines = content.split("\n").filter((line: any) => line.trim());
 
         if (lines.length < 2) {
           throw new Error("CSV文件格式错误或为空");
         }
 
         // 解析CSV（简单实现，不处理复杂的引号转义）
-        const headers = lines[0].split(",").map((h) => h.trim());
+        const headers = lines[0].split(",").map((h: any) => h.trim());
         const tasks = [];
 
         for (let i = 1; i < lines.length; i++) {
-          const values = lines[i].split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
+          const values = lines[i].split(",").map((v: any) => v.trim().replace(/^"|"$/g, ""));
           const task: any = {};
 
           headers.forEach((header, index) => {

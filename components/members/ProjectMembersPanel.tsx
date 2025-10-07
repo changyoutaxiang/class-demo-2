@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   UserPlus,
   Search,
@@ -57,6 +56,7 @@ type ViewMode = 'grid' | 'list'
  */
 export function ProjectMembersPanel({
   projectId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentUserId,
   currentUserRole = 'viewer',
   className,
@@ -138,7 +138,7 @@ export function ProjectMembersPanel({
 
   // 过滤成员
   const filteredMembers = React.useMemo(() => {
-    return members.filter((member) => {
+    return members.filter((member: any) => {
       const user = member.user
       if (!user) return false
 
@@ -441,7 +441,7 @@ export function ProjectMembersPanel({
             ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
             : 'grid-cols-1'
         )}>
-          {filteredMembers.map((member) => {
+          {filteredMembers.map((member: any) => {
             const workload = workloads.find(w => w.user_id === member.user_id)
             return (
               <MemberCard

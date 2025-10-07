@@ -56,7 +56,7 @@ export async function middleware(req: NextRequest) {
             response.cookies.set({
               name,
               value,
-              ...options,
+              ...(options as object),
             })
           },
           remove(name: string, options: any) {
@@ -64,7 +64,7 @@ export async function middleware(req: NextRequest) {
             response.cookies.set({
               name,
               value: '',
-              ...options,
+              ...(options as object),
             })
           },
         },
@@ -98,6 +98,7 @@ export async function middleware(req: NextRequest) {
     }
 
     // 获取用户会话
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { data: { user }, error } = await supabase.auth.getUser()
 
     // 只有在非公开路径且没有用户会话时才处理

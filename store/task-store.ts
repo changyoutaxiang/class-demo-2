@@ -23,6 +23,20 @@ function normalizeTask(dbTask: DbTask): Task {
   };
 }
 
+// 辅助函数：统一错误消息提取
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'string') {
+    return error;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String(error.message);
+  }
+  return '未知错误';
+}
+
 interface TaskFilters {
   projectId?: string;
   status?: string[];
@@ -132,8 +146,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
       if (error) throw error;
       set({ tasks: (data || []).map(normalizeTask), loading: false });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -158,8 +172,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
       if (error) throw error;
       set({ activeTask: data ? normalizeTask(data as DbTask) : null, loading: false });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -167,7 +181,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       // 过滤掉扩展字段，只保留数据库支持的字段
-      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbTask } = task as any;
+      const dbTask = task as DbTaskInsert;
 
       const { data, error } = await supabase
         .from('tasks')
@@ -185,8 +199,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       }));
 
       return normalizedTask;
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
       return null;
     }
   },
@@ -195,7 +209,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       // 过滤掉扩展字段，只保留数据库支持的字段
-      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbUpdates } = updates as any;
+      const dbUpdates = updates as DbTaskUpdate;
 
       const { data, error } = await supabase
         .from('tasks')
@@ -213,8 +227,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         activeTask: state.activeTask?.id === id ? normalizedTask : state.activeTask,
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -234,8 +248,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         activeTask: state.activeTask?.id === id ? null : state.activeTask,
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -243,9 +257,9 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       // 过滤掉扩展字段，只保留数据库支持的字段
-      const { baseline_start, baseline_end, baseline_progress, cost_variance, ...dbUpdates } = updates as any;
+      const dbUpdates = updates as DbTaskUpdate;
 
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('tasks')
         .update(dbUpdates as DbTaskUpdate)
         .in('id', ids)
@@ -261,8 +275,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         ),
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -289,8 +303,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         tasks: state.tasks.map((t) => (t.id === taskId ? normalizedTask : t)),
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 

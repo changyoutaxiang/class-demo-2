@@ -18,6 +18,7 @@ export default function AIConfigPage() {
   useEffect(() => {
     loadFeatures();
     loadStats();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryFilter]);
 
   const loadFeatures = async () => {

@@ -37,7 +37,8 @@ async function setupStorage() {
     } else {
       console.log('📝 Creating bucket "user-files"...');
 
-      const { data: newBucket, error: createError } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { data, error: createError } = await supabase
         .storage
         .createBucket('user-files', {
           public: true,

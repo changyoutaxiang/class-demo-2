@@ -19,7 +19,9 @@ import {
   Filter,
   Grid3x3,
   List,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Download,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Trash2,
 } from "lucide-react";
 import { FileUploader } from "./file-uploader";
@@ -42,7 +44,7 @@ export function FileManager({ projectId, taskId, embedded = false }: FileManager
   const [selectedFile, setSelectedFile] = useState<any>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<Record<string, unknown>[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>(projectId || "all");
 
   useEffect(() => {
@@ -140,7 +142,7 @@ export function FileManager({ projectId, taskId, embedded = false }: FileManager
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-gray-800 border-gray-700">
-                    {fileTypes.map((type) => (
+                    {fileTypes.map((type: any) => (
                       <SelectItem key={type.value} value={type.value}>
                         {type.label}
                       </SelectItem>
@@ -155,7 +157,7 @@ export function FileManager({ projectId, taskId, embedded = false }: FileManager
                     </SelectTrigger>
                     <SelectContent className="bg-gray-800 border-gray-700">
                       <SelectItem value="all">所有项目</SelectItem>
-                      {projects.map((project) => (
+                      {projects.map((project: any) => (
                         <SelectItem key={project.id} value={project.id}>
                           {project.name}
                         </SelectItem>

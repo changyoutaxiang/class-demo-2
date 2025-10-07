@@ -17,6 +17,7 @@ export function ConfigHistory({ featureKey, onClose, onRestore }: ConfigHistoryP
 
   useEffect(() => {
     loadHistory();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [featureKey]);
 
   const loadHistory = async () => {
@@ -26,7 +27,7 @@ export function ConfigHistory({ featureKey, onClose, onRestore }: ConfigHistoryP
       if (!response.ok) throw new Error('Failed to load history');
 
       const data = await response.json();
-      setHistory(data.history || []);
+      setHistory((data as any).history || []);
     } catch (error) {
       console.error('Error loading history:', error);
     } finally {
@@ -50,15 +51,15 @@ export function ConfigHistory({ featureKey, onClose, onRestore }: ConfigHistoryP
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to restore version');
+        throw new Error((error as Error)?.message || 'Failed to restore version');
       }
 
       const data = await response.json();
       alert('✅ 配置已恢复成功！');
-      onRestore(data.feature);
-    } catch (error: any) {
+      onRestore((data as any).feature);
+    } catch (error: unknown) {
       console.error('Error restoring version:', error);
-      alert(`❌ 恢复失败: ${error.message}`);
+      alert(`❌ 恢复失败: ${(error as Error).message}`);
     } finally {
       setRestoring(null);
     }

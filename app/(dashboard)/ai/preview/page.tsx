@@ -37,6 +37,7 @@ export default function ProjectPreviewPage() {
         router.push('/ai');
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
   const generateMarkdown = async (conversationHistory: any[]) => {
@@ -59,10 +60,10 @@ export default function ProjectPreviewPage() {
       } else {
         throw new Error(data.error || '生成失败');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '生成失败',
-        description: error.message,
+        description: error instanceof Error ? error.message : '生成失败',
         variant: 'destructive'
       });
       router.push('/ai');
@@ -122,10 +123,10 @@ export default function ProjectPreviewPage() {
       } else {
         throw new Error(data.error || '创建失败');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: '创建失败',
-        description: error.message,
+        description: error instanceof Error ? error.message : '创建失败',
         variant: 'destructive'
       });
     } finally {
@@ -248,7 +249,7 @@ export default function ProjectPreviewPage() {
       <div className="border-t bg-muted/50 px-6 py-3">
         <p className="text-sm text-muted-foreground">
           💡 提示：你可以直接编辑左侧的 Markdown 内容，右侧会实时预览效果。
-          确认无误后点击"确认创建项目"。
+          确认无误后点击&quot;确认创建项目&quot;。
         </p>
       </div>
     </div>

@@ -1,0 +1,100 @@
+
+> project-manager@0.1.0 lint
+> eslint
+
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/__tests__/logger.test.ts
+  31:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(auth)/layout.tsx
+  14:9   warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  15:10  warning  'user' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(auth)/login/page.tsx
+  16:9  warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/ai/page.tsx
+   6:3  warning  'Brain' is defined but never used              @typescript-eslint/no-unused-vars
+  19:9  warning  'features' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/ai/preview/page.tsx
+   40:6   warning  React Hook useEffect has missing dependencies: 'generateMarkdown', 'router', and 'toast'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   42:56  warning  Unexpected any. Specify a different type                                                                                                      @typescript-eslint/no-explicit-any
+  251:18  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                               react/no-unescaped-entities
+  251:25  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                               react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/budgets/page.tsx
+   58:5   warning  'isLoading' is assigned a value but never used                                                                                                       @typescript-eslint/no-unused-vars
+   87:6   warning  React Hook useEffect has missing dependencies: 'fetchBudgets', 'fetchProjects', and 'projectId'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   95:15  warning  'groupProjects' is assigned a value but never used                                                                                                   @typescript-eslint/no-unused-vars
+  105:6   warning  React Hook useEffect has a missing dependency: 'fetchBudgets'. Either include it or remove the dependency array                                      react-hooks/exhaustive-deps
+  126:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  139:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  150:14  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+  577:38  warning  '_' is defined but never used                                                                                                                        @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/notebooks/[id]/page.tsx
+  95:14  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/notebooks/page.tsx
+  14:3  warning  'DropdownMenu' is defined but never used         @typescript-eslint/no-unused-vars
+  15:3  warning  'DropdownMenuContent' is defined but never used  @typescript-eslint/no-unused-vars
+  16:3  warning  'DropdownMenuItem' is defined but never used     @typescript-eslint/no-unused-vars
+  17:3  warning  'DropdownMenuTrigger' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/projects/[id]/page.tsx
+   17:3   warning  'MoreVertical' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   18:3   warning  'Edit' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+   19:3   warning  'Trash2' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+   20:3   warning  'ChevronDown' is defined but never used                                                                             @typescript-eslint/no-unused-vars
+   21:3   warning  'ChevronRight' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   22:3   warning  'User' is defined but never used                                                                                    @typescript-eslint/no-unused-vars
+   23:3   warning  'Calendar' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+   25:3   warning  'Link2' is defined but never used                                                                                   @typescript-eslint/no-unused-vars
+   29:3   warning  'DropdownMenu' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   30:3   warning  'DropdownMenuContent' is defined but never used                                                                     @typescript-eslint/no-unused-vars
+   31:3   warning  'DropdownMenuItem' is defined but never used                                                                        @typescript-eslint/no-unused-vars
+   32:3   warning  'DropdownMenuTrigger' is defined but never used                                                                     @typescript-eslint/no-unused-vars
+  105:42  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+  211:35  warning  Unexpected any. Specify a different type                                                                            @typescript-eslint/no-explicit-any
+  286:6   warning  React Hook useCallback has a missing dependency: 'resetTaskForm'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  318:6   warning  React Hook useCallback has a missing dependency: 'resetTaskForm'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/projects/page.tsx
+    25:3   warning  'DropdownMenu' is defined but never used           @typescript-eslint/no-unused-vars
+    26:3   warning  'DropdownMenuContent' is defined but never used    @typescript-eslint/no-unused-vars
+    27:3   warning  'DropdownMenuItem' is defined but never used       @typescript-eslint/no-unused-vars
+    28:3   warning  'DropdownMenuTrigger' is defined but never used    @typescript-eslint/no-unused-vars
+    74:58  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+   115:16  warning  'e' is defined but never used                      @typescript-eslint/no-unused-vars
+   157:35  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+  1292:9   warning  'searchParams' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/config-history.tsx
+  20:6  warning  React Hook useEffect has a missing dependency: 'loadHistory'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/prompt-editor.tsx
+  153:67  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  153:70  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/components/test-console.tsx
+  22:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  25:16  warning  'e' is defined but never used             @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/ai-config/page.tsx
+  21:6  warning  React Hook useEffect has a missing dependency: 'loadFeatures'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/settings/page.tsx
+  37:3   warning  'Download' is defined but never used               @typescript-eslint/no-unused-vars
+  38:3   warning  'Upload' is defined but never used                 @typescript-eslint/no-unused-vars
+  64:21  warning  'setShortcuts' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/(dashboard)/workspace/components/featured-projects/index.tsx
+  68:10  warning  'isPending' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/wangdong/Desktop/项目管理 new/project-manager/app/api/ai-config/features/[key]/rollback/route.ts
+  52:7  warning  'id' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  53:7  warning  'created_at' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  54:7  warning  'updated_at' is assigned a value but never used  @typescript-eslint/no-unused-vars

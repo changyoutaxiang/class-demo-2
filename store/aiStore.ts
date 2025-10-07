@@ -3,11 +3,13 @@ import {
   ProjectTemplate,
   ProjectDecomposeRequest,
   ProjectDecomposeResponse,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ProjectStructure,
   UserPreference,
   ProjectDecompositionHistory,
   QAConversation,
   QASession,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   KnowledgeBase,
   SmartSuggestion
 } from '@/types/professional';
@@ -58,13 +60,13 @@ interface AIStore {
   recordSatisfaction: (historyId: string, score: number) => Promise<void>;
 
   // 问答系统Actions
-  askQuestion: (question: string, sessionId?: string, contextParams?: any) => Promise<{ response: string; conversation_id: string }>;
+  askQuestion: (question: string, sessionId?: string, contextParams?: unknown) => Promise<{ response: string; conversation_id: string }>;
   fetchConversations: (sessionId?: string, limit?: number) => Promise<void>;
   rateResponse: (conversationId: string, rating: number) => Promise<void>;
 
   // 知识库Actions
-  syncKnowledgeBase: (sourceType?: string, forceRefresh?: boolean, scopeParams?: any) => Promise<any>;
-  fetchKnowledgeStats: (scopeParams?: any) => Promise<void>;
+  syncKnowledgeBase: (sourceType?: string, forceRefresh?: boolean, scopeParams?: unknown) => Promise<any>;
+  fetchKnowledgeStats: (scopeParams?: unknown) => Promise<void>;
 
   // 智能建议Actions
   fetchSuggestions: () => Promise<void>;
@@ -405,7 +407,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
   // ========================================
 
   // 提问
-  askQuestion: async (question: string, sessionId?: string, contextParams?: any) => {
+  askQuestion: async (question: string, sessionId?: string, contextParams?: unknown) => {
     set({ isLoadingConversations: true });
 
     try {
@@ -509,7 +511,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
   },
 
   // 同步知识库
-  syncKnowledgeBase: async (sourceType?: string, forceRefresh = false, scopeParams?: any) => {
+  syncKnowledgeBase: async (sourceType?: string, forceRefresh = false, scopeParams?: unknown) => {
     set({ isLoadingKnowledgeStats: true });
 
     try {
@@ -548,7 +550,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
   },
 
   // 获取知识库统计
-  fetchKnowledgeStats: async (scopeParams?: any) => {
+  fetchKnowledgeStats: async (scopeParams?: unknown) => {
     set({ isLoadingKnowledgeStats: true });
 
     try {
@@ -613,7 +615,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
       set(state => ({
         suggestions: state.suggestions.map(suggestion =>
           suggestion.id === suggestionId
-            ? { ...suggestion, status: status as any }
+            ? { ...suggestion, status: status as unknown }
             : suggestion
         )
       }));

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { NOTEBOOK_CATEGORIES } from '@/lib/constants/notebook-categories';
 import { NotebookWithRelations, NotebookCategory } from '@/types/notebook';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ChevronDown, Plus, FileText, FolderOpen, GripVertical, Trash2, MoreHorizontal, Heart } from 'lucide-react';
@@ -301,7 +301,7 @@ function DroppableUncategorized({
                   items={notebooks.map(n => n.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {notebooks.map((notebook) => (
+                  {notebooks.map((notebook: any) => (
                     <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
                   ))}
                 </SortableContext>
@@ -447,7 +447,7 @@ function DroppableCategory({
                 items={notebooks.map(n => n.id)}
                 strategy={verticalListSortingStrategy}
               >
-                {notebooks.map((notebook) => (
+                {notebooks.map((notebook: any) => (
                   <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
                 ))}
               </SortableContext>
@@ -460,10 +460,12 @@ function DroppableCategory({
 }
 
 export function NotebookCategoryView({ notebooks, onCreateNotebook }: NotebookCategoryViewProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const router = useRouter();
   const { updateNotebook, fetchNotebooks } = useNotebookStore();
 
   // 删除后的回调，刷新数据
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleNotebookDeleted = () => {
     fetchNotebooks({});
   };
@@ -589,7 +591,7 @@ export function NotebookCategoryView({ notebooks, onCreateNotebook }: NotebookCa
         strategy={verticalListSortingStrategy}
       >
         <div className="space-y-4">
-          {NOTEBOOK_CATEGORIES.map((category) => {
+          {NOTEBOOK_CATEGORIES.map((category: any) => {
             const categoryNotebooks = getNotebooksByCategory(category.id);
             const isExpanded = expandedCategories.has(category.id);
             const isDragOver = overId === `category-${category.id}`;

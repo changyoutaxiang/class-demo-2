@@ -12,6 +12,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   User,
   MoreVertical,
   Edit,
@@ -23,23 +24,8 @@ import { TimeTracker } from "@/components/time/time-tracker";
 import { TimeStats } from "@/components/time/time-stats";
 import SubtaskItem from "./subtask-item";
 import { toast } from "sonner";
-import { Task, Subtask, SubtaskDependency, TaskStatus, Priority } from "@/types";
+import { TaskWithFields, SubtaskWithFields } from "@/types";
 import { UserDisplay } from "@/components/members/UserSelector";
-
-// 子任务类型（带映射字段） - 继承原始Subtask并扩展
-interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
-  title: string;      // 映射自 name
-  assignee: string;   // 映射自 owner
-  dependencies?: SubtaskDependency[];
-}
-
-// 任务类型（带映射字段） - 继承原始Task并扩展
-interface TaskWithFields extends Omit<Task, 'name' | 'owner'> {
-  title: string;      // 映射自 name
-  assignee: string;   // 映射自 owner
-  progress: number;   // 计算字段
-  subtasks?: SubtaskWithFields[];
-}
 
 interface TaskItemProps {
   task: TaskWithFields;
@@ -197,7 +183,7 @@ const TaskItem = React.memo<TaskItemProps>(({
           {/* 子任务列表 */}
           {task.subtasks && task.subtasks.length > 0 && (
             <div>
-              {task.subtasks.map((subtask) => (
+              {task.subtasks.map((subtask: any) => (
                 <SubtaskItem
                   key={subtask.id}
                   subtask={subtask}

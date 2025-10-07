@@ -82,7 +82,7 @@ export function FeatureList({
 
           {showFilters && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {categories.map((cat) => (
+              {categories.map((cat: any) => (
                 <button
                   key={cat.value || 'all'}
                   onClick={() => onCategoryFilterChange(cat.value)}
@@ -112,7 +112,7 @@ export function FeatureList({
           </div>
         ) : (
           <div className="divide-y divide-gray-200">
-            {features.map((feature) => (
+            {features.map((feature: any) => (
               <button
                 key={feature.id}
                 onClick={() => onFeatureSelect(feature)}

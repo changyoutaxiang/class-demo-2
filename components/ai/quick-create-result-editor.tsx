@@ -10,7 +10,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, CheckCircle, Sparkles, AlertCircle } from 'lucide-react';
 import { ProjectData, TaskData, NoteData, ContentType, PriorityCN, ProjectStatusCN, TaskStatus, Priority } from '@/types/quick-create';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import { gradientSaveButtonStyles } from '@/lib/styles/button-styles';
 
 interface ProjectGroup {
@@ -81,12 +80,14 @@ export function QuickCreateResultEditor({
       fetchProjects();
       fetchProjectGroupsForDefaultCategory();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type]);
 
   useEffect(() => {
     if (type === 'note' && selectedProjectId) {
       fetchTasks(selectedProjectId);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, selectedProjectId]);
 
   const fetchProjectGroups = async () => {
@@ -316,6 +317,7 @@ export function QuickCreateResultEditor({
         let errorData: any = {};
         try {
           errorData = JSON.parse(errorText);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (e) {
           console.error('[QuickCreateResultEditor] 无法解析错误响应为JSON');
         }
@@ -326,7 +328,8 @@ export function QuickCreateResultEditor({
         throw new Error(errorMessage);
       }
 
-      const result = await response.json();
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const _result = await response.json();
 
       toast.success(`${type === 'project' ? '项目' : type === 'task' ? '任务' : '笔记'}创建成功！`, {
         description: `已成功创建"${body.name || body.title}"`,
@@ -368,7 +371,7 @@ export function QuickCreateResultEditor({
                 <SelectValue placeholder="选择项目组" />
               </SelectTrigger>
               <SelectContent>
-                {projectGroups.map((group) => (
+                {projectGroups.map((group: any) => (
                   <SelectItem key={group.id} value={group.id}>
                     {group.name}
                   </SelectItem>
@@ -508,7 +511,7 @@ export function QuickCreateResultEditor({
                 <SelectValue placeholder="选择项目" />
               </SelectTrigger>
               <SelectContent>
-                {projects.map((project) => (
+                {projects.map((project: any) => (
                   <SelectItem key={project.id} value={project.id}>
                     {project.name}
                   </SelectItem>
@@ -621,7 +624,7 @@ export function QuickCreateResultEditor({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">不关联项目</SelectItem>
-                  {projects.map((project) => (
+                  {projects.map((project: any) => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
                     </SelectItem>
@@ -645,7 +648,7 @@ export function QuickCreateResultEditor({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">不关联任务</SelectItem>
-                      {tasks.map((task) => (
+                      {tasks.map((task: any) => (
                         <SelectItem key={task.id} value={task.id}>
                           {task.name}
                         </SelectItem>

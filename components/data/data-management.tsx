@@ -61,6 +61,7 @@ interface DataManagementProps {
 
 export function DataManagement({
   projects = [],
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   projectGroups = [],
   currentProjectId,
 }: DataManagementProps) {
@@ -250,7 +251,7 @@ export function DataManagement({
                         <SelectValue placeholder="请选择项目" />
                       </SelectTrigger>
                       <SelectContent className="bg-[#1e293b] border-[#475569]">
-                        {projects.map((project) => (
+                        {projects.map((project: any) => (
                           <SelectItem key={project.id} value={project.id} className="text-white">
                             {project.name}
                           </SelectItem>
@@ -346,7 +347,7 @@ export function DataManagement({
                       <SelectValue placeholder="选择要导入到的项目" />
                     </SelectTrigger>
                     <SelectContent className="bg-[#1e293b] border-[#475569]">
-                      {projects.map((project) => (
+                      {projects.map((project: any) => (
                         <SelectItem key={project.id} value={project.id} className="text-white">
                           {project.name}
                         </SelectItem>

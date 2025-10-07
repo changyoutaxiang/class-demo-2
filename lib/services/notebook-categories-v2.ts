@@ -1,6 +1,5 @@
 // 记事本分类服务 v2 - 使用project关联而不是category字段
 import { supabase } from '@/lib/supabase/client';
-import { ProjectGroup } from '@/types';
 
 // 分类图标映射
 const CATEGORY_ICON_MAP: Record<string, string> = {

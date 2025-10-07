@@ -40,7 +40,7 @@ export class APICache {
    * @param data 要缓存的数据
    * @param ttl 缓存时间（毫秒），默认5分钟
    */
-  set(key: string, data: any, ttl: number = this.DEFAULT_TTL): void {
+  set(key: string, data: unknown, ttl: number = this.DEFAULT_TTL): void {
     const item: CacheItem = {
       data,
       timestamp: Date.now(),
@@ -151,7 +151,7 @@ export function withCache(
   ttl: number = 5 * 60 * 1000,
   keyGenerator?: (...args: any[]) => string
 ) {
-  return function (target: any, propertyName: string, descriptor: PropertyDescriptor) {
+  return function (target: unknown, propertyName: string, descriptor: PropertyDescriptor) {
     const method = descriptor.value;
 
     descriptor.value = async function (...args: any[]) {

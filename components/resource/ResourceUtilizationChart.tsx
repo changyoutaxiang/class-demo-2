@@ -116,7 +116,7 @@ export function ResourceUtilizationChart({ utilizations }: ResourceUtilizationCh
             ) : (
               utilizations
                 .sort((a, b) => b.utilizationRate - a.utilizationRate)
-                .map((utilization) => {
+                .map((utilization: any) => {
                   const status = getUtilizationStatus(utilization.utilizationRate);
 
                   return (

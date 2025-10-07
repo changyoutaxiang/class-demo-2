@@ -296,7 +296,7 @@ export const usePerformanceStore = create<PerformanceStore>()(
           }
           return data;
         },
-        setItem: (name: string, value: any) => {
+        setItem: (name: string, value: unknown) => {
           const str = JSON.stringify(value);
           localStorage.setItem(name, str);
         },
@@ -387,7 +387,7 @@ if (typeof window !== 'undefined') {
 if (typeof window !== 'undefined' && 'memory' in performance) {
   setInterval(() => {
     const store = usePerformanceStore.getState();
-    const memInfo = (performance as any).memory;
+    const memInfo = (performance as unknown).memory;
     if (memInfo) {
       store.updateMemoryUsage(memInfo.usedJSHeapSize);
     }

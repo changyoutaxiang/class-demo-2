@@ -109,7 +109,7 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
       .order("position");
 
     // 获取任务ID列表
-    const taskIds = tasks?.map((t) => t.id) || [];
+    const taskIds = tasks?.map((t: any) => t.id) || [];
 
     // 获取所有子任务
     let subtasks: any[] = [];
@@ -128,7 +128,7 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
       const { data } = await supabase
         .from("time_entries")
         .select("*")
-        .or(`task_id.in.(${taskIds.join(",")}),subtask_id.in.(${subtasks.map((s) => s.id).join(",")})`)
+        .or(`task_id.in.(${taskIds.join(",")}),subtask_id.in.(${subtasks.map((s: any) => s.id).join(",")})`)
         .order("created_at", { ascending: false });
       timeEntries = data || [];
     }
@@ -139,7 +139,7 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
       .select("*, tags(*)")
       .eq("project_id", projectId);
 
-    const tags = projectTags?.map((pt) => pt.tags).filter(Boolean) || [];
+    const tags = projectTags?.map((pt: any) => pt.tags).filter(Boolean) || [];
 
     // 获取附件信息
     const { data: attachments } = await supabase
@@ -198,7 +198,7 @@ export function exportTasksToCSV(tasks: any[]): string {
     "描述",
   ];
 
-  const rows = tasks.map((task) => [
+  const rows = tasks.map((task: any) => [
     task.name || "",
     getStatusLabel(task.status),
     getPriorityLabel(task.priority),
@@ -212,7 +212,7 @@ export function exportTasksToCSV(tasks: any[]): string {
 
   const csvContent = [
     headers.join(","),
-    ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
+    ...rows.map((row: any) => row.map((cell: any) => `"${cell}"`).join(",")),
   ].join("\n");
 
   // 添加BOM以支持Excel正确识别UTF-8编码
@@ -242,8 +242,8 @@ export function downloadCSV(csvContent: string, filename?: string) {
 export function generateProjectReport(data: ExportData): string {
   const project = data.projects[0];
   const tasks = data.tasks;
-  const completedTasks = tasks.filter((t) => t.status === "done");
-  const inProgressTasks = tasks.filter((t) => t.status === "in_progress");
+  const completedTasks = tasks.filter((t: any) => t.status === "done");
+  const inProgressTasks = tasks.filter((t: any) => t.status === "in_progress");
   const totalEstimatedHours = tasks.reduce((sum, t) => sum + (t.estimated_hours || 0), 0);
   const totalActualHours = tasks.reduce((sum, t) => sum + (t.actual_hours || 0), 0);
 
@@ -286,7 +286,7 @@ ${inProgressTasks.map(
 
 ### 其他任务
 ${tasks
-  .filter((t) => t.status !== "done" && t.status !== "in_progress")
+  .filter((t: any) => t.status !== "done" && t.status !== "in_progress")
   .map(
     (task) => `- [ ] **${task.name}** (${getStatusLabel(task.status)}) - ${task.estimated_hours || 0}h`
   )

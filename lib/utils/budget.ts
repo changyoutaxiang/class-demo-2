@@ -81,6 +81,7 @@ export function validateTaskBudget(
   taskEstimatedCost: number,
   projectTotalBudget: number = 0,
   currentAllocatedBudget: number = 0,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   excludeTaskId?: string
 ): {
   isValid: boolean

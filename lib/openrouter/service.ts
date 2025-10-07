@@ -1,5 +1,6 @@
 import {
   ProjectDecomposition,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TaskDecomposition,
   RiskAnalysis,
   SmartReport
@@ -81,6 +82,7 @@ class OpenRouterService {
   private async callAI(
     prompt: string,
     taskType: 'flagship' | 'fast' = 'flagship',
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     attemptCount: number = 0
   ): Promise<any> {
     const startTime = Date.now();
@@ -254,7 +256,7 @@ class OpenRouterService {
             continue;
           }
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         // 如果已经是AIError，直接抛出
         if (error instanceof AIError) {
           throw error;
@@ -414,7 +416,7 @@ class OpenRouterService {
    * 风险分析 - 分析项目的潜在风险
    * 使用fast模型以提高响应速度
    */
-  async analyzeRisks(projectData: any): Promise<RiskAnalysis> {
+  async analyzeRisks(projectData: unknown): Promise<RiskAnalysis> {
     const prompt = `
 分析以下项目的潜在风险和改进建议：
 

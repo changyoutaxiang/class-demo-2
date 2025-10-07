@@ -34,7 +34,8 @@ async function applyPolicies() {
         const { error } = await supabase.rpc('exec_sql', { query: statement });
 
         if (error) {
-          const { data, error: directError } = await supabase
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { error: checkError } = await supabase
             .from('_sql')
             .select('*')
             .limit(0);
@@ -42,6 +43,7 @@ async function applyPolicies() {
           console.log('⚠️  RPC not available, executing directly...');
           break;
         }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (err) {
         console.log('ℹ️  Will execute policies via Postgres connection');
         break;

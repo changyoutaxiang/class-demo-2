@@ -307,8 +307,8 @@ export function QuickCreatePanel({
           {isResultStage && analysisResult && (
             <>
               <QuickCreateResultEditor
-                type={analysisResult.type === 'auto' ? (analysisResult.content as any).detectedType : analysisResult.type}
-                data={analysisResult.type === 'auto' ? (analysisResult.content as any).data : analysisResult.content}
+                type={analysisResult.type === 'auto' ? ((analysisResult as any).content).detectedType : analysisResult.type}
+                data={analysisResult.type === 'auto' ? ((analysisResult as any).content).data : analysisResult.content}
                 onCancel={handleRetry}
                 onSuccess={handleClose}
                 contextProjectId={contextProjectId}

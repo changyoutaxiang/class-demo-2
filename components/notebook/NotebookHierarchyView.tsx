@@ -328,7 +328,7 @@ function TaskGroup({
               strategy={verticalListSortingStrategy}
             >
               <div className="grid grid-cols-2 gap-2">
-                {notebooks.map((notebook) => (
+                {notebooks.map((notebook: any) => (
                   <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={onDeleteNotebook} />
                 ))}
               </div>
@@ -444,7 +444,7 @@ function ProjectGroup({
                   strategy={verticalListSortingStrategy}
                 >
                   <div className="grid grid-cols-2 gap-2">
-                    {projectNotebooks.map((notebook) => (
+                    {projectNotebooks.map((notebook: any) => (
                       <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={onDeleteNotebook} />
                     ))}
                   </div>
@@ -502,9 +502,9 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
   onCreateNotebook
 }: NotebookHierarchyViewProps) {
   // 确保notebooks是数组，提供默认值
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const safeNotebooks = Array.isArray(notebooks) ? notebooks : [];
 
-  const router = useRouter();
   const { updateNotebook, fetchNotebooks } = useNotebookStore();
 
   // 删除后的回调，刷新数据
@@ -515,6 +515,7 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [overId, setOverId] = useState<string | null>(null);
 
   // 动态分类状态
@@ -763,8 +764,9 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
     if (!over) return;
 
     const draggedNotebookId = active.id as string;
-    const overId = over.id as string;
-    const overData = over.data.current as any;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _overId = over.id as string;
+    const overData = (over.data as any).current;
 
     // 找到被拖动的记事本
     const draggedNotebook = notebooks.find(n => n.id === draggedNotebookId);
@@ -836,7 +838,7 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
             未找到项目组，请先创建项目组
           </div>
         ) : (
-          categories.map((category) => {
+          categories.map((category: any) => {
           const categoryData = categorizedData[category.id] || {
             notebooks: [],
             projects: [],
@@ -963,7 +965,7 @@ export const NotebookHierarchyView = memo(function NotebookHierarchyView({
                             strategy={verticalListSortingStrategy}
                           >
                             <div className="grid grid-cols-2 gap-2">
-                              {unassignedNotebooks.map((notebook) => (
+                              {unassignedNotebooks.map((notebook: any) => (
                                 <DraggableNotebookCard key={notebook.id} notebook={notebook} onDelete={handleNotebookDeleted} />
                               ))}
                             </div>

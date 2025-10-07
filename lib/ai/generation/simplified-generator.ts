@@ -139,7 +139,7 @@ export class SimplifiedGenerator {
   private normalizePriority(priority: string): 'low' | 'medium' | 'high' | 'urgent' {
     const normalized = priority.toLowerCase();
     if (['low', 'medium', 'high', 'urgent'].includes(normalized)) {
-      return normalized as any;
+      return normalized as 'low' | 'medium' | 'high' | 'urgent';
     }
     return 'medium';
   }

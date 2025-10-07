@@ -5,7 +5,7 @@ import { createSupabaseClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, XCircle, AlertCircle, Database, Key, Globe } from 'lucide-react';
+import { CheckCircle, XCircle, AlertCircle, Database, Key} from 'lucide-react';
 
 interface ConnectionTest {
   name: string;
@@ -63,7 +63,8 @@ export function SupabaseConnectionTest() {
 
     // 2. Supabase连接测试
     try {
-      const supabase = createSupabaseClient();
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const _supabase = createSupabaseClient();
       updateTest(1, {
         status: 'success',
         message: 'Supabase客户端创建成功'
@@ -94,7 +95,7 @@ export function SupabaseConnectionTest() {
           message: '数据库查询失败',
           details: {
             error: error.message,
-            code: error.code,
+            code: (error as Error).error.code,
             hint: error.hint
           }
         });
@@ -165,6 +166,7 @@ export function SupabaseConnectionTest() {
 
   useEffect(() => {
     runDiagnostics();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getIcon = (status: string) => {

@@ -206,7 +206,7 @@ export function ProjectTemplateSelector({
             <TabsTrigger value="all" className="text-gray-300">
               全部模板
             </TabsTrigger>
-            {TEMPLATE_CATEGORIES.map((category) => (
+            {TEMPLATE_CATEGORIES.map((category: any) => (
               <TabsTrigger
                 key={category.value}
                 value={category.value}
@@ -219,7 +219,7 @@ export function ProjectTemplateSelector({
 
           <TabsContent value={selectedCategory} className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredTemplates.map((template) => {
+              {filteredTemplates.map((template: any) => {
                 const { taskCount, subtaskCount } = getTaskCount(template);
                 const totalHours = getTotalHours(template);
 
@@ -361,7 +361,7 @@ export function ProjectTemplateSelector({
                   <SelectValue placeholder="选择项目组" />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1e293b] border-[#475569]">
-                  {projectGroups.map((group) => (
+                  {projectGroups.map((group: any) => (
                     <SelectItem key={group.id} value={group.id} className="text-white">
                       {group.name}
                     </SelectItem>

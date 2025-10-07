@@ -9,7 +9,7 @@ import { Loader2, Sparkles, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProjectBreakdownProps {
-  onProjectCreated?: (projectData: any) => void;
+  onProjectCreated?: (projectData: unknown) => void;
 }
 
 export function ProjectBreakdown({ onProjectCreated }: ProjectBreakdownProps) {
@@ -53,7 +53,7 @@ export function ProjectBreakdown({ onProjectCreated }: ProjectBreakdownProps) {
         title: "成功",
         description: "项目结构已生成",
       });
-    } catch (error) {
+    } catch {
       toast({
         title: "错误",
         description: "生成项目结构失败，请重试",
@@ -135,13 +135,13 @@ export function ProjectBreakdown({ onProjectCreated }: ProjectBreakdownProps) {
                 <div>
                   <h5 className="font-medium mb-2">任务列表:</h5>
                   <ul className="space-y-2">
-                    {breakdown.tasks.map((task: any, index: number) => (
+                    {breakdown.tasks.map((task: unknown, index: number) => (
                       <li key={index} className="border-l-2 border-blue-200 pl-3">
                         <div className="font-medium">{task.name}</div>
                         <div className="text-sm text-muted-foreground">{task.description}</div>
                         {task.subtasks && task.subtasks.length > 0 && (
                           <ul className="mt-2 ml-4 space-y-1">
-                            {task.subtasks.map((subtask: any, subIndex: number) => (
+                            {task.subtasks.map((subtask: unknown, subIndex: number) => (
                               <li key={subIndex} className="text-sm">
                                 • {subtask.name}
                               </li>

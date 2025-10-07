@@ -1,4 +1,4 @@
-import { User, UserSkill } from '@/types/user'
+import { User} from '@/types/user'
 
 // 模拟用户数据
 // 注意：ID格式与Supabase中的UUID保持一致

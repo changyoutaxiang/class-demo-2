@@ -62,7 +62,7 @@ export function ModelSelector({
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">请选择模型</option>
-            {models.map((model) => (
+            {models.map((model: any) => (
               <option key={model.id} value={model.id}>
                 {model.model_name} ({model.provider}) - {getCategoryLabel(model.category)}
               </option>
@@ -130,7 +130,7 @@ export function ModelSelector({
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">不使用备用模型</option>
-            {models.map((model) => (
+            {models.map((model: any) => (
               <option key={model.id} value={model.id}>
                 {model.model_name} ({model.provider}) - {getCategoryLabel(model.category)}
               </option>

@@ -213,7 +213,7 @@ export interface HistoryState {
 export function createAction(
   type: string,
   description: string,
-  data: any,
+  data: unknown,
   undo: () => Promise<void>,
   redo: () => Promise<void>
 ): HistoryAction {

@@ -18,6 +18,7 @@ import {
   Brain,
   Loader2,
   Sparkles,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -26,7 +27,7 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ProjectDecomposition, TaskDecomposition } from "@/lib/openrouter/types";
+import { ProjectDecomposition} from "@/lib/openrouter/types";
 
 interface ProjectDecomposeDialogProps {
   open: boolean;
@@ -80,7 +81,7 @@ export function ProjectDecomposeDialog({
       setDecomposition(data);
 
       // 默认选中所有任务
-      const allIndexes = new Set<number>(data.tasks.map((_: any, i: number) => i));
+      const allIndexes = new Set<number>(data.tasks.map((_: unknown, i: number) => i));
       setSelectedTasks(allIndexes);
 
       toast.success("AI分解成功！请查看并调整结果");

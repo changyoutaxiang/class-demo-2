@@ -122,7 +122,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
 
     // 乐观更新UI
     const newTasks = { ...tasks };
-    newTasks[sourceQuadrant] = newTasks[sourceQuadrant].filter((t) => t.id !== taskId);
+    newTasks[sourceQuadrant] = newTasks[sourceQuadrant].filter((t: any) => t.id !== taskId);
     newTasks[targetQuadrant] = [...newTasks[targetQuadrant], { ...task, quadrant: targetQuadrant }];
     setTasks(newTasks);
 

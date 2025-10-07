@@ -92,7 +92,7 @@ export class ContextBuilder {
     const contextData: ProjectContextData = {
       project: {
         ...project,
-        project_group: project.project_group as any,
+        project_group: (project as any).project_group,
       },
       tasks: (tasks || []) as TaskWithSubtasks[],
       notebooks: (notebooks || []) as Notebook[],
@@ -148,7 +148,7 @@ export class ContextBuilder {
     const contextData: TaskContextData = {
       task: {
         ...task,
-        project: task.project as any,
+        project: (task as any).project,
       },
       subtasks: (subtasks || []) as Subtask[],
       notebooks: (notebooks || []) as Notebook[],

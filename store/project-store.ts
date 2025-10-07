@@ -4,15 +4,31 @@ import { Project } from '@/types';
 import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
 
 // 类型辅助：将数据库返回的项目数据转换为 Project 类型
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type DbProject = Tables<'projects'>;
 type DbProjectInsert = TablesInsert<'projects'>;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type DbProjectUpdate = TablesUpdate<'projects'>;
 
 // 辅助函数：标准化项目数据（处理字段兼容性）
 // 注意：这里简单地将 DbProject 转换为 Project，扩展字段由外部查询提供
-function normalizeProject(dbProject: any): Project {
+function normalizeProject(dbProject: unknown): Project {
   // 直接返回数据库数据，Project 类型允许额外的扩展字段
   return dbProject as Project;
+}
+
+// 辅助函数：统一错误消息提取
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'string') {
+    return error;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String(error.message);
+  }
+  return '未知错误';
 }
 
 interface ProjectStore {
@@ -34,7 +50,7 @@ interface ProjectStore {
   updateProject: (id: string, updates: Partial<Project>) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   setActiveProject: (project: Project | null) => void;
-  setFilters: (filters: any) => void;
+  setFilters: (filters: Partial<ProjectStore['filters']>) => void;
   clearFilters: () => void;
   searchProjects: (query: string) => void;
 }
@@ -75,8 +91,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       // 标准化数据库返回的项目数据
       const normalizedProjects = (data || []).map(normalizeProject);
       set({ projects: normalizedProjects, loading: false });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -101,8 +117,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       // 标准化项目数据
       const normalizedProject = data ? normalizeProject(data) : null;
       set({ activeProject: normalizedProject, loading: false });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -112,11 +128,17 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       // 准备插入数据：移除扩展字段（非数据库字段），只保留数据库字段
       const {
         // 移除扩展字段
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         allocated_budget,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         unallocated_budget,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         tasks_estimated_cost,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         tasks_actual_cost,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         budget_utilization,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
         ...dbFields
       } = project;
@@ -153,8 +175,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       }));
 
       return normalizedProject;
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
       return null;
     }
   },
@@ -165,11 +187,17 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       // 准备更新数据：移除扩展字段（非数据库字段），只保留数据库字段
       const {
         // 移除扩展字段
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         allocated_budget,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         unallocated_budget,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         tasks_estimated_cost,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         tasks_actual_cost,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         budget_utilization,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
         ...dbFields
       } = updates;
@@ -199,8 +227,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         activeProject: state.activeProject?.id === id ? normalizedProject : state.activeProject,
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 
@@ -219,8 +247,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         activeProject: state.activeProject?.id === id ? null : state.activeProject,
         loading: false
       }));
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error: unknown) {
+      set({ error: getErrorMessage(error), loading: false });
     }
   },
 

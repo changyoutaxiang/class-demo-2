@@ -14,6 +14,7 @@
     "lint": "eslint",
     "setup-storage": "npx tsx --env-file=.env.local scripts/setup-storage.ts",
     "test:ai-api": "tsx --env-file=.env.local test-ai-conversation-api.ts",
+    "test:api-perf": "tsx --env-file=.env.local scripts/test-api-performance.ts",
     "create-test-user": "tsx --env-file=.env.local create-test-user.ts"
   },
   "dependencies": {
@@ -41,6 +42,7 @@
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.4",
     "@tanstack/react-query": "^5.89.0",
+    "@types/uuid": "^10.0.0",
     "@uiw/react-md-editor": "^4.0.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -67,6 +69,7 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
     "tiktoken": "^1.0.22",
+    "uuid": "^13.0.0",
     "zod": "^4.1.9",
     "zustand": "^5.0.8"
   },

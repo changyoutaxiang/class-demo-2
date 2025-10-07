@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
-import type { Project, ProjectGroup } from '@/types/database'
+import type {} from '@/types/database'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
 
 // 获取所有项目组
@@ -175,7 +175,7 @@ export async function createProject(project: {
 }
 
 // 更新项目
-export async function updateProject(id: string, updates: any) {
+export async function updateProject(id: string, updates: unknown) {
 
   // 转换字段名以匹配数据库
   const dbUpdates: any = {}

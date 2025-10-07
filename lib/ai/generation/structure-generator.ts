@@ -99,7 +99,7 @@ export class StructureGenerator {
     intent: ProjectIntent
   ): string {
     const conversationText = conversationHistory
-      .map((msg) => `${msg.role === 'user' ? '用户' : 'AI助手'}: ${msg.content}`)
+      .map((msg: any) => `${msg.role === 'user' ? '用户' : 'AI助手'}: ${msg.content}`)
       .join('\n\n');
 
     const today = new Date().toISOString().split('T')[0];

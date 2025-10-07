@@ -199,6 +199,7 @@ export function parseAIResponse(content: string): any {
             .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');  // 移除控制字符
 
           return JSON.parse(jsonStr);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (e) {
           // 继续尝试其他方法
         }

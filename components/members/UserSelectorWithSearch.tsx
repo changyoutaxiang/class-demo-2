@@ -148,7 +148,7 @@ export function UserSelectorWithSearch({
                 {searchQuery ? '未找到匹配的用户' : '暂无可用用户'}
               </div>
             ) : (
-              filteredUsers.map((option) => (
+              filteredUsers.map((option: any) => (
                 <button
                   key={option.value}
                   onClick={() => {

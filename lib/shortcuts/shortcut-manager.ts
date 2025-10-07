@@ -192,7 +192,7 @@ export class ShortcutManager {
   export(): Record<string, Omit<Shortcut, 'action'>> {
     const config: Record<string, Omit<Shortcut, 'action'>> = {};
     this.shortcuts.forEach((shortcut, id) => {
-      const { action, ...rest } = shortcut;
+      const { ...rest } = shortcut;
       config[id] = rest;
     });
     return config;

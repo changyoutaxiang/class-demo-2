@@ -50,7 +50,7 @@ export interface NotebookTemplate {
   description?: string | null;
   type?: NotebookType | null;
   content: string;
-  variables?: Record<string, any> | null;
+  variables?: Record<string, unknown> | null;
   is_system?: boolean;
   usage_count?: number;
   created_at: string;

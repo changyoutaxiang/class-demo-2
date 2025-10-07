@@ -60,7 +60,7 @@ export class CustomError extends Error implements AppError {
 
 // 常用错误类型的快捷构造函数
 export class ValidationError extends CustomError {
-  constructor(message: string, details?: any) {
+  constructor(message: string, details?: unknown) {
     super(message, ErrorCode.VALIDATION_ERROR, 400, details)
   }
 }
@@ -84,19 +84,19 @@ export class ForbiddenError extends CustomError {
 }
 
 export class DatabaseError extends CustomError {
-  constructor(message: string, details?: any) {
+  constructor(message: string, details?: unknown) {
     super(message, ErrorCode.DATABASE_ERROR, 500, details)
   }
 }
 
 export class AIError extends CustomError {
-  constructor(message: string, details?: any) {
+  constructor(message: string, details?: unknown) {
     super(message, ErrorCode.AI_MODEL_ERROR, 500, details)
   }
 }
 
 // 错误映射器 - 将第三方错误转换为我们的错误类型
-export function mapSupabaseError(error: any): CustomError {
+export function mapSupabaseError(error: unknown): CustomError {
   // Supabase 错误代码映射
   switch (error.code) {
     case '23505': // unique_violation
@@ -127,7 +127,7 @@ export function mapSupabaseError(error: any): CustomError {
   }
 }
 
-export function mapOpenRouterError(error: any): CustomError {
+export function mapOpenRouterError(error: unknown): CustomError {
   if (error.status === 429) {
     return new CustomError(
       'AI服务调用频率过高，请稍后重试',
@@ -159,12 +159,12 @@ export function handleError(error: unknown): NextResponse {
       {
         success: false,
         error: {
-          code: error.code,
+          code: (error as Error).error.code,
           message: error.message,
           timestamp: error.timestamp.toISOString(),
           ...(process.env.NODE_ENV === 'development' && {
             details: error.details,
-            stack: error.stack
+            stack: (error as Error).error.stack
           })
         }
       },
@@ -231,9 +231,9 @@ export function withErrorHandling<T extends any[], R>(
 
 // API 路由错误处理装饰器
 export function withApiErrorHandling(
-  handler: (req: NextRequest, context?: any) => Promise<NextResponse>
+  handler: (req: NextRequest, context?: unknown) => Promise<NextResponse>
 ) {
-  return async (req: NextRequest, context?: any): Promise<NextResponse> => {
+  return async (req: NextRequest, context?: unknown): Promise<NextResponse> => {
     try {
       return await handler(req, context)
     } catch (error) {
@@ -253,7 +253,7 @@ export function logError(error: CustomError | Error, context?: string, details?:
       statusCode: error.statusCode,
       details: error.details
     }),
-    ...(details && { additionalDetails: details }),
+    ...(details && { additionalDetails: details as object }),
     stack: error.stack
   }
 

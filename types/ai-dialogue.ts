@@ -126,7 +126,7 @@ export interface AIGenerationLog {
   id: string;
   conversationId: string;
   userInput: string;
-  clarifiedRequirements: Record<string, any>;
+  clarifiedRequirements: Record<string, unknown>;
   generatedStructure: AIGeneratedStructure;
   matchedProjectGroupId: string;
   matchConfidence: number;

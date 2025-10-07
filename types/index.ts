@@ -1,4 +1,5 @@
 import { Tables } from '@/lib/supabase/database.types'
+import type { ProjectMember } from './user'
 
 // ============================================
 // 基础类型别名
@@ -34,6 +35,19 @@ export type Task = Tables<'tasks'> & {
   baseline_progress?: number
   // 成本偏差（实际 - 预估）
   cost_variance?: number
+  // 子任务关联（可选，用于级联查询）
+  subtasks?: Subtask[]
+  // 任务类型标识
+  type?: TaskType
+}
+
+// ✅ 任务（带UI字段映射）- 用于组件显示
+// 将数据库的 name/owner 映射为 UI 的 title/assignee，并添加计算字段
+export interface TaskWithFields extends Omit<Task, 'name' | 'owner' | 'subtasks'> {
+  title: string                    // 映射自 name
+  assignee: string                 // 映射自 owner
+  progress: number                 // 计算字段：任务完成进度
+  subtasks?: SubtaskWithFields[]   // 子任务也使用映射类型
 }
 
 // ✅ 项目组：直接使用数据库类型
@@ -50,10 +64,25 @@ export type Project = Tables<'projects'> & {
   tasks_actual_cost?: number     // 任务实际成本总和
   budget_utilization?: number    // 预算使用率（%）
   cost_performance?: number      // 成本绩效指数
+  // 任务关联（可选，用于级联查询）
+  tasks?: Task[]
+  // 项目成员（可选，用于级联查询）
+  members?: ProjectMember[]
 }
 
-// ✅ 子任务：直接使用数据库类型
-export type Subtask = Tables<'subtasks'>
+// ✅ 子任务：直接使用数据库类型，扩展额外字段
+export type Subtask = Tables<'subtasks'> & {
+  // 依赖关系（可选，用于级联查询）
+  dependencies?: SubtaskDependency[]
+}
+
+// ✅ 子任务（带UI字段映射）- 用于组件显示
+// 将数据库的 name/owner 映射为 UI 的 title/assignee
+export interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
+  title: string      // 映射自 name
+  assignee: string   // 映射自 owner
+  dependencies?: SubtaskDependency[]
+}
 
 // ✅ 标签：直接使用数据库类型
 export type Tag = Tables<'tags'>
@@ -98,9 +127,9 @@ export interface ProjectBudget {
   project_id: string
   total_budget: number
   currency: string
-  planned_value?: any[]
-  earned_value?: any[]
-  actual_cost?: number
+  planned_value?: unknown[]
+  earned_value?: unknown[]
+  actual_cost: number | null  // 与数据库保持一致
   baseline_budget?: number
   contingency_reserve?: number
   management_reserve?: number
@@ -127,6 +156,26 @@ export interface ProjectRisk {
   due_date?: string
   created_at: string
   updated_at: string
+}
+
+// AI相关类型定义
+export interface AIDecomposedSubtask {
+  name: string
+  description?: string
+  priority?: Priority
+  estimated_hours?: number
+}
+
+export interface AIDecomposedTask {
+  name: string
+  description?: string
+  priority?: Priority
+  estimated_hours?: number
+  subtasks?: AIDecomposedSubtask[]
+}
+
+export interface AIDecompositionResult {
+  tasks: AIDecomposedTask[]
 }
 
 // 导出用户和成员相关类型

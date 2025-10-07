@@ -37,10 +37,10 @@ export async function GET(request: NextRequest) {
       models: data as AIModel[],
       total: data.length,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Get models exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }

@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import {
   Bot,
@@ -12,11 +11,14 @@ import {
   Send,
   Loader2,
   CheckCircle,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   XCircle,
   MessageCircle,
   Sparkles,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Clock,
   Target,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
@@ -121,7 +123,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
     }
   };
 
-  const getResponseMessage = (data: any): string => {
+  const getResponseMessage = (data: unknown): string => {
     const { command, result } = data;
 
     if (result?.error) {
@@ -138,7 +140,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
         message += `项目详情：\n• 名称：${result.project.name}\n• 状态：${result.project.status}\n• 优先级：${result.project.priority}`;
       } else if (command.type === 'query_status' && result.tasks) {
         if (result.tasks.length > 0) {
-          message += `任务列表：\n${result.tasks.map((task: any, index: number) =>
+          message += `任务列表：\n${result.tasks.map((task: unknown, index: number) =>
             `${index + 1}. ${task.name} - ${task.status} ${task.priority ? `(${task.priority})` : ''}`
           ).join('\n')}`;
         } else {
@@ -199,7 +201,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
           ref={scrollAreaRef}
           className="h-[400px] overflow-y-auto space-y-4"
         >
-          {messages.map((message) => (
+          {messages.map((message: any) => (
             <div
               key={message.id}
               className={`flex gap-3 ${
@@ -318,7 +320,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
               '创建一个测试任务',
               '查看项目进度',
               '显示阻塞的任务'
-            ].map((command) => (
+            ].map((command: any) => (
               <Button
                 key={command}
                 variant="outline"

@@ -7,7 +7,7 @@ export async function GET() {
     const supabase = await createRouteHandlerClient();
 
     // 获取当前用户（可选，用于过滤）
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: {} } = await supabase.auth.getUser();
 
     // 从数据库获取模板
     // RLS 策略会自动过滤，只返回用户可见的模板
@@ -130,7 +130,8 @@ export async function PUT(request: NextRequest) {
     // 获取当前用户（可选）
     const { data: { user } } = await supabase.auth.getUser();
     // 在开发环境中，如果没有用户认证，使用默认UUID或null
-    const userId = user?.id || '00000000-0000-0000-0000-000000000000';
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _userId = user?.id || '00000000-0000-0000-0000-000000000000';
 
     // 更新模板（RLS 策略会确保只能更新自己的模板）
     const { data, error } = await supabase
@@ -194,7 +195,8 @@ export async function DELETE(request: NextRequest) {
     // 获取当前用户（可选）
     const { data: { user } } = await supabase.auth.getUser();
     // 在开发环境中，如果没有用户认证，使用默认UUID或null
-    const userId = user?.id || '00000000-0000-0000-0000-000000000000';
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _userId = user?.id || '00000000-0000-0000-0000-000000000000';
 
     // 删除模板（RLS 策略会确保只能删除自己的模板）
     const { error } = await supabase

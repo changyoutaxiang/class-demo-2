@@ -182,7 +182,8 @@ export const useAIStore = create<AIStore>()(
 
       deleteConversation: (id) => {
         set((state) => {
-          const { [id]: deleted, ...remaining } = state.conversations;
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { [id]: _, ...remaining } = state.conversations;
           return {
             conversations: remaining,
             currentConversationId: state.currentConversationId === id ? null : state.currentConversationId,

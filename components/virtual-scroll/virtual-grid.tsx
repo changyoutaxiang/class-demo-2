@@ -109,7 +109,7 @@ export function VirtualGrid<T>({
     };
   }, []);
 
-  const { startRow, endRow, startIndex, endIndex } = getVisibleRange();
+  const { startRow, startIndex, endIndex } = getVisibleRange();
   const visibleItems = items.slice(startIndex, endIndex + 1);
   const offsetY = startRow * rowHeight;
 

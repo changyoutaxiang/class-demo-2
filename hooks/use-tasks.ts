@@ -21,6 +21,7 @@ export function useTasks(projectId?: string) {
     try {
       const data = await taskService.getProjectTasks(projectId)
       setTasks(data || [])
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       setError('Failed to load tasks')
       toast.error('Failed to load tasks')
@@ -132,6 +133,7 @@ export function useKanbanTasks(projectId?: string) {
     try {
       const data = await taskService.getKanbanData(projectId)
       setKanbanData(data)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       setError('Failed to load kanban data')
       toast.error('Failed to load kanban data')
@@ -176,6 +178,7 @@ export function useKanbanTasks(projectId?: string) {
     // 更新服务器
     try {
       await taskService.updateTaskPosition(taskId, targetPosition, targetStatus)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       // 如果失败，重新加载数据
       loadKanbanData()

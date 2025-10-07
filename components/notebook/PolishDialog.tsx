@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface PolishDialogProps {
   open: boolean;

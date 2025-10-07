@@ -212,7 +212,7 @@ export class BackupManager {
           }
 
           resolve(backup);
-        } catch (error) {
+        } catch {
           reject(new Error('解析备份文件失败'));
         }
       };

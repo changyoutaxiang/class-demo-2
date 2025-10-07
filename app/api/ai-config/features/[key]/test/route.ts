@@ -38,20 +38,20 @@ export async function POST(
       };
 
       return NextResponse.json(response);
-    } catch (aiError: any) {
+    } catch (aiError: unknown) {
       const response: TestConfigResponse = {
         success: false,
         model_used: 'unknown',
         execution_time_ms: Date.now() - startTime,
-        error: aiError.message || 'AI call failed',
+        error: (aiError as Error).message || 'AI call failed',
       };
 
       return NextResponse.json(response, { status: 500 });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Test config exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? (error as Error).message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }

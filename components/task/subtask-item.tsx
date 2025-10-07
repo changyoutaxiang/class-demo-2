@@ -17,14 +17,7 @@ import {
   Trash2,
   Target,
 } from "lucide-react";
-import { Subtask, TaskStatus, SubtaskDependency } from "@/types";
-
-// 子任务类型（带映射字段） - 继承原始Subtask并扩展
-interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
-  title: string;      // 映射自 name
-  assignee: string;   // 映射自 owner
-  dependencies?: SubtaskDependency[];
-}
+import { SubtaskWithFields } from "@/types";
 
 interface SubtaskItemProps {
   subtask: SubtaskWithFields;

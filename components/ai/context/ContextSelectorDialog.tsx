@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { FolderOpen, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Project, Task, Priority, ProjectStatus, TaskStatus } from '@/types';
+import { Project, Task} from '@/types';
 
 interface ContextSelectorDialogProps {
   open: boolean;
@@ -152,7 +152,7 @@ export function ContextSelectorDialog({
           <TabsContent value="project" className="flex-1 mt-4">
             <ScrollArea className="h-[400px] pr-4">
               <div className="space-y-2">
-                {projects.map((project) => {
+                {projects.map((project: any) => {
                   const isSelected = selectedProjects.has(project.id);
                   const priority = getPriorityDisplay(project.priority);
                   const status = getStatusDisplay(project.status, true);
@@ -214,7 +214,7 @@ export function ContextSelectorDialog({
           <TabsContent value="task" className="flex-1 mt-4">
             <ScrollArea className="h-[400px] pr-4">
               <div className="space-y-2">
-                {tasks.map((task) => {
+                {tasks.map((task: any) => {
                   const isSelected = selectedTasks.has(task.id);
                   const priority = getPriorityDisplay(task.priority);
                   const status = getStatusDisplay(task.status, false);

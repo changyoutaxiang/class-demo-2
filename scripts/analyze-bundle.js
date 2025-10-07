@@ -85,7 +85,7 @@ function analyzeNodeModules() {
       console.log(colorize(`node_modules 大小: ${sizeMatch[1]}${sizeMatch[2]}`, 'white'));
       return { size: sizeMatch[0].trim() };
     }
-  } catch (error) {
+  } catch {
     console.log(colorize('无法获取 node_modules 大小', 'yellow'));
   }
 
@@ -119,7 +119,7 @@ function analyzeSourceCode() {
       });
 
       return count;
-    } catch (error) {
+    } catch {
       return 0;
     }
   }
@@ -133,7 +133,7 @@ function analyzeSourceCode() {
   try {
     const apiFiles = fs.readdirSync('app/api', { recursive: true, withFileTypes: true });
     stats.apis = apiFiles.filter(file => file.isFile() && file.name === 'route.ts').length;
-  } catch (error) {
+  } catch {
     stats.apis = 0;
   }
 

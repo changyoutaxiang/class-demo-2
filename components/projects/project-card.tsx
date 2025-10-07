@@ -79,10 +79,10 @@ export const ProjectCard = memo(function ProjectCard({
     try {
       await onToggleFeatured(project.id, !project.is_featured);
       // 成功提示已在父组件处理，无需重复
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('切换重点项目状态失败:', error);
       // ✅ 添加用户可见的错误提示
-      toast.error(error.message || '操作失败，请重试');
+      toast.error((error as Error)?.message || '操作失败，请重试');
     } finally {
       setIsTogglingFeatured(false);
     }
@@ -94,7 +94,8 @@ export const ProjectCard = memo(function ProjectCard({
     if (!onArchive || isArchiving) return;
 
     // ✅ 添加二次确认对话框
-    const action = project.is_archived ? '恢复' : '归档';
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _action = project.is_archived ? '恢复' : '归档';
     const message = project.is_archived
       ? `确定要恢复项目"${project.name}"吗？\n恢复后将重新显示在项目列表中。`
       : `确定要归档项目"${project.name}"吗？\n归档后将不再显示在常规视图中，但可以随时恢复。`;
@@ -107,9 +108,9 @@ export const ProjectCard = memo(function ProjectCard({
     try {
       await onArchive(project.id, !project.is_archived);
       // 成功提示已在父组件处理，无需重复
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('归档项目失败:', error);
-      toast.error(error.message || '操作失败，请重试');
+      toast.error((error as Error)?.message || '操作失败，请重试');
     } finally {
       setIsArchiving(false);
     }

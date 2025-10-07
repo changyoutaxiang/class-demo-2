@@ -56,6 +56,7 @@ async function createTestUser() {
     log('blue', '🔍', '检查用户是否已存在...');
 
     const supabaseClient = createClient(SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { data: existingData, error: loginError } = await supabaseClient.auth.signInWithPassword({
       email,
       password,

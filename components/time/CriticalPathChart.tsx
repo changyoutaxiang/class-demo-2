@@ -24,7 +24,7 @@ interface CriticalPathChartProps {
   showDetails?: boolean;
 }
 
-export function CriticalPathChart({ analysis, showDetails = true }: CriticalPathChartProps) {
+export function CriticalPathChart({ analysis= true }: CriticalPathChartProps) {
   const [selectedNode, setSelectedNode] = useState<CriticalPathNode | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
 
@@ -217,7 +217,7 @@ export function CriticalPathChart({ analysis, showDetails = true }: CriticalPath
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {nodes
                   .sort((a, b) => a.early_start - b.early_start)
-                  .map((node) => (
+                  .map((node: any) => (
                     <div
                       key={node.task_id}
                       className={`p-3 border-2 rounded-lg cursor-pointer transition-all hover:shadow-md ${getNodeColor(node)}`}

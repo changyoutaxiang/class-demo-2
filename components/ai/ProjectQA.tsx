@@ -62,6 +62,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isLoadingOptions, setIsLoadingOptions] = useState(false);
 
   // 获取项目组列表
@@ -319,7 +320,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                       <SelectValue placeholder="选择项目组" />
                     </SelectTrigger>
                     <SelectContent>
-                      {projectGroups.map((group) => (
+                      {projectGroups.map((group: any) => (
                         <SelectItem key={group.id} value={group.id}>
                           {group.name}
                         </SelectItem>
@@ -339,7 +340,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                         <SelectValue placeholder="选择项目组" />
                       </SelectTrigger>
                       <SelectContent>
-                        {projectGroups.map((group) => (
+                        {projectGroups.map((group: any) => (
                           <SelectItem key={group.id} value={group.id}>
                             {group.name}
                           </SelectItem>
@@ -355,7 +356,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                           <SelectValue placeholder="选择项目" />
                         </SelectTrigger>
                         <SelectContent>
-                          {projects.filter(p => p.project_group_id === selectedGroupId).map((project) => (
+                          {projects.filter(p => p.project_group_id === selectedGroupId).map((project: any) => (
                             <SelectItem key={project.id} value={project.id}>
                               {project.name}
                             </SelectItem>
@@ -377,7 +378,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                         <SelectValue placeholder="选择项目组" />
                       </SelectTrigger>
                       <SelectContent>
-                        {projectGroups.map((group) => (
+                        {projectGroups.map((group: any) => (
                           <SelectItem key={group.id} value={group.id}>
                             {group.name}
                           </SelectItem>
@@ -393,7 +394,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                           <SelectValue placeholder="选择项目" />
                         </SelectTrigger>
                         <SelectContent>
-                          {projects.filter(p => p.project_group_id === selectedGroupId).map((project) => (
+                          {projects.filter(p => p.project_group_id === selectedGroupId).map((project: any) => (
                             <SelectItem key={project.id} value={project.id}>
                               {project.name}
                             </SelectItem>
@@ -410,7 +411,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                           <SelectValue placeholder="选择任务" />
                         </SelectTrigger>
                         <SelectContent>
-                          {tasks.filter(t => t.project_id === selectedProjectId).map((task) => (
+                          {tasks.filter(t => t.project_id === selectedProjectId).map((task: any) => (
                             <SelectItem key={task.id} value={task.id}>
                               {task.name}
                             </SelectItem>
@@ -483,7 +484,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                   <p className="text-sm">问我关于项目的任何问题吧！</p>
                 </div>
               ) : (
-                conversations.map((conversation) => (
+                conversations.map((conversation: any) => (
                   <div key={conversation.id} className="space-y-3">
                     {/* 用户问题 */}
                     <div className="flex gap-3">

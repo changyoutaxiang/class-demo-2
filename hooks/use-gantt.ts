@@ -163,6 +163,7 @@ export function useGanttData(projectId: string | null) {
 
   useEffect(() => {
     fetchGanttData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
   const fetchGanttData = async () => {
@@ -225,7 +226,7 @@ export function useGanttData(projectId: string | null) {
       });
 
       setTasks(ganttTasks);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error fetching gantt data:", err);
       const errorMessage = err?.message || err?.error || "加载甘特图数据失败";
       setError(errorMessage);

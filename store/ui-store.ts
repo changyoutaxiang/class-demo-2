@@ -38,7 +38,7 @@ interface UIStore {
       density: 'compact' | 'normal' | 'comfortable';
     };
   };
-  updateViewPreference: (view: string, preferences: any) => void;
+  updateViewPreference: (view: string, preferences: unknown) => void;
 
   // Modals
   modals: {
@@ -94,6 +94,7 @@ interface UIStore {
 
 export const useUIStore = create<UIStore>()(
   persist(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     (set, get) => ({
       // Sidebar
       sidebarOpen: true,
@@ -137,7 +138,7 @@ export const useUIStore = create<UIStore>()(
         set((state) => ({
           viewPreferences: {
             ...state.viewPreferences,
-            [view]: { ...state.viewPreferences[view as keyof typeof state.viewPreferences], ...preferences },
+            [view]: { ...(state.viewPreferences[view as keyof typeof state.viewPreferences] as object), ...(preferences as object) },
           },
         }));
       },

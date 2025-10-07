@@ -1,8 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest} from "next/server";
 import { createClient } from '@/lib/supabase/server';
-import { createProjectSchema, projectQuerySchema } from '@/lib/validations/api';
+import { projectQuerySchema } from '@/lib/validations/api';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 import { withAuth } from '@/lib/middleware/with-auth';
+import globalCache, { CacheKeys, CacheInvalidation } from '@/lib/cache/memory-cache';
+import { createAPIError, handleAPIError } from '@/lib/errors/api-errors';
 
 const statusMap: Record<string, string> = {
   '规划中': 'planning',
@@ -37,19 +40,53 @@ export const GET = withValidation(
   async (req: NextRequest, { query }: { query?: any }) => {
     try {
       const supabase = await createClient();
+
+      // 获取当前用户
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (!user) {
+        throw createAPIError.unauthorized();
+      }
+
       const { groupId, status, priority, page, limit } = query || {};
       const offset = (page - 1) * limit;
 
+      // 生成缓存键
+      const cacheKey = CacheKeys.projects.list(
+        user.id,
+        groupId,
+        status,
+        priority
+      );
+
+      // 尝试从缓存获取
+      const cached = globalCache.get<any>(cacheKey);
+      if (cached) {
+        console.log(`[Cache HIT] ${cacheKey}`);
+        return createSuccessResponse(cached);
+      }
+
+      console.log(`[Cache MISS] ${cacheKey}`);
+
+      // 优化后的查询：只选择需要的字段，使用数据库计算的统计字段
       let dbQuery = supabase
         .from("projects")
         .select(`
-          *,
-          tasks!left(
-            id,
-            name,
-            status,
-            priority
-          )
+          id,
+          name,
+          description,
+          status,
+          priority,
+          start_date,
+          estimated_end_date,
+          actual_end_date,
+          owner,
+          task_count,
+          completed_task_count,
+          progress_auto,
+          created_at,
+          updated_at,
+          project_group_id
         `, { count: 'exact' });
 
       if (groupId) {
@@ -71,21 +108,20 @@ export const GET = withValidation(
       const { data, error, count } = await dbQuery;
 
       if (error) {
-        return createErrorResponse(error.message, 500);
+        throw createAPIError.database(error.message, { code: (error as Error).error.code });
       }
 
+      // 映射为前端期望的格式（使用数据库预计算的统计数据）
       const enrichedProjects = data?.map(project => ({
         ...project,
         status: reverseStatusMap[project.status] || project.status,
         priority: reversePriorityMap[project.priority] || project.priority,
-        taskCount: project.tasks?.length || 0,
-        completedTasks: project.tasks?.filter((t: any) => t.status === "已完成").length || 0,
-        progress: project.tasks?.length
-          ? Math.round((project.tasks.filter((t: any) => t.status === "已完成").length / project.tasks.length) * 100)
-          : 0
+        taskCount: project.task_count,
+        completedTasks: project.completed_task_count,
+        progress: project.progress_auto || 0
       }));
 
-      return createSuccessResponse({
+      const result = {
         projects: enrichedProjects,
         pagination: {
           page,
@@ -93,10 +129,14 @@ export const GET = withValidation(
           total: count || 0,
           pages: Math.ceil((count || 0) / limit)
         }
-      });
+      };
+
+      // 存入缓存（5分钟）
+      globalCache.set(cacheKey, result, 300000);
+
+      return createSuccessResponse(result);
     } catch (error) {
-      console.error("Error fetching projects:", error);
-      return createErrorResponse("获取项目列表失败", 500);
+      return handleAPIError(error);
     }
   },
   {
@@ -109,44 +149,53 @@ export const POST = withAuth(async (req, { user, supabase }) => {
     const body = await req.json();
 
     if (!body) {
-      return createErrorResponse('请求体不能为空', 400);
+      throw createAPIError.invalidInput('body', '请求体不能为空');
     }
 
-      const dbData: any = {
-        name: body.name,
-        description: body.description,
-        project_group_id: body.project_group_id,
-        status: body.status ? statusMap[body.status] || body.status : 'planning',
-        priority: body.priority ? priorityMap[body.priority] || body.priority : 'medium',
-        progress_percentage: 0,
-        user_id: user?.id,
-        created_by: user?.id
-      };
+    if (!body.name) {
+      throw createAPIError.missingField('name');
+    }
 
-      if (body.owner) dbData.owner = body.owner;
-      if (body.start_date) dbData.start_date = body.start_date;
-      if (body.estimated_end_date) dbData.estimated_end_date = body.estimated_end_date;
+    const dbData: any = {
+      name: body.name,
+      description: body.description,
+      project_group_id: body.project_group_id,
+      status: body.status ? statusMap[body.status] || body.status : 'planning',
+      priority: body.priority ? priorityMap[body.priority] || body.priority : 'medium',
+      progress_percentage: 0,
+      user_id: user?.id,
+      created_by: user?.id,
+      task_count: 0,
+      completed_task_count: 0,
+      progress_auto: 0
+    };
 
-      const { data, error } = await supabase
-        .from("projects")
-        .insert(dbData)
-        .select()
-        .single();
+    if (body.owner) dbData.owner = body.owner;
+    if (body.start_date) dbData.start_date = body.start_date;
+    if (body.estimated_end_date) dbData.estimated_end_date = body.estimated_end_date;
 
-      if (error) {
-        console.error('Supabase error:', error);
-        return createErrorResponse(error.message, 500);
-      }
+    const { data, error } = await supabase
+      .from("projects")
+      .insert(dbData)
+      .select()
+      .single();
 
-      const enrichedData = {
-        ...data,
-        status: data.status ? (reverseStatusMap[data.status] || data.status) : 'planning',
-        priority: data.priority ? (reversePriorityMap[data.priority] || data.priority) : 'medium'
-      };
+    if (error) {
+      console.error('Supabase error:', error);
+      throw createAPIError.database(error.message, { code: (error as Error).error.code });
+    }
+
+    const enrichedData = {
+      ...data,
+      status: data.status ? (reverseStatusMap[data.status] || data.status) : 'planning',
+      priority: data.priority ? (reversePriorityMap[data.priority] || data.priority) : 'medium'
+    };
+
+    // 清除相关缓存
+    CacheInvalidation.invalidateProject(data.id, user!.id);
 
     return createSuccessResponse(enrichedData, "项目创建成功", 201);
   } catch (error) {
-    console.error("Error creating project:", error);
-    return createErrorResponse("创建项目失败", 500);
+    return handleAPIError(error);
   }
 });

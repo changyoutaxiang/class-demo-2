@@ -18,6 +18,7 @@ export function TemplateManager() {
   const [customTemplates, setCustomTemplates] = useState<ProjectTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedTemplate, setSelectedTemplate] = useState<ProjectTemplate | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isCreatingProject, setIsCreatingProject] = useState(false);

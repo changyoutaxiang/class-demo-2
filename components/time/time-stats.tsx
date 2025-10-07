@@ -10,8 +10,7 @@ import {
   Calendar,
   Target,
 } from "lucide-react";
-import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
-import { zhCN } from "date-fns/locale";
+import { startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 import { supabase } from "@/lib/supabase/client";
 import { Progress } from "@/components/ui/progress";
 
@@ -43,6 +42,7 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
 
   useEffect(() => {
     fetchTimeStats();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, projectId]);
 
   const fetchTimeStats = async () => {
@@ -115,7 +115,7 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
       let monthHours = 0;
       let totalHours = 0;
 
-      timeEntries.forEach((entry) => {
+      timeEntries.forEach((entry: any) => {
         const hours = (entry.duration_minutes || 0) / 60;
         const entryDate = new Date(entry.start_time);
 
@@ -149,7 +149,7 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
           .select("estimated_hours")
           .eq("task_id", taskId);
 
-        subtasks?.forEach((subtask) => {
+        subtasks?.forEach((subtask: any) => {
           estimatedHours += subtask.estimated_hours || 0;
         });
       } else if (projectId) {
@@ -158,7 +158,7 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
           .select("estimated_hours")
           .eq("project_id", projectId);
 
-        tasks?.forEach((task) => {
+        tasks?.forEach((task: any) => {
           estimatedHours += task.estimated_hours || 0;
         });
       }

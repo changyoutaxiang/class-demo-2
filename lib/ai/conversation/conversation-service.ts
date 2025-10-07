@@ -6,6 +6,7 @@ import type {
   Conversation,
   Message,
   ConversationContext,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ContextItem,
 } from './types';
 

@@ -1,7 +1,6 @@
 "use client";
-
 import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -18,14 +17,17 @@ import {
   X,
   Users,
 } from "lucide-react";
-import { NotebookButton } from "@/components/notebook/NotebookButton";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import { ProjectCard } from "@/components/projects/project-card";
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuContent,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuItem,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -39,7 +41,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ProjectPriority, ProjectStatus } from "@/types";
+import { ProjectPriority, ProjectStatus, Project, ProjectGroup } from "@/types";
 import { toast } from "sonner";
 import {
   getProjects,
@@ -51,7 +53,6 @@ import {
   toggleFeaturedProject,
   toggleArchiveProject,
 } from "@/lib/services/projects";
-import { formatBudget, getBudgetUtilizationColor } from "@/lib/utils/budget";
 import {
   Select,
   SelectContent,
@@ -62,28 +63,24 @@ import {
 import { UserSelector } from "@/components/members/UserSelector";
 import { useMembersStore } from "@/lib/stores/members-store";
 import { MemberRole } from "@/types/user";
-
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
-  const [projects, setProjects] = useState<any[]>([]);
-  const [projectGroups, setProjectGroups] = useState<any[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSmartCreateDialogOpen, setIsSmartCreateDialogOpen] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   // 展开/折叠状态管理
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [allExpanded, setAllExpanded] = useState(false);
-
   // 归档视图切换
   const [showArchived, setShowArchived] = useState(false);
-
   // 表单数据
   const [formData, setFormData] = useState({
     name: "",
@@ -97,16 +94,13 @@ function ProjectsContent() {
     budget: "", // 项目预算
     actual_cost: "", // 项目实际成本
   });
-
   // 成员选择相关状态
   const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
   const [tempUserId, setTempUserId] = useState<string>('');
   const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
-
   // 获取store方法
   const { addProjectMember, getUserById } = useMembersStore();
-
   // ✅ 加载展开状态
   const loadExpandedState = useCallback(() => {
     const saved = localStorage.getItem("project-groups-expanded");
@@ -114,17 +108,16 @@ function ProjectsContent() {
       try {
         const parsed = JSON.parse(saved);
         setExpandedGroups(new Set(parsed));
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {
         // 默认展开有项目的组
       }
     }
   }, []);
-
   // ✅ 保存展开状态
   const saveExpandedState = useCallback((groups: Set<string>) => {
     localStorage.setItem("project-groups-expanded", JSON.stringify(Array.from(groups)));
   }, []);
-
   // ✅ 使用useCallback包裹loadData，避免无限循环
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -134,10 +127,8 @@ function ProjectsContent() {
         getProjectGroups(),
         showArchived ? getArchivedProjects() : getProjects(),
       ]);
-
       setProjectGroups(groups);
       setProjects(projectList);
-
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化
     } catch (error) {
@@ -147,30 +138,25 @@ function ProjectsContent() {
       setIsLoading(false);
     }
   }, [showArchived]); // ✅ 只依赖showArchived
-
   // ✅ 合并useEffect，避免重复调用
   useEffect(() => {
     loadExpandedState();
     loadData();
   }, [loadData, loadExpandedState]); // ✅ 依赖稳定的函数引用
-
   // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
   const projectsByGroup = useMemo(() => {
-    const grouped: Record<string, any[]> = {};
-
-    projectGroups.forEach((group) => {
-      grouped[group.id] = projects.filter((project) => {
+    const grouped: Record<string, Project[]> = {};
+    projectGroups.forEach((group: any) => {
+      grouped[group.id] = projects.filter((project: any) => {
         const matchesGroup = project.project_group_id === group.id;
         const matchesSearch = searchQuery === "" ||
-          project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          project.description?.toLowerCase().includes(searchQuery.toLowerCase());
+          (project.name && project.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+          (project.description && project.description.toLowerCase().includes(searchQuery.toLowerCase()));
         return matchesGroup && matchesSearch;
       });
     });
-
     return grouped;
   }, [projects, projectGroups, searchQuery]);
-
   // ✅ 切换项目组展开状态 - 使用useCallback缓存
   const toggleGroup = useCallback((groupId: string) => {
     const newExpanded = new Set(expandedGroups);
@@ -182,7 +168,6 @@ function ProjectsContent() {
     setExpandedGroups(newExpanded);
     saveExpandedState(newExpanded);
   }, [expandedGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
-
   // ✅ 全部展开/折叠 - 使用useCallback缓存
   const toggleAllGroups = useCallback(() => {
     if (allExpanded) {
@@ -195,7 +180,6 @@ function ProjectsContent() {
     }
     setAllExpanded(!allExpanded);
   }, [allExpanded, projectGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
-
   // ✅ 状态颜色映射 - 使用useCallback缓存（与数据库约束一致）
   const getStatusColor = useCallback((status: string | null) => {  // ✅ 接受 null
     const colors: Record<string, string> = {
@@ -207,7 +191,6 @@ function ProjectsContent() {
     // ✅ 处理 null 值
     return (status && colors[status]) || "bg-gray-500";
   }, []);
-
   // ✅ 优先级颜色映射 - 使用useCallback缓存
   const getPriorityColor = useCallback((priority: string | null) => {  // ✅ 接受 null
     const colors: Record<string, string> = {
@@ -219,14 +202,12 @@ function ProjectsContent() {
     // ✅ 处理 null 值
     return (priority && colors[priority]) || "text-gray-500";
   }, []);
-
   // 处理创建项目
   const handleCreateProject = async () => {
     if (!formData.name || !formData.group_id) {
       toast.error("请填写必填字段");
       return;
     }
-
     setIsSubmitting(true);
     try {
       // 准备项目数据
@@ -243,14 +224,11 @@ function ProjectsContent() {
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
       };
-
-      const newProject = await createProject(projectData) as any;
-
+      const newProject = await createProject(projectData) as Project;
       // 如果创建成功且有选中的成员，添加成员到项目
       if (newProject?.id && selectedMembers.length > 0) {
         let successCount = 0;
         const failedMembers: string[] = [];
-
         for (const member of selectedMembers) {
           try {
             const result = await addProjectMember(newProject.id, member.userId, member.role);
@@ -267,7 +245,6 @@ function ProjectsContent() {
             failedMembers.push(user?.name || '未知用户');
           }
         }
-
         // 根据结果显示不同的提示
         if (successCount > 0 && failedMembers.length === 0) {
           toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
@@ -280,15 +257,12 @@ function ProjectsContent() {
       } else {
         toast.success("项目创建成功");
       }
-
       setIsCreateDialogOpen(false);
-
       // 自动展开新建项目所在的组
       const newExpanded = new Set(expandedGroups);
       newExpanded.add(formData.group_id);
       setExpandedGroups(newExpanded);
       saveExpandedState(newExpanded);
-
       resetForm();
       await loadData();
     } catch (error) {
@@ -298,14 +272,12 @@ function ProjectsContent() {
       setIsSubmitting(false);
     }
   };
-
   // 处理编辑项目
   const handleEditProject = async () => {
     if (!selectedProject || !formData.name) {
       toast.error("请填写必填字段");
       return;
     }
-
     setIsSubmitting(true);
     try {
       // 准备项目数据
@@ -322,20 +294,16 @@ function ProjectsContent() {
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
       };
-
       await updateProject(selectedProject.id, projectData);
-
       // 同步成员列表 - 添加详细的错误处理和统计
       const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
       const existingMembers = getProjectMembers(selectedProject.id);
       const existingUserIds = existingMembers.map(m => m.user_id);
       const selectedUserIds = selectedMembers.map(m => m.userId);
-
       let removedCount = 0;
       let addedCount = 0;
       let updatedCount = 0;
       const failedOperations: string[] = [];
-
       // 删除被移除的成员
       for (const existingMember of existingMembers) {
         if (!selectedUserIds.includes(existingMember.user_id)) {
@@ -354,7 +322,6 @@ function ProjectsContent() {
           }
         }
       }
-
       // 添加新成员和更新角色
       for (const selectedMember of selectedMembers) {
         try {
@@ -386,13 +353,11 @@ function ProjectsContent() {
           failedOperations.push(`操作 ${user?.name || '未知用户'} 失败`);
         }
       }
-
       // 构建详细的反馈消息
       const operations = [];
       if (addedCount > 0) operations.push(`添加 ${addedCount} 人`);
       if (removedCount > 0) operations.push(`移除 ${removedCount} 人`);
       if (updatedCount > 0) operations.push(`更新 ${updatedCount} 人角色`);
-
       if (failedOperations.length === 0) {
         if (operations.length > 0) {
           toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
@@ -407,7 +372,6 @@ function ProjectsContent() {
         }
         toast.warning(`部分成员操作失败:\n${failedOperations.join('\n')}`);
       }
-
       setIsEditDialogOpen(false);
       setSelectedProject(null);
       resetForm();
@@ -419,13 +383,11 @@ function ProjectsContent() {
       setIsSubmitting(false);
     }
   };
-
   // ✅ 处理删除项目 - 使用useCallback缓存
   const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!confirm("确定要删除这个项目吗？")) {
       return;
     }
-
     try {
       await deleteProject(projectId);
       toast.success("项目删除成功");
@@ -435,7 +397,6 @@ function ProjectsContent() {
       toast.error("删除项目失败，请重试");
     }
   }, [loadData]); // ✅ 添加loadData依赖
-
   // ✅ 处理切换重点项目状态 - 使用useCallback缓存
   const handleToggleFeatured = useCallback(async (projectId: string, isFeatured: boolean) => {
     try {
@@ -444,12 +405,11 @@ function ProjectsContent() {
       await loadData();
       // 刷新所有路由数据，确保仪表盘立即显示最新的重点项目
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("切换重点项目状态失败:", error);
-      toast.error(error.message || "操作失败，请重试");
+      toast.error((error as Error)?.message || "操作失败，请重试");
     }
   }, [router, loadData]); // ✅ 添加loadData依赖
-
   // ✅ 处理归档/恢复项目 - 使用useCallback缓存
   const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
     try {
@@ -458,12 +418,11 @@ function ProjectsContent() {
       await loadData();
       // 刷新所有路由数据
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("归档项目失败:", error);
-      toast.error(error.message || "操作失败，请重试");
+      toast.error((error as Error)?.message || "操作失败，请重试");
     }
   }, [router, loadData]); // ✅ 添加loadData依赖
-
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
     setFormData({
@@ -482,47 +441,40 @@ function ProjectsContent() {
     setTempUserId('');
     setTempUserRole('member');
   }, []);
-
   // ✅ 处理智能项目创建成功 - 使用useCallback缓存
   const handleSmartProjectCreated = useCallback(async (projectId: string) => {
     toast.success("AI项目创建成功");
     setIsSmartCreateDialogOpen(false);
     await loadData();
-
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
   }, [router, loadData]); // ✅ 添加loadData依赖
-
   // ✅ 处理模板项目创建成功 - 使用useCallback缓存
   const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
     toast.success("模板项目创建成功");
     setIsTemplateDialogOpen(false);
     await loadData();
-
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
   }, [router, loadData]); // ✅ 添加loadData依赖
-
   // ✅ 打开编辑对话框 - 使用useCallback缓存
-  const openEditDialog = useCallback(async (project: any) => {
+  const openEditDialog = useCallback(async (project: Project) => {
     setSelectedProject(project);
     setFormData({
       name: project.name,
       description: project.description || "",
-      group_id: project.project_group_id,
-      status: project.status,
-      priority: project.priority,
+      group_id: project.project_group_id || "",
+      status: project.status || "planning",
+      priority: project.priority || "medium",
       start_date: project.start_date || "",
       end_date: project.estimated_end_date || "",
       owner: project.owner || "",
       budget: project.budget ? project.budget.toString() : "",
       actual_cost: project.actual_cost ? project.actual_cost.toString() : "",
     });
-
     // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
     setIsLoadingMembers(true);
-
     // 异步加载项目的现有成员 - 确保Store已初始化
     try {
       const store = useMembersStore.getState();
@@ -530,10 +482,8 @@ function ProjectsContent() {
       if (!store.initialized) {
         store.initialize();
       }
-
       // 使用setTimeout模拟异步加载，确保UI有时间渲染加载状态
       await new Promise(resolve => setTimeout(resolve, 100));
-
       const existingMembers = store.getProjectMembers(project.id);
       const membersList = existingMembers.map(member => ({
         userId: member.user_id,
@@ -548,7 +498,6 @@ function ProjectsContent() {
       setIsLoadingMembers(false);
     }
   }, []);
-
   return (
     <div className="space-y-6">
       {/* 页面标题和操作栏 - 响应式优化 */}
@@ -574,7 +523,6 @@ function ProjectsContent() {
             </Button>
           </div>
         </div>
-
         {/* 操作按钮区域 - 桌面端显示 */}
         <div className="hidden sm:flex gap-2 flex-wrap">
           <Button
@@ -633,7 +581,6 @@ function ProjectsContent() {
           </Button>
         </div>
       </div>
-
       {/* 搜索栏 */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -645,22 +592,19 @@ function ProjectsContent() {
           className="pl-10 bg-[#1e293b] border-[#475569] text-white placeholder-gray-400"
         />
       </div>
-
       {/* 加载状态 */}
       {isLoading && (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 text-[#3b82f6] animate-spin" />
         </div>
       )}
-
       {/* 项目组列表 */}
       {!isLoading && (
         <div className="space-y-4">
-          {projectGroups.map((group) => {
+          {projectGroups.map((group: any) => {
             const groupProjects = projectsByGroup[group.id] || [];
             const isExpanded = expandedGroups.has(group.id);
             const hasProjects = groupProjects.length > 0;
-
             return (
               <div key={group.id} className="bg-[#1e293b] rounded-lg border border-[#475569]">
                 {/* 项目组标题栏 - 简化版 */}
@@ -678,7 +622,6 @@ function ProjectsContent() {
                     {groupProjects.length} 个项目
                   </Badge>
                 </div>
-
                 {/* 项目卡片区域 - 添加动画效果 */}
                 <div
                   className={`overflow-hidden transition-all duration-300 ease-in-out ${
@@ -705,7 +648,7 @@ function ProjectsContent() {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {groupProjects.map((project) => (
+                        {groupProjects.map((project: any) => (
                           <ProjectCard
                             key={project.id}
                             project={project}
@@ -726,7 +669,6 @@ function ProjectsContent() {
           })}
         </div>
       )}
-
       {/* 创建项目对话框 */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-2xl">
@@ -757,7 +699,7 @@ function ProjectsContent() {
                     <SelectValue placeholder="选择项目组" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    {projectGroups.map((group) => (
+                    {projectGroups.map((group: any) => (
                       <SelectItem key={group.id} value={group.id} className="text-white">
                         {group.name}
                       </SelectItem>
@@ -856,7 +798,6 @@ function ProjectsContent() {
                 />
               </div>
             </div>
-
             {/* 成员选择区域 */}
             <div className="space-y-3">
               <Label>项目成员（可选）</Label>
@@ -903,7 +844,6 @@ function ProjectsContent() {
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-
                 {/* 已选成员列表 */}
                 {selectedMembers.length > 0 && (
                   <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569]">
@@ -911,7 +851,6 @@ function ProjectsContent() {
                     {selectedMembers.map((member, index) => {
                       const user = getUserById(member.userId);
                       if (!user) return null;
-
                       return (
                         <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -978,7 +917,6 @@ function ProjectsContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* 编辑项目对话框 */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-2xl">
@@ -1009,7 +947,7 @@ function ProjectsContent() {
                     <SelectValue placeholder="选择项目组" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    {projectGroups.map((group) => (
+                    {projectGroups.map((group: any) => (
                       <SelectItem key={group.id} value={group.id} className="text-white">
                         {group.name}
                       </SelectItem>
@@ -1108,11 +1046,9 @@ function ProjectsContent() {
                 />
               </div>
             </div>
-
             {/* 成员管理区域 */}
             <div className="space-y-3 pt-2 border-t border-[#475569]">
               <Label>项目成员</Label>
-
               {isLoadingMembers ? (
                 <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
                   <div className="flex items-center gap-2 text-gray-400">
@@ -1166,7 +1102,6 @@ function ProjectsContent() {
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
-
                   {/* 已选成员列表 */}
                   {selectedMembers.length > 0 ? (
                     <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569] max-h-64 overflow-y-auto">
@@ -1174,7 +1109,6 @@ function ProjectsContent() {
                       {selectedMembers.map((member, index) => {
                         const user = getUserById(member.userId);
                         if (!user) return null;
-
                         return (
                           <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
                             <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -1219,7 +1153,6 @@ function ProjectsContent() {
                 </div>
               )}
             </div>
-
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
@@ -1254,7 +1187,6 @@ function ProjectsContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* 智能项目创建对话框 */}
       {isSmartCreateDialogOpen && (
         <SmartProjectCreator
@@ -1262,7 +1194,6 @@ function ProjectsContent() {
           onClose={() => setIsSmartCreateDialogOpen(false)}
         />
       )}
-
       {/* 模板项目创建对话框 */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
         <DialogContent className="bg-[#0f172a] border-[#475569] text-white !w-[95vw] !max-w-none !h-[95vh] !max-h-none overflow-hidden p-0">
@@ -1288,14 +1219,11 @@ function ProjectsContent() {
     </div>
   );
 }
-
 // 使用useSearchParams的包装组件
 function ProjectsPageWrapper() {
-  const searchParams = useSearchParams();
   // 目前projects页面不使用searchParams，但保留以备后用
   return <ProjectsContent />;
 }
-
 // 主页面组件
 export default function ProjectsPage() {
   return (

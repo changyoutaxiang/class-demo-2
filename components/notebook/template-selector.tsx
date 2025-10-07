@@ -52,6 +52,7 @@ const templateTypeLabels: Record<string, string> = {
 
 export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }: TemplateSelectorProps) {
   const [templates, setTemplates] = useState<NotebookTemplate[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true)
   const [selectedTemplate, setSelectedTemplate] = useState<NotebookTemplate | null>(null)
   const [notebookTitle, setNotebookTitle] = useState('')
@@ -62,6 +63,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
     if (open) {
       fetchTemplates()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const fetchTemplates = async () => {
@@ -92,6 +94,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
     // 初始化变量
     if (template.variables) {
       const initialVars: Record<string, string> = {}
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       Object.entries(template.variables).forEach(([key, value]) => {
         initialVars[key] = ''
       })
@@ -208,7 +211,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
             <TabsContent value="system">
               <ScrollArea className="h-[400px] w-full">
                 <div className="grid grid-cols-2 gap-4 p-4">
-                  {systemTemplates.map((template) => (
+                  {systemTemplates.map((template: any) => (
                     <Card
                       key={template.id}
                       className="cursor-pointer hover:border-primary transition-colors"
@@ -250,7 +253,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-4 p-4">
-                    {customTemplates.map((template) => (
+                    {customTemplates.map((template: any) => (
                       <Card
                         key={template.id}
                         className="cursor-pointer hover:border-primary transition-colors"

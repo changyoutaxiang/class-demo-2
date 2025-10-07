@@ -91,7 +91,7 @@ export function QuadrantDropzone({
             {isOver ? '释放以放置任务' : '暂无任务'}
           </p>
         ) : (
-          tasks.map((task) => <DraggableTask key={task.id} task={task} onUpdate={onUpdate} />)
+          tasks.map((task: any) => <DraggableTask key={task.id} task={task} onUpdate={onUpdate} />)
         )}
       </div>
     </div>

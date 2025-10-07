@@ -6,7 +6,7 @@
 
 import { differenceInDays } from 'date-fns';
 import type { TaskStatus, TaskPriority } from '@/types/workspace';
-import { Circle, Loader2, AlertCircle, CheckCircle2, XCircle, PauseCircle } from 'lucide-react';
+import { Circle, Loader2, AlertCircle, CheckCircle2, XCircle} from 'lucide-react';
 
 /**
  * 优先级颜色配置

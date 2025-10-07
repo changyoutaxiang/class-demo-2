@@ -63,7 +63,7 @@ export function FileUploader({
       const newUploadingFiles = new Map(uploadingFiles);
 
       // 初始化上传状态
-      acceptedFiles.forEach((file) => {
+      acceptedFiles.forEach((file: any) => {
         const id = `${file.name}_${Date.now()}`;
         newUploadingFiles.set(id, {
           file,

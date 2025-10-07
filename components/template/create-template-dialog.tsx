@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { ProjectTemplate, TaskTemplate, SubtaskTemplate } from '@/types/template';
-import { Plus, X, GripVertical, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, X, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface CreateTemplateDialogProps {
   open: boolean;

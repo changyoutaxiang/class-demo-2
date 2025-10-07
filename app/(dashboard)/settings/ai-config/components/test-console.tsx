@@ -1,53 +1,46 @@
 'use client';
-
 import { useState } from 'react';
 import { X, Play, Loader2, Check, XCircle, Clock, DollarSign } from 'lucide-react';
 import type { TestConfigResponse } from '@/types/ai-config';
-
 interface TestConsoleProps {
   featureKey: string;
   onClose: () => void;
 }
-
 export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
   const [testInput, setTestInput] = useState('{}');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestConfigResponse | null>(null);
-
   const handleTest = async () => {
     try {
       setTesting(true);
       setResult(null);
-
       let parsedInput: Record<string, any>;
       try {
         parsedInput = JSON.parse(testInput);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {
         alert('❌ 输入的JSON格式不正确');
         return;
       }
-
       const response = await fetch(`/api/ai-config/features/${featureKey}/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ test_input: parsedInput }),
       });
-
       const data = await response.json();
       setResult(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Test error:', error);
       setResult({
         success: false,
         model_used: 'unknown',
         execution_time_ms: 0,
-        error: error.message || 'Test failed',
+        error: (error instanceof Error ? error.message : String(error)) || 'Test failed',
       });
     } finally {
       setTesting(false);
     }
   };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -60,7 +53,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
             <X className="h-5 w-5" />
           </button>
         </div>
-
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -77,7 +69,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
               输入JSON对象，键名对应提示词模板中的变量。例如：{'{"description": "...", "goals": "..."}'  }
             </p>
           </div>
-
           <div>
             <button
               onClick={handleTest}
@@ -91,7 +82,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
               )}
             </button>
           </div>
-
           {result && (
             <div className={`border rounded-lg p-4 ${
               result.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
@@ -128,7 +118,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
                   </div>
                 </div>
               </div>
-
               {result.usage && (
                 <div className="mt-3 p-3 bg-white rounded border border-gray-200 text-sm">
                   <div className="font-medium text-gray-700 mb-2">Token使用情况:</div>
@@ -148,7 +137,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
                   </div>
                 </div>
               )}
-
               {result.result && (
                 <div className="mt-3">
                   <div className="font-medium text-gray-700 mb-2">AI响应:</div>
@@ -159,7 +147,6 @@ export function TestConsole({ featureKey, onClose }: TestConsoleProps) {
                   </div>
                 </div>
               )}
-
               {result.error && (
                 <div className="mt-3">
                   <div className="font-medium text-red-700 mb-2">错误信息:</div>

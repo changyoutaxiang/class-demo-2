@@ -4,6 +4,7 @@ import {
   ConversationQuality,
   ProjectIntent,
   GeneratedQuestion,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   QuestionType,
   QualityDimension,
 } from '@/types/ai-dialogue';
@@ -87,6 +88,7 @@ ${intentSummary}
   private formatConversation(messages: ConversationMessage[]): string {
     return messages
       .slice(-6)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       .map((msg, index) => {
         const role = msg.role === 'user' ? '用户' : 'AI';
         return `${role}: ${msg.content}`;
@@ -103,7 +105,7 @@ ${intentSummary}
     ];
 
     return dimensions
-      .map((dim) => {
+      .map((dim: any) => {
         const improvementsText =
           dim.detail.improvements.length > 0
             ? `\n  改进建议: ${dim.detail.improvements.join('; ')}`

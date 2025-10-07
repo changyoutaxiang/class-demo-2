@@ -143,19 +143,19 @@ export class SimplifiedProjectCreator {
             tasks: totalTasksCreated
           }
         };
-      } catch (error: any) {
+      } catch (error: unknown) {
         await supabase.from('projects').delete().eq('id', projectId);
 
         return {
           success: false,
-          error: error.message || '创建任务时发生错误，已回滚项目创建'
+          error: (error instanceof Error ? error.message : String(error)) || '创建任务时发生错误，已回滚项目创建'
         };
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Project creation error:', error);
       return {
         success: false,
-        error: error.message || '创建项目时发生未知错误'
+        error: (error instanceof Error ? error.message : String(error)) || '创建项目时发生未知错误'
       };
     }
   }

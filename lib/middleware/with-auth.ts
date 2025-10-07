@@ -136,7 +136,7 @@ export function withAuth(
       if (!user && allowAnonymous) {
         // 匿名访问,user 为 null (需要类型断言)
         return await handler(req, {
-          user: null as any, // allowAnonymous 模式下,user 可能为 null
+          user: null as unknown, // allowAnonymous 模式下,user 可能为 null
           supabase,
         })
       }

@@ -25,6 +25,7 @@ interface APIResponse<T = any> {
   error?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface Conversation {
   id: string;
   title: string;
@@ -136,6 +137,7 @@ async function makeRequest<T = any>(
       ...(options?.headers && typeof options.headers === 'object'
         ? Object.fromEntries(
             Object.entries(options.headers).filter(
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
               ([_, value]) => typeof value === 'string'
             )
           )

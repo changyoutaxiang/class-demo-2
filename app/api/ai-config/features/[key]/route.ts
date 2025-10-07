@@ -35,10 +35,10 @@ export async function GET(
     };
 
     return NextResponse.json(feature);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Get feature error:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }
@@ -131,10 +131,10 @@ export async function PUT(
       feature,
       message: 'Feature configuration updated successfully',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API] Update feature exception:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
     );
   }

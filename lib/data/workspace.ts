@@ -8,7 +8,7 @@
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { startOfWeek, endOfWeek, differenceInDays, parseISO } from 'date-fns';
+import { differenceInDays, parseISO } from 'date-fns';
 import { mapSupabaseError, logError } from '@/lib/error/error-handler';
 import { z } from 'zod';
 import type {
@@ -102,7 +102,7 @@ export async function getFeaturedProjects(): Promise<{
     if (projects && projects.length > 0) {
       // 收集所有非空的 owner ID
       const ownerIds = projects
-        .map((p) => p.owner)
+        .map((p: any) => p.owner)
         .filter((id): id is string => Boolean(id));
 
       if (ownerIds.length > 0) {
@@ -111,8 +111,8 @@ export async function getFeaturedProjects(): Promise<{
 
         // 判断哪些是 UUID 格式 (8-4-4-4-12 格式)
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        const uuidOwners = ownerIds.filter((id) => uuidRegex.test(id));
-        const nameOwners = ownerIds.filter((id) => !uuidRegex.test(id));
+        const uuidOwners = ownerIds.filter((id: any) => uuidRegex.test(id));
+        const nameOwners = ownerIds.filter((id: any) => !uuidRegex.test(id));
 
         let allUsers: any[] = [];
 
@@ -153,7 +153,7 @@ export async function getFeaturedProjects(): Promise<{
         // 创建用户 Map 以便快速查找 (O(1))
         // 同时支持通过 id 和 name 查找，因为 owner 字段可能存储任一格式
         if (allUsers.length > 0) {
-          allUsers.forEach((u) => {
+          allUsers.forEach((u: any) => {
             const userData = {
               id: u.id,
               name: u.name,
@@ -167,15 +167,15 @@ export async function getFeaturedProjects(): Promise<{
     }
 
     // Step 3: 计算每个项目的任务统计和真实进度，合并用户信息
-    const result = (projects || []).map((project) => {
+    const result = (projects || []).map((project: any) => {
       const tasks = project.tasks || [];
       const totalTasks = tasks.length;
-      const completedTasks = tasks.filter((t) => t.status === 'done').length;
-      const inProgressTasks = tasks.filter((t) => t.status === 'in_progress').length;
+      const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
+      const inProgressTasks = tasks.filter((t: any) => t.status === 'in_progress').length;
 
       // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
       // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts:58-59）
-      const activeTasks = tasks.filter((t) => t.status !== 'planning' && t.status !== 'pending').length;
+      const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length;
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
       // 从 Map 中获取用户信息（支持通过 UUID 或姓名查找）
@@ -452,7 +452,7 @@ export async function getFeaturedDocuments(): Promise<{
       throw mapSupabaseError(error);
     }
 
-    const result = (documents || []).map((doc) => {
+    const result = (documents || []).map((doc: any) => {
       // ✅ 处理 project - Supabase 查询可能返回数组
       const projectRaw = doc.project;
       const project = Array.isArray(projectRaw) ? projectRaw[0] : projectRaw;

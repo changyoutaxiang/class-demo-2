@@ -30,7 +30,7 @@ export interface ProjectTemplate {
 export interface UserPreference {
   id: string;
   preference_type: string;
-  preference_data: any;
+  preference_data: unknown;
   usage_count: number;
   success_rate: number;
   created_at: string;
@@ -41,8 +41,8 @@ export interface UserPreference {
 export interface ProjectDecompositionHistory {
   id: string;
   original_description: string;
-  generated_structure: any;
-  user_modifications?: any;
+  generated_structure: unknown;
+  user_modifications?: unknown;
   final_project_id?: string;
   template_used_id?: string;
   satisfaction_score?: number;
@@ -196,7 +196,7 @@ export interface QAInteraction {
   project_id?: string;
   question: string;
   answer: string;
-  data_sources?: any;
+  data_sources?: unknown;
   confidence?: number;
   response_time?: number;
   user_feedback?: 'helpful' | 'not_helpful' | 'partially_helpful';
@@ -308,7 +308,7 @@ export interface ProjectBaseline {
   baseline_name: string;
   baseline_type: 'schedule' | 'cost' | 'scope' | 'integrated';
   baseline_date: string;
-  baseline_data: any;  // JSON数据
+  baseline_data: unknown;  // JSON数据
   is_current: boolean;
   approved_by?: string;
   created_at: string;

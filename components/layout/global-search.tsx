@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 
 interface SearchResult {
   id: string;
@@ -73,7 +72,7 @@ export function GlobalSearch() {
         .limit(5);
 
       if (projects) {
-        projects.forEach((project) => {
+        projects.forEach((project: any) => {
           searchResults.push({
             id: project.id,
             type: "project",
@@ -92,7 +91,7 @@ export function GlobalSearch() {
         .limit(5);
 
       if (tasks) {
-        tasks.forEach((task) => {
+        tasks.forEach((task: any) => {
           searchResults.push({
             id: task.id,
             type: "task",
@@ -114,7 +113,7 @@ export function GlobalSearch() {
         .limit(5);
 
       if (subtasks) {
-        subtasks.forEach((subtask) => {
+        subtasks.forEach((subtask: any) => {
           searchResults.push({
             id: subtask.id,
             type: "subtask",

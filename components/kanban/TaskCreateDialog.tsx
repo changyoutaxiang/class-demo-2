@@ -51,7 +51,7 @@ export function TaskCreateDialog({
   onSubmit,
   isSubmitting,
 }: TaskCreateDialogProps) {
-  const updateFormData = (field: string, value: any) => {
+  const updateFormData = (field: string, value: unknown) => {
     onFormDataChange({ ...formData, [field]: value });
   };
 

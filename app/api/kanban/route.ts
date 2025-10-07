@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase/client";
 import { Tables } from "@/lib/supabase/database.types";
 
 // ✅ 定义任务查询返回的类型（简化，移除有问题的嵌套依赖）
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 type TaskWithRelations = Tables<'tasks'> & {
   subtasks?: Tables<'subtasks'>[]
   tags?: Tables<'tags'>[]

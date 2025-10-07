@@ -58,7 +58,7 @@ export class OpenRouterClient {
     }
   }
 
-  async analyzeProjectRisk(projectData: any) {
+  async analyzeProjectRisk(projectData: unknown) {
     const prompt = `
 分析以下项目的风险和问题：
 
@@ -106,7 +106,7 @@ ${JSON.stringify(projectData, null, 2)}
     }
   }
 
-  async generateReport(projectData: any, reportType: "weekly" | "monthly") {
+  async generateReport(projectData: unknown, reportType: "weekly" | "monthly") {
     const prompt = `
 根据以下项目数据生成${reportType === "weekly" ? "周报" : "月报"}：
 

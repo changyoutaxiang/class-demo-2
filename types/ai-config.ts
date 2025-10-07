@@ -10,7 +10,7 @@ export interface AIModel {
   output_cost_per_1m: number | null;
   is_active: boolean;
   sort_order: number;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -49,8 +49,8 @@ export interface AIConfigHistory {
   feature_config_id: string | null;
   feature_key: string;
   change_type: 'create' | 'update' | 'delete' | 'rollback';
-  old_config: Record<string, any> | null;
-  new_config: Record<string, any>;
+  old_config: Record<string, unknown> | null;
+  new_config: Record<string, unknown>;
   changed_by: string | null;
   change_reason: string | null;
   version_before: number | null;
@@ -73,7 +73,7 @@ export interface UpdateFeatureConfigRequest {
 
 export interface TestConfigRequest {
   feature_key: string;
-  test_input: Record<string, any>;
+  test_input: Record<string, unknown>;
   use_fallback?: boolean;
 }
 

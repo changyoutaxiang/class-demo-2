@@ -52,7 +52,7 @@ export function CreateNotebookDialog({
   categoryId,
 }: CreateNotebookDialogProps) {
   const router = useRouter();
-  const { createNotebook, fetchTemplates, templates, isLoading } = useNotebookStore();
+  const { createNotebook, fetchTemplates, templates} = useNotebookStore();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<NotebookType>('project_overview');
   const [category, setCategory] = useState<string>(categoryId || '');
@@ -145,7 +145,7 @@ export function CreateNotebookDialog({
                 ) : categories.length === 0 ? (
                   <div className="p-2 text-center text-gray-500">未找到项目组</div>
                 ) : (
-                  categories.map((cat) => (
+                  categories.map((cat: any) => (
                     <SelectItem key={cat.id} value={cat.id}>
                       <div className="flex items-center gap-2">
                         <span>{cat.icon}</span>
@@ -177,7 +177,7 @@ export function CreateNotebookDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {typeOptions.map((option) => (
+                {typeOptions.map((option: any) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -195,8 +195,8 @@ export function CreateNotebookDialog({
               <SelectContent>
                 <SelectItem value="none">不使用模板</SelectItem>
                 {templates
-                  .filter((t) => !t.type || t.type === type)
-                  .map((template) => (
+                  .filter((t: any) => !t.type || t.type === type)
+                  .map((template: any) => (
                     <SelectItem key={template.id} value={template.id}>
                       {template.name}
                     </SelectItem>

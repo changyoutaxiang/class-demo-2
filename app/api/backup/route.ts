@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase/client';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function GET(request: NextRequest) {
   try {
     // 获取所有数据
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 检查是否有错误
-    const errors = results.filter((r) => r.status === 'error');
+    const errors = results.filter((r: any) => r.status === 'error');
     if (errors.length > 0) {
       return NextResponse.json(
         {

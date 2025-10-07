@@ -1,7 +1,6 @@
 import { createRouteHandlerClient } from '@/lib/supabase/server';
 import { OpenRouterClient } from '../openrouter-client';
 import { SmartMatching } from '@/types/quick-create';
-import { Project, ProjectGroup } from '@/types/database';
 
 interface ProjectInfo {
   id: string;
@@ -148,7 +147,7 @@ export class ProjectMatcher {
         return [];
       }
 
-      return data.map((p) => {
+      return data.map((p: any) => {
         const projectWithGroup = p as unknown as ProjectWithGroup;
         return {
           id: projectWithGroup.id,
@@ -164,6 +163,7 @@ export class ProjectMatcher {
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   private async getAllProjects(userId: string): Promise<ProjectInfo[]> {
     try {
       const supabase = await createRouteHandlerClient();
@@ -188,7 +188,7 @@ export class ProjectMatcher {
         return [];
       }
 
-      return data.map((p) => {
+      return data.map((p: any) => {
         const projectWithGroup = p as unknown as ProjectWithGroup;
         return {
           id: projectWithGroup.id,
@@ -236,7 +236,7 @@ export class ProjectMatcher {
       if (!matchedProject) {
         console.warn('[ProjectMatcher] AI returned invalid project ID:', {
           returned_id: result.matched_project_id,
-          available_ids: projects.map((p) => p.id),
+          available_ids: projects.map((p: any) => p.id),
         });
         return undefined;
       }

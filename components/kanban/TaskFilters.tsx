@@ -84,7 +84,7 @@ export function TaskFilters({
           </SelectTrigger>
           <SelectContent className="bg-[#1e293b] border-[#475569]">
             <SelectItem value="all" className="text-white">所有项目组</SelectItem>
-            {projectGroups.map((group) => (
+            {projectGroups.map((group: any) => (
               <SelectItem key={group.id} value={group.name} className="text-white">
                 {group.name}
               </SelectItem>
@@ -109,7 +109,7 @@ export function TaskFilters({
           </SelectTrigger>
           <SelectContent className="bg-[#1e293b] border-[#475569]">
             <SelectItem value="none" className="text-white">未选择项目</SelectItem>
-            {projects.map((project) => (
+            {projects.map((project: any) => (
               <SelectItem key={project.id} value={project.id} className="text-white">
                 {project.name}
               </SelectItem>

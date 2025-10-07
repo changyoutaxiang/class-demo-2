@@ -82,7 +82,7 @@ export const useMembersStore = create<MembersState>()(
         if (!state.initialized) {
           state.initialize()
         }
-        return state.users.filter((user) => user.status === 'active')
+        return state.users.filter((user: any) => user.status === 'active')
       },
 
       // 获取项目成员
@@ -92,12 +92,12 @@ export const useMembersStore = create<MembersState>()(
           state.initialize()
         }
         return state.projectMembers
-          .filter((member) => member.project_id === projectId)
-          .map((member) => ({
+          .filter((member: any) => member.project_id === projectId)
+          .map((member: any) => ({
             ...member,
             user: state.getUserById(member.user_id),
           }))
-          .filter((member) => member.user !== undefined)
+          .filter((member: any) => member.user !== undefined)
       },
 
       // 添加项目成员
@@ -229,7 +229,7 @@ export const useMembersStore = create<MembersState>()(
         }
 
         // 获取用户所有项目的工作负载
-        const userProjects = state.projectMembers.filter((m) => m.user_id === userId)
+        const userProjects = state.projectMembers.filter((m: any) => m.user_id === userId)
         const totalAllocatedHours = userProjects.reduce(
           (sum, member) => sum + (member.allocated_hours || 0),
           0
@@ -280,7 +280,7 @@ export const useMembersStore = create<MembersState>()(
         const state = get()
         const members = state.getProjectMembers(projectId)
         return members
-          .map((member) => state.calculateUserWorkload(member.user_id, projectId))
+          .map((member: any) => state.calculateUserWorkload(member.user_id, projectId))
           .filter((workload): workload is MemberWorkload => workload !== null)
       },
 
@@ -394,19 +394,19 @@ export const getAvailableUsersForProject = (
 
   // 过滤用户状态
   if (options?.statusFilter && options.statusFilter.length > 0) {
-    availableUsers = availableUsers.filter((user) =>
+    availableUsers = availableUsers.filter((user: any) =>
       options.statusFilter!.includes(user.status)
     )
   }
 
   // 排除已经是成员的用户
   if (options?.excludeMembers) {
-    const memberIds = store.getProjectMembers(projectId).map((m) => m.user_id)
-    availableUsers = availableUsers.filter((user) => !memberIds.includes(user.id))
+    const memberIds = store.getProjectMembers(projectId).map((m: any) => m.user_id)
+    availableUsers = availableUsers.filter((user: any) => !memberIds.includes(user.id))
   }
 
   // 计算工作负载
-  let usersWithWorkload = availableUsers.map((user) => {
+  let usersWithWorkload = availableUsers.map((user: any) => {
     const workload = store.calculateUserWorkload(user.id, projectId)
     return {
       value: user.id,

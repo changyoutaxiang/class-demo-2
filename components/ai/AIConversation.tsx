@@ -134,7 +134,7 @@ export function AIConversation() {
         await fetchConversations();
         toast.success('创建对话成功');
       }
-    } catch (error) {
+    } catch {
       toast.error('创建对话失败');
     } finally {
       setIsLoading(false);
@@ -213,7 +213,7 @@ export function AIConversation() {
             return { success: false, item, error: errorData.error || '添加失败' };
           }
           return { success: true, item };
-        } catch (error) {
+        } catch {
           return { success: false, item, error: '网络请求失败' };
         }
       });
@@ -260,7 +260,7 @@ export function AIConversation() {
         await fetchContexts(currentConversationId);
         toast.success('移除上下文成功');
       }
-    } catch (error) {
+    } catch {
       toast.error('移除上下文失败');
     }
   };
@@ -305,7 +305,8 @@ export function AIConversation() {
       });
 
       if (response.ok) {
-        const data = await response.json();
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const _data = await response.json();
         // 只有当前版本最新时才更新消息列表
         setMessageVersion(prev => {
           if (prev === currentVersion) {
@@ -314,7 +315,7 @@ export function AIConversation() {
           return prev;
         });
       }
-    } catch (error) {
+    } catch {
       toast.error('发送消息失败');
     } finally {
       setIsSending(false);
@@ -376,7 +377,7 @@ export function AIConversation() {
         <CardContent className="flex-1 p-0 overflow-hidden">
           <ScrollArea className="h-full px-4">
             <div className="space-y-2 pb-4">
-              {conversations.map((conv) => (
+              {conversations.map((conv: any) => (
                 <div
                   key={conv.id}
                   onClick={() => setCurrentConversationId(conv.id)}
@@ -414,7 +415,7 @@ export function AIConversation() {
               {/* 当前上下文列表 */}
               {Array.isArray(contexts) && contexts.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {contexts.map((ctx) => {
+                  {contexts.map((ctx: any) => {
                     const displayName = ctx.details?.name || `${ctx.context_type === 'project' ? '项目' : '任务'}: ${ctx.context_id.substring(0, 8)}`;
 
                     return (
@@ -457,7 +458,7 @@ export function AIConversation() {
           <CardContent className="flex-1 p-0 overflow-hidden flex flex-col">
             <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
               <div className="space-y-4">
-                {messages.map((msg) => (
+                {messages.map((msg: any) => (
                   <div
                     key={msg.id}
                     className={cn(

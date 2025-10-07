@@ -99,7 +99,7 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || "操作失败");
+        throw new Error((error as Error)?.message || "操作失败");
       }
 
       toast.success(editingGroup ? "项目组更新成功，记事本分类已同步" : "项目组创建成功");
@@ -128,7 +128,7 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || "删除失败");
+        throw new Error((error as Error)?.message || "删除失败");
       }
 
       toast.success("项目组删除成功，记事本分类已同步");
@@ -166,7 +166,7 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {projectGroups.map((group) => (
+            {projectGroups.map((group: any) => (
               <div
                 key={group.id}
                 className="flex items-center justify-between p-4 border rounded-lg"

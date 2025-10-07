@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState} from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TrendingUp,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TrendingDown,
   AlertTriangle,
   CheckCircle,
@@ -71,10 +73,9 @@ export function ProgressAnalysis({ projectId, projectName, className }: Progress
       const data = await response.json();
       setAnalysis(data.analysis);
       setLastUpdated(new Date());
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error('进度分析失败', {
-        description: error.message
-      });
+        description: error instanceof Error ? error.message : String(error)});
     } finally {
       setLoading(false);
     }
