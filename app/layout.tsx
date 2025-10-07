@@ -37,6 +37,11 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="zh-CN" className="dark" suppressHydrationWarning>
+      <head>
+        {/* 确保浏览器正确处理资源类型 */}
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      </head>
       <body className="font-sans antialiased">
         <ThemeProvider>
           <AuthProvider>
