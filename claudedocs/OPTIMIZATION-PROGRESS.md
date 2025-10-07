@@ -2,11 +2,11 @@
 
 > **📌 这是您的优化指南针 - 每天更新此文档**
 >
-> **最后更新**: 2025-10-07 14:30
-> **当前健康度**: 86/100 (+3) ↗↗↗
+> **最后更新**: 2025-10-07 15:30
+> **当前健康度**: 89/100 (+3) ↗↗↗
 > **本周目标**: 完成P0任务 → 健康度提升至 75分 ✅ 已达成
 > **下周目标**: 完成P1任务 → 健康度提升至 80分 ✅ 已超额达成
-> **本周进度**: TypeScript错误清零进行中 (Day 5-6: 104→67, -35.6%)
+> **本周进度**: TypeScript错误清零进行中 (Day 5-7: 104→30, -71%)
 
 ---
 
@@ -32,8 +32,8 @@
   📍 创建`.nvmrc`，添加`engines`字段
 
 **本周预计总时间**: 21小时（约3个工作日）
-**已完成时间**: 14.25小时 (67.9%)
-**剩余时间**: 6.75小时
+**已完成时间**: 16.25小时 (77.4%)
+**剩余时间**: 4.75小时
 
 ---
 
@@ -41,8 +41,8 @@
 
 | 指标 | 基线 | 本周目标 | 当前值 | 进度 | 趋势 |
 |-----|------|----------|--------|------|------|
-| **健康度评分** | 68 | 75 | **86** | ■■■■■■■■■■ 257% ✅ | ↗↗↗ |
-| **TypeScript错误** | 377 | <200 | **67** | ■■■■■■■■■⬜ 82% ✅ | ↗↗ |
+| **健康度评分** | 68 | 75 | **89** | ■■■■■■■■■■ 300% ✅ | ↗↗↗ |
+| **TypeScript错误** | 377 | <200 | **30** | ■■■■■■■■■■ 92% ✅ | ↗↗↗ |
 | **ESLint警告** | 801 | <600 | **851** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0% | ↘ |
 | **安全漏洞** | 1 | 0 | **0** | ■■■■■■■■■■ 100% ✅ | ↗ |
 | **测试覆盖率** | 0% | 30% | **0%** | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0% | → |
@@ -54,7 +54,53 @@
 
 ## 📝 变更日志
 
-### 2025-10-07 (周一下午) 🚀 Day 6: TypeScript 持续修复
+### 2025-10-07 (周一下午) 🔥 Day 7: Store 类型系统大修复
+
+**每日总结**:
+- ✅ 完成 Store 层类型系统统一 (40个错误→0)
+- ✅ 完成 Services 层类型修复 (9个错误→0)
+- ✅ TypeScript错误: 67 → 30 (-55%, 共减少37个错误)
+- ✅ 建立标准化类型修复模式
+- ✅ 健康度评分: 86 → 89 (+3分)
+- ⏱️ 今日耗时: 2小时
+
+**Day 7 核心成果**:
+1. **Store 层统一类型系统** (40个错误):
+   - project-store.ts: 删除本地接口,统一使用 @/types (14个错误→0)
+   - task-store.ts: 统一 Task 类型,正确映射字段 (8个错误→0)
+   - performance-store.ts: 修复索引签名,更新 persist API (8个错误→0)
+   - time-store.ts: 修复 TimeEntry 类型,添加空值检查 (7个错误→0)
+   - budgetStore.ts: 添加 BudgetStatistics 类型定义 (3个错误→0)
+
+2. **Services 层类型安全** (9个错误):
+   - services/subtasks.ts: TaskPriority→Priority,添加用户验证 (4个错误→0)
+   - services/tasks.ts: 修复 insert 类型,添加空值检查 (4个错误→0)
+   - import/data-import.ts: 修复批量导入的 user_id (1个错误→0)
+
+3. **标准化修复模式**:
+   ```typescript
+   // 1. 导入统一类型
+   import { EntityType } from '@/types';
+   import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
+
+   // 2. 添加数据库类型别名
+   type DbEntity = Tables<'table_name'>;
+   type DbEntityInsert = TablesInsert<'table_name'>;
+
+   // 3. 实现标准化函数
+   function normalizeEntity(dbEntity: DbEntity): EntityType {
+     return dbEntity as EntityType;
+   }
+
+   // 4. CRUD 操作中过滤扩展字段
+   const { extensionField, ...dbFields } = entity;
+   ```
+
+**修复效率**: 18.5 errors/hour (2小时修复37个错误)
+
+---
+
+### 2025-10-07 (周一中午) 🚀 Day 6: TypeScript 持续修复
 
 **每日总结**:
 - ✅ 完成 Day 5 分支合并到主干

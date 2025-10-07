@@ -25,7 +25,7 @@ export const subtaskService = {
     name: string
     description?: string
     status?: TaskStatus
-    priority?: TaskPriority
+    priority?: Priority
     owner?: string
     estimated_hours?: number
     start_date?: string
@@ -116,7 +116,7 @@ export const subtaskService = {
     name?: string
     description?: string
     status?: TaskStatus
-    priority?: TaskPriority
+    priority?: Priority
     owner?: string
     estimated_hours?: number
     actual_hours?: number
@@ -233,19 +233,20 @@ export const subtaskService = {
 
   // 批量更新子任务位置
   async reorderSubtasks(taskId: string, subtaskIds: string[]) {
-    const updates = subtaskIds.map((id, index) => ({
-      id,
-      task_id: taskId,
-      position: index,
-    }))
+    // 使用批量更新代替 upsert，避免类型问题
+    const promises = subtaskIds.map((id, index) =>
+      supabase
+        .from('subtasks')
+        .update({ position: index })
+        .eq('id', id)
+    )
 
-    const { error } = await supabase
-      .from('subtasks')
-      .upsert(updates, { onConflict: 'id' })
+    const results = await Promise.all(promises)
+    const errors = results.filter(r => r.error).map(r => r.error)
 
-    if (error) {
-      console.error('重新排序子任务失败:', error)
-      throw error
+    if (errors.length > 0) {
+      console.error('重新排序子任务失败:', errors[0])
+      throw errors[0]
     }
 
     return true
@@ -268,6 +269,10 @@ export const subtaskService = {
     // 2. 创建新任务
     const { data: { user } } = await supabase.auth.getUser()
 
+    if (!user) {
+      throw new Error('用户未登录')
+    }
+
     const { data: newTask, error: createError } = await supabase
       .from('tasks')
       .insert({
@@ -281,8 +286,8 @@ export const subtaskService = {
         actual_hours: subtask.actual_hours,
         start_date: subtask.start_date,
         due_date: subtask.due_date,
-        user_id: user?.id,
-        created_by: user?.id,
+        user_id: user.id,
+        created_by: user.id,
       })
       .select()
       .single()

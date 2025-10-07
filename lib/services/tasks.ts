@@ -43,14 +43,18 @@ export const taskService = {
   }) {
     const { data: { user } } = await supabase.auth.getUser()
 
+    if (!user) {
+      throw new Error('用户未登录')
+    }
+
     const { data, error } = await supabase
       .from('tasks')
       .insert([{
         ...task,
         status: task.status || 'todo',
         priority: task.priority || 'medium',
-        user_id: user?.id,
-        created_by: user?.id
+        user_id: user.id,
+        created_by: user.id
       }])
       .select()
       .single()
@@ -194,9 +198,13 @@ export const taskService = {
 
     data?.forEach(task => {
       // 统计状态
-      stats.byStatus[task.status] = (stats.byStatus[task.status] || 0) + 1
+      if (task.status) {
+        stats.byStatus[task.status] = (stats.byStatus[task.status] || 0) + 1
+      }
       // 统计优先级
-      stats.byPriority[task.priority] = (stats.byPriority[task.priority] || 0) + 1
+      if (task.priority) {
+        stats.byPriority[task.priority] = (stats.byPriority[task.priority] || 0) + 1
+      }
     })
 
     // 计算完成率

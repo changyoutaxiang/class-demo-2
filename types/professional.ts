@@ -471,3 +471,17 @@ export interface ScheduleAlert {
   created_at: string;
   resolved_at?: string;
 }
+
+// 预算统计
+export interface BudgetStatistics {
+  total: number;
+  byStatus: Record<string, number>;
+  byCategory: Record<string, number>;
+  totalBudget: number;
+  totalActual: number;
+  totalEarned: number;
+  costVariance: number;
+  scheduleVariance: number;
+  costPerformanceIndex: number;
+  schedulePerformanceIndex: number;
+}

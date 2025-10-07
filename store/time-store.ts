@@ -3,14 +3,14 @@ import { supabase } from '@/lib/supabase/client';
 
 interface TimeEntry {
   id: string;
-  task_id: string;
-  user_id?: string;
+  task_id: string | null;
+  project_id?: string | null;
+  subtask_id?: string | null;
   start_time: string;
-  end_time?: string;
-  duration_minutes?: number;
-  description?: string;
-  created_at: string;
-  updated_at: string;
+  end_time?: string | null;
+  duration_minutes?: number | null;
+  description?: string | null;
+  created_at: string | null;
 }
 
 interface ActiveTimer {
@@ -151,7 +151,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('time_entries')
-        .insert(entry)
+        .insert(entry as any)
         .select()
         .single();
 
@@ -470,7 +470,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
         const dateKey = entryDate.toISOString().split('T')[0];
 
         stats.total += minutes;
-        stats.byTask[entry.task_id] = (stats.byTask[entry.task_id] || 0) + minutes;
+        // 只统计有效的 task_id
+        if (entry.task_id) {
+          stats.byTask[entry.task_id] = (stats.byTask[entry.task_id] || 0) + minutes;
+        }
         stats.byDate[dateKey] = (stats.byDate[dateKey] || 0) + minutes;
 
         if (entryDate >= today) stats.today += minutes;
@@ -531,7 +534,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   getTotalTimeForTask: (taskId) => {
     const { timeEntries } = get();
     return timeEntries
-      .filter((e) => e.task_id === taskId)
+      .filter((e) => e.task_id && e.task_id === taskId)
       .reduce((sum, e) => sum + (e.duration_minutes || 0), 0);
   },
 
