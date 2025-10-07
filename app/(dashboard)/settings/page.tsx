@@ -355,7 +355,7 @@ export default function SettingsPage() {
               <div className="space-y-3">
                 <Label className="text-white text-sm sm:text-base">配色方案</Label>
                 <div className="grid grid-cols-5 gap-2 sm:gap-3">
-                  {(['blue', 'green', 'purple', 'orange', 'red'] as const).map((color: any) => (
+                  {(['blue', 'green', 'purple', 'orange', 'red'] as const).map((color) => (
                     <button
                       key={color}
                       onClick={() => setColorScheme(color)}
