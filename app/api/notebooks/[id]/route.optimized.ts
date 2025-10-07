@@ -131,7 +131,7 @@ export async function GET(
         notebook_id: id,
         user_id: user.id,
         error: error.message,
-        code: (error as Error).error.code,
+        code: (error as any).code,
       });
       return NextResponse.json(
         { error: error.message },
