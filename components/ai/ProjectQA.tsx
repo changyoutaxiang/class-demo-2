@@ -521,7 +521,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                           <div className="mt-2">
                             <p className="text-xs text-muted-foreground mb-1">参考来源:</p>
                             <div className="flex flex-wrap gap-1">
-                              {conversation.context_sources.map((source, index) => (
+                              {conversation.context_sources.map((source: any, index: number) => (
                                 <Badge
                                   key={index}
                                   variant="outline"
