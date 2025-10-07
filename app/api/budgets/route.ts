@@ -64,12 +64,13 @@ export async function GET(request: NextRequest) {
     if (cached) {
       const duration = performance.now() - startTime;
       performanceMonitor.recordRequest({
+        timestamp: Date.now(),
         method: 'GET',
-        path: '/api/budgets',
+        endpoint: '/api/budgets',
         duration,
         statusCode: 200,
-        requestId: crypto.randomUUID(),
-        metadata: { cache: 'HIT', projectId, budgetId },
+        userId: user.id,
+        cacheHit: true,
       });
 
       return NextResponse.json(cached, {
@@ -109,12 +110,13 @@ export async function GET(request: NextRequest) {
       // 记录性能
       const duration = performance.now() - startTime;
       performanceMonitor.recordRequest({
+        timestamp: Date.now(),
         method: 'GET',
-        path: '/api/budgets',
+        endpoint: '/api/budgets',
         duration,
         statusCode: 200,
-        requestId: crypto.randomUUID(),
-        metadata: { cache: 'MISS', type: 'single', budgetId },
+        userId: user.id,
+        cacheHit: false,
       });
 
       return NextResponse.json(enrichedData, {
@@ -168,12 +170,13 @@ export async function GET(request: NextRequest) {
     // 记录性能
     const duration = performance.now() - startTime;
     performanceMonitor.recordRequest({
+      timestamp: Date.now(),
       method: 'GET',
-      path: '/api/budgets',
+      endpoint: '/api/budgets',
       duration,
       statusCode: 200,
-      requestId: crypto.randomUUID(),
-      metadata: { cache: 'MISS', type: 'list', count: enrichedData.length, projectId, sortBy },
+      userId: user.id,
+      cacheHit: false,
     });
 
     return NextResponse.json(enrichedData, {
@@ -183,12 +186,13 @@ export async function GET(request: NextRequest) {
     console.error('获取预算列表错误:', error);
     const duration = performance.now() - startTime;
     performanceMonitor.recordRequest({
+      timestamp: Date.now(),
       method: 'GET',
-      path: '/api/budgets',
+      endpoint: '/api/budgets',
       duration,
       statusCode: 500,
-      requestId: crypto.randomUUID(),
-      metadata: { error: String(error) },
+      cacheHit: false,
+      error: String(error),
     });
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
