@@ -1,3 +1,9 @@
+import { Tables } from '@/lib/supabase/database.types'
+
+// ============================================
+// 基础类型别名
+// ============================================
+
 // 项目状态
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'archived'
 
@@ -16,38 +22,27 @@ export type ProjectPriority = Priority
 // 依赖类型
 export type DependencyType = 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish'
 
-// 项目组
-export interface ProjectGroup {
-  id: string
-  name: string
-  description?: string
-  display_order: number
-  created_at: string
-  updated_at: string
+// ============================================
+// 数据库类型重导出（统一使用 Supabase 生成的类型）
+// ============================================
+
+// ✅ 任务类型：直接使用数据库类型，扩展额外字段
+export type Task = Tables<'tasks'> & {
+  // 基线数据（用于进度对比）
+  baseline_start?: string
+  baseline_end?: string
+  baseline_progress?: number
+  // 成本偏差（实际 - 预估）
+  cost_variance?: number
 }
 
-// 项目
-export interface Project {
-  id: string
-  project_group_id: string
-  name: string
-  description?: string
-  goals?: string
-  owner?: string
-  status: ProjectStatus
-  priority: Priority
-  start_date?: string
-  estimated_end_date?: string
-  actual_end_date?: string
-  progress_percentage: number
-  doc_url?: string
-  is_featured?: boolean          // 是否为重点项目（最多6个）
-  created_at: string
-  updated_at: string
+// ✅ 项目组：直接使用数据库类型
+export type ProjectGroup = Tables<'project_groups'>
+
+// ✅ 项目：直接使用数据库类型，扩展额外字段
+export type Project = Tables<'projects'> & {
   // 预算信息（从project_budgets表关联）
   budget?: ProjectBudget
-  total_budget?: number
-  actual_cost?: number
   // 预算汇总信息
   allocated_budget?: number      // 已分配预算（任务预算总和）
   unallocated_budget?: number    // 未分配预算
@@ -57,94 +52,25 @@ export interface Project {
   cost_performance?: number      // 成本绩效指数
 }
 
-// 任务
-export interface Task {
-  id: string
-  project_id: string
-  name: string
-  description?: string
-  status: TaskStatus
-  type?: TaskType  // 任务类型：普通任务或里程碑
-  priority: Priority
-  owner?: string
-  estimated_hours?: number
-  actual_hours?: number
-  start_date?: string
-  due_date?: string
-  position: number
-  doc_url?: string
-  created_at: string
-  updated_at: string
-  // 基线数据（用于进度对比）
-  baseline_start?: string
-  baseline_end?: string
-  baseline_progress?: number
-  // 预算和成本
-  estimated_cost?: number
-  actual_cost?: number
-  cost_variance?: number  // 成本偏差（实际 - 预估）
-}
+// ✅ 子任务：直接使用数据库类型
+export type Subtask = Tables<'subtasks'>
 
-// 子任务
-export interface Subtask {
-  id: string
-  task_id: string
-  name: string
-  description?: string
-  status: TaskStatus
-  priority: Priority
-  owner?: string
-  estimated_hours?: number
-  actual_hours?: number
-  start_date?: string
-  due_date?: string
-  position: number
-  created_at: string
-  updated_at: string
-}
+// ✅ 标签：直接使用数据库类型
+export type Tag = Tables<'tags'>
+
+// ✅ 时间记录：直接使用数据库类型
+export type TimeEntry = Tables<'time_entries'>
+
+// ✅ 附件：直接使用数据库类型
+export type Attachment = Tables<'attachments'>
+
+// ============================================
+// 以下接口保持不变（用于向后兼容或扩展字段）
+// ============================================
 
 // 子任务依赖
-export interface SubtaskDependency {
-  id: string
-  predecessor_id: string
-  successor_id: string
-  dependency_type: DependencyType
-  created_at: string
-}
+export type SubtaskDependency = Tables<'subtask_dependencies'>
 
-// 标签
-export interface Tag {
-  id: string
-  name: string
-  color: string
-  created_at: string
-}
-
-// 时间记录
-export interface TimeEntry {
-  id: string
-  task_id?: string
-  subtask_id?: string
-  start_time: string
-  end_time?: string
-  duration_minutes?: number
-  description?: string
-  created_at: string
-}
-
-// 附件
-export interface Attachment {
-  id: string
-  project_id?: string
-  task_id?: string
-  subtask_id?: string
-  filename: string
-  file_path: string
-  file_size?: number
-  mime_type?: string
-  uploaded_by?: string
-  created_at: string
-}
 
 // 看板列配置
 export interface KanbanColumn {

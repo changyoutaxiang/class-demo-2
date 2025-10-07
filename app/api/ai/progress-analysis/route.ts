@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
 
 interface ProjectProgressData {
@@ -58,7 +58,15 @@ interface ProgressAnalysis {
 }
 
 export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+
   try {
+    // 用户身份验证
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (!user || authError) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { projectId } = await request.json();
 
     if (!projectId) {
@@ -69,7 +77,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 获取项目数据
-    const projectData = await fetchProjectData(projectId);
+    const projectData = await fetchProjectData(projectId, supabase);
     if (!projectData) {
       return NextResponse.json(
         { error: 'Project not found' },
@@ -90,9 +98,12 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function fetchProjectData(projectId: string): Promise<ProjectProgressData | null> {
+async function fetchProjectData(projectId: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<ProjectProgressData | null> {
   try {
-    // 获取项目基本信息
+    // 获取当前用户ID（用于权限验证）
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // 获取项目基本信息（只查询用户自己的项目）
     const { data: project, error: projectError } = await supabase
       .from('projects')
       .select(`
@@ -106,6 +117,7 @@ async function fetchProjectData(projectId: string): Promise<ProjectProgressData 
         progress_percentage
       `)
       .eq('id', projectId)
+      .eq('created_by', user?.id || '')
       .single();
 
     if (projectError || !project) {
@@ -182,7 +194,7 @@ function calculateStatistics(tasks: any[]) {
 async function analyzeProjectProgress(data: ProjectProgressData): Promise<ProgressAnalysis> {
 
   const completionRate = data.statistics.completionRate * 100;
-  const blockedRate = data.statistics.tasksInProgress > 0
+  const blockedRate = data.statistics.inProgressTasks > 0
     ? (data.statistics.blockedTasks / (data.statistics.blockedTasks + data.statistics.inProgressTasks)) * 100
     : 0;
   const overdueRate = data.statistics.totalTasks > 0

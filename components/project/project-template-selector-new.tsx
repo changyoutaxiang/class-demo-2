@@ -131,7 +131,7 @@ export function ProjectTemplateSelectorNew({
           isBuiltIn: false,
           createdAt: template.created_at,
           updatedAt: template.updated_at,
-          isPublic: template.is_public,
+          isPublic: template.is_public ?? undefined,
         }));
 
         setTemplates([...builtInTemplates, ...formattedCustomTemplates]);
@@ -214,12 +214,20 @@ export function ProjectTemplateSelectorNew({
         };
       }
 
+      // 获取当前用户
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("请先登录");
+        return;
+      }
+
       // 创建项目
       const { data: project, error: projectError } = await supabase
         .from("projects")
         .insert({
           ...projectData.project,
           description: createForm.description,
+          user_id: user.id,
         })
         .select()
         .single();
@@ -238,6 +246,7 @@ export function ProjectTemplateSelectorNew({
             estimated_hours: task.estimatedHours,
             status: task.status,
             position: task.position,
+            user_id: user.id,
           })
           .select()
           .single();
@@ -254,6 +263,7 @@ export function ProjectTemplateSelectorNew({
             status: "todo",
             priority: "medium",
             position: index,
+            user_id: user.id,
           }));
 
           const { error: subtaskError } = await supabase

@@ -502,7 +502,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
               <Label htmlFor="edit-status">状态</Label>
               <Select
                 value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as ProjectStatus })}
+                onValueChange={(value) => setFormData({ ...formData, status: value as DBProjectStatus })}
               >
                 <SelectTrigger className="bg-[#0f172a] border-[#475569]">
                   <SelectValue />

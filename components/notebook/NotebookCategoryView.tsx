@@ -323,7 +323,7 @@ function DroppableCategory({
   onCreateNotebook,
   isDragOver,
 }: {
-  category: typeof NOTEBOOK_CATEGORIES[0];
+  category: typeof NOTEBOOK_CATEGORIES[number];
   notebooks: NotebookWithRelations[];
   isExpanded: boolean;
   onToggle: () => void;

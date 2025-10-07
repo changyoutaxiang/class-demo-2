@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dialogueOrchestrator } from '@/lib/ai/dialogue';
 import { AIDialogueRequest } from '@/types/ai-dialogue';
-import { createRouteHandlerClient } from '@/lib/supabase/server';
+import { withAuth } from '@/lib/middleware/with-auth';
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request, { user, supabase }) => {
   try {
-    const supabase = await createRouteHandlerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     const body: AIDialogueRequest = await request.json();
 
@@ -26,15 +18,18 @@ export async function POST(request: NextRequest) {
     let fullConversationHistory = body.conversationHistory || [];
 
     if (body.conversationId) {
-      const { data: existingConv } = await supabase
-        .from('ai_conversations')
-        .select('messages')
-        .eq('id', body.conversationId)
-        .eq('user_id', user.id)
-        .single();
+      // 从 ai_messages 表获取对话历史
+      const { data: messages } = await supabase
+        .from('ai_messages')
+        .select('role, content')
+        .eq('conversation_id', body.conversationId)
+        .order('created_at', { ascending: true });
 
-      if (existingConv?.messages) {
-        fullConversationHistory = existingConv.messages;
+      if (messages && messages.length > 0) {
+        fullConversationHistory = messages.map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }));
       }
     }
 
@@ -46,52 +41,69 @@ export async function POST(request: NextRequest) {
     const response = await dialogueOrchestrator.processMessage(requestWithFullHistory);
 
     if (response.conversationId && !body.conversationId) {
-      const { error: dbError } = await supabase.from('ai_conversations').insert({
-        id: response.conversationId,
-        user_id: user.id,
-        conversation_type: 'project_creation',
-        status: 'active',
-        messages: [
-          {
-            role: 'user',
-            content: body.userMessage,
-            timestamp: new Date().toISOString(),
-          },
-          {
-            role: 'assistant',
-            content: response.assistantMessage,
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        quality_score: response.quality,
-      });
-
-      if (dbError) {
-        console.error('Failed to save conversation:', dbError);
-      }
-    } else if (response.conversationId) {
-      const allMessages = [
-        ...(body.conversationHistory || []),
+      const messages = [
         {
-          role: 'user' as const,
+          role: 'user',
           content: body.userMessage,
           timestamp: new Date().toISOString(),
         },
         {
-          role: 'assistant' as const,
+          role: 'assistant',
           content: response.assistantMessage,
           timestamp: new Date().toISOString(),
         },
       ];
 
-      const messages = allMessages.slice(-20);
+      const { error: dbError } = await supabase.from('ai_conversations').insert({
+        id: response.conversationId,
+        user_id: user.id,
+        title: body.userMessage.slice(0, 50),
+        metadata: {
+          conversation_type: 'project_creation',
+          status: 'active',
+          quality_score: response.quality ? {
+            completeness: response.quality.completeness || 0,
+            clarity: response.quality.clarity || 0,
+            feasibility: response.quality.feasibility || 0,
+            overall: response.quality.overall || 0
+          } : null
+        } as any
+      });
+
+      if (dbError) {
+        console.error('Failed to save conversation:', dbError);
+      }
+
+      // 保存消息到 ai_messages 表
+      await supabase.from('ai_messages').insert(
+        messages.map(msg => ({
+          conversation_id: response.conversationId,
+          role: msg.role,
+          content: msg.content
+        }))
+      );
+    } else if (response.conversationId) {
+      // 更新对话元数据
+      const { data: currentConv } = await supabase
+        .from('ai_conversations')
+        .select('metadata')
+        .eq('id', response.conversationId)
+        .single();
+
+      const updatedMetadata = {
+        ...(currentConv?.metadata as Record<string, any> || {}),
+        quality_score: response.quality ? {
+          completeness: response.quality.completeness || 0,
+          clarity: response.quality.clarity || 0,
+          feasibility: response.quality.feasibility || 0,
+          overall: response.quality.overall || 0
+        } : null
+      } as any;
 
       const { error: dbError } = await supabase
         .from('ai_conversations')
         .update({
-          messages,
-          quality_score: response.quality,
-          updated_at: new Date().toISOString(),
+          metadata: updatedMetadata
         })
         .eq('id', response.conversationId)
         .eq('user_id', user.id);
@@ -99,6 +111,20 @@ export async function POST(request: NextRequest) {
       if (dbError) {
         console.error('Failed to update conversation:', dbError);
       }
+
+      // 保存新消息
+      await supabase.from('ai_messages').insert([
+        {
+          conversation_id: response.conversationId,
+          role: 'user',
+          content: body.userMessage
+        },
+        {
+          conversation_id: response.conversationId,
+          role: 'assistant',
+          content: response.assistantMessage
+        }
+      ]);
     }
 
     return NextResponse.json(response);
@@ -112,18 +138,10 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function GET(request: NextRequest) {
+export const GET = withAuth(async (request, { user, supabase }) => {
   try {
-    const supabase = await createRouteHandlerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     const url = new URL(request.url);
     const conversationId = url.searchParams.get('conversationId');
@@ -165,4 +183,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
 
 interface ReportData {
@@ -59,7 +59,15 @@ interface GeneratedReport {
 }
 
 export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+
   try {
+    // 用户身份验证
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (!user || authError) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { reportType, startDate, endDate, projectGroupIds } = await request.json();
 
     if (!reportType || !startDate || !endDate) {
@@ -70,7 +78,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 获取报告数据
-    const reportData = await fetchReportData(startDate, endDate, projectGroupIds);
+    const reportData = await fetchReportData(startDate, endDate, projectGroupIds, supabase);
     if (!reportData) {
       return NextResponse.json(
         { error: 'Failed to fetch report data' },
@@ -94,7 +102,8 @@ export async function POST(request: NextRequest) {
 async function fetchReportData(
   startDate: string,
   endDate: string,
-  projectGroupIds?: string[]
+  projectGroupIds: string[] | undefined,
+  supabase: Awaited<ReturnType<typeof createClient>>
 ): Promise<ReportData | null> {
   try {
     // 获取项目组数据
@@ -153,7 +162,17 @@ async function fetchReportData(
 
             return {
               ...project,
-              tasks: tasks || []
+              status: project.status || 'unknown',
+              priority: project.priority || 'medium',
+              progress_percentage: project.progress_percentage || 0,
+              tasks: (tasks || []).map(task => ({
+                ...task,
+                status: task.status || 'todo',
+                priority: task.priority || 'medium',
+                estimated_hours: task.estimated_hours || 0,
+                actual_hours: task.actual_hours || 0,
+                due_date: task.due_date || undefined
+              }))
             };
           })
         );

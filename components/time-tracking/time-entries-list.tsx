@@ -71,10 +71,10 @@ export function TimeEntriesList({ taskId, limit = 10 }: TimeEntriesListProps) {
 
       if (error) throw error;
 
-      setEntries(data || []);
+      setEntries((data || []) as any);
 
       // 计算总时间
-      const total = (data || []).reduce((sum, entry) => sum + entry.duration_minutes, 0);
+      const total = (data || []).reduce((sum: number, entry: any) => sum + entry.duration_minutes, 0);
       setTotalMinutes(total);
     } catch (error) {
       console.error("Error fetching time entries:", error);

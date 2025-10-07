@@ -18,21 +18,21 @@ import { useCallback, memo } from "react";
 interface KanbanCardProps {
   task: {
     id: string;
-    name?: string;  // 数据库中使用name字段
+    name?: string | null;  // ✅ 数据库中使用name字段，允许 null
     title?: string;  // 兼容旧代码
     project?: string;  // 项目名称（可选）
-    priority: string;
-    owner?: string;  // 数据库中使用owner字段
+    priority: string | null;  // ✅ 允许 null（与数据库类型一致）
+    owner?: string | null;  // ✅ 数据库中使用owner字段，允许 null
     assignee?: string;  // 兼容旧代码
-    due_date?: string;
-    description?: string;
+    due_date?: string | null;  // ✅ 允许 null
+    description?: string | null;  // ✅ 允许 null
     subtask_count?: number;
     completed_subtasks?: number;
     blocked_reason?: string;
-    estimated_cost?: number;  // 预估成本
-    actual_cost?: number;     // 实际成本
+    estimated_cost?: number | null;  // ✅ 预估成本，允许 null
+    actual_cost?: number | null;     // ✅ 实际成本，允许 null
   };
-  getPriorityColor: (priority: string) => string;
+  getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
   onEdit?: (task: any) => void;
   onDelete?: (taskId: string) => void;
   onClick?: (taskId: string) => void;  // 新增点击事件处理
@@ -71,14 +71,16 @@ export const KanbanCard = memo(function KanbanCard({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const getPriorityName = (priority: string) => {
+  // ✅ 接受 null 值
+  const getPriorityName = (priority: string | null) => {
     const names: Record<string, string> = {
       urgent: "紧急",
       high: "高",
       medium: "中",
       low: "低",
     };
-    return names[priority] || priority;
+    // ✅ 处理 null 值
+    return (priority && names[priority]) || priority || "未设置";
   };
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {

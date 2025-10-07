@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { withAuth } from '@/lib/middleware/with-auth';
 import { structureGenerator } from '@/lib/ai/generation/structure-generator';
 import { projectGroupMatcher } from '@/lib/ai/generation/project-group-matcher';
 import { projectCreator } from '@/lib/ai/generation/project-creator';
@@ -14,24 +14,16 @@ interface GenerateProjectRequest {
 interface ConversationData {
   messages: ConversationMessage[];
   quality_score: ConversationQuality;
-  status: 'active' | 'generating' | 'completed' | 'paused';
+  metadata: {
+    status?: 'active' | 'generating' | 'completed' | 'paused';
+  };
   generated_project_id?: string;
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withAuth(async (request, { user, supabase }) => {
   const startTime = Date.now();
 
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body: GenerateProjectRequest = await request.json();
     const { conversationId, projectGroupId: projectGroupIdOverride } = body;
 
@@ -41,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     const { data: conversation, error: conversationError } = await supabase
       .from('ai_conversations')
-      .select('messages, quality_score, status, generated_project_id')
+      .select('messages, quality_score, metadata, generated_project_id')
       .eq('id', conversationId)
       .eq('user_id', user.id)
       .single<ConversationData>();
@@ -50,26 +42,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '对话不存在或已被删除' }, { status: 404 });
     }
 
+    const currentStatus = conversation.metadata?.status || 'active';
+
     if (
-      (conversation.status === 'completed' || conversation.status === 'generating') &&
+      (currentStatus === 'completed' || currentStatus === 'generating') &&
       conversation.generated_project_id
     ) {
       return NextResponse.json(
-        { error: '该对话已经生成过项目，请创建新对话' },
+        { error: '该对话已经生成过项目,请创建新对话' },
         { status: 400 }
       );
     }
 
+    // 使用乐观锁定:尝试更新状态为 generating
     const { data: lockResult, error: lockError } = await supabase
       .from('ai_conversations')
-      .update({ status: 'generating' })
+      .update({
+        metadata: { ...conversation.metadata, status: 'generating' }
+      })
       .eq('id', conversationId)
-      .eq('status', 'active')
+      .eq('metadata->status', 'active')
       .select('id');
 
     if (lockError || !lockResult || lockResult.length === 0) {
       return NextResponse.json(
-        { error: '项目正在生成中或已完成，请勿重复提交' },
+        { error: '项目正在生成中或已完成,请勿重复提交' },
         { status: 409 }
       );
     }
@@ -154,9 +151,19 @@ export async function POST(request: NextRequest) {
         result.error
       );
 
+      // 失败时恢复状态为 active
+      const { data: currentConv } = await supabase
+        .from('ai_conversations')
+        .select('metadata')
+        .eq('id', conversationId)
+        .single();
+
+      const currentMetadata = currentConv?.metadata as Record<string, any> || {};
       await supabase
         .from('ai_conversations')
-        .update({ status: 'active' })
+        .update({
+          metadata: { ...currentMetadata, status: 'active' }
+        })
         .eq('id', conversationId);
 
       return NextResponse.json({ error: result.error || '项目创建失败' }, { status: 500 });
@@ -169,11 +176,18 @@ export async function POST(request: NextRequest) {
       result.projectId
     );
 
+    // 成功时更新状态为 completed
+    const { data: successConv } = await supabase
+      .from('ai_conversations')
+      .select('metadata')
+      .eq('id', conversationId)
+      .single();
+
+    const successMetadata = successConv?.metadata as Record<string, any> || {};
     await supabase
       .from('ai_conversations')
       .update({
-        status: 'completed',
-        completed_at: new Date().toISOString(),
+        metadata: { ...successMetadata, status: 'completed' },
         generated_project_id: result.projectId,
       })
       .eq('id', conversationId);
@@ -204,4 +218,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

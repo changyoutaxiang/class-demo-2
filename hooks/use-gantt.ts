@@ -8,12 +8,12 @@ interface TaskData {
   name: string;
   start_date: string | null;
   due_date: string | null;
-  status: string;
-  priority: string;
+  status: string | null;
+  priority: string | null;
   estimated_hours: number | null;
   actual_hours: number | null;
-  project_id: string;
-  position: number;
+  project_id: string | null;
+  position: number | null;
   subtasks?: SubtaskData[];
 }
 
@@ -22,15 +22,15 @@ interface SubtaskData {
   name: string;
   start_date: string | null;
   due_date: string | null;
-  status: string;
-  priority: string;
+  status: string | null;
+  priority: string | null;
   estimated_hours: number | null;
   actual_hours: number | null;
-  task_id: string;
-  position: number;
+  task_id: string | null;
+  position: number | null;
   dependencies?: Array<{
-    predecessor_id: string;
-    dependency_type: string;
+    predecessor_id: string | null;
+    dependency_type: string | null;
   }>;
 }
 
@@ -82,24 +82,26 @@ function convertToGanttTask(
     name: task.name,
     start: startDate,
     end: endDate,
-    progress: calculateProgress(task.status),
-    type: getTaskType(task.priority),
+    progress: calculateProgress(task.status || 'todo'),
+    type: getTaskType(task.priority || 'medium'),
     isDisabled: task.status === "blocked",
     styles: {
-      backgroundColor: getTaskColor(task.status, task.priority),
-      backgroundSelectedColor: getTaskSelectedColor(task.status, task.priority),
-      progressColor: getProgressColor(task.status),
-      progressSelectedColor: getProgressSelectedColor(task.status),
+      backgroundColor: getTaskColor(task.status || 'todo', task.priority || 'medium'),
+      backgroundSelectedColor: getTaskSelectedColor(task.status || 'todo', task.priority || 'medium'),
+      progressColor: getProgressColor(task.status || 'todo'),
+      progressSelectedColor: getProgressSelectedColor(task.status || 'todo'),
     },
   };
 
   // 处理依赖关系
   if ("dependencies" in task && task.dependencies && task.dependencies.length > 0) {
-    ganttTask.dependencies = task.dependencies.map((dep: any) => dep.predecessor_id);
+    ganttTask.dependencies = task.dependencies
+      .filter((dep: any) => dep.predecessor_id)
+      .map((dep: any) => dep.predecessor_id);
   }
 
   // 如果是子任务，添加项目信息
-  if (isSubtask && "task_id" in task) {
+  if (isSubtask && "task_id" in task && task.task_id) {
     ganttTask.project = task.task_id;
   }
 

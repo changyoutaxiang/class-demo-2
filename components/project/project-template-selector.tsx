@@ -90,12 +90,20 @@ export function ProjectTemplateSelector({
         createForm.projectGroupId
       );
 
+      // 获取当前用户
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("请先登录");
+        return;
+      }
+
       // 创建项目
       const { data: project, error: projectError } = await supabase
         .from("projects")
         .insert({
           ...projectData.project,
           description: createForm.description,
+          user_id: user.id,
         })
         .select()
         .single();
@@ -114,6 +122,7 @@ export function ProjectTemplateSelector({
             estimated_hours: task.estimatedHours,
             status: task.status,
             position: task.position,
+            user_id: user.id,
           })
           .select()
           .single();
@@ -130,6 +139,7 @@ export function ProjectTemplateSelector({
             status: "todo",
             priority: "medium",
             position: index,
+            user_id: user.id,
           }));
 
           const { error: subtaskError } = await supabase

@@ -44,11 +44,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const features = data.map(feature => ({
-      ...feature,
-      selected_model: Array.isArray(feature.selected_model) ? feature.selected_model[0] : feature.selected_model,
-      fallback_model: Array.isArray(feature.fallback_model) ? feature.fallback_model[0] : feature.fallback_model,
-    }));
+    if (!data) {
+      return NextResponse.json({ features: [], groupedByCategory: {} });
+    }
+
+    // 显式类型处理以避免TypeScript推断问题
+    const features = data.map(feature => {
+      // Supabase 关联查询可能返回数组，需要规范化
+      const featureObj = feature as unknown as AIFeatureConfigWithModels;
+      return {
+        ...featureObj,
+        selected_model: Array.isArray(featureObj.selected_model) ? featureObj.selected_model[0] : featureObj.selected_model,
+        fallback_model: Array.isArray(featureObj.fallback_model) ? featureObj.fallback_model[0] : featureObj.fallback_model,
+      };
+    });
 
     const groupedByCategory = features.reduce((acc, feature) => {
       if (!acc[feature.category]) {

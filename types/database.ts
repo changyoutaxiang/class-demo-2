@@ -36,7 +36,7 @@ export interface Project {
 // 任务（6种状态）
 export interface Task {
   id: string;
-  project_id: string;
+  project_id: string | null;  // ✅ 允许 null（任务可以不属于任何项目）
   name: string;
   description?: string;
   status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';

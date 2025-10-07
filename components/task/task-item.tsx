@@ -52,10 +52,10 @@ interface TaskItemProps {
   onRefresh: () => void;
   // 将所有辅助函数合并为一个对象，避免每次渲染创建新引用
   helpers: {
-    getStatusColor: (status: string) => string;
-    getStatusIcon: (status: string) => React.ReactNode;
-    getStatusName: (status: string) => string;
-    getPriorityColor: (priority: string) => string;
+    getStatusColor: (status: string | null) => string;  // ✅ 接受 null
+    getStatusIcon: (status: string | null) => React.ReactNode;  // ✅ 接受 null
+    getStatusName: (status: string | null) => string;  // ✅ 接受 null
+    getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
   };
   // 子任务操作
   onEditSubtask: (subtask: SubtaskWithFields) => void;

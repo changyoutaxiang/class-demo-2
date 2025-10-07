@@ -1,4 +1,5 @@
 import { AI_CONFIG, AIConfigKey } from './config';
+import { logger } from '@/lib/utils/logger';
 
 export interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
@@ -35,11 +36,14 @@ export class OpenRouterClient {
   private baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   constructor(apiKey?: string) {
-    console.log('[DEBUG] process.env.OPENROUTER_API_KEY:', process.env.OPENROUTER_API_KEY?.substring(0, 20));
-    console.log('[DEBUG] Provided apiKey param:', apiKey?.substring(0, 20) || 'not provided');
     this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || '';
-    console.log('[DEBUG] Final API Key (first 20 chars):', this.apiKey.substring(0, 20));
-    console.log('[DEBUG] Final API Key (last 10 chars):', this.apiKey.substring(this.apiKey.length - 10));
+
+    // 安全日志：自动脱敏API密钥
+    logger.debug('OpenRouterClient 初始化', {
+      apiKey: this.apiKey, // 会被自动脱敏
+      source: apiKey ? 'constructor-param' : 'env-variable',
+    });
+
     if (!this.apiKey) {
       throw new Error('OpenRouter API key is required');
     }
@@ -91,6 +95,21 @@ export class OpenRouterClient {
 
     if (!response.ok) {
       const error = await response.json();
+
+      // 安全日志：只记录元数据，不记录完整request body
+      logger.error('OpenRouter API调用失败', {
+        status: response.status,
+        statusText: response.statusText,
+        errorMessage: error.error?.message,
+        // 只记录元数据，不泄露用户输入内容
+        requestMeta: {
+          model: request.model,
+          messageCount: request.messages?.length,
+          temperature: request.temperature,
+          maxTokens: request.max_tokens,
+        },
+      });
+
       throw new Error(`OpenRouter API error: ${error.error?.message || response.statusText}`);
     }
 
@@ -163,7 +182,7 @@ export class OpenRouterClient {
             return { result, usage: response.usage };
           } catch (parseError) {
             const preview = response.content.substring(0, 200);
-            console.error('[OpenRouterClient] JSON parse failed:', {
+            logger.error('OpenRouterClient JSON解析失败', {
               preview,
               fullLength: response.content.length,
               error: parseError,

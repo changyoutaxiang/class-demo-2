@@ -76,6 +76,14 @@ export async function importProjectData(
       return result;
     }
 
+    // ✅ 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      result.message = "用户未登录";
+      result.errors.push("必须登录才能导入数据");
+      return result;
+    }
+
     // 开始导入事务
     const importedProjectIds: Record<string, string> = {}; // 旧ID -> 新ID映射
     const importedTaskIds: Record<string, string> = {};
@@ -101,6 +109,7 @@ export async function importProjectData(
 
         // 创建新项目
         const projectData = {
+          user_id: user.id,  // ✅ 添加必需的 user_id 字段
           name: project.name,
           description: project.description,
           goals: project.goals,
@@ -138,6 +147,7 @@ export async function importProjectData(
         if (!projectId) continue; // 跳过没有对应项目的任务
 
         const taskData = {
+          user_id: user.id,  // ✅ 添加必需的 user_id 字段
           project_id: projectId,
           name: task.name,
           description: task.description,

@@ -62,7 +62,7 @@ export function TaskCard({ task }: TaskCardProps) {
       <div className="flex items-center gap-1.5 mb-2">
         <div
           className="w-2 h-2 rounded-full flex-shrink-0"
-          style={{ backgroundColor: task.project.color }}
+          style={{ backgroundColor: task.project.color || '#3b82f6' }}
         />
         <span className="text-xs text-gray-400 truncate">
           {task.project.name}
@@ -94,8 +94,8 @@ export function TaskCard({ task }: TaskCardProps) {
               key={tag.id}
               className="px-1.5 py-0.5 text-xs rounded"
               style={{
-                backgroundColor: `${tag.color}20`,
-                color: tag.color,
+                backgroundColor: `${tag.color || '#3b82f6'}20`,
+                color: tag.color || '#3b82f6',
               }}
             >
               {tag.name}

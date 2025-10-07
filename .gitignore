@@ -48,3 +48,4 @@ test-specified-models.js
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.claude/

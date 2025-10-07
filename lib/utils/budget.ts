@@ -20,7 +20,7 @@ export interface BudgetSummary {
  */
 export function calculateBudgetSummary(
   totalBudget: number = 0,
-  tasks: Task[] = []
+  tasks: Pick<Task, 'estimated_cost' | 'actual_cost'>[] | Task[] = []
 ): BudgetSummary {
   // 计算任务预估成本总和
   const tasksEstimatedCost = tasks.reduce((sum, task) => {

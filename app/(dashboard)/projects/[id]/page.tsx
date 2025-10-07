@@ -210,7 +210,7 @@ export default function ProjectDetailPage() {
 
   // ✅ 使用useMemo缓存状态和优先级映射函数,避免每次渲染都重新创建
   const statusHelpers = useMemo(() => ({
-    getStatusIcon: (status: string) => {
+    getStatusIcon: (status: string | null) => {  // ✅ 接受 null
       const icons: Record<string, any> = {
         planning: Clock,
         todo: AlertCircle,
@@ -219,10 +219,10 @@ export default function ProjectDetailPage() {
         blocked: XCircle,
         pending: Pause,
       };
-      const Icon = icons[status] || Clock;
+      const Icon = (status && icons[status]) || Clock;  // ✅ 处理 null
       return <Icon className="h-4 w-4" />;
     },
-    getStatusColor: (status: string) => {
+    getStatusColor: (status: string | null) => {  // ✅ 接受 null
       const colors: Record<string, string> = {
         planning: "text-gray-500 bg-gray-500/10",
         todo: "text-yellow-500 bg-yellow-500/10",
@@ -231,9 +231,9 @@ export default function ProjectDetailPage() {
         blocked: "text-red-500 bg-red-500/10",
         pending: "text-orange-500 bg-orange-500/10",
       };
-      return colors[status] || "text-gray-500 bg-gray-500/10";
+      return (status && colors[status]) || "text-gray-500 bg-gray-500/10";  // ✅ 处理 null
     },
-    getStatusName: (status: string) => {
+    getStatusName: (status: string | null) => {  // ✅ 接受 null
       const names: Record<string, string> = {
         planning: "规划中",
         todo: "待办",
@@ -242,16 +242,17 @@ export default function ProjectDetailPage() {
         blocked: "阻塞中",
         pending: "搁置中",
       };
-      return names[status] || status;
+      return (status && names[status]) || status || "未设置";  // ✅ 处理 null
     },
-    getPriorityColor: (priority: string) => {
+    getPriorityColor: (priority: string | null) => {  // ✅ 接受 null
       const colors: Record<string, string> = {
         urgent: "text-red-500 bg-red-500/10",
         high: "text-orange-500 bg-orange-500/10",
         medium: "text-blue-500 bg-blue-500/10",
         low: "text-gray-500 bg-gray-500/10",
       };
-      return colors[priority] || "text-gray-500";
+      // ✅ 处理 null 值
+      return (priority && colors[priority]) || "text-gray-500";
     },
   }), []);
 
@@ -396,13 +397,13 @@ export default function ProjectDetailPage() {
     setSelectedTask(task);
     setTaskFormData({
       title: task.title,
-      description: task.description || "",
-      status: task.status,
-      priority: task.priority,
+      description: task.description ?? "",  // ✅ null 转为空字符串
+      status: (task.status ?? "todo") as TaskStatus,  // ✅ null 转为默认值并断言类型
+      priority: (task.priority ?? "medium") as TaskPriority,  // ✅ null 转为默认值并断言类型
       assignee: task.assignee || "",
-      start_date: task.start_date || "",
-      due_date: task.due_date || "",
-      estimated_hours: task.estimated_hours || 0,  // ✅ 修复: 使用number类型
+      start_date: task.start_date ?? "",  // ✅ null 转为空字符串
+      due_date: task.due_date ?? "",  // ✅ null 转为空字符串
+      estimated_hours: task.estimated_hours ?? 0,  // ✅ 修复: 使用number类型
     });
     setIsEditTaskOpen(true);
   }, []);
@@ -424,10 +425,10 @@ export default function ProjectDetailPage() {
     setSelectedSubtask(subtask);
     setSubtaskFormData({
       title: subtask.title,
-      description: subtask.description || '',
-      status: subtask.status,
-      assignee: subtask.assignee,
-      estimated_hours: subtask.estimated_hours || 0,
+      description: subtask.description ?? '',  // ✅ null 转为空字符串
+      status: (subtask.status ?? "todo") as TaskStatus,  // ✅ null 转为默认值并断言类型
+      assignee: subtask.assignee ?? '',  // ✅ null 转为空字符串
+      estimated_hours: subtask.estimated_hours ?? 0,  // ✅ null 转为 0
     });
     setIsEditSubtaskOpen(true);
   };

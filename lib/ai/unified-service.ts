@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { logger } from '@/lib/utils/logger';
 import type {
   AIModel,
   AIFeatureConfig,
@@ -32,7 +33,7 @@ export class UnifiedAIService {
       .single();
 
     if (error || !data) {
-      console.error(`[UnifiedAIService] Feature config not found: ${featureKey}`, error);
+      logger.error('UnifiedAIService功能配置未找到', { featureKey, error });
       return null;
     }
 
@@ -113,6 +114,20 @@ export class UnifiedAIService {
 
       if (!response.ok) {
         const errorText = await response.text();
+
+        // 安全日志：只记录元数据，不记录完整prompt内容
+        logger.error('UnifiedAIService API调用失败', {
+          featureKey,
+          modelId: model.model_id,
+          status: response.status,
+          error: errorText,
+          requestMeta: {
+            temperature,
+            maxTokens,
+            timeoutMs: config.timeout_ms,
+          },
+        });
+
         throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
       }
 
@@ -155,7 +170,7 @@ export class UnifiedAIService {
       await this.logUsage(featureKey, model.model_id, null, executionTimeMs, false, error.message);
 
       if (!options.useFallback && config.fallback_model) {
-        console.log(`[UnifiedAIService] Retrying with fallback model for ${featureKey}`);
+        logger.info('UnifiedAIService使用备用模型重试', { featureKey });
         return this.callAI(featureKey, variables, { ...options, useFallback: true });
       }
 
@@ -202,7 +217,7 @@ export class UnifiedAIService {
         })
         .eq('feature_key', featureKey);
     } catch (error) {
-      console.error('[UnifiedAIService] Failed to log usage:', error);
+      logger.error('UnifiedAIService记录使用情况失败', { error });
     }
   }
 

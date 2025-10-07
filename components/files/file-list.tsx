@@ -98,7 +98,7 @@ export function FileList({
       const { data, error } = await query.order("created_at", { ascending: false });
 
       if (error) throw error;
-      setFiles(data || []);
+      setFiles((data || []) as unknown as FileItem[]);
     } catch (error) {
       console.error("Error fetching files:", error);
       toast.error("获取文件列表失败");

@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       const searchTerms = question
         .toLowerCase()
         .split(/[\s\p{P}]+/u)
-        .filter(term => term.length > 1)
+        .filter((term: string) => term.length > 1)
         .slice(0, 5); // 取前5个关键词
 
       if (searchTerms.length > 0) {
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
         // 使用text search或者ilike进行模糊匹配
         const searchCondition = searchTerms
-          .map(term => `content.ilike.%${term}%`)
+          .map((term: string) => `content.ilike.%${term}%`)
           .join(',');
 
         // 根据层级过滤搜索范围

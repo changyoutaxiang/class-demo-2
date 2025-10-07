@@ -320,10 +320,10 @@ class StorageClient {
     return {
       id: data.id,
       name: data.filename,
-      size: data.file_size,
-      type: data.file_type,
-      url: data.url,
-      uploadedAt: new Date(data.created_at),
+      size: data.file_size || 0,
+      type: data.mime_type || '',
+      url: this.getPublicUrl(bucket, data.file_path),
+      uploadedAt: data.created_at ? new Date(data.created_at) : new Date(),
       bucket,
       path: data.file_path,
     };

@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
       if (data && data.length > 0) {
         // 使用 upsert 以避免重复键错误
         const { error } = await supabase
-          .from(tableName)
+          .from(tableName as any)
           .upsert(data, { onConflict: 'id' });
 
         if (error) {

@@ -4,7 +4,7 @@ import { aiChatSchema } from '@/lib/validations/api';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 
 export const POST = withValidation(
-  async (req: NextRequest, { body }: { body: any }) => {
+  async (req: NextRequest, { body }: { body?: any }) => {
     try {
       const { message, context, model_type } = body;
 

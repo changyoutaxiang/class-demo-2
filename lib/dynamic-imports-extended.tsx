@@ -1,12 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Skeleton } from '@/components/ui/skeleton';
 
 // ========== 通用加载组件 ==========
+// ✅ 简化加载组件，移除不存在的 Skeleton 导入
 const LoadingSkeleton = ({ height = 200 }: { height?: number }) => (
   <div className="w-full animate-pulse">
-    <Skeleton className="w-full" style={{ height }} />
+    <div className="w-full bg-gray-700 rounded" style={{ height }} />
   </div>
 );
 
@@ -46,23 +46,23 @@ export const PieChart = dynamic(
 
 // ========== AI组件懒加载 ==========
 export const SmartProjectCreator = dynamic(
-  () => import('@/components/ai/SmartProjectCreator'),
+  () => import('@/components/ai/SmartProjectCreator').then(mod => ({ default: mod.SmartProjectCreator })),  // ✅ Named export 转 default
   { loading: () => <LoadingSkeleton height={400} /> }
 );
 
 // ========== 文件处理组件 ==========
 export const FileManager = dynamic(
-  () => import('@/components/files/file-manager'),
+  () => import('@/components/files/file-manager').then(mod => ({ default: mod.FileManager })),  // ✅ Named export 转 default
   { loading: () => <LoadingSkeleton height={600} /> }
 );
 
 // ========== 笔记本组件 ==========
 export const NotebookHierarchyView = dynamic(
-  () => import('@/components/notebook/NotebookHierarchyView'),
+  () => import('@/components/notebook/NotebookHierarchyView').then(mod => ({ default: mod.NotebookHierarchyView })),  // ✅ Named export 转 default
   { loading: () => <LoadingSkeleton height={500} /> }
 );
 
 export const TemplateSelector = dynamic(
-  () => import('@/components/notebook/template-selector'),
+  () => import('@/components/notebook/template-selector').then(mod => ({ default: mod.TemplateSelector })),  // ✅ Named export 转 default
   { loading: () => <LoadingSkeleton height={300} /> }
 );

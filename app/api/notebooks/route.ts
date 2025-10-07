@@ -6,10 +6,10 @@ import { withValidation, createSuccessResponse, createErrorResponse } from '@/li
 
 // GET /api/notebooks - 获取记事本列表
 export const GET = withValidation(
-  async (request: NextRequest, { query }: { query: any }) => {
+  async (request: NextRequest, { query }: { query?: any }) => {
     try {
       const supabase = await createClient();
-      const { project_id, task_id, type, tags, is_archived, is_favorite, search, page, limit } = query;
+      const { project_id, task_id, type, tags, is_archived, is_favorite, search, page, limit } = query || {};
       const offset = (page - 1) * limit;
 
       // 解析过滤参数
@@ -93,10 +93,10 @@ export const GET = withValidation(
 
 // POST /api/notebooks - 创建新记事本
 export const POST = withValidation(
-  async (request: NextRequest, { body }: { body: any }) => {
+  async (request: NextRequest, { body }: { body?: any }) => {
     try {
       const supabase = await createClient();
-      const { title, content, type, category, project_id, task_id, tags, is_template } = body;
+      const { title, content, type, category, project_id, task_id, tags, is_template } = body || {};
 
       // 根据数据库约束，project_id和task_id只能有一个
       // 如果提供了task_id，就不设置project_id

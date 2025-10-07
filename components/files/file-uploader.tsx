@@ -93,7 +93,7 @@ export function FileUploader({
             bucket,
             folder: folder || `${projectId || "general"}/${taskId || "files"}`,
             maxSize,
-            allowedTypes,
+            allowedTypes: acceptedTypes,
           });
 
           // 更新状态为成功

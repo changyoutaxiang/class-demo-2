@@ -121,12 +121,12 @@ export function SupabaseConnectionTest() {
 
       // 检查所有表的数据
       const tables = ['project_groups', 'projects', 'tasks'];
-      const results = {};
+      const results: Record<string, any> = {};
 
       for (const table of tables) {
         try {
           const { data, error, count } = await supabase
-            .from(table)
+            .from(table as any)
             .select('*', { count: 'exact' })
             .limit(5);
 
@@ -139,7 +139,7 @@ export function SupabaseConnectionTest() {
         } catch (err) {
           results[table] = {
             success: false,
-            error: err.message
+            error: (err as Error).message
           };
         }
       }

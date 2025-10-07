@@ -54,7 +54,8 @@ export function validateSearchParams<T>(
   schema: z.ZodSchema<T>
 ): ValidationResult<T> {
   try {
-    const params: any = {}
+    // ✅ 使用明确的类型而不是 any
+    const params: Record<string, string> = {}
     searchParams.forEach((value, key) => {
       params[key] = value
     })
@@ -87,7 +88,7 @@ export function validateSearchParams<T>(
  * 验证路径参数
  */
 export function validatePathParams<T>(
-  params: any,
+  params: Record<string, string>,
   schema: z.ZodSchema<T>
 ): ValidationResult<T> {
   try {
@@ -124,18 +125,39 @@ export function createValidationErrorResponse(errors: ValidationDetail[]) {
 }
 
 /**
+ * 验证上下文类型
+ */
+export interface ValidationContext<TBody = unknown, TQuery = unknown, TParams = unknown> {
+  params?: TParams
+  body?: TBody
+  query?: TQuery
+}
+
+/**
  * 通用API验证装饰器
  *
  * Next.js 15+: params 是 Promise,需要 await
+ *
+ * @example
+ * ```ts
+ * // 定义验证 schema
+ * const bodySchema = z.object({ name: z.string() })
+ * const querySchema = z.object({ page: z.string().optional() })
+ *
+ * // 使用类型推断
+ * export const POST = withValidation(
+ *   async (req, context) => {
+ *     const { body } = context // body 自动推断类型
+ *     return NextResponse.json({ success: true })
+ *   },
+ *   { body: bodySchema, query: querySchema }
+ * )
+ * ```
  */
-export function withValidation<TBody = any, TQuery = any, TParams = any>(
+export function withValidation<TBody = unknown, TQuery = unknown, TParams = unknown>(
   handler: (
     request: NextRequest,
-    context: {
-      params?: TParams
-      body?: TBody
-      query?: TQuery
-    }
+    context: ValidationContext<TBody, TQuery, TParams>
   ) => Promise<NextResponse>,
   validationSchemas?: {
     body?: z.ZodSchema<TBody>
@@ -143,8 +165,9 @@ export function withValidation<TBody = any, TQuery = any, TParams = any>(
     params?: z.ZodSchema<TParams>
   }
 ) {
-  return withApiErrorHandling(async (request: NextRequest, routeContext: { params: Promise<any> }) => {
-    const context: any = {}
+  return withApiErrorHandling(async (request: NextRequest, routeContext: { params: Promise<Record<string, string>> }) => {
+    // ✅ 使用 Partial 因为字段是逐步填充的
+    const context: Partial<ValidationContext<TBody, TQuery, TParams>> = {}
 
     // Next.js 15+: params 是 Promise,需要 await
     const resolvedParams = await routeContext.params
@@ -155,9 +178,11 @@ export function withValidation<TBody = any, TQuery = any, TParams = any>(
       if (!paramsValidation.success) {
         createValidationErrorResponse(paramsValidation.errors!)
       }
+      // ✅ Zod safeParse 返回的 data 已经是 TParams 类型，不需要断言
       context.params = paramsValidation.data
     } else {
-      context.params = resolvedParams
+      // ⚠️ 没有 schema 时，这个断言是必要的（将 Record<string, string> 转为 TParams）
+      context.params = resolvedParams as unknown as TParams
     }
 
     // 验证查询参数
@@ -169,6 +194,7 @@ export function withValidation<TBody = any, TQuery = any, TParams = any>(
       if (!queryValidation.success) {
         createValidationErrorResponse(queryValidation.errors!)
       }
+      // ✅ Zod safeParse 返回的 data 已经是 TQuery 类型，不需要断言
       context.query = queryValidation.data
     }
 
@@ -178,10 +204,12 @@ export function withValidation<TBody = any, TQuery = any, TParams = any>(
       if (!bodyValidation.success) {
         createValidationErrorResponse(bodyValidation.errors!)
       }
+      // ✅ Zod safeParse 返回的 data 已经是 TBody 类型，不需要断言
       context.body = bodyValidation.data
     }
 
-    return await handler(request, context)
+    // ✅ 这里需要断言，因为我们知道在 handler 执行前已经填充了必要的字段
+    return await handler(request, context as ValidationContext<TBody, TQuery, TParams>)
   })
 }
 

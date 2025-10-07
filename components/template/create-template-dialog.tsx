@@ -67,7 +67,7 @@ export function CreateTemplateDialog({
 
   // 删除任务
   const removeTask = (index: number) => {
-    const newTasks = formData.tasks.filter((_, i) => i !== index);
+    const newTasks = formData.tasks.filter((_: any, i: number) => i !== index);
     setFormData({ ...formData, tasks: newTasks });
     // 移除展开状态
     const newExpanded = new Set(expandedTasks);
@@ -99,7 +99,7 @@ export function CreateTemplateDialog({
   // 删除子任务
   const removeSubtask = (taskIndex: number, subtaskIndex: number) => {
     const newTasks = [...formData.tasks];
-    newTasks[taskIndex].subtasks = newTasks[taskIndex].subtasks.filter((_, i) => i !== subtaskIndex);
+    newTasks[taskIndex].subtasks = newTasks[taskIndex].subtasks.filter((_: any, i: number) => i !== subtaskIndex);
     setFormData({ ...formData, tasks: newTasks });
   };
 
@@ -160,9 +160,9 @@ export function CreateTemplateDialog({
           tasks: formData.tasks,
           defaultSettings: {
             priority: 'medium',
-            estimatedHours: formData.tasks.reduce((sum, task) =>
+            estimatedHours: formData.tasks.reduce((sum: number, task: any) =>
               sum + (task.estimatedHours || 0) +
-              task.subtasks.reduce((subSum, subtask) => subSum + (subtask.estimatedHours || 0), 0), 0),
+              task.subtasks.reduce((subSum: number, subtask: any) => subSum + (subtask.estimatedHours || 0), 0), 0),
             tags: []
           }
         }
@@ -322,7 +322,7 @@ export function CreateTemplateDialog({
               </div>
             ) : (
               <div className="space-y-3">
-                {formData.tasks.map((task, taskIndex) => (
+                {formData.tasks.map((task: any, taskIndex: number) => (
                   <div key={taskIndex} className="border rounded-lg p-4 space-y-3">
                     <div className="flex items-start gap-2">
                       <button
@@ -397,7 +397,7 @@ export function CreateTemplateDialog({
                                 </Button>
                               </div>
 
-                              {task.subtasks.map((subtask, subtaskIndex) => (
+                              {task.subtasks.map((subtask: any, subtaskIndex: number) => (
                                 <div key={subtaskIndex} className="flex gap-2">
                                   <Input
                                     value={subtask.title}

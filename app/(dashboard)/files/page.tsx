@@ -29,18 +29,22 @@ export default function FilesPage() {
     try {
       const { data, error } = await supabase
         .from("attachments")
-        .select("file_size, file_type");
+        .select("file_size, mime_type");
 
       if (error) throw error;
 
+      // 显式类型断言以修复TypeScript推断问题
+      type AttachmentStats = { file_size: number | null; mime_type: string | null };
+      const filesData = (data as AttachmentStats[]) || [];
+
       const stats: StorageStats = {
-        totalFiles: data?.length || 0,
-        totalSize: data?.reduce((sum, file) => sum + (file.file_size || 0), 0) || 0,
+        totalFiles: filesData.length,
+        totalSize: filesData.reduce((sum, file) => sum + (file.file_size || 0), 0),
         filesByType: {},
       };
 
-      data?.forEach((file) => {
-        const type = file.file_type?.split("/")[0] || "other";
+      filesData.forEach((file) => {
+        const type = file.mime_type?.split("/")[0] || "other";
         stats.filesByType[type] = (stats.filesByType[type] || 0) + 1;
       });
 

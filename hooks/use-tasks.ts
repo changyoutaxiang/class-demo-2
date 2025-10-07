@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { taskService } from '@/lib/services/tasks'
-import { Task, TaskStatus } from '@/types'
+import { TaskStatus } from '@/types'
+import { Tables } from '@/lib/supabase/database.types'
 import { toast } from 'sonner'
+
+// ✅ 使用 Supabase 生成的类型，确保与数据库一致
+type Task = Tables<'tasks'>
 
 export function useTasks(projectId?: string) {
   const [tasks, setTasks] = useState<Task[]>([])

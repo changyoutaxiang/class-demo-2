@@ -140,14 +140,15 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   ], []);
 
   // ✅ 获取优先级颜色 - 使用useCallback缓存函数引用
-  const getPriorityColor = useCallback((priority: string) => {
+  const getPriorityColor = useCallback((priority: string | null) => {  // ✅ 接受 null
     const colors: Record<string, string> = {
       urgent: "text-red-500 bg-red-500/10 border-red-500/20",
       high: "text-orange-500 bg-orange-500/10 border-orange-500/20",
       medium: "text-blue-500 bg-blue-500/10 border-blue-500/20",
       low: "text-gray-500 bg-gray-500/10 border-gray-500/20",
     };
-    return colors[priority] || "text-gray-500";
+    // ✅ 处理 null 值
+    return (priority && colors[priority]) || "text-gray-500";
   }, []);
 
   // 加载项目组数据
