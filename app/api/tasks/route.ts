@@ -96,7 +96,7 @@ export const GET = withValidation(
       const { data, error, count } = await dbQuery;
 
       if (error) {
-        throw createAPIError.database(error.message, { code: (error as Error).error.code });
+        throw createAPIError.database(error.message, { code: (error as any).code });
       }
 
       // 映射为前端期望的格式（使用数据库预计算的统计数据）
