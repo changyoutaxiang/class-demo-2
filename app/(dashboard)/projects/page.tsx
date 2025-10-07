@@ -464,8 +464,8 @@ function ProjectsContent() {
       name: project.name,
       description: project.description || "",
       group_id: project.project_group_id || "",
-      status: project.status || "planning",
-      priority: project.priority || "medium",
+      status: (project.status || "planning") as ProjectStatus,  // ✅ 类型断言
+      priority: (project.priority || "medium") as ProjectPriority,  // ✅ 类型断言
       start_date: project.start_date || "",
       end_date: project.estimated_end_date || "",
       owner: project.owner || "",
