@@ -162,14 +162,14 @@ export class ProjectCreator {
             console.error('Failed to rollback project:', projectDeleteError);
             return {
               success: false,
-              error: `创建任务失败，回滚失败！项目ID ${projectId} 可能存在孤立数据。错误: ${error.message}`,
+              error: `创建任务失败，回滚失败！项目ID ${projectId} 可能存在孤立数据。错误: ${(error as any)?.message}`,
             };
           }
         } catch (rollbackError: unknown) {
           console.error('Rollback process failed:', rollbackError);
           return {
             success: false,
-            error: `创建失败且回滚失败！可能存在孤立数据。原错误: ${error.message}`,
+            error: `创建失败且回滚失败！可能存在孤立数据。原错误: ${(error as any)?.message}`,
           };
         }
 

@@ -30,15 +30,23 @@ export interface ImportResult {
 export function validateImportData(data: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
+  // 类型守卫：检查 data 是否为对象
+  if (!data || typeof data !== 'object') {
+    errors.push("数据格式无效");
+    return { valid: false, errors };
+  }
+
+  const dataObj = data as Record<string, any>;
+
   // 检查必要字段
-  if (!data.version) errors.push("缺少版本信息");
-  if (!data.exportDate) errors.push("缺少导出日期");
-  if (!Array.isArray(data.projects)) errors.push("项目数据格式错误");
-  if (!Array.isArray(data.tasks)) errors.push("任务数据格式错误");
+  if (!dataObj.version) errors.push("缺少版本信息");
+  if (!dataObj.exportDate) errors.push("缺少导出日期");
+  if (!Array.isArray(dataObj.projects)) errors.push("项目数据格式错误");
+  if (!Array.isArray(dataObj.tasks)) errors.push("任务数据格式错误");
 
   // 检查版本兼容性
-  if (data.version && !isVersionCompatible(data.version)) {
-    errors.push(`不支持的数据版本: ${data.version}`);
+  if (dataObj.version && !isVersionCompatible(dataObj.version)) {
+    errors.push(`不支持的数据版本: ${dataObj.version}`);
   }
 
   return {

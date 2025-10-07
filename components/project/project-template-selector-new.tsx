@@ -190,7 +190,7 @@ export function ProjectTemplateSelectorNew({
       if (selectedTemplate.isBuiltIn) {
         // 使用内置模板创建逻辑
         projectData = createProjectFromTemplate(
-          selectedTemplate as unknown,
+          selectedTemplate as any,
           createForm.name,
           createForm.projectGroupId
         );
@@ -206,7 +206,7 @@ export function ProjectTemplateSelectorNew({
             status: 'planning',
             progress_percentage: 0
           },
-          tasks: selectedTemplate.structure.tasks?.map((task: unknown, index: number) => ({
+          tasks: selectedTemplate.structure.tasks?.map((task: any, index: number) => ({
             name: task.name,
             description: task.description || '',
             priority: task.priority || 'medium',
@@ -260,7 +260,7 @@ export function ProjectTemplateSelectorNew({
 
         // 创建子任务
         if (task.subtasks && task.subtasks.length > 0) {
-          const subtasks = task.subtasks.map((subtask: unknown, index: number) => ({
+          const subtasks = task.subtasks.map((subtask: any, index: number) => ({
             task_id: createdTask.id,
             name: subtask.name || subtask.title,
             description: subtask.description,
@@ -439,7 +439,7 @@ export function ProjectTemplateSelectorNew({
                         <p className="text-sm text-gray-500 font-medium">包含任务：</p>
                       </div>
                       <div className="space-y-2 max-h-24 overflow-hidden">
-                        {template.structure.tasks.slice(0, 3).map((task: unknown, index: number) => (
+                        {template.structure.tasks.slice(0, 3).map((task: any, index: number) => (
                           <div
                             key={index}
                             className="text-sm text-gray-400 flex items-center gap-3 p-3 bg-[#0f172a] rounded-lg border border-[#475569]"
@@ -562,7 +562,7 @@ export function ProjectTemplateSelectorNew({
                 </h4>
                 <ScrollArea className="h-[200px]">
                   <div className="space-y-2">
-                    {selectedTemplate.structure?.tasks?.map((task: unknown, index: number) => (
+                    {selectedTemplate.structure?.tasks?.map((task: any, index: number) => (
                       <div key={index} className="text-sm">
                         <div className="flex items-center gap-2 text-gray-300">
                           <ChevronRight className="h-4 w-4" />
@@ -576,7 +576,7 @@ export function ProjectTemplateSelectorNew({
                         </div>
                         {task.subtasks && (
                           <div className="ml-6 mt-1 space-y-1">
-                            {task.subtasks.map((subtask: unknown, subIndex: number) => (
+                            {task.subtasks.map((subtask: any, subIndex: number) => (
                               <div
                                 key={subIndex}
                                 className="text-xs text-gray-500 flex items-center gap-1"

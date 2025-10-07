@@ -12,7 +12,7 @@ interface ChatMessageProps {
   isLatest?: boolean;
 }
 
-export const ChatMessage = memo(function ChatMessage({ message= false }: ChatMessageProps) {
+export const ChatMessage = memo(function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === 'user';
 
   const formattedTime = useMemo(() => {

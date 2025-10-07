@@ -387,8 +387,8 @@ if (typeof window !== 'undefined') {
 if (typeof window !== 'undefined' && 'memory' in performance) {
   setInterval(() => {
     const store = usePerformanceStore.getState();
-    const memInfo = (performance as unknown).memory;
-    if (memInfo) {
+    const memInfo = (performance as any).memory;
+    if (memInfo && typeof memInfo === 'object' && 'usedJSHeapSize' in memInfo) {
       store.updateMemoryUsage(memInfo.usedJSHeapSize);
     }
   }, 30 * 1000);

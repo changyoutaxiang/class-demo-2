@@ -532,7 +532,7 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-              {columns.map((column: any) => {
+              {columns.map((column) => {
                 const columnTasks = filterTasks(kanbanData[column.id] || []);
 
                 return (

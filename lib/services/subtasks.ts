@@ -95,12 +95,15 @@ export const subtaskService = {
         console.error('创建子任务失败:', {
           error,
           insertData,
-          errorMessage: error.message,
-          errorCode: (error as Error).error.code,
-          errorDetails: error.details,
-          errorHint: error.hint
+          errorMessage: 'message' in error ? error.message : '未知错误',
+          errorCode: 'code' in error ? error.code : undefined,
+          errorDetails: 'details' in error ? error.details : undefined,
+          errorHint: 'hint' in error ? error.hint : undefined
         })
-        throw new Error(error.message || '创建子任务失败')
+        const message = 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : '创建子任务失败';
+        throw new Error(message)
       }
 
       console.log('子任务创建成功:', data)
@@ -182,12 +185,15 @@ export const subtaskService = {
         error,
         subtaskId,
         updates: cleanedUpdates,
-        errorMessage: error.message,
-        errorCode: (error as Error).error.code,
-        errorDetails: error.details,
-        errorHint: error.hint
+        errorMessage: 'message' in error ? error.message : '未知错误',
+        errorCode: 'code' in error ? error.code : undefined,
+        errorDetails: 'details' in error ? error.details : undefined,
+        errorHint: 'hint' in error ? error.hint : undefined
       })
-      throw new Error(error.message || '更新子任务失败')
+      const message = 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : '更新子任务失败';
+      throw new Error(message)
     }
 
     console.log('子任务更新成功:', data)

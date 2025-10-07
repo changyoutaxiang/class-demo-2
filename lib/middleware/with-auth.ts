@@ -134,11 +134,11 @@ export function withAuth(
 
       // 4. 调用实际的路由处理器,注入认证上下文
       if (!user && allowAnonymous) {
-        // 匿名访问,user 为 null (需要类型断言)
+        // 匿名访问,user 为 null
         return await handler(req, {
-          user: null as unknown, // allowAnonymous 模式下,user 可能为 null
+          user: null,
           supabase,
-        })
+        } as OptionalAuthContext as AuthContext) // 类型断言为 allowAnonymous 时需要
       }
 
       // 已认证用户

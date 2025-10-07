@@ -110,9 +110,9 @@ export function DialogueContainer({ className }: DialogueContainerProps) {
 
       try {
         if (err && typeof err === 'object') {
-          if (err.name === 'AbortError') {
+          if ('name' in err && err.name === 'AbortError') {
             errorMessage = '请求超时，请检查网络连接或稍后重试';
-          } else if (err.message && typeof err.message === 'string') {
+          } else if ('message' in err && typeof err.message === 'string') {
             if (err.message.includes('Failed to fetch')) {
               errorMessage = '网络连接失败，请检查您的网络';
             } else {

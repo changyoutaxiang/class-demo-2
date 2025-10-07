@@ -158,7 +158,7 @@ export function ResourceUtilizationChart({ utilizations }: ResourceUtilizationCh
                         <div className="ml-6">
                           <div className="text-sm font-medium mb-1">项目分配:</div>
                           <div className="space-y-1">
-                            {utilization.projects.map((project, index) => (
+                            {utilization.projects.map((project: any, index: number) => (
                               <div key={index} className="flex justify-between text-sm text-muted-foreground">
                                 <span>项目 {project.project_id}</span>
                                 <span>{project.allocated_hours}h</span>

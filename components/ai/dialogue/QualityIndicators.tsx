@@ -104,8 +104,8 @@ export const QualityIndicators = memo(function QualityIndicators({ quality, prog
         </div>
 
         <div className="grid grid-cols-1 gap-3">
-          {dimensions.map((dim: any) => {
-            const detail = quality.detailedScores[dim.key];
+          {dimensions.map((dim) => {
+            const detail = quality.detailedScores[dim.key as keyof typeof quality.detailedScores];
             const status = getScoreStatus(dim.score, dim.target);
             const percentage = (dim.score / 100) * 100;
 

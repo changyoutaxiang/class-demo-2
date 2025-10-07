@@ -4,7 +4,7 @@
  */
 
 import { MemoryCache } from './memory-cache';
-import { createClient } from '@/lib/supabase/client';
+import { supabase } from '@/lib/supabase/client';
 
 // =====================================================
 // 配置
@@ -32,29 +32,29 @@ const DEFAULT_CONFIG: WarmupConfig = {
 // 缓存实例
 // =====================================================
 
-const projectsCache = new MemoryCache({
-  ttl: 5 * 60 * 1000,
-  maxSize: 100,
-  name: 'projects-cache'
-});
+const projectsCache = new MemoryCache(
+  5 * 60 * 1000, // ttl: 5 minutes
+  100,           // maxSize: 100 entries
+  60000          // cleanupIntervalMs: 1 minute
+);
 
-const tasksCache = new MemoryCache({
-  ttl: 5 * 60 * 1000,
-  maxSize: 200,
-  name: 'tasks-cache'
-});
+const tasksCache = new MemoryCache(
+  5 * 60 * 1000, // ttl: 5 minutes
+  200,           // maxSize: 200 entries
+  60000          // cleanupIntervalMs: 1 minute
+);
 
-const notebooksCache = new MemoryCache({
-  ttl: 5 * 60 * 1000,
-  maxSize: 100,
-  name: 'notebooks-cache'
-});
+const notebooksCache = new MemoryCache(
+  5 * 60 * 1000, // ttl: 5 minutes
+  100,           // maxSize: 100 entries
+  60000          // cleanupIntervalMs: 1 minute
+);
 
-const budgetsCache = new MemoryCache({
-  ttl: 5 * 60 * 1000,
-  maxSize: 50,
-  name: 'budgets-cache'
-});
+const budgetsCache = new MemoryCache(
+  5 * 60 * 1000, // ttl: 5 minutes
+  50,            // maxSize: 50 entries
+  60000          // cleanupIntervalMs: 1 minute
+);
 
 // =====================================================
 // 预热函数
@@ -65,8 +65,6 @@ const budgetsCache = new MemoryCache({
  */
 async function warmupProjects(userId: string): Promise<void> {
   try {
-    const supabase = createClient();
-
     // 1. 预热所有项目列表
     const { data: allProjects } = await supabase
       .from('projects')
@@ -114,8 +112,6 @@ async function warmupProjects(userId: string): Promise<void> {
  */
 async function warmupTasks(userId: string): Promise<void> {
   try {
-    const supabase = createClient();
-
     // 1. 预热所有任务列表
     const { data: allTasks } = await supabase
       .from('tasks')
@@ -164,8 +160,6 @@ async function warmupTasks(userId: string): Promise<void> {
  */
 async function warmupNotebooks(userId: string): Promise<void> {
   try {
-    const supabase = createClient();
-
     // 1. 预热所有笔记本列表
     const { data: allNotebooks } = await supabase
       .from('notebooks')
@@ -214,8 +208,6 @@ async function warmupNotebooks(userId: string): Promise<void> {
  */
 async function warmupBudgets(userId: string): Promise<void> {
   try {
-    const supabase = createClient();
-
     // 1. 预热所有预算列表
     const { data: allBudgets } = await supabase
       .from('project_budgets')

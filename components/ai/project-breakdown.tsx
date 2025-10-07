@@ -135,13 +135,13 @@ export function ProjectBreakdown({ onProjectCreated }: ProjectBreakdownProps) {
                 <div>
                   <h5 className="font-medium mb-2">任务列表:</h5>
                   <ul className="space-y-2">
-                    {breakdown.tasks.map((task: unknown, index: number) => (
+                    {breakdown.tasks.map((task: any, index: number) => (
                       <li key={index} className="border-l-2 border-blue-200 pl-3">
                         <div className="font-medium">{task.name}</div>
                         <div className="text-sm text-muted-foreground">{task.description}</div>
                         {task.subtasks && task.subtasks.length > 0 && (
                           <ul className="mt-2 ml-4 space-y-1">
-                            {task.subtasks.map((subtask: unknown, subIndex: number) => (
+                            {task.subtasks.map((subtask: any, subIndex: number) => (
                               <li key={subIndex} className="text-sm">
                                 • {subtask.name}
                               </li>

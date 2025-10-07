@@ -262,15 +262,23 @@ class OpenRouterService {
           throw error;
         }
 
+        // 获取错误消息和类型
+        const errorMessage = error && typeof error === 'object' && 'message' in error
+          ? String((error as { message: unknown }).message)
+          : '未知错误';
+        const errorName = error && typeof error === 'object' && 'name' in error
+          ? String((error as { name: unknown }).name)
+          : 'Error';
+
         logger.error('OpenRouterService模型调用异常', {
           model,
           attemptIndex: i + 1,
-          error: error.message,
-          errorType: error.name,
+          error: errorMessage,
+          errorType: errorName,
         });
 
         // 处理超时错误
-        if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+        if (errorName === 'TimeoutError' || errorName === 'AbortError') {
           const timeoutError = new Error(`请求超时 (30s)`);
           errors.push({ model, error: timeoutError });
 
@@ -286,7 +294,7 @@ class OpenRouterService {
         }
 
         // 其他异常
-        errors.push({ model, error: error as Error });
+        errors.push({ model, error: error instanceof Error ? error : new Error(errorMessage) });
 
         if (isLastModel) {
           throw new AIError(

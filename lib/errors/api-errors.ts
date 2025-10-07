@@ -327,7 +327,7 @@ export function logAPIError(
   const logData = {
     ...error.toJSON(),
     ...context,
-    stack: (error as Error).error.stack,
+    stack: error.stack,
   };
 
   // 根据错误级别记录日志

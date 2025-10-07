@@ -271,7 +271,7 @@ export function ProjectTemplateSelector({
                         <div className="pt-2 border-t border-[#475569]">
                           <p className="text-xs text-gray-500 mb-2">包含任务：</p>
                           <div className="space-y-1">
-                            {template.structure.tasks.slice(0, 3).map((task, index) => (
+                            {template.structure.tasks.slice(0, 3).map((task: any, index: number) => (
                               <div
                                 key={index}
                                 className="text-xs text-gray-400 flex items-center gap-1"

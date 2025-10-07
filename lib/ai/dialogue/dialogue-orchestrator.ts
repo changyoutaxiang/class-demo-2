@@ -67,7 +67,7 @@ export class DialogueOrchestrator {
     return [...history, newMessage];
   }
 
-  private formatReadyMessage(terminationAnalysis: unknown): string {
+  private formatReadyMessage(terminationAnalysis: any): string {
     return `太好了！✅ ${terminationAnalysis.reasoning}
 
 **下一步：**
@@ -76,7 +76,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
 你可以点击"生成项目"按钮，或者继续完善细节。`;
   }
 
-  private formatPauseMessage(terminationAnalysis: unknown): string {
+  private formatPauseMessage(terminationAnalysis: any): string {
     return `💡 ${terminationAnalysis.reasoning}
 
 **建议：**
@@ -85,7 +85,7 @@ ${terminationAnalysis.nextSteps.map((step: string, i: number) => `${i + 1}. ${st
 如果你想继续，请告诉我更多信息。如果准备好了，也可以直接生成项目。`;
   }
 
-  private formatContinueMessage(terminationAnalysis: unknown, questions: any[]): string {
+  private formatContinueMessage(terminationAnalysis: any, questions: any[]): string {
     const parts = [`让我们继续完善项目细节。${terminationAnalysis.reasoning}`];
 
     if (terminationAnalysis.qualityGaps && terminationAnalysis.qualityGaps.length > 0) {

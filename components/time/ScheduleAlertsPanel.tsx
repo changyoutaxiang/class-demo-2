@@ -261,7 +261,7 @@ export function ScheduleAlertsPanel({
                           <div className="mt-3">
                             <div className="text-sm font-medium mb-1">建议措施:</div>
                             <ul className="text-sm text-muted-foreground space-y-1">
-                              {alert.recommended_actions.map((action, index) => (
+                              {alert.recommended_actions.map((action: string, index: number) => (
                                 <li key={index} className="flex items-start space-x-2">
                                   <span className="mt-1.5 h-1 w-1 bg-gray-400 rounded-full flex-shrink-0"></span>
                                   <span>{action}</span>

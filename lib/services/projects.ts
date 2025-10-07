@@ -176,17 +176,23 @@ export async function createProject(project: {
 
 // 更新项目
 export async function updateProject(id: string, updates: unknown) {
+  // 类型守卫
+  if (!updates || typeof updates !== 'object') {
+    throw new Error('Invalid updates object');
+  }
+
+  const updatesObj = updates as Record<string, any>;
 
   // 转换字段名以匹配数据库
   const dbUpdates: any = {}
-  if (updates.name !== undefined) dbUpdates.name = updates.name
-  if (updates.description !== undefined) dbUpdates.description = updates.description
-  if (updates.group_id !== undefined) dbUpdates.project_group_id = updates.group_id
-  if (updates.status !== undefined) dbUpdates.status = updates.status
-  if (updates.priority !== undefined) dbUpdates.priority = updates.priority
-  if (updates.start_date !== undefined) dbUpdates.start_date = updates.start_date
-  if (updates.end_date !== undefined) dbUpdates.estimated_end_date = updates.end_date
-  if (updates.owner !== undefined) dbUpdates.owner = updates.owner
+  if (updatesObj.name !== undefined) dbUpdates.name = updatesObj.name
+  if (updatesObj.description !== undefined) dbUpdates.description = updatesObj.description
+  if (updatesObj.group_id !== undefined) dbUpdates.project_group_id = updatesObj.group_id
+  if (updatesObj.status !== undefined) dbUpdates.status = updatesObj.status
+  if (updatesObj.priority !== undefined) dbUpdates.priority = updatesObj.priority
+  if (updatesObj.start_date !== undefined) dbUpdates.start_date = updatesObj.start_date
+  if (updatesObj.end_date !== undefined) dbUpdates.estimated_end_date = updatesObj.end_date
+  if (updatesObj.owner !== undefined) dbUpdates.owner = updatesObj.owner
 
   const { data, error } = await supabase
     .from('projects')
@@ -201,10 +207,10 @@ export async function updateProject(id: string, updates: unknown) {
   }
 
   // 如果有预算或实际成本更新，处理项目预算
-  if (updates.budget !== undefined || updates.actual_cost !== undefined) {
+  if (updatesObj.budget !== undefined || updatesObj.actual_cost !== undefined) {
     // budget 和 actual_cost 现在可能是 number | undefined
-    const budgetValue = typeof updates.budget === 'number' ? updates.budget : null
-    const actualCostValue = typeof updates.actual_cost === 'number' ? updates.actual_cost : null
+    const budgetValue = typeof updatesObj.budget === 'number' ? updatesObj.budget : null
+    const actualCostValue = typeof updatesObj.actual_cost === 'number' ? updatesObj.actual_cost : null
 
     if ((budgetValue && budgetValue > 0) || (actualCostValue && actualCostValue > 0)) {
       // 检查是否已存在预算记录
@@ -221,10 +227,10 @@ export async function updateProject(id: string, updates: unknown) {
       if (existingBudget) {
         // 更新现有预算记录
         const updateData: any = {}
-        if (updates.budget !== undefined) {
+        if (updatesObj.budget !== undefined) {
           updateData.total_budget = budgetValue
         }
-        if (updates.actual_cost !== undefined) {
+        if (updatesObj.actual_cost !== undefined) {
           updateData.actual_cost = actualCostValue
         }
 
@@ -263,7 +269,7 @@ export async function updateProject(id: string, updates: unknown) {
           })
         }
       }
-    } else if (updates.budget === "" && updates.actual_cost === "") {
+    } else if (updatesObj.budget === "" && updatesObj.actual_cost === "") {
       // 删除预算记录（如果预算和实际成本都为空）
       const { error: deleteBudgetError } = await supabase
         .from('project_budgets')

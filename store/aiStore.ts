@@ -557,11 +557,12 @@ export const useAIStore = create<AIStore>((set, get) => ({
       let url = '/api/ai/knowledge-sync';
 
       // 添加查询参数
-      if (scopeParams) {
+      if (scopeParams && typeof scopeParams === 'object') {
         const params = new URLSearchParams();
-        Object.keys(scopeParams).forEach(key => {
-          if (scopeParams[key]) {
-            params.append(key, scopeParams[key]);
+        const paramsObj = scopeParams as Record<string, string>;
+        Object.keys(paramsObj).forEach(key => {
+          if (paramsObj[key]) {
+            params.append(key, paramsObj[key]);
           }
         });
         if (params.toString()) {
@@ -615,7 +616,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
       set(state => ({
         suggestions: state.suggestions.map(suggestion =>
           suggestion.id === suggestionId
-            ? { ...suggestion, status: status as unknown }
+            ? { ...suggestion, status: status as 'pending' | 'accepted' | 'rejected' | 'implemented' }
             : suggestion
         )
       }));

@@ -95,8 +95,8 @@ export function SupabaseConnectionTest() {
           message: '数据库查询失败',
           details: {
             error: error.message,
-            code: (error as Error).error.code,
-            hint: error.hint
+            code: (error as any).code,
+            hint: (error as any).hint
           }
         });
       } else {

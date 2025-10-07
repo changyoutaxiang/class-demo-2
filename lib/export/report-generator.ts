@@ -562,7 +562,7 @@ export class ReportGenerator {
           project.tasks.forEach((task: any) => {
             if (task.time_entries && task.time_entries.length > 0) {
               const totalMinutes = task.time_entries.reduce(
-                (sum, entry) => sum + entry.duration_minutes,
+                (sum: number, entry: any) => sum + entry.duration_minutes,
                 0
               );
               timeSheet.addRow([

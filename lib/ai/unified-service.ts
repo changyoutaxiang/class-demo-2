@@ -164,12 +164,16 @@ export class UnifiedAIService {
     } catch (error: unknown) {
       const executionTimeMs = Date.now() - startTime;
 
-      if (error.name === 'TimeoutError') {
+      if (error && typeof error === 'object' && 'name' in error && error.name === 'TimeoutError') {
         await this.logUsage(featureKey, model.model_id, null, executionTimeMs, false, 'Request timeout');
         throw new Error(`AI request timeout after ${config.timeout_ms}ms`);
       }
 
-      await this.logUsage(featureKey, model.model_id, null, executionTimeMs, false, error.message);
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+
+      await this.logUsage(featureKey, model.model_id, null, executionTimeMs, false, errorMessage);
 
       if (!options.useFallback && config.fallback_model) {
         logger.info('UnifiedAIService使用备用模型重试', { featureKey });

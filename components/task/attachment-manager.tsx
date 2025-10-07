@@ -97,7 +97,7 @@ export function AttachmentManager({
           .substring(7)}.${fileExt}`;
 
         // 上传到 Supabase Storage
-        const { data, error: uploadError } = await supabase.storage
+        const { data: uploadData, error: uploadError } = await supabase.storage
           .from("attachments")
           .upload(fileName, file);
 

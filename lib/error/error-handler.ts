@@ -97,8 +97,18 @@ export class AIError extends CustomError {
 
 // 错误映射器 - 将第三方错误转换为我们的错误类型
 export function mapSupabaseError(error: unknown): CustomError {
+  // 类型守卫：检查 error 是否有 code 属性
+  if (!error || typeof error !== 'object' || !('code' in error)) {
+    return new DatabaseError('数据库操作失败', error);
+  }
+
+  const errorCode = (error as { code: string }).code;
+  const errorMessage = 'message' in error && typeof (error as { message: unknown }).message === 'string'
+    ? (error as { message: string }).message
+    : '数据库操作失败';
+
   // Supabase 错误代码映射
-  switch (error.code) {
+  switch (errorCode) {
     case '23505': // unique_violation
       return new CustomError(
         '数据已存在，违反唯一性约束',
@@ -123,27 +133,32 @@ export function mapSupabaseError(error: unknown): CustomError {
     case 'PGRST116': // no rows returned
       return new NotFoundError('请求的数据')
     default:
-      return new DatabaseError(error.message || '数据库操作失败', error)
+      return new DatabaseError(errorMessage, error)
   }
 }
 
 export function mapOpenRouterError(error: unknown): CustomError {
-  if (error.status === 429) {
-    return new CustomError(
-      'AI服务调用频率过高，请稍后重试',
-      ErrorCode.AI_QUOTA_EXCEEDED,
-      429,
-      error
-    )
-  }
+  // 类型守卫：检查 error 是否有 status 属性
+  if (error && typeof error === 'object' && 'status' in error) {
+    const status = (error as { status: number }).status;
 
-  if (error.status >= 400 && error.status < 500) {
-    return new CustomError(
-      'AI请求参数错误',
-      ErrorCode.AI_MODEL_ERROR,
-      400,
-      error
-    )
+    if (status === 429) {
+      return new CustomError(
+        'AI服务调用频率过高，请稍后重试',
+        ErrorCode.AI_QUOTA_EXCEEDED,
+        429,
+        error
+      )
+    }
+
+    if (status >= 400 && status < 500) {
+      return new CustomError(
+        'AI请求参数错误',
+        ErrorCode.AI_MODEL_ERROR,
+        400,
+        error
+      )
+    }
   }
 
   return new AIError('AI服务暂时不可用', error)
@@ -159,12 +174,12 @@ export function handleError(error: unknown): NextResponse {
       {
         success: false,
         error: {
-          code: (error as Error).error.code,
+          code: error.code,
           message: error.message,
           timestamp: error.timestamp.toISOString(),
           ...(process.env.NODE_ENV === 'development' && {
             details: error.details,
-            stack: (error as Error).error.stack
+            stack: error.stack
           })
         }
       },

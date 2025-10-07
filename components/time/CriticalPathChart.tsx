@@ -24,7 +24,7 @@ interface CriticalPathChartProps {
   showDetails?: boolean;
 }
 
-export function CriticalPathChart({ analysis= true }: CriticalPathChartProps) {
+export function CriticalPathChart({ analysis }: CriticalPathChartProps) {
   const [selectedNode, setSelectedNode] = useState<CriticalPathNode | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
 

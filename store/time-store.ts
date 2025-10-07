@@ -142,7 +142,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
       if (error) throw error;
       set({ timeEntries: data || [], loading: false });
     } catch (error: unknown) {
-      set({ error: error.message, loading: false });
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+      set({ error: errorMessage, loading: false });
     }
   },
 
@@ -151,7 +154,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('time_entries')
-        .insert(entry as unknown)
+        .insert(entry as any)
         .select()
         .single();
 
@@ -164,7 +167,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
 
       return data;
     } catch (error: unknown) {
-      set({ error: error.message, loading: false });
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+      set({ error: errorMessage, loading: false });
       return null;
     }
   },
@@ -186,7 +192,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
         loading: false,
       }));
     } catch (error: unknown) {
-      set({ error: error.message, loading: false });
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+      set({ error: errorMessage, loading: false });
     }
   },
 
@@ -205,7 +214,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
         loading: false,
       }));
     } catch (error: unknown) {
-      set({ error: error.message, loading: false });
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+      set({ error: errorMessage, loading: false });
     }
   },
 
@@ -483,7 +495,10 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
 
       set({ timeStats: stats, loading: false });
     } catch (error: unknown) {
-      set({ error: error.message, loading: false });
+      const errorMessage = error && typeof error === 'object' && 'message' in error
+        ? String(error.message)
+        : 'Unknown error';
+      set({ error: errorMessage, loading: false });
     }
   },
 

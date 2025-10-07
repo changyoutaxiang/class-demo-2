@@ -165,12 +165,18 @@ export function withValidation<TBody = unknown, TQuery = unknown, TParams = unkn
     params?: z.ZodSchema<TParams>
   }
 ) {
-  return withApiErrorHandling(async (request: NextRequest, routeContext: { params: Promise<Record<string, string>> }) => {
+  return withApiErrorHandling(async (request: NextRequest, routeContext?: unknown) => {
+    // 类型守卫：确保 routeContext 存在且有 params
+    if (!routeContext || typeof routeContext !== 'object' || !('params' in routeContext)) {
+      throw new Error('Invalid route context');
+    }
+
+    const contextWithParams = routeContext as { params: Promise<Record<string, string>> };
     // ✅ 使用 Partial 因为字段是逐步填充的
     const context: Partial<ValidationContext<TBody, TQuery, TParams>> = {}
 
     // Next.js 15+: params 是 Promise,需要 await
-    const resolvedParams = await routeContext.params
+    const resolvedParams = await contextWithParams.params
 
     // 验证路径参数
     if (validationSchemas?.params) {
@@ -234,7 +240,11 @@ export class ApiValidator {
   }
 
   static validateParams<T>(params: unknown, schema: z.ZodSchema<T>) {
-    const validation = validatePathParams(params, schema)
+    // 类型守卫：确保 params 是对象
+    if (!params || typeof params !== 'object') {
+      throw new Error('Invalid params: must be an object');
+    }
+    const validation = validatePathParams(params as Record<string, string>, schema)
     if (!validation.success) {
       throw new Error(JSON.stringify(validation.errors))
     }
