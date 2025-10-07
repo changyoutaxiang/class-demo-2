@@ -55,12 +55,16 @@ class StorageClient {
     "application/x-rar-compressed",
   ];
 
-  constructor() {
-    this.initializeBuckets();
-  }
+  private initialized = false;
 
-  // 初始化存储桶
+  // 初始化存储桶（懒加载 - 只在客户端首次使用时调用）
   private async initializeBuckets() {
+    // 避免重复初始化
+    if (this.initialized) return;
+
+    // 只在浏览器环境中初始化
+    if (typeof window === 'undefined') return;
+
     try {
       // 检查默认bucket是否存在
       const { data: buckets } = await supabase.storage.listBuckets();
@@ -72,6 +76,8 @@ class StorageClient {
           fileSizeLimit: this.maxFileSize,
         });
       }
+
+      this.initialized = true;
     } catch (error) {
       console.error("Error initializing storage buckets:", error);
     }
@@ -82,6 +88,9 @@ class StorageClient {
     file: File,
     options: FileUploadOptions = {}
   ): Promise<FileMetadata> {
+    // 确保存储桶已初始化
+    await this.initializeBuckets();
+
     const {
       bucket = this.defaultBucket,
       folder = "general",
