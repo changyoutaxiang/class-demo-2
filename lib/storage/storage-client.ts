@@ -302,6 +302,14 @@ class StorageClient {
     }
   }
 
+  // 获取公共URL的辅助方法
+  private getPublicUrl(bucket: string, filePath: string): string {
+    const { data } = supabase.storage
+      .from(bucket)
+      .getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
   // 获取文件元数据
   async getFileMetadata(
     filePath: string,
@@ -329,12 +337,43 @@ class StorageClient {
     };
   }
 
-  // 创建文件版本
+  // TODO: 文件版本功能 - 需要创建 file_versions 表
+  // ==========================================
+  // 以下功能依赖于 file_versions 表,该表目前不存在于数据库中
+  // 需要创建包含以下字段的表:
+  // - id: string (primary key)
+  // - file_id: string (foreign key to attachments.id)
+  // - version: number
+  // - filename: string
+  // - file_path: string
+  // - file_size: number
+  // - url: string
+  // - changes: string (optional)
+  // - created_at: timestamp
+  //
+  // 创建表的SQL示例:
+  // CREATE TABLE file_versions (
+  //   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  //   file_id UUID REFERENCES attachments(id) ON DELETE CASCADE,
+  //   version INTEGER NOT NULL,
+  //   filename TEXT NOT NULL,
+  //   file_path TEXT NOT NULL,
+  //   file_size BIGINT,
+  //   url TEXT,
+  //   changes TEXT,
+  //   created_at TIMESTAMPTZ DEFAULT NOW()
+  // );
+  // ==========================================
+
+  // 创建文件版本 - 功能未实现
   async createFileVersion(
     fileId: string,
     newFile: File,
     changes?: string
   ): Promise<FileVersion> {
+    throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");
+
+    /* TODO: 实现文件版本功能需要先创建 file_versions 表
     // 获取原文件信息
     const { data: originalFile } = await supabase
       .from("attachments")
@@ -411,10 +450,14 @@ class StorageClient {
     }
 
     return versionData;
+    */
   }
 
-  // 获取文件版本历史
+  // 获取文件版本历史 - 功能未实现
   async getFileVersions(fileId: string): Promise<FileVersion[]> {
+    throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");
+
+    /* TODO: 实现文件版本功能需要先创建 file_versions 表
     const { data, error } = await supabase
       .from("file_versions")
       .select("*")
@@ -435,13 +478,17 @@ class StorageClient {
       uploadedAt: new Date(v.created_at),
       changes: v.changes,
     }));
+    */
   }
 
-  // 恢复到指定版本
+  // 恢复到指定版本 - 功能未实现
   async restoreVersion(
     fileId: string,
     versionId: string
   ): Promise<void> {
+    throw new Error("文件版本功能尚未实现,需要先创建 file_versions 表。请参考代码中的 TODO 注释。");
+
+    /* TODO: 实现文件版本功能需要先创建 file_versions 表
     const { data: version } = await supabase
       .from("file_versions")
       .select("*")
@@ -467,6 +514,7 @@ class StorageClient {
     if (error) {
       throw new Error(`恢复版本失败: ${error.message}`);
     }
+    */
   }
 
   // 生成分享链接

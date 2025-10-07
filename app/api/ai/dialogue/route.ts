@@ -28,7 +28,8 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       if (messages && messages.length > 0) {
         fullConversationHistory = messages.map(msg => ({
           role: msg.role,
-          content: msg.content
+          content: msg.content,
+          timestamp: new Date().toISOString() // 添加必需的 timestamp 字段
         }));
       }
     }
@@ -62,10 +63,12 @@ export const POST = withAuth(async (request, { user, supabase }) => {
           conversation_type: 'project_creation',
           status: 'active',
           quality_score: response.quality ? {
-            completeness: response.quality.completeness || 0,
+            // ConversationQuality 类型只有: clarity, depth, readiness, health, confidence
             clarity: response.quality.clarity || 0,
-            feasibility: response.quality.feasibility || 0,
-            overall: response.quality.overall || 0
+            depth: response.quality.depth || 0,
+            readiness: response.quality.readiness || 0,
+            health: response.quality.health || 0,
+            confidence: response.quality.confidence || 0
           } : null
         } as any
       });
@@ -93,10 +96,12 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       const updatedMetadata = {
         ...(currentConv?.metadata as Record<string, any> || {}),
         quality_score: response.quality ? {
-          completeness: response.quality.completeness || 0,
+          // ConversationQuality 类型只有: clarity, depth, readiness, health, confidence
           clarity: response.quality.clarity || 0,
-          feasibility: response.quality.feasibility || 0,
-          overall: response.quality.overall || 0
+          depth: response.quality.depth || 0,
+          readiness: response.quality.readiness || 0,
+          health: response.quality.health || 0,
+          confidence: response.quality.confidence || 0
         } : null
       } as any;
 
