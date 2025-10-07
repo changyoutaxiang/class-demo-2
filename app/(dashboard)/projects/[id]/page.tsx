@@ -1187,8 +1187,8 @@ export default function ProjectDetailPage() {
         <DependencyManager
           open={isDependencyOpen}
           onOpenChange={setIsDependencyOpen}
-          subtask={selectedSubtaskForDep as Subtask}  // ✅ 使用Subtask类型
-          allSubtasks={currentTaskSubtasks as Subtask[]}  // ✅ 使用Subtask[]类型
+          subtask={selectedSubtaskForDep as unknown as Subtask}  // ✅ 通过 unknown 进行类型转换
+          allSubtasks={currentTaskSubtasks as unknown as Subtask[]}  // ✅ 通过 unknown 进行类型转换
         />
       )}
 
