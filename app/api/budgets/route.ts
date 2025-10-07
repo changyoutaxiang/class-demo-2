@@ -52,6 +52,12 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
 
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: '未授权' }, { status: 401 });
+    }
+
     const projectId = searchParams.get('project_id');
     const budgetId = searchParams.get('id');
     const sortBy = searchParams.get('sort_by') || 'updated_at';
