@@ -460,6 +460,8 @@ function ProjectsContent() {
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const openEditDialog = useCallback(async (project: Project) => {
     setSelectedProject(project);
+    // ✅ 使用类型断言访问额外的 API 字段
+    const projectWithExtras = project as Project & { actual_cost?: number };
     setFormData({
       name: project.name,
       description: project.description || "",
@@ -470,7 +472,7 @@ function ProjectsContent() {
       end_date: project.estimated_end_date || "",
       owner: project.owner || "",
       budget: project.budget ? project.budget.toString() : "",
-      actual_cost: project.actual_cost ? project.actual_cost.toString() : "",
+      actual_cost: projectWithExtras.actual_cost ? projectWithExtras.actual_cost.toString() : "",
     });
     // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
