@@ -173,7 +173,7 @@ export const quickAnalyzeSchema = z.object({
     .max(5000, '文本内容过长(最多5000字符)')
     .trim(),
   type: z.enum(['task', 'project', 'note', 'auto'], {
-    errorMap: () => ({ message: '无效的内容类型' })
+    message: '无效的内容类型'
   }),
   context: z.object({
     currentPage: z.string().optional(),

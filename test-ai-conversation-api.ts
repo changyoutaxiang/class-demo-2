@@ -133,7 +133,13 @@ async function makeRequest<T = any>(
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options?.headers,
+      ...(options?.headers && typeof options.headers === 'object'
+        ? Object.fromEntries(
+            Object.entries(options.headers).filter(
+              ([_, value]) => typeof value === 'string'
+            )
+          )
+        : {}),
     };
 
     // 添加认证头 - 同时使用Authorization、Refresh-Token和apikey
@@ -196,13 +202,13 @@ async function makeRequest<T = any>(
 }
 
 // 全局 Supabase 客户端
-let globalSupabaseClient: ReturnType<typeof createClient> | null = null;
+let globalSupabaseClient: ReturnType<typeof createClient<any, any, any>> | null = null;
 
 /**
  * 获取认证 session
  */
 async function authenticateUser(): Promise<{
-  supabase: ReturnType<typeof createClient>;
+  supabase: ReturnType<typeof createClient<any, any, any>>;
   userId: string;
   session: any;
 } | null> {
@@ -281,10 +287,11 @@ async function testConversationAPI() {
   logSection('测试 1: 获取现有项目列表');
   const projectsResult = await makeRequest<{ projects: Project[] }>('/api/projects');
 
-  if (projectsResult.success && projectsResult.data?.data?.projects?.length > 0) {
-    projectId = projectsResult.data.data.projects[0].id;
-    const projectName = projectsResult.data.data.projects[0].name;
-    log('blue', '📊', `总共找到 ${projectsResult.data.data.projects.length} 个项目`);
+  if (projectsResult.success && projectsResult.data?.projects && projectsResult.data.projects.length > 0) {
+    const projects = projectsResult.data.projects;
+    projectId = projects[0].id;
+    const projectName = projects[0].name;
+    log('blue', '📊', `总共找到 ${projects.length} 个项目`);
     log('cyan', '💡', `将使用项目: ${projectName} (ID: ${projectId.substring(0, 8)}...)`);
   } else {
     log('yellow', '⚠️', '没有找到项目，将跳过添加上下文测试');
@@ -299,13 +306,15 @@ async function testConversationAPI() {
     }),
   });
 
-  if (!createResult.success) {
+  if (!createResult.success || !createResult.data?.conversation?.id) {
     log('red', '❌', '创建对话失败，终止测试');
     return;
   }
 
   conversationId = createResult.data.conversation.id;
-  log('cyan', '💡', `对话ID: ${conversationId.substring(0, 8)}...`);
+  if (conversationId) {
+    log('cyan', '💡', `对话ID: ${conversationId.substring(0, 8)}...`);
+  }
 
   // ========== 测试 3: 添加项目上下文（如果有项目） ==========
   if (projectId && conversationId) {

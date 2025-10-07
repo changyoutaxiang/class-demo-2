@@ -221,7 +221,12 @@ describe('Logger 脱敏功能测试', () => {
 
     it('应该在生产环境隐藏stack trace', () => {
       const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
+      // 使用 Object.defineProperty 临时修改 NODE_ENV
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'production',
+        writable: true,
+        configurable: true,
+      });
 
       configureLogger({
         enableDebug: false,
@@ -235,7 +240,12 @@ describe('Logger 脱敏功能测试', () => {
       const output = mockOutput[0];
       expect(output).toContain('[已隐藏]');
 
-      process.env.NODE_ENV = originalEnv;
+      // 恢复原始值
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: originalEnv,
+        writable: true,
+        configurable: true,
+      });
     });
 
     it('应该脱敏Error对象中的敏感信息', () => {
@@ -301,7 +311,12 @@ describe('Logger 脱敏功能测试', () => {
   describe('日志级别', () => {
     it('DEBUG日志仅在开发环境显示', () => {
       const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
+      // 使用 Object.defineProperty 临时修改 NODE_ENV
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'production',
+        writable: true,
+        configurable: true,
+      });
 
       configureLogger({
         enableDebug: false,
@@ -312,7 +327,12 @@ describe('Logger 脱敏功能测试', () => {
       logger.debug('调试信息');
       expect(mockOutput.length).toBe(0);
 
-      process.env.NODE_ENV = originalEnv;
+      // 恢复原始值
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: originalEnv,
+        writable: true,
+        configurable: true,
+      });
     });
 
     it('INFO、WARN、ERROR日志总是显示', () => {

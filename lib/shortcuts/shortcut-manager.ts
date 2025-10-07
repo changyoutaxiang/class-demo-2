@@ -202,7 +202,7 @@ export class ShortcutManager {
   import(config: Record<string, Omit<Shortcut, 'action'>>, actions: Record<string, () => void>) {
     Object.entries(config).forEach(([id, shortcutConfig]) => {
       const action = actions[id];
-      if (action) {
+      if (typeof action !== 'undefined') {
         this.register(id, { ...shortcutConfig, action });
       }
     });
