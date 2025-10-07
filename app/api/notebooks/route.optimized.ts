@@ -181,7 +181,7 @@ export const GET = withValidation(
           user_id: user.id,
           filters,
           error: error.message,
-          code: (error as Error).error.code,
+          code: (error as any).code,
         });
         return createErrorResponse(error.message, 500);
       }
@@ -246,7 +246,7 @@ export const GET = withValidation(
     } catch (error) {
       console.error('❌ Unexpected error in GET /api/notebooks:', {
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? (error as Error).error.stack : undefined,
+        stack: error instanceof Error ? error.stack : undefined,
       });
       return createErrorResponse('获取笔记本列表失败', 500);
     }
@@ -308,7 +308,7 @@ export const POST = withValidation(
         console.error('❌ Error creating notebook:', {
           user_id: user.id,
           error: error.message,
-          code: (error as Error).error.code,
+          code: (error as any).code,
         });
         return createErrorResponse(error.message, 500);
       }
@@ -327,7 +327,7 @@ export const POST = withValidation(
     } catch (error) {
       console.error('❌ Unexpected error in POST /api/notebooks:', {
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? (error as Error).error.stack : undefined,
+        stack: error instanceof Error ? error.stack : undefined,
       });
       return createErrorResponse('创建笔记本失败', 500);
     }
