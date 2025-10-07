@@ -100,7 +100,7 @@ export const POST = withValidation(
 
       // 根据数据库约束，project_id和task_id只能有一个
       // 如果提供了task_id，就不设置project_id
-      let insertData: any = {
+      const insertData: any = {
         title,
         content: content || '',
         type,

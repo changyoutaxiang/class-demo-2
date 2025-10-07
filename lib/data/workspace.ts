@@ -97,7 +97,7 @@ export async function getFeaturedProjects(): Promise<{
     }
 
     // Step 2: 批量获取用户信息
-    let usersMap = new Map<string, { id: string; name: string; avatar: string | null }>();
+    const usersMap = new Map<string, { id: string; name: string; avatar: string | null }>();
 
     if (projects && projects.length > 0) {
       // 收集所有非空的 owner ID
