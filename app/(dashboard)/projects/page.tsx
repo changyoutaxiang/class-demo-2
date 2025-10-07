@@ -128,7 +128,7 @@ function ProjectsContent() {
         showArchived ? getArchivedProjects() : getProjects(),
       ]);
       setProjectGroups(groups);
-      setProjects(projectList);
+      setProjects(projectList as Project[]);  // ✅ 类型断言：API返回的数据符合Project接口
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化
     } catch (error) {
