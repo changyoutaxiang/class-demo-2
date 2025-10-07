@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 export function WebVitals() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      // @ts-ignore - web-vitals 包为可选依赖
+      // @ts-expect-error - web-vitals 包为可选依赖
       import('web-vitals')
         .then(({ onCLS, onFID, onFCP, onLCP, onTTFB }) => {
           onCLS(console.log);

@@ -27,7 +27,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
 
       if (messages && messages.length > 0) {
         fullConversationHistory = messages.map(msg => ({
-          role: msg.role,
+          role: msg.role as 'user' | 'assistant',
           content: msg.content,
           timestamp: new Date().toISOString() // 添加必需的 timestamp 字段
         }));

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { AlertCircle, RefreshCw, Loader2, Wifi, Database } from 'lucide-react';
 import { logError } from '@/lib/error/error-handler';
 
@@ -252,12 +253,12 @@ export default function WorkspaceError({ error, reset }: ErrorProps) {
 
         {/* 返回首页链接 */}
         <div className="mt-4">
-          <a
+          <Link
             href="/"
             className="text-sm text-blue-400 hover:text-blue-300 underline transition-colors duration-200"
           >
             返回首页
-          </a>
+          </Link>
         </div>
       </div>
     </div>
