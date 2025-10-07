@@ -124,7 +124,7 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
   };
 
   const getResponseMessage = (data: unknown): string => {
-    const { command, result } = data;
+    const { command, result } = data as any;
 
     if (result?.error) {
       return `❌ ${result.error}`;
