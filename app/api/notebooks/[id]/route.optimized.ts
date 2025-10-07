@@ -170,7 +170,7 @@ export async function GET(
   } catch (error) {
     console.error('❌ Unexpected error in GET /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? (error as Error).error.stack : undefined,
+      stack: error instanceof Error ? error.stack : undefined,
     });
     return NextResponse.json(
       { error: 'Internal server error' },
