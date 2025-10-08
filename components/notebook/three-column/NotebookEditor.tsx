@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Star, Trash2, MoreVertical, Share2, History, Archive, ArchiveRestore } from 'lucide-react';
+import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
@@ -22,9 +22,10 @@ import {
 interface NotebookEditorProps {
   notebookId: string | null;
   onNotebookDeleted?: () => void;
+  onNotebookArchived?: () => void;
 }
 
-export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditorProps) {
+export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived }: NotebookEditorProps) {
   const { notebooks, currentNotebook: storeCurrentNotebook, updateNotebook, deleteNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
@@ -81,7 +82,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
         is_archived: true,
       });
       toast.success('笔记已移至回收站');
-      onNotebookDeleted?.();
+      // 调用回调清空选中状态，但不刷新列表
+      onNotebookArchived?.();
     } catch (error) {
       console.error('归档失败:', error);
       toast.error('归档失败，请重试');
@@ -168,12 +170,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
               fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
             />
           </Button>
-          <Button variant="ghost" size="sm" title="分享笔记">
-            <Share2 className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" title="版本历史">
-            <History className="h-4 w-4" />
-          </Button>
+          {/* 分享和版本历史功能暂未实现，隐藏按钮 */}
           {currentNotebook.is_archived ? (
             <>
               <Button 
@@ -206,9 +203,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
               <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
             </Button>
           )}
-          <Button variant="ghost" size="sm" title="更多选项">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
+          {/* 更多选项按钮暂未实现，隐藏 */}
         </div>
       </div>
 

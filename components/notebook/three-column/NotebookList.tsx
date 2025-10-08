@@ -25,6 +25,10 @@ export function NotebookList({
   // 筛选和排序笔记
   const filteredAndSortedNotebooks = notebooks
     .filter(notebook => {
+      // 过滤掉已归档的笔记
+      if (notebook.is_archived) return false;
+      
+      // 搜索过滤
       if (!searchQuery.trim()) return true;
       const query = searchQuery.toLowerCase();
       return (

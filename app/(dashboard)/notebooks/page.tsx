@@ -100,6 +100,12 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     refreshNotebooks();
   };
 
+  // 笔记归档后的回调（只清空选中，不刷新列表）
+  const handleNotebookArchived = () => {
+    setSelectedNotebookId(null);
+    // 不调用 refreshNotebooks()，因为乐观更新已经更新了 store 中的数据
+  };
+
   return (
     <>
       {/* 三栏布局容器 */}
@@ -126,6 +132,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
           <NotebookEditor 
             notebookId={selectedNotebookId}
             onNotebookDeleted={handleNotebookDeleted}
+            onNotebookArchived={handleNotebookArchived}
           />
         </div>
       </div>
