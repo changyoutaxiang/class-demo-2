@@ -101,14 +101,21 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
     });
 
     // 构建项目组节点（只统计活跃笔记）
+    // 支持孤儿笔记：如果项目被删除，但笔记有 category（项目组ID），则归属到项目组
     const projectGroupNodes = projectGroups.map(group => ({
       id: `group-${group.id}`,
       name: group.name,
       type: 'folder' as const,
       icon: group.icon,
       count: activeNotebooks.filter(n => {
+        // 情况 1：笔记属于该项目组下的项目
         const project = projects.find(p => p.id === n.project_id);
-        return project?.project_group_id === group.id;
+        if (project?.project_group_id === group.id) return true;
+        
+        // 情况 2：笔记的项目不存在，但 category 字段指向该项目组（孤儿笔记）
+        if (!project && (n as any).category === group.id) return true;
+        
+        return false;
       }).length,
       children: (groupedProjects[group.id] || []).map(project => ({
         id: project.id,

@@ -50,7 +50,12 @@ export function NotebookList({
           const groupProjectIds = projects
             .filter(p => p.project_group_id === groupId)
             .map(p => p.id);
-          if (!notebook.project_id || !groupProjectIds.includes(notebook.project_id)) {
+          // 命中规则：
+          // 1) 笔记属于该项目组下的某个项目
+          // 2) 或者该笔记的项目已不存在，但笔记.category 指向该项目组（孤儿笔记）
+          const inGroupByProject = !!notebook.project_id && groupProjectIds.includes(notebook.project_id);
+          const inGroupByCategory = !(projects.some(p => p.id === notebook.project_id)) && (notebook as any).category === groupId;
+          if (!inGroupByProject && !inGroupByCategory) {
             return false;
           }
         } else if (selectedProjectOrGroupId === 'independent') {
