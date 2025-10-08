@@ -9,12 +9,16 @@ import { useNotebookStore } from '@/store/notebookStore';
 
 interface NotebookListProps {
   selectedNotebookId: string | null;
+  selectedProjectOrGroupId?: string | null;
+  projects?: any[];
   onSelectNotebook: (id: string) => void;
   onCreateNotebook: () => void;
 }
 
 export function NotebookList({
   selectedNotebookId,
+  selectedProjectOrGroupId,
+  projects = [],
   onSelectNotebook,
   onCreateNotebook,
 }: NotebookListProps) {
@@ -27,6 +31,26 @@ export function NotebookList({
     .filter(notebook => {
       // 过滤掉已归档的笔记
       if (notebook.is_archived) return false;
+      
+      // 根据选中的项目组或项目过滤
+      if (selectedProjectOrGroupId) {
+        if (selectedProjectOrGroupId.startsWith('group-')) {
+          // 项目组：过滤出属于该项目组的所有项目的笔记
+          const groupId = selectedProjectOrGroupId.replace('group-', '');
+          const groupProjectIds = projects
+            .filter(p => p.project_group_id === groupId)
+            .map(p => p.id);
+          if (!notebook.project_id || !groupProjectIds.includes(notebook.project_id)) {
+            return false;
+          }
+        } else if (selectedProjectOrGroupId === 'independent') {
+          // 独立记事：没有 project_id
+          if (notebook.project_id) return false;
+        } else if (!['all', 'favorites', 'trash'].includes(selectedProjectOrGroupId)) {
+          // 具体项目
+          if (notebook.project_id !== selectedProjectOrGroupId) return false;
+        }
+      }
       
       // 搜索过滤
       if (!searchQuery.trim()) return true;

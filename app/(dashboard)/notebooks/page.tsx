@@ -24,6 +24,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   );
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [projects, setProjects] = useState<any[]>([]);
 
   // 工具函数：判断是否为真实项目 ID
   const isRealProjectId = (id: string | null): boolean => {
@@ -36,6 +37,22 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const refreshNotebooks = () => {
     fetchNotebooks(isRealProjectId(selectedProjectId) ? { project_id: selectedProjectId! } : {});
   };
+
+  // 加载项目数据
+  useEffect(() => {
+    async function loadProjects() {
+      try {
+        const response = await fetch('/api/projects');
+        if (response.ok) {
+          const data = await response.json();
+          setProjects(data.data?.projects || data.projects || []);
+        }
+      } catch (error) {
+        console.error('加载项目失败:', error);
+      }
+    }
+    loadProjects();
+  }, []);
 
   // 初始化数据
   useEffect(() => {
@@ -122,6 +139,8 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         <div className="w-80 border-r border-border">
           <NotebookList
             selectedNotebookId={selectedNotebookId}
+            selectedProjectOrGroupId={selectedProjectId}
+            projects={projects}
             onSelectNotebook={handleNotebookSelect}
             onCreateNotebook={handleCreateNotebook}
           />
