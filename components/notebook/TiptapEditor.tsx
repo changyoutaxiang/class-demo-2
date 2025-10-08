@@ -152,7 +152,7 @@ export function TiptapEditor({
       }),
     ],
     
-    content: initialContent,
+    content: initialContent || '<p></p>', // 确保有初始内容
     editable,
     
     // 内容更新回调
@@ -166,11 +166,22 @@ export function TiptapEditor({
     
     // 编辑器创建完成回调
     onCreate: ({ editor }) => {
-      // 只在首次创建时设置内容
-      if (!isInitializedRef.current && initialContent) {
+      console.log('Tiptap 编辑器初始化完成', {
+        editable: editor.isEditable,
+        content: editor.getText(),
+      });
+      
+      // 设置初始内容
+      if (initialContent && !isInitializedRef.current) {
         editor.commands.setContent(initialContent);
         isInitializedRef.current = true;
       }
+      
+      // 自动聚焦到编辑器
+      setTimeout(() => {
+        editor.commands.focus();
+      }, 100);
+      
       onEditorReady?.(editor);
     },
   });
@@ -260,6 +271,13 @@ export function TiptapEditor({
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
           line-height: 1.75;
           color: #e5e7eb;
+          cursor: text;
+          background: transparent;
+        }
+        
+        .ProseMirror:focus-visible {
+          outline: none;
+          ring: 0;
         }
 
         /* 占位符样式 */

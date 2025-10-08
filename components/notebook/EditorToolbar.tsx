@@ -48,6 +48,15 @@ export function EditorToolbar({
   if (!editor) {
     return null;
   }
+  
+  // 调试：输出编辑器状态
+  console.log('EditorToolbar 渲染', {
+    editorExists: !!editor,
+    isEditable: editor?.isEditable,
+    canUndo: editor?.can().undo(),
+    canRedo: editor?.can().redo(),
+    isFocused: editor?.isFocused,
+  });
 
   // 工具栏按钮定义
   const formatButtons = [
