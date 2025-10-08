@@ -111,10 +111,8 @@ function NotebooksPageWrapper() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id') || undefined;
   const taskId = searchParams.get('task_id') || undefined;
-  const projectTitle = searchParams.get('project_title') || undefined;
-  const taskTitle = searchParams.get('task_title') || undefined;
 
-  return <NotebooksContent projectId={projectId} taskId={taskId} projectTitle={projectTitle} taskTitle={taskTitle} />;
+  return <NotebooksContent projectId={projectId} taskId={taskId} />;
 }
 
 // 主页面组件
