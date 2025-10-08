@@ -21,16 +21,6 @@ COMMENT ON COLUMN notebooks.last_ai_analysis_at IS '最后一次 AI 分析时间
 CREATE INDEX IF NOT EXISTS idx_notebooks_ai_keywords 
 ON notebooks USING GIN (ai_keywords);
 
--- 创建 AI 增强的全文搜索索引
-CREATE INDEX IF NOT EXISTS idx_notebooks_ai_search 
-ON notebooks USING GIN (
-  to_tsvector('simple', 
-    COALESCE(title, '') || ' ' || 
-    COALESCE(ai_summary, '') || ' ' || 
-    COALESCE(array_to_string(ai_keywords, ' '), '')
-  )
-);
-
 -- 创建索引用于按质量评分排序
 CREATE INDEX IF NOT EXISTS idx_notebooks_quality_score 
 ON notebooks(ai_quality_score DESC NULLS LAST);
