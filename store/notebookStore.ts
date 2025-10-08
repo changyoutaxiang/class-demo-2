@@ -17,7 +17,8 @@ interface NotebookState {
   notebookCache: Map<string, { data: NotebookWithRelations; timestamp: number }>;
 
   // UI状态
-  isLoading: boolean;
+  isLoading: boolean; // 用于笔记列表的加载状态
+  isLoadingNotebook: boolean; // 用于单个笔记的加载状态
   error: string | null;
   filters: NotebookFilters;
   searchQuery: string;
@@ -56,6 +57,7 @@ export const useNotebookStore = create<NotebookState>()(
         templates: [],
         notebookCache: new Map(),
         isLoading: false,
+        isLoadingNotebook: false,
         error: null,
         filters: {},
         searchQuery: '',
@@ -136,7 +138,7 @@ export const useNotebookStore = create<NotebookState>()(
 
           if (cached && cacheAge < maxCacheAge) {
             console.log('📝 Using cached notebook:', id);
-            set({ currentNotebook: cached.data, isLoading: false });
+            set({ currentNotebook: cached.data, isLoadingNotebook: false });
             return;
           }
 
@@ -149,7 +151,7 @@ export const useNotebookStore = create<NotebookState>()(
             return;
           }
 
-          set({ isLoading: true, error: null });
+          set({ isLoadingNotebook: true, error: null });
           try {
             const response = await fetch(`/api/notebooks/${id}`);
             if (!response.ok) {
@@ -160,9 +162,9 @@ export const useNotebookStore = create<NotebookState>()(
             // 更新缓存
             get().notebookCache.set(id, { data, timestamp: Date.now() });
 
-            set({ currentNotebook: data, isLoading: false });
+            set({ currentNotebook: data, isLoadingNotebook: false });
           } catch (error) {
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message, isLoadingNotebook: false });
           }
         },
 
@@ -197,7 +199,32 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 更新记事本
         updateNotebook: async (id: string, input: UpdateNotebookInput) => {
-          // 不显示loading状态以避免UI闪烁
+          // 不显示 loading 状态以避免 UI 闪烁
+          
+          // 乐观更新：立即更新 UI，不等待网络请求
+          const previousState = {
+            currentNotebook: get().currentNotebook,
+            notebooks: get().notebooks,
+          };
+
+          // 立即更新本地状态
+          const updateData = (notebook: NotebookWithRelations) => ({
+            ...notebook,
+            ...input,
+            updated_at: new Date().toISOString(),
+          });
+
+          if (get().currentNotebook?.id === id) {
+            set({ currentNotebook: updateData(get().currentNotebook!) });
+          }
+
+          set(state => ({
+            notebooks: state.notebooks.map(n => 
+              n.id === id ? updateData(n) : n
+            ),
+          }));
+
+          // 异步发送请求到服务器
           try {
             const response = await fetch(`/api/notebooks/${id}`, {
               method: 'PUT',
@@ -212,17 +239,22 @@ export const useNotebookStore = create<NotebookState>()(
             // 更新缓存
             get().notebookCache.set(id, { data, timestamp: Date.now() });
 
-            // 更新当前记事本
+            // 用服务器返回的数据更新状态
             if (get().currentNotebook?.id === id) {
               set({ currentNotebook: data });
             }
 
-            // 更新列表中的记事本
             set(state => ({
               notebooks: state.notebooks.map(n => n.id === id ? data : n),
             }));
           } catch (error) {
-            set({ error: (error as Error).message });
+            // 请求失败，回滚到之前的状态
+            console.error('更新笔记失败，回滚更改:', error);
+            set({
+              currentNotebook: previousState.currentNotebook,
+              notebooks: previousState.notebooks,
+              error: (error as Error).message,
+            });
             throw error;
           }
         },

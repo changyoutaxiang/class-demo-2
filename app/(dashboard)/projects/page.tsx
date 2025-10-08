@@ -20,6 +20,8 @@ import {
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import { ProjectCard } from "@/components/projects/project-card";
+import { ProjectCardNeo } from "@/components/projects/project-card-neo";
+import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
 import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
@@ -66,6 +68,7 @@ import { MemberRole } from "@/types/user";
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
+  const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,7 +96,26 @@ function ProjectsContent() {
     owner: "",
     budget: "", // 项目预算
     actual_cost: "", // 项目实际成本
+    okr_objective: "",
+    okr_key_results_text: "",
+    risk_register_text: "",
   });
+  const parseKeyResults = useCallback((text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `kr-${index}`, title })),
+    []
+  );
+  const parseRisks = useCallback((text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `risk-${index}`, title })),
+    []
+  );
   // 成员选择相关状态
   const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
   const [tempUserId, setTempUserId] = useState<string>('');
@@ -223,8 +245,11 @@ function ProjectsContent() {
         owner: formData.owner,
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
+        okr_objective: formData.okr_objective || undefined,
+        okr_key_results: parseKeyResults(formData.okr_key_results_text),
+        risk_register: parseRisks(formData.risk_register_text),
       };
-      const newProject = await createProject(projectData) as Project;
+      const newProject = await createProject(projectData);
       // 如果创建成功且有选中的成员，添加成员到项目
       if (newProject?.id && selectedMembers.length > 0) {
         let successCount = 0;
@@ -293,6 +318,9 @@ function ProjectsContent() {
         owner: formData.owner,
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
+        okr_objective: formData.okr_objective || undefined,
+        okr_key_results: parseKeyResults(formData.okr_key_results_text),
+        risk_register: parseRisks(formData.risk_register_text),
       };
       await updateProject(selectedProject.id, projectData);
       // 同步成员列表 - 添加详细的错误处理和统计
@@ -436,6 +464,9 @@ function ProjectsContent() {
       owner: "",
       budget: "",
       actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
     });
     setSelectedMembers([]);
     setTempUserId('');
@@ -462,6 +493,14 @@ function ProjectsContent() {
     setSelectedProject(project);
     // ✅ 使用类型断言访问额外的 API 字段
     const projectWithExtras = project as Project & { actual_cost?: number };
+    // ✅ 将 OKR 和风险数组转换回文本格式
+    const keyResultsText = Array.isArray(project.okr_key_results)
+      ? project.okr_key_results.map(kr => kr.title).join("\n")
+      : "";
+    const risksText = Array.isArray(project.risk_register)
+      ? project.risk_register.map(r => r.title).join("\n")
+      : "";
+
     setFormData({
       name: project.name,
       description: project.description || "",
@@ -473,6 +512,9 @@ function ProjectsContent() {
       owner: project.owner || "",
       budget: project.budget ? project.budget.toString() : "",
       actual_cost: projectWithExtras.actual_cost ? projectWithExtras.actual_cost.toString() : "",
+      okr_objective: project.okr_objective || "",
+      okr_key_results_text: keyResultsText,
+      risk_register_text: risksText,
     });
     // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
@@ -650,18 +692,53 @@ function ProjectsContent() {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {groupProjects.map((project: any) => (
-                          <ProjectCard
-                            key={project.id}
-                            project={project}
-                            getPriorityColor={getPriorityColor}
-                            getStatusColor={getStatusColor}
-                            onEdit={openEditDialog}
-                            onDelete={handleDeleteProject}
-                            onToggleFeatured={handleToggleFeatured}
-                            onArchive={handleArchive}
-                          />
-                        ))}
+                        {groupProjects.map((project: any) => {
+                          if (useNeoCard) {
+                            const ownerUser = project.owner ? getUserById(project.owner) : null;
+                            const summary = projectToCardSummary(project as Project, {
+                              href: `/kanban?projectId=${project.id}`,
+                              ownerOverride: ownerUser
+                                ? {
+                                    id: ownerUser.id,
+                                    name: ownerUser.name || ownerUser.email || project.owner,
+                                    avatar: ownerUser.avatar || null,
+                                  }
+                                : undefined,
+                            });
+
+                            return (
+                              <ProjectCardNeo
+                                key={project.id}
+                                data={summary}
+                                onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                                onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                                onToggleFeatured={() =>
+                                  void handleToggleFeatured(project.id, !project.is_featured)
+                                }
+                                onArchive={() =>
+                                  void handleArchive(project.id, !project.is_archived)
+                                }
+                                onDelete={() => void handleDeleteProject(project.id)}
+                                onEdit={() => {
+                                  void openEditDialog(project);
+                                }}
+                              />
+                            );
+                          }
+
+                          return (
+                            <ProjectCard
+                              key={project.id}
+                              project={project}
+                              getPriorityColor={getPriorityColor}
+                              getStatusColor={getStatusColor}
+                              onEdit={openEditDialog}
+                              onDelete={handleDeleteProject}
+                              onToggleFeatured={handleToggleFeatured}
+                              onArchive={handleArchive}
+                            />
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -716,6 +793,38 @@ function ProjectsContent() {
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="okr_objective">OKR 目标</Label>
+                <Textarea
+                  id="okr_objective"
+                  value={formData.okr_objective}
+                  onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
+                  placeholder="描述项目当前的主要目标"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="okr_key_results">关键结果</Label>
+                <Textarea
+                  id="okr_key_results"
+                  value={formData.okr_key_results_text}
+                  onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
+                  placeholder="每行一个关键结果"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="risk_register">项目风险</Label>
+              <Textarea
+                id="risk_register"
+                value={formData.risk_register_text}
+                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
                 className="bg-[#0f172a] border-[#475569] min-h-[100px]"
               />
             </div>
@@ -964,6 +1073,38 @@ function ProjectsContent() {
                 id="edit-description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="edit-okr-objective">OKR 目标</Label>
+                <Textarea
+                  id="edit-okr-objective"
+                  value={formData.okr_objective}
+                  onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
+                  placeholder="描述项目当前的主要目标"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-okr-key-results">关键结果</Label>
+                <Textarea
+                  id="edit-okr-key-results"
+                  value={formData.okr_key_results_text}
+                  onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
+                  placeholder="每行一个关键结果"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-risk-register">项目风险</Label>
+              <Textarea
+                id="edit-risk-register"
+                value={formData.risk_register_text}
+                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
                 className="bg-[#0f172a] border-[#475569] min-h-[100px]"
               />
             </div>

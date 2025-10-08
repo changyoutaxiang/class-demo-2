@@ -30,6 +30,7 @@ interface CreateNotebookDialogProps {
   projectId?: string;
   taskId?: string;
   categoryId?: string;
+  onSuccess?: (notebookId: string) => void;
 }
 
 const typeOptions: { value: NotebookType; label: string }[] = [
@@ -50,6 +51,7 @@ export function CreateNotebookDialog({
   projectId,
   taskId,
   categoryId,
+  onSuccess,
 }: CreateNotebookDialogProps) {
   const router = useRouter();
   const { createNotebook, fetchTemplates, templates} = useNotebookStore();
@@ -106,9 +108,14 @@ export function CreateNotebookDialog({
         task_id: taskId,
       });
 
-      // 跳转到编辑页面
-      router.push(`/notebooks/${notebook.id}`);
-      onOpenChange(false);
+      // 如果提供了成功回调，调用它；否则跳转到编辑页面
+      if (onSuccess) {
+        onSuccess(notebook.id);
+        onOpenChange(false);
+      } else {
+        router.push(`/notebooks/${notebook.id}`);
+        onOpenChange(false);
+      }
 
       // 重置表单
       setTitle('');

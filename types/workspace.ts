@@ -7,7 +7,7 @@
  * - 重点文档类型
  */
 
-import type { ProjectStatus } from '@/types';
+import type { ProjectStatus, ProjectKeyResult, ProjectRiskEntry } from '@/types';
 
 /**
  * 艾森豪威尔矩阵象限类型
@@ -99,6 +99,9 @@ export interface FeaturedProject {
   startDate?: string | null;
   endDate?: string | null;
   updatedAt: string;
+  okrObjective?: string | null;
+  okrKeyResults: ProjectKeyResult[];
+  riskRegister: ProjectRiskEntry[];
   projectGroup: {
     id: string;
     name: string;
@@ -215,6 +218,37 @@ const OwnerSchema = z.object({
   avatar: z.string().nullable().optional(),
 });
 
+const ProjectKeyResultStatusSchema = z.enum(['not_started', 'on_track', 'at_risk', 'off_track', 'completed']);
+
+const ProjectKeyResultSchema = z.object({
+  id: z.string().uuid().nullable().optional(),
+  title: z.string().min(1),
+  description: z.string().nullable().optional(),
+  metric: z.string().nullable().optional(),
+  unit: z.string().nullable().optional(),
+  current: z.number().nullable().optional(),
+  target: z.number().nullable().optional(),
+  progress: z.number().nullable().optional(),
+  status: ProjectKeyResultStatusSchema.nullable().optional(),
+});
+
+const ProjectRiskSeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
+const ProjectRiskStatusSchema = z.enum(['open', 'monitoring', 'mitigating', 'resolved', 'closed']);
+
+const ProjectRiskEntrySchema = z.object({
+  id: z.string().uuid().nullable().optional(),
+  title: z.string().min(1),
+  description: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
+  owner: z.string().nullable().optional(),
+  status: ProjectRiskStatusSchema.nullable().optional(),
+  impact: ProjectRiskSeveritySchema.nullable().optional(),
+  likelihood: ProjectRiskSeveritySchema.nullable().optional(),
+  mitigation: z.string().nullable().optional(),
+  contingency: z.string().nullable().optional(),
+  dueDate: z.string().nullable().optional(),
+});
+
 /**
  * 重点项目 Schema
  */
@@ -228,6 +262,9 @@ export const FeaturedProjectSchema = z.object({
   startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
   updatedAt: z.string(),
+  okrObjective: z.string().nullable().optional(),
+  okrKeyResults: z.array(ProjectKeyResultSchema).default([]),
+  riskRegister: z.array(ProjectRiskEntrySchema).default([]),
   projectGroup: ProjectGroupSchema,
   taskStats: TaskStatsSchema,
   owner: OwnerSchema.nullable().optional(),

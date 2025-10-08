@@ -1261,10 +1261,13 @@ export type Database = {
           is_archived: boolean
           is_featured: boolean
           name: string
+          okr_key_results: Json
+          okr_objective: string | null
           owner: string | null
           priority: string | null
           progress_percentage: number | null
           project_group_id: string | null
+          risk_register: Json
           start_date: string | null
           status: string | null
           updated_at: string | null
@@ -1287,10 +1290,13 @@ export type Database = {
           is_archived?: boolean
           is_featured?: boolean
           name: string
+          okr_key_results?: Json
+          okr_objective?: string | null
           owner?: string | null
           priority?: string | null
           progress_percentage?: number | null
           project_group_id?: string | null
+          risk_register?: Json
           start_date?: string | null
           status?: string | null
           updated_at?: string | null
@@ -1313,10 +1319,13 @@ export type Database = {
           is_archived?: boolean
           is_featured?: boolean
           name?: string
+          okr_key_results?: Json
+          okr_objective?: string | null
           owner?: string | null
           priority?: string | null
           progress_percentage?: number | null
           project_group_id?: string | null
+          risk_register?: Json
           start_date?: string | null
           status?: string | null
           updated_at?: string | null
@@ -2275,10 +2284,13 @@ export type Database = {
           goals: string | null
           id: string | null
           name: string | null
+          okr_key_results: Json | null
+          okr_objective: string | null
           owner: string | null
           priority: string | null
           progress_percentage: number | null
           project_group_id: string | null
+          risk_register: Json | null
           start_date: string | null
           status: string | null
           updated_at: string | null

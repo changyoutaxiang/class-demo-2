@@ -12,6 +12,7 @@ import { differenceInDays, parseISO } from 'date-fns';
 import { mapSupabaseError, logError } from '@/lib/error/error-handler';
 import { getUserTimezoneDate, getUserDateRange } from '@/lib/utils/date';
 import { z } from 'zod';
+import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
 import type {
   FeaturedProject,
   FeaturedDocument,
@@ -73,6 +74,9 @@ export async function getFeaturedProjects(): Promise<{
         name,
         description,
         status,
+        okr_objective,
+        okr_key_results,
+        risk_register,
         priority,
         progress_percentage,
         start_date,
@@ -179,6 +183,38 @@ export async function getFeaturedProjects(): Promise<{
       const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length;
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
+      const okrKeyResults = Array.isArray(project.okr_key_results)
+        ? (project.okr_key_results as ProjectKeyResult[])
+        : typeof project.okr_key_results === 'string'
+          ? (() => {
+              try {
+                const parsed = JSON.parse(project.okr_key_results);
+                return Array.isArray(parsed) ? (parsed as ProjectKeyResult[]) : [];
+              } catch (error) {
+                logError(error as Error, 'getFeaturedProjects:okrKeyResults', {
+                  projectId: project.id,
+                });
+                return [];
+              }
+            })()
+          : [];
+
+      const riskRegister = Array.isArray(project.risk_register)
+        ? (project.risk_register as ProjectRiskEntry[])
+        : typeof project.risk_register === 'string'
+          ? (() => {
+              try {
+                const parsed = JSON.parse(project.risk_register);
+                return Array.isArray(parsed) ? (parsed as ProjectRiskEntry[]) : [];
+              } catch (error) {
+                logError(error as Error, 'getFeaturedProjects:riskRegister', {
+                  projectId: project.id,
+                });
+                return [];
+              }
+            })()
+          : [];
+
       // 从 Map 中获取用户信息（支持通过 UUID 或姓名查找）
       const owner = project.owner ? usersMap.get(project.owner) || null : null;
 
@@ -194,6 +230,9 @@ export async function getFeaturedProjects(): Promise<{
         status: project.status,
         priority: project.priority,
         progress,
+        okrObjective: project.okr_objective ?? null,
+        okrKeyResults: okrKeyResults,
+        riskRegister: riskRegister,
         startDate: project.start_date,
         endDate: project.end_date,
         updatedAt: project.updated_at,

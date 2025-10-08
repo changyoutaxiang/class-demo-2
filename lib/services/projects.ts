@@ -1,6 +1,25 @@
 import { supabase } from '@/lib/supabase/client'
-import type {} from '@/types/database'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
+import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
+import type { Json } from '@/lib/supabase/database.types'
+
+function parseJsonArray<T>(value: unknown, fallback: T[] = []): T[] {
+  if (Array.isArray(value)) {
+    return value as T[]
+  }
+
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? (parsed as T[]) : fallback
+    } catch (error) {
+      console.warn('Failed to parse JSON array field:', error)
+      return fallback
+    }
+  }
+
+  return fallback
+}
 
 // 获取所有项目组
 export async function getProjectGroups() {
@@ -31,7 +50,9 @@ export async function getProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),
@@ -66,6 +87,8 @@ export async function getProjects() {
 
     // 计算预算汇总信息
     const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
     return {
       ...project,
@@ -84,6 +107,9 @@ export async function getProjects() {
       tasks_actual_cost: budgetSummary.tasksActualCost,
       budget_utilization: budgetSummary.budgetUtilization,
       cost_performance: budgetSummary.costPerformance,
+      okr_objective: project.okr_objective || null,
+      okr_key_results: okrKeyResults,
+      risk_register: riskRegister,
     }
   })
 
@@ -102,6 +128,9 @@ export async function createProject(project: {
   owner?: string
   budget?: string
   actual_cost?: string
+  okr_objective?: string | null
+  okr_key_results?: ProjectKeyResult[]
+  risk_register?: ProjectRiskEntry[]
 }) {
 
   try {
@@ -124,6 +153,15 @@ export async function createProject(project: {
         start_date: project.start_date || null,
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
         owner: project.owner || null,
+        okr_objective: project.okr_objective || null,
+        okr_key_results:
+          project.okr_key_results && project.okr_key_results.length > 0
+            ? (project.okr_key_results as unknown as Json)
+            : ([] as unknown as Json),
+        risk_register:
+          project.risk_register && project.risk_register.length > 0
+            ? (project.risk_register as unknown as Json)
+            : ([] as unknown as Json),
         user_id: user.id,
         created_by: user.id,
       })
@@ -193,6 +231,19 @@ export async function updateProject(id: string, updates: unknown) {
   if (updatesObj.start_date !== undefined) dbUpdates.start_date = updatesObj.start_date
   if (updatesObj.end_date !== undefined) dbUpdates.estimated_end_date = updatesObj.end_date
   if (updatesObj.owner !== undefined) dbUpdates.owner = updatesObj.owner
+  if (updatesObj.okr_objective !== undefined) dbUpdates.okr_objective = updatesObj.okr_objective
+  if (updatesObj.okr_key_results !== undefined) {
+    const okrs = Array.isArray(updatesObj.okr_key_results)
+      ? updatesObj.okr_key_results
+      : parseJsonArray<ProjectKeyResult>(updatesObj.okr_key_results);
+    dbUpdates.okr_key_results = okrs ? (okrs as unknown as Json) : ([] as unknown as Json);
+  }
+  if (updatesObj.risk_register !== undefined) {
+    const risks = Array.isArray(updatesObj.risk_register)
+      ? updatesObj.risk_register
+      : parseJsonArray<ProjectRiskEntry>(updatesObj.risk_register);
+    dbUpdates.risk_register = risks ? (risks as unknown as Json) : ([] as unknown as Json);
+  }
 
   const { data, error } = await supabase
     .from('projects')
@@ -282,7 +333,12 @@ export async function updateProject(id: string, updates: unknown) {
     }
   }
 
-  return data
+  return {
+    ...data,
+    okr_objective: data?.okr_objective ?? null,
+    okr_key_results: parseJsonArray<ProjectKeyResult>(data?.okr_key_results),
+    risk_register: parseJsonArray<ProjectRiskEntry>(data?.risk_register),
+  }
 }
 
 // 删除项目
@@ -355,11 +411,17 @@ export async function getProject(id: string) {
   // 添加预算信息到项目对象
   // 注意: 返回的数据包含is_archived字段，前端应据此显示归档状态
   const budget = data.project_budgets?.[0]
+  const okrKeyResults = parseJsonArray<ProjectKeyResult>(data.okr_key_results)
+  const riskRegister = parseJsonArray<ProjectRiskEntry>(data.risk_register)
+
   return {
     ...data,
     budget: budget?.total_budget || null,
     total_budget: budget?.total_budget || null,
     actual_cost: budget?.actual_cost || null,
+    okr_objective: data.okr_objective || null,
+    okr_key_results: okrKeyResults,
+    risk_register: riskRegister,
   }
 }
 /**
@@ -415,7 +477,12 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
     throw error
   }
 
-  return data
+  return {
+    ...data,
+    okr_objective: data?.okr_objective ?? null,
+    okr_key_results: parseJsonArray<ProjectKeyResult>(data?.okr_key_results),
+    risk_register: parseJsonArray<ProjectRiskEntry>(data?.risk_register),
+  }
 }
 
 /**
@@ -456,7 +523,9 @@ export async function getFeaturedProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),
@@ -493,6 +562,8 @@ export async function getFeaturedProjects() {
 
     // 计算预算汇总信息
     const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
     return {
       ...project,
@@ -511,6 +582,9 @@ export async function getFeaturedProjects() {
       tasks_actual_cost: budgetSummary.tasksActualCost,
       budget_utilization: budgetSummary.budgetUtilization,
       cost_performance: budgetSummary.costPerformance,
+      okr_objective: project.okr_objective || null,
+      okr_key_results: okrKeyResults,
+      risk_register: riskRegister,
     }
   })
 
@@ -553,7 +627,12 @@ export async function toggleArchiveProject(projectId: string, isArchived: boolea
     throw error
   }
 
-  return data
+  return {
+    ...data,
+    okr_objective: data?.okr_objective ?? null,
+    okr_key_results: parseJsonArray<ProjectKeyResult>(data?.okr_key_results),
+    risk_register: parseJsonArray<ProjectRiskEntry>(data?.risk_register),
+  }
 }
 
 /**
@@ -584,7 +663,9 @@ export async function getArchivedProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),
@@ -619,6 +700,8 @@ export async function getArchivedProjects() {
 
     // 计算预算汇总信息
     const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
     return {
       ...project,
@@ -637,6 +720,9 @@ export async function getArchivedProjects() {
       tasks_actual_cost: budgetSummary.tasksActualCost,
       budget_utilization: budgetSummary.budgetUtilization,
       cost_performance: budgetSummary.costPerformance,
+      okr_objective: project.okr_objective || null,
+      okr_key_results: okrKeyResults,
+      risk_register: riskRegister,
     }
   })
 

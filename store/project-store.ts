@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { Project } from '@/types';
-import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
+import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
+import { Tables, TablesInsert, TablesUpdate, Json } from '@/lib/supabase/database.types';
 
 // 类型辅助：将数据库返回的项目数据转换为 Project 类型
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -12,9 +13,35 @@ type DbProjectUpdate = TablesUpdate<'projects'>;
 
 // 辅助函数：标准化项目数据（处理字段兼容性）
 // 注意：这里简单地将 DbProject 转换为 Project，扩展字段由外部查询提供
+function ensureArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) {
+    return value as T[];
+  }
+
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch (error) {
+      console.warn('Failed to parse project JSON array field:', error);
+      return [];
+    }
+  }
+
+  return [];
+}
+
 function normalizeProject(dbProject: unknown): Project {
-  // 直接返回数据库数据，Project 类型允许额外的扩展字段
-  return dbProject as Project;
+  const project = dbProject as Record<string, unknown>;
+  const okrKeyResults = ensureArray<ProjectKeyResult>(project.okr_key_results);
+  const riskRegister = ensureArray<ProjectRiskEntry>(project.risk_register);
+
+  return {
+    ...(project as Record<string, unknown>),
+    okr_objective: (project.okr_objective as string | null | undefined) ?? null,
+    okr_key_results: okrKeyResults,
+    risk_register: riskRegister,
+  } as Project;
 }
 
 // 辅助函数：统一错误消息提取
@@ -140,6 +167,9 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_utilization,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
+        budget_detail,
+        okr_key_results,
+        risk_register,
         ...dbFields
       } = project;
 
@@ -149,6 +179,12 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         name: dbFields.name || '', // 确保 name 是必填的
         user_id: dbFields.user_id || '', // 确保 user_id 是必填的
         is_archived: false,
+        okr_key_results: okr_key_results && okr_key_results.length > 0
+          ? (okr_key_results as unknown as Json)
+          : ([] as unknown as Json),
+        risk_register: risk_register && risk_register.length > 0
+          ? (risk_register as unknown as Json)
+          : ([] as unknown as Json),
       };
 
       // 调试日志：查看实际传递的数据
@@ -199,20 +235,31 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_utilization,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        budget_detail,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        okr_key_results,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        risk_register,
         ...dbFields
       } = updates;
 
-      // 调试日志：查看实际更新的数据
-      console.log('更新项目 - 传入数据:', {
-        id: id,
-        budget: dbFields.budget,
-        budget_type: typeof dbFields.budget,
-        全部更新: dbFields
-      });
+      const dbUpdates = dbFields as DbProjectUpdate;
+
+      if (okr_key_results !== undefined) {
+        dbUpdates.okr_key_results = okr_key_results
+          ? (okr_key_results as unknown as Json)
+          : ([] as unknown as Json);
+      }
+      if (risk_register !== undefined) {
+        dbUpdates.risk_register = risk_register
+          ? (risk_register as unknown as Json)
+          : ([] as unknown as Json);
+      }
 
       const { data, error } = await supabase
         .from('projects')
-        .update(dbFields)
+        .update(dbUpdates)
         .eq('id', id)
         .select()
         .single();
