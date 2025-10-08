@@ -26,6 +26,9 @@ export const project1 = {
   project_groups: projectGroup1,
   tasks: allTasks,
   project_budgets: [budget1],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 export const project2 = {
@@ -47,6 +50,9 @@ export const project2 = {
   project_groups: projectGroup2,
   tasks: [taskTodo, taskInProgress],
   project_budgets: [budget2],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 export const project3Archived = {
@@ -68,6 +74,9 @@ export const project3Archived = {
   project_groups: projectGroup1,
   tasks: [taskDone],
   project_budgets: [budget3],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 export const project4Featured = {
@@ -89,6 +98,9 @@ export const project4Featured = {
   project_groups: projectGroup1,
   tasks: [taskTodo, taskDone, taskBlocked],
   project_budgets: [],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 export const project5Featured = {
@@ -110,6 +122,9 @@ export const project5Featured = {
   project_groups: projectGroup2,
   tasks: [],
   project_budgets: [],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 export const project6Featured = {
@@ -131,6 +146,9 @@ export const project6Featured = {
   project_groups: projectGroup1,
   tasks: [],
   project_budgets: [],
+  okr_objective: null,
+  okr_key_results: [],
+  risk_register: [],
 }
 
 // 所有未归档项目

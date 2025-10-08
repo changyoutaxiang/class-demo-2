@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { Project } from '@/types';
+import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
 import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
 
 // 类型辅助：将数据库返回的项目数据转换为 Project 类型
@@ -12,9 +13,35 @@ type DbProjectUpdate = TablesUpdate<'projects'>;
 
 // 辅助函数：标准化项目数据（处理字段兼容性）
 // 注意：这里简单地将 DbProject 转换为 Project，扩展字段由外部查询提供
+function ensureArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) {
+    return value as T[];
+  }
+
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch (error) {
+      console.warn('Failed to parse project JSON array field:', error);
+      return [];
+    }
+  }
+
+  return [];
+}
+
 function normalizeProject(dbProject: unknown): Project {
-  // 直接返回数据库数据，Project 类型允许额外的扩展字段
-  return dbProject as Project;
+  const project = dbProject as Record<string, unknown>;
+  const okrKeyResults = ensureArray<ProjectKeyResult>(project.okr_key_results);
+  const riskRegister = ensureArray<ProjectRiskEntry>(project.risk_register);
+
+  return {
+    ...(project as Record<string, unknown>),
+    okr_objective: (project.okr_objective as string | null | undefined) ?? null,
+    okr_key_results: okrKeyResults,
+    risk_register: riskRegister,
+  } as Project;
 }
 
 // 辅助函数：统一错误消息提取

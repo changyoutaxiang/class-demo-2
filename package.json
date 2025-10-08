@@ -20,6 +20,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "backup:test-data": "tsx scripts/backup-test-data.ts",
+    "backup:notebooks": "tsx --env-file=.env.local scripts/backup-notebooks.ts",
     "test:cov:backup": "vitest run --coverage && tsx scripts/backup-test-data.ts",
     "setup-storage": "npx tsx --env-file=.env.local scripts/setup-storage.ts",
     "test:ai-api": "tsx --env-file=.env.local test-ai-conversation-api.ts",

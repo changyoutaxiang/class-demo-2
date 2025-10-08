@@ -53,8 +53,43 @@ export interface TaskWithFields extends Omit<Task, 'name' | 'owner' | 'subtasks'
 // ✅ 项目组：直接使用数据库类型
 export type ProjectGroup = Tables<'project_groups'>
 
+// ============================================
+// 项目扩展字段（OKR / 风险）
+// ============================================
+
+export type ProjectKeyResultStatus = 'not_started' | 'on_track' | 'at_risk' | 'off_track' | 'completed'
+
+export interface ProjectKeyResult {
+  id?: string | null
+  title: string
+  description?: string | null
+  metric?: string | null
+  unit?: string | null
+  current?: number | null
+  target?: number | null
+  progress?: number | null
+  status?: ProjectKeyResultStatus | null
+}
+
+export type ProjectRiskSeverity = 'low' | 'medium' | 'high' | 'critical'
+export type ProjectRiskStatus = 'open' | 'monitoring' | 'mitigating' | 'resolved' | 'closed'
+
+export interface ProjectRiskEntry {
+  id?: string | null
+  title: string
+  description?: string | null
+  category?: string | null
+  owner?: string | null
+  status?: ProjectRiskStatus | null
+  impact?: ProjectRiskSeverity | null
+  likelihood?: ProjectRiskSeverity | null
+  mitigation?: string | null
+  contingency?: string | null
+  dueDate?: string | null
+}
+
 // ✅ 项目：直接使用数据库类型，扩展额外字段
-export type Project = Tables<'projects'> & {
+export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_register'> & {
   // 预算信息（从project_budgets表关联）
   budget?: ProjectBudget
   // 预算汇总信息
@@ -68,6 +103,9 @@ export type Project = Tables<'projects'> & {
   tasks?: Task[]
   // 项目成员（可选，用于级联查询）
   members?: ProjectMember[]
+  // OKR 与风险
+  okr_key_results: ProjectKeyResult[]
+  risk_register: ProjectRiskEntry[]
 }
 
 // ✅ 子任务：直接使用数据库类型，扩展额外字段
