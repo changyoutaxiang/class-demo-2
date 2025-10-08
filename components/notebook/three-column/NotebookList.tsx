@@ -196,6 +196,9 @@ export function NotebookList({
               isFavorite={notebook.is_favorite}
               isSelected={selectedNotebookId === notebook.id}
               onClick={() => onSelectNotebook(notebook.id)}
+              aiSummary={notebook.ai_summary}
+              aiKeywords={notebook.ai_keywords}
+              aiQualityScore={notebook.ai_quality_score}
             />
           ))
         )}

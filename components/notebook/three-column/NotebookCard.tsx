@@ -13,6 +13,8 @@ import {
   AlertCircle,
   Code,
   TrendingUp,
+  Sparkles,
+  Tag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
@@ -29,6 +31,10 @@ interface NotebookCardProps {
   author?: string;
   isSelected: boolean;
   onClick: () => void;
+  // AI 相关字段
+  aiSummary?: string | null;
+  aiKeywords?: string[] | null;
+  aiQualityScore?: number | null;
 }
 
 export function NotebookCard({
@@ -42,6 +48,9 @@ export function NotebookCard({
   author,
   isSelected,
   onClick,
+  aiSummary,
+  aiKeywords,
+  aiQualityScore,
 }: NotebookCardProps) {
   // 生成内容预览（去除 Markdown 标记）
   const getContentPreview = (text: string, maxLength: number = 100) => {
@@ -172,16 +181,55 @@ export function NotebookCard({
         </span>
       </div>
 
-      {/* 内容预览 */}
-      {content && (
+      {/* AI 摘要或内容预览 */}
+      {aiSummary ? (
+        <div className="mb-2">
+          <div className="flex items-center gap-1 mb-1">
+            <Sparkles className="h-3 w-3 text-purple-400" />
+            <span className="text-xs text-purple-400 font-medium">AI 摘要</span>
+          </div>
+          <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
+            {aiSummary}
+          </p>
+        </div>
+      ) : content ? (
         <p className="text-xs text-gray-400 line-clamp-2 mb-2 leading-relaxed">
           {getContentPreview(content)}
         </p>
+      ) : null}
+
+      {/* AI 关键词 */}
+      {aiKeywords && aiKeywords.length > 0 && (
+        <div className="flex items-center gap-1 mb-2 flex-wrap">
+          <Tag className="h-3 w-3 text-muted-foreground" />
+          {aiKeywords.slice(0, 3).map((keyword, index) => (
+            <span
+              key={index}
+              className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400"
+            >
+              {keyword}
+            </span>
+          ))}
+          {aiKeywords.length > 3 && (
+            <span className="text-xs text-muted-foreground">+{aiKeywords.length - 3}</span>
+          )}
+        </div>
       )}
 
       {/* 底部信息 */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center gap-3">
+          {aiQualityScore !== null && aiQualityScore !== undefined && (
+            <span className={cn(
+              "flex items-center gap-1 font-medium",
+              aiQualityScore >= 90 ? 'text-green-400' :
+              aiQualityScore >= 70 ? 'text-blue-400' :
+              aiQualityScore >= 50 ? 'text-yellow-400' : 'text-red-400'
+            )}>
+              <Sparkles className="h-3 w-3" />
+              {aiQualityScore}
+            </span>
+          )}
           {attachmentCount > 0 && (
             <span className="flex items-center gap-1">
               <Paperclip className="h-3 w-3" />
