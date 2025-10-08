@@ -11,7 +11,6 @@ import {
   Heading3,
   List,
   ListOrdered,
-  ListTodo,
   Quote,
   Link as LinkIcon,
   Image as ImageIcon,
@@ -112,13 +111,6 @@ export function EditorToolbar({
       label: '有序列表',
       onClick: () => editor.chain().focus().toggleOrderedList().run(),
       isActive: () => editor.isActive('orderedList'),
-    },
-    {
-      name: 'taskList',
-      icon: ListTodo,
-      label: '任务列表',
-      onClick: () => editor.chain().focus().toggleTaskList().run(),
-      isActive: () => editor.isActive('taskList'),
     },
   ];
 

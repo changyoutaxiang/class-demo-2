@@ -193,7 +193,7 @@ export function TiptapEditor({
     <div className={`tiptap-editor-wrapper ${className}`}>
       <EditorContent 
         editor={editor}
-        className="prose prose-invert max-w-none"
+        className="max-w-none"
       />
       
       <style jsx global>{`
@@ -301,8 +301,8 @@ export function TiptapEditor({
         }
 
         .ProseMirror ul[data-type="taskList"] li {
-          display: flex;
-          align-items: flex-start;
+          display: flex !important;
+          align-items: flex-start !important;
           margin: 0.5em 0;
           padding: 0;
           position: relative;
@@ -312,7 +312,7 @@ export function TiptapEditor({
           flex: 0 0 auto;
           margin: 0;
           padding: 0;
-          margin-right: 0.75rem;
+          margin-right: 1rem !important;
           user-select: none;
           display: flex;
           align-items: flex-start;
