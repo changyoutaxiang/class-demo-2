@@ -5,10 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useNotebookStore } from '@/store/notebookStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
-import { useTiptapEditor } from '@/lib/feature-flags';
 import type { Editor } from '@tiptap/react';
 import {
   ArrowLeft,
@@ -17,15 +15,6 @@ import {
   Check,
   Loader2,
   Edit3,
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Quote,
-  Heading2,
-  Link2,
-  Wand2,
-  Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -60,12 +49,8 @@ export default function NotebookEditPage() {
   const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
   const [polishDialogOpen, setPolishDialogOpen] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const titleGenerateTimeoutRef = useRef<NodeJS.Timeout>();
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
-  
-  // 功能开关：是否使用 Tiptap 编辑器
-  const enableTiptap = useTiptapEditor();
 
   useEffect(() => {
     fetchNotebook(id);
@@ -79,13 +64,6 @@ export default function NotebookEditPage() {
     }
   }, [currentNotebook]);
 
-  // 自动调整文本框高度
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [content]);
 
   const handleSave = async () => {
     if (!currentNotebook || isSaving) return;
@@ -198,50 +176,6 @@ export default function NotebookEditPage() {
     { value: 'technical_spec', label: '技术方案' },
     { value: 'progress_report', label: '进度报告' },
   ];
-
-  // 简单的文本格式化函数
-  const insertFormatting = (format: string) => {
-    if (!textareaRef.current) return;
-
-    const textarea = textareaRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = content.substring(start, end);
-    let newText = '';
-
-    switch (format) {
-      case 'bold':
-        newText = `**${selectedText || '粗体文本'}**`;
-        break;
-      case 'italic':
-        newText = `*${selectedText || '斜体文本'}*`;
-        break;
-      case 'heading':
-        newText = `## ${selectedText || '标题'}`;
-        break;
-      case 'list':
-        newText = `- ${selectedText || '列表项'}`;
-        break;
-      case 'ordered':
-        newText = `1. ${selectedText || '有序列表项'}`;
-        break;
-      case 'quote':
-        newText = `> ${selectedText || '引用文本'}`;
-        break;
-      case 'link':
-        newText = `[${selectedText || '链接文本'}](url)`;
-        break;
-    }
-
-    const newContent = content.substring(0, start) + newText + content.substring(end);
-    handleAutoSave(newContent);
-
-    // 恢复光标位置
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + newText.length, start + newText.length);
-    }, 0);
-  };
 
   if (isLoading && !currentNotebook) {
     return (
@@ -366,7 +300,6 @@ export default function NotebookEditPage() {
                   updateNotebook(id, { title });
                 }
                 setIsEditingTitle(false);
-                textareaRef.current?.focus();
               }
             }}
             className="text-3xl font-bold border-none shadow-none focus-visible:ring-0 px-0 mb-6"
@@ -383,149 +316,30 @@ export default function NotebookEditPage() {
           </div>
         )}
 
-        {/* 根据功能开关显示不同的编辑器 */}
-        {enableTiptap ? (
-          <>
-            {/* Tiptap 富文本编辑器工具栏 */}
-            {editorInstance && (
-              <EditorToolbar
-                editor={editorInstance}
-                onAIAction={(action) => {
-                  if (action === 'title') {
-                    handleGenerateTitle();
-                  } else if (action === 'polish') {
-                    setPolishDialogOpen(true);
-                  }
-                }}
-                showAIButtons={true}
-              />
-            )}
-            
-            {/* Tiptap 编辑器 */}
-            <TiptapEditor
-              initialContent={content}
-              placeholder="开始记录项目知识..."
-              onChange={handleAutoSave}
-              onEditorReady={setEditorInstance}
-              editable={true}
-              className="min-h-[500px]"
-              autoSaveDelay={3000}
-            />
-          </>
-        ) : (
-          <>
-            {/* 传统的格式化工具栏 */}
-            <div className="flex items-center gap-1 pb-3 mb-4 border-b">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('bold')}
-                title="粗体"
-              >
-                <Bold className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('italic')}
-                title="斜体"
-              >
-                <Italic className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('heading')}
-                title="标题"
-              >
-                <Heading2 className="h-4 w-4" />
-              </Button>
-              <div className="w-px h-6 bg-border mx-1" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('list')}
-                title="无序列表"
-              >
-                <List className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('ordered')}
-                title="有序列表"
-              >
-                <ListOrdered className="h-4 w-4" />
-              </Button>
-              <div className="w-px h-6 bg-border mx-1" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('quote')}
-                title="引用"
-              >
-                <Quote className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => insertFormatting('link')}
-                title="链接"
-              >
-                <Link2 className="h-4 w-4" />
-              </Button>
-              <div className="w-px h-6 bg-border mx-1" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => handleGenerateTitle()}
-                disabled={isGeneratingTitle || !content}
-                title="AI生成标题"
-              >
-                {isGeneratingTitle ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Wand2 className="h-4 w-4" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setPolishDialogOpen(true)}
-                disabled={!content}
-                title="AI文本润色"
-              >
-                <Sparkles className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* 传统 Textarea 编辑器 */}
-            <Textarea
-              ref={textareaRef}
-              value={content}
-              onChange={(e) => handleAutoSave(e.target.value)}
-              placeholder="开始输入..."
-              className={cn(
-                "w-full resize-none border-none shadow-none focus-visible:ring-0",
-                "text-base leading-relaxed min-h-[500px]",
-                "px-0 py-2",
-                "placeholder:text-muted-foreground/50"
-              )}
-              style={{
-                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif',
-              }}
-            />
-          </>
+        {/* Tiptap 富文本编辑器 */}
+        {editorInstance && (
+          <EditorToolbar
+            editor={editorInstance}
+            onAIAction={(action) => {
+              if (action === 'title') {
+                handleGenerateTitle();
+              } else if (action === 'polish') {
+                setPolishDialogOpen(true);
+              }
+            }}
+            showAIButtons={true}
+          />
         )}
+        
+        <TiptapEditor
+          initialContent={content}
+          placeholder="开始记录项目知识..."
+          onChange={handleAutoSave}
+          onEditorReady={setEditorInstance}
+          editable={true}
+          className="min-h-[500px]"
+          autoSaveDelay={3000}
+        />
 
         {/* 底部提示 */}
         <div className="mt-12 pt-6 border-t text-sm text-muted-foreground">
