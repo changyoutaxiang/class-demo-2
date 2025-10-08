@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
@@ -32,11 +32,20 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   
   const currentNotebook =
     (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
       ? storeCurrentNotebook
       : notebooks.find((nb) => nb.id === notebookId);
+
+  // 当笔记标题为“未命名笔记”时自动聚焦并选中文字
+  useEffect(() => {
+    if (currentNotebook?.title === '未命名笔记' && titleInputRef.current) {
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [currentNotebook?.id, currentNotebook?.title]);
 
   const handleContentChange = async (markdown: string) => {
     if (!notebookId) return;
@@ -143,6 +152,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       <div className="border-b border-border px-6 py-3 flex items-center justify-between">
         <div className="flex-1">
           <input
+            ref={titleInputRef}
             type="text"
             value={currentNotebook.title}
             onChange={(e) =>

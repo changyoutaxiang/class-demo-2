@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookList } from '@/components/notebook/three-column/NotebookList';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
-import { CreateNotebookDialog } from '@/components/notebook/CreateNotebookDialog';
 import { useNotebookStore } from '@/store/notebookStore';
 
 // 三栏布局内容组件
@@ -15,7 +14,6 @@ interface NotebooksContentProps {
 }
 
 function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
-  const router = useRouter();
   const { fetchNotebooks, fetchNotebook } = useNotebookStore();
 
   // 状态管理
@@ -23,7 +21,6 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     projectId || null
   );
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
 
   // 工具函数：判断是否为真实项目 ID
@@ -60,7 +57,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 处理项目选择：只更新状态，不调用 API（由前端过滤）
-  const handleProjectSelect = (id: string, type: string) => {
+  const handleProjectSelect = (id: string) => {
     setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
     // 不再调用 fetchNotebooks，由 NotebookList 组件在前端过滤
@@ -73,17 +70,46 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     await fetchNotebook(notebookId);
   };
 
-  // 处理创建笔记
+  // 处理创建笔记：直接创建无需弹窗
   const handleCreateNotebook = async () => {
-    setCreateDialogOpen(true);
+    try {
+      const { createNotebook } = useNotebookStore.getState();
+      
+      // 确定分类（项目组）
+      let categoryId = '';
+      if (isRealProjectId(selectedProjectId)) {
+        // 如果选中的是真实项目，获取其所属项目组
+        const project = projects.find(p => p.id === selectedProjectId);
+        categoryId = project?.project_group_id || '';
+      }
+      
+      // 如果没有找到项目组，获取第一个可用的项目组
+      if (!categoryId) {
+        const { getNotebookCategoriesWithCache } = await import('@/lib/services/notebook-categories');
+        const categories = await getNotebookCategoriesWithCache();
+        if (categories.length > 0) {
+          categoryId = categories[0].id;
+        }
+      }
+      
+      // 直接创建笔记
+      const notebook = await createNotebook({
+        category: categoryId,
+        title: '未命名笔记',
+        type: 'project_overview',
+        project_id: isRealProjectId(selectedProjectId) ? selectedProjectId! : undefined,
+        task_id: taskId,
+      });
+      
+      // 立即选中并跳转到编辑器
+      setSelectedNotebookId(notebook.id);
+      await fetchNotebook(notebook.id);
+      refreshNotebooks();
+    } catch (error) {
+      console.error('创建笔记失败:', error);
+    }
   };
 
-  // 创建成功后的回调
-  const handleNotebookCreated = (notebookId: string) => {
-    setCreateDialogOpen(false);
-    setSelectedNotebookId(notebookId);
-    refreshNotebooks();
-  };
 
   // 笔记删除后的回调
   const handleNotebookDeleted = () => {
@@ -130,14 +156,6 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         </div>
       </div>
 
-      {/* 创建笔记对话框 */}
-      <CreateNotebookDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
-        projectId={selectedProjectId || undefined}
-        taskId={taskId}
-        onSuccess={handleNotebookCreated}
-      />
     </>
   );
 }
