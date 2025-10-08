@@ -297,29 +297,51 @@ export function TiptapEditor({
         .ProseMirror ul[data-type="taskList"] {
           list-style: none;
           padding-left: 0;
+          margin: 1em 0;
         }
 
         .ProseMirror ul[data-type="taskList"] li {
           display: flex;
           align-items: flex-start;
-          gap: 0.5rem;
+          gap: 0.75rem;
+          margin: 0.5em 0;
+          padding: 0.25rem 0;
         }
 
         .ProseMirror ul[data-type="taskList"] li > label {
           flex: 0 0 auto;
-          margin-right: 0.5rem;
+          margin: 0;
+          padding: 0;
           user-select: none;
+          display: flex;
+          align-items: center;
+          height: 1.75em;
         }
 
         .ProseMirror ul[data-type="taskList"] li > div {
           flex: 1 1 auto;
+          min-width: 0;
         }
 
         .ProseMirror ul[data-type="taskList"] input[type="checkbox"] {
           cursor: pointer;
-          width: 1.2em;
-          height: 1.2em;
-          margin-top: 0.2em;
+          width: 1.1em;
+          height: 1.1em;
+          margin: 0;
+          flex-shrink: 0;
+          border-radius: 0.25rem;
+          border: 2px solid #6b7280;
+          background-color: transparent;
+          transition: all 0.2s ease;
+        }
+
+        .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:checked {
+          background-color: #3b82f6;
+          border-color: #3b82f6;
+        }
+
+        .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:hover {
+          border-color: #9ca3af;
         }
 
         /* 引用样式 */
