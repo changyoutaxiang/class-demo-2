@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Star, Trash2, MoreVertical, Share2, History, Archive, ArchiveRestore } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
@@ -25,19 +25,22 @@ interface NotebookEditorProps {
 }
 
 export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditorProps) {
-  const { notebooks, updateNotebook, deleteNotebook } = useNotebookStore();
+  const { notebooks, currentNotebook: storeCurrentNotebook, updateNotebook, deleteNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
-  const currentNotebook = notebooks.find((nb) => nb.id === notebookId);
+  const currentNotebook =
+    (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
+      ? storeCurrentNotebook
+      : notebooks.find((nb) => nb.id === notebookId);
 
   const handleContentChange = async (markdown: string) => {
-    if (!currentNotebook) return;
+    if (!notebookId) return;
 
     setIsSaving(true);
     try {
-      await updateNotebook(currentNotebook.id, {
+      await updateNotebook(notebookId, {
         content: markdown,
       });
     } catch (error) {
@@ -196,6 +199,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
       {/* 编辑器主体 */}
       <div className="flex-1 overflow-y-auto">
         <TiptapEditor
+          key={currentNotebook.id}
           initialContent={currentNotebook.content || ''}
           placeholder="开始编写你的笔记..."
           onChange={handleContentChange}
