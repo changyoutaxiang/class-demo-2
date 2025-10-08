@@ -25,10 +25,22 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
+  // 工具函数：判断是否为真实项目 ID
+  const isRealProjectId = (id: string | null): boolean => {
+    return !!(id && 
+      !['all', 'favorites', 'trash', 'independent', 'projects'].includes(id) &&
+      !id.startsWith('group-'));
+  };
+
+  // 刷新笔记列表
+  const refreshNotebooks = () => {
+    fetchNotebooks(isRealProjectId(selectedProjectId) ? { project_id: selectedProjectId! } : {});
+  };
+
   // 初始化数据
   useEffect(() => {
-    fetchNotebooks({ project_id: selectedProjectId || undefined });
-  }, [fetchNotebooks, selectedProjectId]);
+    refreshNotebooks();
+  }, [selectedProjectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 处理项目选择
   const handleProjectSelect = (id: string, type: string) => {
@@ -79,15 +91,13 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const handleNotebookCreated = (notebookId: string) => {
     setCreateDialogOpen(false);
     setSelectedNotebookId(notebookId);
-    // 刷新笔记列表
-    fetchNotebooks({ project_id: selectedProjectId || undefined });
+    refreshNotebooks();
   };
 
   // 笔记删除后的回调
   const handleNotebookDeleted = () => {
     setSelectedNotebookId(null);
-    // 刷新笔记列表
-    fetchNotebooks({ project_id: selectedProjectId || undefined });
+    refreshNotebooks();
   };
 
   return (
