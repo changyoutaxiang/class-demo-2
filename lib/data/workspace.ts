@@ -52,7 +52,7 @@ const ENABLE_RUNTIME_VALIDATION =
  * 逻辑：
  * - 查询 is_featured = true 的项目
  * - 包含项目的基本信息和统计数据
- * - 最多返回 6 个项目
+ * - 最多返回 3 个项目
  * - 按更新时间倒序排列
  *
  * @returns { data, error } - 数据和错误信息
@@ -91,7 +91,7 @@ export async function getFeaturedProjects(): Promise<{
       )
       .eq('is_featured', true)
       .order('updated_at', { ascending: false })
-      .limit(6);
+      .limit(3);
 
     if (error) {
       throw mapSupabaseError(error);
@@ -482,7 +482,7 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
  * 逻辑：
  * - 查询 is_featured = true 的笔记本/文档
  * - 包含文档的基本信息和最后更新时间
- * - 最多返回 6 个文档
+ * - 最多返回 3 个文档
  * - 按更新时间倒序排列
  *
  * @returns { data, error } - 数据和错误信息
@@ -510,7 +510,7 @@ export async function getFeaturedDocuments(): Promise<{
       )
       .eq('is_featured', true)
       .order('updated_at', { ascending: false })
-      .limit(6);
+      .limit(3);
 
     if (error) {
       throw mapSupabaseError(error);

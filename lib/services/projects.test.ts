@@ -387,11 +387,11 @@ describe('Projects Service', () => {
   })
 
   describe('toggleFeaturedProject()', () => {
-    it('应该成功标记为重点项目（数量 < 6）', async () => {
+    it('应该成功标记为重点项目（数量 < 3）', async () => {
       setTableResponses('projects', {
         select: [
-          { data: featuredProjects.slice(0, 3), error: null }, // 当前有3个
-          { data: featuredProjects.slice(0, 3), error: null },
+          { data: featuredProjects.slice(0, 2), error: null }, // 当前有2个
+          { data: featuredProjects.slice(0, 2), error: null },
         ],
         update: { data: { ...projects.project2, is_featured: true }, error: null },
       })
@@ -411,27 +411,24 @@ describe('Projects Service', () => {
       expect(result.is_featured).toBe(false)
     })
 
-    it('应该在超过 6 个限制时抛出错误', async () => {
-      // 构造6个已有的重点项目
-      const sixProjects = [
+    it('应该在超过 3 个限制时抛出错误', async () => {
+      // 构造3个已有的重点项目
+      const threeProjects = [
         projects.project1,
         projects.project4Featured,
         projects.project5Featured,
-        projects.project6Featured,
-        { ...projects.project2, id: 'proj_007', is_featured: true },
-        { ...projects.project2, id: 'proj_008', is_featured: true },
       ]
 
       setTableResponses('projects', {
         select: [
-          { data: sixProjects, error: null },
-          { data: sixProjects, error: null },
+          { data: threeProjects, error: null },
+          { data: threeProjects, error: null },
         ],
       })
 
       await expect(
         toggleFeaturedProject('proj_009', true)
-      ).rejects.toThrow('最多只能标记6个重点项目')
+      ).rejects.toThrow('最多只能标记3个重点项目')
     })
 
     it('应该处理查询重点项目数量错误', async () => {
@@ -449,7 +446,7 @@ describe('Projects Service', () => {
   })
 
   describe('getFeaturedProjects()', () => {
-    it('应该成功获取重点项目（最多6个，未归档）', async () => {
+    it('应该成功获取重点项目（最多3个，未归档）', async () => {
       setTableResponses('projects', {
         select: { data: featuredProjects, error: null },
       })
