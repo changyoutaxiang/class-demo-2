@@ -5,10 +5,17 @@ import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 }
 import { cn } from '@/lib/utils';
 import { useNotebookStore } from '@/store/notebookStore';
 
+interface ProjectGroup {
+  id: string;
+  name: string;
+  icon?: string;
+}
+
 interface Project {
   id: string;
   name: string;
   icon?: string;
+  group_id?: string;
 }
 
 interface TreeNode {
@@ -31,31 +38,88 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
   const { notebooks } = useNotebookStore();
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all', 'projects']));
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
 
-  // 加载项目列表
+  // 加载项目和项目组
   useEffect(() => {
-    async function loadProjects() {
+    async function loadData() {
       setIsLoadingProjects(true);
       try {
-        const response = await fetch('/api/projects');
-        if (response.ok) {
-          const data = await response.json();
-          setProjects(data.data?.projects || data.projects || []);
+        // 加载项目组
+        const groupsResponse = await fetch('/api/project-groups');
+        if (groupsResponse.ok) {
+          const groupsData = await groupsResponse.json();
+          setProjectGroups(groupsData.data?.groups || groupsData.groups || []);
+        }
+
+        // 加载项目
+        const projectsResponse = await fetch('/api/projects');
+        if (projectsResponse.ok) {
+          const projectsData = await projectsResponse.json();
+          setProjects(projectsData.data?.projects || projectsData.projects || []);
         }
       } catch (error) {
-        console.error('加载项目列表失败:', error);
+        console.error('加载数据失败:', error);
       } finally {
         setIsLoadingProjects(false);
       }
     }
-    loadProjects();
+    loadData();
   }, []);
 
   // 计算各个分类的笔记数量
   const favoriteCount = notebooks.filter(n => n.is_favorite).length;
   const archivedCount = notebooks.filter(n => n.is_archived).length;
   const independentCount = notebooks.filter(n => !n.project_id).length;
+
+  // 构建带有项目组的树形结构
+  const buildProjectsTree = (): TreeNode[] => {
+    // 按项目组分组项目
+    const groupedProjects: { [key: string]: Project[] } = {};
+    const ungroupedProjects: Project[] = [];
+
+    projects.forEach(project => {
+      if (project.group_id) {
+        if (!groupedProjects[project.group_id]) {
+          groupedProjects[project.group_id] = [];
+        }
+        groupedProjects[project.group_id].push(project);
+      } else {
+        ungroupedProjects.push(project);
+      }
+    });
+
+    // 构建项目组节点
+    const projectGroupNodes = projectGroups.map(group => ({
+      id: `group-${group.id}`,
+      name: group.name,
+      type: 'folder' as const,
+      icon: group.icon,
+      count: notebooks.filter(n => {
+        const project = projects.find(p => p.id === n.project_id);
+        return project?.group_id === group.id;
+      }).length,
+      children: (groupedProjects[group.id] || []).map(project => ({
+        id: project.id,
+        name: project.name,
+        type: 'project' as const,
+        icon: project.icon,
+        count: notebooks.filter(n => n.project_id === project.id).length,
+      })),
+    }));
+
+    // 添加未分组的项目
+    const ungroupedNodes = ungroupedProjects.map(project => ({
+      id: project.id,
+      name: project.name,
+      type: 'project' as const,
+      icon: project.icon,
+      count: notebooks.filter(n => n.project_id === project.id).length,
+    }));
+
+    return [...projectGroupNodes, ...ungroupedNodes];
+  };
 
   // 构建树形结构数据
   const treeData: TreeNode[] = [
@@ -76,13 +140,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       name: '项目笔记',
       type: 'folder',
       count: notebooks.filter(n => n.project_id).length,
-      children: projects.map(project => ({
-        id: project.id,
-        name: project.name,
-        type: 'project' as const,
-        icon: project.icon,
-        count: notebooks.filter(n => n.project_id === project.id).length,
-      })),
+      children: buildProjectsTree(),
     },
     {
       id: 'independent',

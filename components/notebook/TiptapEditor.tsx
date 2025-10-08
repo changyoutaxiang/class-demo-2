@@ -253,27 +253,10 @@ export function TiptapEditor({
 
   return (
     <div className={`tiptap-editor-wrapper ${className}`}>
-      {/* 调试信息 */}
-      <div className="text-xs text-gray-500 mb-2 p-2 bg-gray-800 rounded">
-        编辑器状态: 
-        {editor.isEditable ? ' ✅ 可编辑' : ' ❌ 不可编辑'} |
-        {editor.isFocused ? ' ✅ 已聚焦' : ' ⚪ 未聚焦'} |
-        内容长度: {editor.getText().length}
-      </div>
-      
-      <div 
-        onClick={() => {
-          console.log('点击编辑区域');
-          editor.commands.focus();
-        }}
-        className="border-2 border-dashed border-blue-500 rounded-lg p-4"
-        style={{ minHeight: '400px' }}
-      >
-        <EditorContent 
-          editor={editor}
-          className="prose prose-invert max-w-none focus:outline-none"
-        />
-      </div>
+      <EditorContent 
+        editor={editor}
+        className="prose prose-invert max-w-none"
+      />
       
       <style jsx global>{`
         /* 编辑器基础样式 */
