@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookList } from '@/components/notebook/three-column/NotebookList';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
+import { AIAssistant } from '@/components/notebook/AIAssistant';
 import { useNotebookStore } from '@/store/notebookStore';
 
 // 三栏布局内容组件
@@ -123,9 +124,22 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     // 不调用 refreshNotebooks()，因为乐观更新已经更新了 store 中的数据
   };
 
+  // 获取当前笔记的 AI 数据
+  const { notebooks, currentNotebook } = useNotebookStore();
+  const notebook = currentNotebook?.id === selectedNotebookId 
+    ? currentNotebook 
+    : notebooks.find(nb => nb.id === selectedNotebookId);
+
+  // AI 分析回调：刷新当前笔记
+  const handleAIAnalyze = async () => {
+    if (selectedNotebookId) {
+      await fetchNotebook(selectedNotebookId);
+    }
+  };
+
   return (
     <>
-      {/* 三栏布局容器 */}
+      {/* 四栏布局容器 */}
       <div className="h-[calc(100vh-4rem)] flex">
         {/* 左侧：项目树 */}
         <div className="w-64 border-r border-border">
@@ -135,7 +149,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
           />
         </div>
 
-        {/* 中间：笔记列表 */}
+        {/* 中左：笔记列表 */}
         <div className="w-80 border-r border-border">
           <NotebookList
             selectedNotebookId={selectedNotebookId}
@@ -146,13 +160,32 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
           />
         </div>
 
-        {/* 右侧：编辑器 */}
-        <div className="flex-1">
+        {/* 中右：编辑器 */}
+        <div className="flex-1 min-w-0">
           <NotebookEditor 
             notebookId={selectedNotebookId}
             onNotebookDeleted={handleNotebookDeleted}
             onNotebookArchived={handleNotebookArchived}
           />
+        </div>
+
+        {/* 右侧：AI 助手 */}
+        <div className="w-80 border-l border-border">
+          {selectedNotebookId && notebook ? (
+            <AIAssistant
+              notebookId={selectedNotebookId}
+              aiMetadata={notebook.ai_metadata}
+              aiSummary={notebook.ai_summary}
+              aiKeywords={notebook.ai_keywords}
+              aiQualityScore={notebook.ai_quality_score}
+              lastAnalysisAt={notebook.last_ai_analysis_at}
+              onAnalyze={handleAIAnalyze}
+            />
+          ) : (
+            <div className="h-full flex items-center justify-center text-muted-foreground">
+              <p className="text-sm">选择一个笔记查看 AI 分析</p>
+            </div>
+          )}
         </div>
       </div>
 
