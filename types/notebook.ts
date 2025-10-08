@@ -3,6 +3,41 @@
 // 从常量文件重新导出分类类型
 export type { NotebookCategory } from '@/lib/constants/notebook-categories';
 
+// AI 元数据类型
+export interface NotebookAIMetadata {
+  // AI 自动生成的摘要（150字左右）
+  summary?: string;
+  
+  // AI 提取的关键词（5-10个）
+  keywords?: string[];
+  
+  // 实体识别
+  entities?: {
+    people?: string[];       // 提及的人员
+    projects?: string[];     // 关联的项目
+    tasks?: string[];        // 关联的任务
+    technologies?: string[]; // 涉及的技术栈
+  };
+  
+  // 情感分析（用于识别风险、问题等）
+  sentiment?: 'positive' | 'neutral' | 'negative';
+  
+  // AI 评估的优先级
+  priority?: 'urgent' | 'high' | 'medium' | 'low';
+  
+  // 提取的行动项
+  actionItems?: string[];
+  
+  // 识别的决策点
+  decisions?: string[];
+  
+  // 文档质量评分（0-100）
+  quality_score?: number;
+  
+  // 质量改进建议
+  quality_suggestions?: string[];
+}
+
 export interface Notebook {
   id: string;
   category?: string | null;  // 项目组ID（顶级分类）
@@ -21,6 +56,13 @@ export interface Notebook {
   is_featured?: boolean;  // 是否标记为重点文档（工作台显示）
   created_at: string;
   updated_at: string;
+  
+  // AI 相关字段
+  ai_metadata?: NotebookAIMetadata | null;
+  ai_summary?: string | null;
+  ai_keywords?: string[] | null;
+  ai_quality_score?: number | null;
+  last_ai_analysis_at?: string | null;
 }
 
 export type NotebookType =

@@ -145,3 +145,19 @@ ${JSON.stringify(projectData, null, 2)}
 }
 
 export const openRouterClient = new OpenRouterClient();
+
+/**
+ * 导出的通用 AI 调用函数
+ * 用于笔记分析等功能
+ */
+export async function callOpenRouter(options: {
+  messages: Array<{ role: string; content: string }>;
+  model?: string;
+  temperature?: number;
+  max_tokens?: number;
+}): Promise<string> {
+  const client = new OpenRouterClient();
+  const modelType = options.model?.includes('reasoning') ? 'reasoning' : 
+                   options.model?.includes('fast') ? 'fast' : 'flagship';
+  return await client.chat(options.messages, modelType);
+}
