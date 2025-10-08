@@ -158,8 +158,9 @@ export function TiptapEditor({
     // 内容更新回调
     onUpdate: ({ editor }) => {
       // 获取 Markdown 格式的内容
-      // tiptap-markdown 使用 getMarkdown() 方法
-      const markdown = editor.storage.markdown?.getMarkdown?.() || editor.getText();
+      // 使用类型断言来访问 markdown storage
+      const storage = editor.storage as any;
+      const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
       debouncedOnChange(markdown);
     },
     
@@ -435,7 +436,8 @@ export function TiptapEditor({
  * 从编辑器实例获取 Markdown 内容
  */
 export function getMarkdownFromEditor(editor: Editor): string {
-  return editor.storage.markdown.getMarkdown();
+  const storage = editor.storage as any;
+  return storage.markdown?.getMarkdown?.() || editor.getText();
 }
 
 /**
