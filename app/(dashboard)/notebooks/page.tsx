@@ -16,7 +16,7 @@ interface NotebooksContentProps {
 
 function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const router = useRouter();
-  const { fetchNotebooks, fetchNotebookById } = useNotebookStore();
+  const { fetchNotebooks, fetchNotebook } = useNotebookStore();
 
   // 状态管理
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -41,7 +41,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const handleNotebookSelect = async (notebookId: string) => {
     setSelectedNotebookId(notebookId);
     // 确保获取最新的笔记数据
-    await fetchNotebookById(notebookId);
+    await fetchNotebook(notebookId);
   };
 
   // 处理创建笔记
