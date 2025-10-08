@@ -67,6 +67,13 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     fetchNotebooks({ project_id: selectedProjectId || undefined });
   };
 
+  // 笔记删除后的回调
+  const handleNotebookDeleted = () => {
+    setSelectedNotebookId(null);
+    // 刷新笔记列表
+    fetchNotebooks({ project_id: selectedProjectId || undefined });
+  };
+
   return (
     <>
       {/* 三栏布局容器 */}
@@ -90,7 +97,10 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
 
         {/* 右侧：编辑器 */}
         <div className="flex-1">
-          <NotebookEditor notebookId={selectedNotebookId} />
+          <NotebookEditor 
+            notebookId={selectedNotebookId}
+            onNotebookDeleted={handleNotebookDeleted}
+          />
         </div>
       </div>
 

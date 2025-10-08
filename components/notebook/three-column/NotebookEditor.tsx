@@ -1,21 +1,34 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Star, Trash2, MoreVertical, Share2, History } from 'lucide-react';
+import { Star, Trash2, MoreVertical, Share2, History, Archive, ArchiveRestore } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import { useNotebookStore } from '@/store/notebookStore';
 import type { Editor } from '@tiptap/react';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface NotebookEditorProps {
   notebookId: string | null;
+  onNotebookDeleted?: () => void;
 }
 
-export function NotebookEditor({ notebookId }: NotebookEditorProps) {
-  const { notebooks, updateNotebook } = useNotebookStore();
+export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditorProps) {
+  const { notebooks, updateNotebook, deleteNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
   const currentNotebook = notebooks.find((nb) => nb.id === notebookId);
 
@@ -42,12 +55,49 @@ export function NotebookEditor({ notebookId }: NotebookEditorProps) {
     });
   };
 
-  const handleDelete = async () => {
+  // 归档（软删除）
+  const handleArchive = async () => {
     if (!currentNotebook) return;
     
-    if (confirm('确定要删除这个笔记吗？')) {
-      // TODO: 实现删除功能
-      console.log('删除笔记:', currentNotebook.id);
+    try {
+      await updateNotebook(currentNotebook.id, {
+        is_archived: true,
+      });
+      toast.success('笔记已移至回收站');
+      onNotebookDeleted?.();
+    } catch (error) {
+      console.error('归档失败:', error);
+      toast.error('归档失败，请重试');
+    }
+  };
+
+  // 恢复笔记
+  const handleRestore = async () => {
+    if (!currentNotebook) return;
+    
+    try {
+      await updateNotebook(currentNotebook.id, {
+        is_archived: false,
+      });
+      toast.success('笔记已恢复');
+    } catch (error) {
+      console.error('恢复失败:', error);
+      toast.error('恢复失败，请重试');
+    }
+  };
+
+  // 永久删除
+  const handlePermanentDelete = async () => {
+    if (!currentNotebook) return;
+    
+    try {
+      await deleteNotebook(currentNotebook.id);
+      toast.success('笔记已删除');
+      setShowDeleteDialog(false);
+      onNotebookDeleted?.();
+    } catch (error) {
+      console.error('删除失败:', error);
+      toast.error('删除失败，请重试');
     }
   };
 
@@ -100,9 +150,36 @@ export function NotebookEditor({ notebookId }: NotebookEditorProps) {
           <Button variant="ghost" size="sm">
             <History className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleDelete}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {currentNotebook.is_archived ? (
+            <>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleRestore}
+                title="恢复笔记"
+              >
+                <ArchiveRestore className="h-4 w-4" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setShowDeleteDialog(true)}
+                className="text-red-500 hover:text-red-600"
+                title="永久删除"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          ) : (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleArchive}
+              title="移至回收站"
+            >
+              <Archive className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" size="sm">
             <MoreVertical className="h-4 w-4" />
           </Button>
@@ -124,8 +201,33 @@ export function NotebookEditor({ notebookId }: NotebookEditorProps) {
           onChange={handleContentChange}
           onEditorReady={setEditorInstance}
           className="px-8 py-6"
+          editable={!currentNotebook.is_archived}
         />
       </div>
+
+      {/* 删除确认对话框 */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认永久删除？</AlertDialogTitle>
+            <AlertDialogDescription>
+              此操作将永久删除笔记「{currentNotebook.title}」，此操作<strong>不可恢复</strong>。
+              <br />
+              <br />
+              如果你只是想暂时隐藏笔记，请点击取消，然后使用“移至回收站”功能。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handlePermanentDelete}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
