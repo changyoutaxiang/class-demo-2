@@ -122,14 +122,6 @@ export function TiptapEditor({
         },
       }),
       
-      // 链接
-      Link.configure({
-        openOnClick: false, // 编辑模式下不自动打开链接
-        HTMLAttributes: {
-          class: 'text-blue-500 hover:text-blue-600 underline cursor-pointer',
-        },
-      }),
-      
       // 图片
       Image.configure({
         HTMLAttributes: {
@@ -166,11 +158,6 @@ export function TiptapEditor({
     
     // 编辑器创建完成回调
     onCreate: ({ editor }) => {
-      console.log('Tiptap 编辑器初始化完成', {
-        editable: editor.isEditable,
-        content: editor.getText(),
-      });
-      
       // 设置初始内容
       if (initialContent && !isInitializedRef.current) {
         editor.commands.setContent(initialContent);
@@ -179,18 +166,24 @@ export function TiptapEditor({
       
       // 自动聚焦到编辑器
       setTimeout(() => {
-        editor.commands.focus();
+        if (editor.isEditable) {
+          editor.commands.focus('end');
+        }
       }, 100);
       
       onEditorReady?.(editor);
     },
-  });
+  }, [initialContent, onEditorReady]); // 添加依赖
 
   // 当 initialContent 变化时更新编辑器内容
   useEffect(() => {
-    if (editor && initialContent && !isInitializedRef.current) {
-      editor.commands.setContent(initialContent);
-      isInitializedRef.current = true;
+    if (editor && initialContent !== undefined) {
+      const storage = editor.storage as any;
+      const currentContent = storage.markdown?.getMarkdown?.() || editor.getText();
+      // 只有当内容真正变化时才更新
+      if (currentContent !== initialContent) {
+        editor.commands.setContent(initialContent || '<p></p>');
+      }
     }
   }, [editor, initialContent]);
 
@@ -211,20 +204,8 @@ export function TiptapEditor({
         e.preventDefault();
         const url = window.prompt('输入链接地址:');
         if (url) {
-          editor.chain().focus().setLink({ href: url }).run();
+          editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
         }
-      }
-
-      // Cmd/Ctrl + Shift + X: 删除线（如果需要）
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'x') {
-        e.preventDefault();
-        editor.chain().focus().toggleStrike().run();
-      }
-
-      // Cmd/Ctrl + `: 行内代码
-      if ((e.metaKey || e.ctrlKey) && e.key === '`') {
-        e.preventDefault();
-        editor.chain().focus().toggleCode().run();
       }
     };
 
