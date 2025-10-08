@@ -61,7 +61,7 @@ interface ProjectGroup {
 }
 
 // 常量定义
-const MAX_FEATURED_PROJECTS = 6;
+const MAX_FEATURED_PROJECTS = 3;
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();
