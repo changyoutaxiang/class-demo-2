@@ -29,8 +29,8 @@ export function useTiptapEditor(): boolean {
     }
   }
   
-  // 默认禁用，保持向后兼容
-  return false;
+  // 默认启用 Tiptap 编辑器
+  return true;
 }
 
 /**
