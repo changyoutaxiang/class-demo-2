@@ -84,8 +84,6 @@ export function TiptapEditor({
   className = '',
   autoSaveDelay = 3000,
 }: TiptapEditorProps) {
-  const isInitializedRef = useRef(false);
-
   // 创建防抖的 onChange 回调
   const debouncedOnChange = useCallback(
     debounce((markdown: string) => {
@@ -144,82 +142,41 @@ export function TiptapEditor({
       }),
     ],
     
-    content: initialContent || '<p></p>', // 确保有初始内容
+    content: initialContent,
     editable,
     
     // 内容更新回调
     onUpdate: ({ editor }) => {
-      // 获取 Markdown 格式的内容
-      // 使用类型断言来访问 markdown storage
-      const storage = editor.storage as any;
-      const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
-      debouncedOnChange(markdown);
-    },
-    
-    // 编辑器创建完成回调
-    onCreate: ({ editor }) => {
-      // 设置初始内容
-      if (initialContent && !isInitializedRef.current) {
-        editor.commands.setContent(initialContent);
-        isInitializedRef.current = true;
+      try {
+        const storage = editor.storage as any;
+        const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
+        debouncedOnChange(markdown);
+      } catch (error) {
+        // 静默失败，避免报错
       }
-      
-      // 自动聚焦到编辑器
-      setTimeout(() => {
-        if (editor.isEditable) {
-          editor.commands.focus('end');
-        }
-      }, 100);
-      
-      onEditorReady?.(editor);
     },
-  }, [initialContent, onEditorReady]); // 添加依赖
+  });
 
-  // 当 initialContent 变化时更新编辑器内容
+  // 当编辑器创建后调用 onEditorReady
   useEffect(() => {
-    if (editor && initialContent !== undefined) {
-      const storage = editor.storage as any;
-      const currentContent = storage.markdown?.getMarkdown?.() || editor.getText();
-      // 只有当内容真正变化时才更新
-      if (currentContent !== initialContent) {
-        editor.commands.setContent(initialContent || '<p></p>');
-      }
+    if (editor && onEditorReady) {
+      onEditorReady(editor);
     }
-  }, [editor, initialContent]);
+  }, [editor, onEditorReady]);
 
   // 当 editable 属性变化时更新编辑器
   useEffect(() => {
-    if (editor) {
+    if (editor && editor.isEditable !== editable) {
       editor.setEditable(editable);
     }
   }, [editor, editable]);
-
-  // 添加快捷键支持
-  useEffect(() => {
-    if (!editor) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Cmd/Ctrl + K: 添加链接
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        const url = window.prompt('输入链接地址:');
-        if (url) {
-          editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [editor]);
 
   // 组件卸载时清理
   useEffect(() => {
     return () => {
       debouncedOnChange.cancel();
-      editor?.destroy();
     };
-  }, [editor, debouncedOnChange]);
+  }, [debouncedOnChange]);
 
   if (!editor) {
     return (
