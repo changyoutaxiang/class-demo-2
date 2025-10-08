@@ -31,8 +31,8 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   }, [fetchNotebooks, selectedProjectId]);
 
   // 处理项目选择
-  const handleProjectSelect = (projectId: string, type: string) => {
-    setSelectedProjectId(projectId);
+  const handleProjectSelect = (id: string, type: string) => {
+    setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
     
     // 根据类型获取笔记
@@ -42,8 +42,24 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
       fetchNotebooks({ is_archived: true });
     } else if (type === 'all') {
       fetchNotebooks({});
+    } else if (type === 'folder') {
+      // 项目组或独立记事，不筛选
+      if (id === 'projects') {
+        fetchNotebooks({});
+      } else if (id === 'independent') {
+        // 独立记事：需要前端筛选，暂时获取所有
+        fetchNotebooks({});
+      } else if (id.startsWith('group-')) {
+        // 项目组，不筛选（需要点击具体项目）
+        fetchNotebooks({});
+      } else {
+        fetchNotebooks({});
+      }
+    } else if (type === 'project') {
+      // 具体项目
+      fetchNotebooks({ project_id: id });
     } else {
-      fetchNotebooks({ project_id: projectId });
+      fetchNotebooks({});
     }
   };
 
