@@ -31,10 +31,20 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   }, [fetchNotebooks, selectedProjectId]);
 
   // 处理项目选择
-  const handleProjectSelect = (projectId: string) => {
+  const handleProjectSelect = (projectId: string, type: string) => {
     setSelectedProjectId(projectId);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
-    fetchNotebooks({ project_id: projectId });
+    
+    // 根据类型获取笔记
+    if (type === 'favorites') {
+      fetchNotebooks({ is_favorite: true });
+    } else if (type === 'trash') {
+      fetchNotebooks({ is_archived: true });
+    } else if (type === 'all') {
+      fetchNotebooks({});
+    } else {
+      fetchNotebooks({ project_id: projectId });
+    }
   };
 
   // 处理笔记选择
@@ -64,8 +74,8 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         {/* 左侧：项目树 */}
         <div className="w-64 border-r border-border">
           <ProjectTree
-            selectedProjectId={selectedProjectId}
-            onSelectProject={handleProjectSelect}
+            selectedId={selectedProjectId}
+            onSelect={handleProjectSelect}
           />
         </div>
 
