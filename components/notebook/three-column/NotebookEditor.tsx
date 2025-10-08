@@ -29,6 +29,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
   const [isSaving, setIsSaving] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   
   const currentNotebook =
     (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
@@ -51,17 +53,29 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
   };
 
   const handleToggleFavorite = async () => {
-    if (!currentNotebook) return;
+    if (!currentNotebook || isTogglingFavorite) return;
     
-    await updateNotebook(currentNotebook.id, {
-      is_favorite: !currentNotebook.is_favorite,
-    });
+    setIsTogglingFavorite(true);
+    try {
+      await updateNotebook(currentNotebook.id, {
+        is_favorite: !currentNotebook.is_favorite,
+      });
+      toast.success(
+        currentNotebook.is_favorite ? '已取消收藏' : '已添加到收藏'
+      );
+    } catch (error) {
+      console.error('切换收藏状态失败:', error);
+      toast.error('操作失败，请重试');
+    } finally {
+      setIsTogglingFavorite(false);
+    }
   };
 
   // 归档（软删除）
   const handleArchive = async () => {
-    if (!currentNotebook) return;
+    if (!currentNotebook || isArchiving) return;
     
+    setIsArchiving(true);
     try {
       await updateNotebook(currentNotebook.id, {
         is_archived: true,
@@ -71,13 +85,16 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
     } catch (error) {
       console.error('归档失败:', error);
       toast.error('归档失败，请重试');
+    } finally {
+      setIsArchiving(false);
     }
   };
 
   // 恢复笔记
   const handleRestore = async () => {
-    if (!currentNotebook) return;
+    if (!currentNotebook || isArchiving) return;
     
+    setIsArchiving(true);
     try {
       await updateNotebook(currentNotebook.id, {
         is_archived: false,
@@ -86,6 +103,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
     } catch (error) {
       console.error('恢复失败:', error);
       toast.error('恢复失败，请重试');
+    } finally {
+      setIsArchiving(false);
     }
   };
 
@@ -140,17 +159,19 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
             variant="ghost"
             size="sm"
             onClick={handleToggleFavorite}
+            disabled={isTogglingFavorite}
             className={currentNotebook.is_favorite ? 'text-yellow-500' : ''}
+            title={currentNotebook.is_favorite ? '取消收藏' : '添加收藏'}
           >
             <Star
-              className="h-4 w-4"
+              className={`h-4 w-4 ${isTogglingFavorite ? 'animate-pulse' : ''}`}
               fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
             />
           </Button>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" title="分享笔记">
             <Share2 className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" title="版本历史">
             <History className="h-4 w-4" />
           </Button>
           {currentNotebook.is_archived ? (
@@ -159,9 +180,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
                 variant="ghost" 
                 size="sm" 
                 onClick={handleRestore}
+                disabled={isArchiving}
                 title="恢复笔记"
               >
-                <ArchiveRestore className="h-4 w-4" />
+                <ArchiveRestore className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
               </Button>
               <Button 
                 variant="ghost" 
@@ -178,12 +200,13 @@ export function NotebookEditor({ notebookId, onNotebookDeleted }: NotebookEditor
               variant="ghost" 
               size="sm" 
               onClick={handleArchive}
+              disabled={isArchiving}
               title="移至回收站"
             >
-              <Archive className="h-4 w-4" />
+              <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
             </Button>
           )}
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" title="更多选项">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </div>

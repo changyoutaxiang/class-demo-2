@@ -199,7 +199,32 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 更新记事本
         updateNotebook: async (id: string, input: UpdateNotebookInput) => {
-          // 不显示loading状态以避免UI闪烁
+          // 不显示 loading 状态以避免 UI 闪烁
+          
+          // 乐观更新：立即更新 UI，不等待网络请求
+          const previousState = {
+            currentNotebook: get().currentNotebook,
+            notebooks: get().notebooks,
+          };
+
+          // 立即更新本地状态
+          const updateData = (notebook: NotebookWithRelations) => ({
+            ...notebook,
+            ...input,
+            updated_at: new Date().toISOString(),
+          });
+
+          if (get().currentNotebook?.id === id) {
+            set({ currentNotebook: updateData(get().currentNotebook!) });
+          }
+
+          set(state => ({
+            notebooks: state.notebooks.map(n => 
+              n.id === id ? updateData(n) : n
+            ),
+          }));
+
+          // 异步发送请求到服务器
           try {
             const response = await fetch(`/api/notebooks/${id}`, {
               method: 'PUT',
@@ -214,17 +239,22 @@ export const useNotebookStore = create<NotebookState>()(
             // 更新缓存
             get().notebookCache.set(id, { data, timestamp: Date.now() });
 
-            // 更新当前记事本
+            // 用服务器返回的数据更新状态
             if (get().currentNotebook?.id === id) {
               set({ currentNotebook: data });
             }
 
-            // 更新列表中的记事本
             set(state => ({
               notebooks: state.notebooks.map(n => n.id === id ? data : n),
             }));
           } catch (error) {
-            set({ error: (error as Error).message });
+            // 请求失败，回滚到之前的状态
+            console.error('更新笔记失败，回滚更改:', error);
+            set({
+              currentNotebook: previousState.currentNotebook,
+              notebooks: previousState.notebooks,
+              error: (error as Error).message,
+            });
             throw error;
           }
         },
