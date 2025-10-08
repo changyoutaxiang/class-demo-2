@@ -1,0 +1,299 @@
+'use client';
+
+import { Editor } from '@tiptap/react';
+import { Button } from '@/components/ui/button';
+import {
+  Bold,
+  Italic,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  ListTodo,
+  Quote,
+  Link as LinkIcon,
+  Image as ImageIcon,
+  Code2,
+  Undo,
+  Redo,
+  Wand2,
+  Sparkles,
+} from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
+
+export interface EditorToolbarProps {
+  editor: Editor | null;
+  onAIAction?: (action: 'title' | 'summary' | 'keywords' | 'polish') => void;
+  showAIButtons?: boolean;
+}
+
+/**
+ * Tiptap 编辑器工具栏
+ * 
+ * 提供文本格式化、插入元素、AI 辅助等功能
+ */
+export function EditorToolbar({
+  editor,
+  onAIAction,
+  showAIButtons = true,
+}: EditorToolbarProps) {
+  if (!editor) {
+    return null;
+  }
+
+  // 工具栏按钮定义
+  const formatButtons = [
+    {
+      name: 'bold',
+      icon: Bold,
+      label: '粗体 (Cmd+B)',
+      onClick: () => editor.chain().focus().toggleBold().run(),
+      isActive: () => editor.isActive('bold'),
+    },
+    {
+      name: 'italic',
+      icon: Italic,
+      label: '斜体 (Cmd+I)',
+      onClick: () => editor.chain().focus().toggleItalic().run(),
+      isActive: () => editor.isActive('italic'),
+    },
+    {
+      name: 'code',
+      icon: Code,
+      label: '行内代码 (Cmd+`)',
+      onClick: () => editor.chain().focus().toggleCode().run(),
+      isActive: () => editor.isActive('code'),
+    },
+  ];
+
+  const headingButtons = [
+    {
+      name: 'h1',
+      icon: Heading1,
+      label: '一级标题',
+      onClick: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+      isActive: () => editor.isActive('heading', { level: 1 }),
+    },
+    {
+      name: 'h2',
+      icon: Heading2,
+      label: '二级标题',
+      onClick: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+      isActive: () => editor.isActive('heading', { level: 2 }),
+    },
+    {
+      name: 'h3',
+      icon: Heading3,
+      label: '三级标题',
+      onClick: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+      isActive: () => editor.isActive('heading', { level: 3 }),
+    },
+  ];
+
+  const listButtons = [
+    {
+      name: 'bulletList',
+      icon: List,
+      label: '无序列表',
+      onClick: () => editor.chain().focus().toggleBulletList().run(),
+      isActive: () => editor.isActive('bulletList'),
+    },
+    {
+      name: 'orderedList',
+      icon: ListOrdered,
+      label: '有序列表',
+      onClick: () => editor.chain().focus().toggleOrderedList().run(),
+      isActive: () => editor.isActive('orderedList'),
+    },
+    {
+      name: 'taskList',
+      icon: ListTodo,
+      label: '任务列表',
+      onClick: () => editor.chain().focus().toggleTaskList().run(),
+      isActive: () => editor.isActive('taskList'),
+    },
+  ];
+
+  const insertButtons = [
+    {
+      name: 'blockquote',
+      icon: Quote,
+      label: '引用',
+      onClick: () => editor.chain().focus().toggleBlockquote().run(),
+      isActive: () => editor.isActive('blockquote'),
+    },
+    {
+      name: 'codeBlock',
+      icon: Code2,
+      label: '代码块',
+      onClick: () => editor.chain().focus().toggleCodeBlock().run(),
+      isActive: () => editor.isActive('codeBlock'),
+    },
+    {
+      name: 'link',
+      icon: LinkIcon,
+      label: '链接 (Cmd+K)',
+      onClick: () => {
+        const url = window.prompt('输入链接地址:');
+        if (url) {
+          editor.chain().focus().setLink({ href: url }).run();
+        }
+      },
+      isActive: () => editor.isActive('link'),
+    },
+    {
+      name: 'image',
+      icon: ImageIcon,
+      label: '图片',
+      onClick: () => {
+        const url = window.prompt('输入图片地址:');
+        if (url) {
+          editor.chain().focus().setImage({ src: url }).run();
+        }
+      },
+      isActive: () => false,
+    },
+  ];
+
+  const historyButtons = [
+    {
+      name: 'undo',
+      icon: Undo,
+      label: '撤销',
+      onClick: () => editor.chain().focus().undo().run(),
+      isActive: () => false,
+      disabled: !editor.can().undo(),
+    },
+    {
+      name: 'redo',
+      icon: Redo,
+      label: '重做',
+      onClick: () => editor.chain().focus().redo().run(),
+      isActive: () => false,
+      disabled: !editor.can().redo(),
+    },
+  ];
+
+  const aiButtons = showAIButtons
+    ? [
+        {
+          name: 'ai-title',
+          icon: Wand2,
+          label: 'AI 生成标题',
+          onClick: () => onAIAction?.('title'),
+          isActive: () => false,
+          variant: 'ai' as const,
+        },
+        {
+          name: 'ai-polish',
+          icon: Sparkles,
+          label: 'AI 文本润色',
+          onClick: () => onAIAction?.('polish'),
+          isActive: () => false,
+          variant: 'ai' as const,
+        },
+      ]
+    : [];
+
+  // 渲染按钮组
+  const renderButtonGroup = (
+    buttons: Array<{
+      name: string;
+      icon: any;
+      label: string;
+      onClick: () => void;
+      isActive: () => boolean;
+      disabled?: boolean;
+      variant?: 'ai';
+    }>
+  ) => {
+    return buttons.map((button) => {
+      const Icon = button.icon;
+      const isActive = button.isActive();
+      const isDisabled = button.disabled || false;
+      const isAI = button.variant === 'ai';
+
+      return (
+        <TooltipProvider key={button.name}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={button.onClick}
+                disabled={isDisabled}
+                className={cn(
+                  'h-8 w-8 p-0',
+                  isActive && 'bg-accent text-accent-foreground',
+                  isAI && 'text-purple-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{button.label}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    });
+  };
+
+  return (
+    <div className="border-b border-border bg-background sticky top-0 z-10">
+      <div className="flex items-center gap-1 p-2 flex-wrap">
+        {/* 文本格式 */}
+        <div className="flex items-center gap-1">
+          {renderButtonGroup(formatButtons)}
+        </div>
+
+        <div className="w-px h-6 bg-border mx-1" />
+
+        {/* 标题 */}
+        <div className="flex items-center gap-1">
+          {renderButtonGroup(headingButtons)}
+        </div>
+
+        <div className="w-px h-6 bg-border mx-1" />
+
+        {/* 列表 */}
+        <div className="flex items-center gap-1">
+          {renderButtonGroup(listButtons)}
+        </div>
+
+        <div className="w-px h-6 bg-border mx-1" />
+
+        {/* 插入元素 */}
+        <div className="flex items-center gap-1">
+          {renderButtonGroup(insertButtons)}
+        </div>
+
+        <div className="w-px h-6 bg-border mx-1" />
+
+        {/* 历史记录 */}
+        <div className="flex items-center gap-1">
+          {renderButtonGroup(historyButtons)}
+        </div>
+
+        {/* AI 功能 */}
+        {showAIButtons && (
+          <>
+            <div className="w-px h-6 bg-border mx-1" />
+            <div className="flex items-center gap-1">
+              {renderButtonGroup(aiButtons)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

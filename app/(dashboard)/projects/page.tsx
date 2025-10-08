@@ -20,6 +20,8 @@ import {
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import { ProjectCard } from "@/components/projects/project-card";
+import { ProjectCardNeo } from "@/components/projects/project-card-neo";
+import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
 import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
@@ -66,6 +68,7 @@ import { MemberRole } from "@/types/user";
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
+  const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -650,18 +653,51 @@ function ProjectsContent() {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {groupProjects.map((project: any) => (
-                          <ProjectCard
-                            key={project.id}
-                            project={project}
-                            getPriorityColor={getPriorityColor}
-                            getStatusColor={getStatusColor}
-                            onEdit={openEditDialog}
-                            onDelete={handleDeleteProject}
-                            onToggleFeatured={handleToggleFeatured}
-                            onArchive={handleArchive}
-                          />
-                        ))}
+                        {groupProjects.map((project: any) => {
+                          if (useNeoCard) {
+                            const ownerUser = project.owner ? getUserById(project.owner) : null;
+                            const summary = projectToCardSummary(project, {
+                              href: `/kanban?projectId=${project.id}`,
+                              ownerOverride: ownerUser
+                                ? {
+                                    id: ownerUser.id,
+                                    name: ownerUser.name || ownerUser.email || project.owner,
+                                    avatar: ownerUser.avatar || null,
+                                  }
+                                : undefined,
+                            });
+
+                            return (
+                              <ProjectCardNeo
+                                key={project.id}
+                                data={summary}
+                                onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                                onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                                onToggleFeatured={() =>
+                                  void handleToggleFeatured(project.id, !project.is_featured)
+                                }
+                                onArchive={() =>
+                                  void handleArchive(project.id, !project.is_archived)
+                                }
+                                onDelete={() => void handleDeleteProject(project.id)}
+                                onEdit={() => openEditDialog(project)}
+                              />
+                            );
+                          }
+
+                          return (
+                            <ProjectCard
+                              key={project.id}
+                              project={project}
+                              getPriorityColor={getPriorityColor}
+                              getStatusColor={getStatusColor}
+                              onEdit={openEditDialog}
+                              onDelete={handleDeleteProject}
+                              onToggleFeatured={handleToggleFeatured}
+                              onArchive={handleArchive}
+                            />
+                          );
+                        })}
                       </div>
                     )}
                   </div>

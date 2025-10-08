@@ -23,6 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
 import { toggleFeaturedProject, updateProject, getProjectGroups } from '@/lib/services/projects';
 import { ProjectCard } from './project-card';
+import { ProjectCardNeo } from '@/components/projects/project-card-neo';
+import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { FeaturedProject } from '@/types/workspace';
 import {
   Dialog,
@@ -65,6 +67,7 @@ const MAX_FEATURED_PROJECTS = 3;
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();
+  const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isPending, startTransition] = useTransition();
   const [projects, setProjects] = useState(initialData);
@@ -333,8 +336,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   }, [selectedProject, formData, selectedMembers, addProjectMember, getUserById, resetForm, refreshProjects]);
 
   // 取消重点项目 - 使用乐观更新
-  const handleToggleFeatured = useCallback(async (projectId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleToggleFeatured = useCallback(async (projectId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation?.();
     if (togglingFeaturedId) return;
 
     setTogglingFeaturedId(projectId);
@@ -429,16 +432,35 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {projects.map((project: any) => (
-              <ProjectCard
-                key={(project as any).id}
-                project={project}
-                onToggleFeatured={handleToggleFeatured}
-                isTogglingFeatured={togglingFeaturedId === (project as any).id}
-                onEdit={openEditDialog}
-              />
-            ))}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {projects.map((project: any) => {
+              if (useNeoCard) {
+                const summary = featuredProjectToCardSummary(project, {
+                  href: `/kanban?projectId=${project.id}`,
+                });
+
+                return (
+                  <ProjectCardNeo
+                    key={project.id}
+                    data={summary}
+                    onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                    onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                    onToggleFeatured={() => handleToggleFeatured(project.id)}
+                    onEdit={(projectId, event) => openEditDialog(projectId, event)}
+                  />
+                );
+              }
+
+              return (
+                <ProjectCard
+                  key={(project as any).id}
+                  project={project}
+                  onToggleFeatured={handleToggleFeatured}
+                  isTogglingFeatured={togglingFeaturedId === (project as any).id}
+                  onEdit={openEditDialog}
+                />
+              );
+            })}
           </div>
 
           {/* 提示：最多显示数量 */}
