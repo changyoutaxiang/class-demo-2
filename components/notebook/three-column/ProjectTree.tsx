@@ -15,7 +15,7 @@ interface Project {
   id: string;
   name: string;
   icon?: string;
-  group_id?: string;
+  project_group_id?: string;
 }
 
 interface TreeNode {
@@ -36,7 +36,8 @@ interface ProjectTreeProps {
 
 export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
   const { notebooks } = useNotebookStore();
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all', 'projects']));
+  // 默认展开“收藏”和“全部笔记”
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all']));
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
@@ -80,11 +81,11 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
     const ungroupedProjects: Project[] = [];
 
     projects.forEach(project => {
-      if (project.group_id) {
-        if (!groupedProjects[project.group_id]) {
-          groupedProjects[project.group_id] = [];
+      if (project.project_group_id) {
+        if (!groupedProjects[project.project_group_id]) {
+          groupedProjects[project.project_group_id] = [];
         }
-        groupedProjects[project.group_id].push(project);
+        groupedProjects[project.project_group_id].push(project);
       } else {
         ungroupedProjects.push(project);
       }
@@ -98,7 +99,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       icon: group.icon,
       count: notebooks.filter(n => {
         const project = projects.find(p => p.id === n.project_id);
-        return project?.group_id === group.id;
+        return project?.project_group_id === group.id;
       }).length,
       children: (groupedProjects[group.id] || []).map(project => ({
         id: project.id,
@@ -109,7 +110,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       })),
     }));
 
-    // 添加未分组的项目
+    // 添加未分组的项目（不应该存在，但做容错处理）
     const ungroupedNodes = ungroupedProjects.map(project => ({
       id: project.id,
       name: project.name,
@@ -135,13 +136,8 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       type: 'folder',
       count: notebooks.length,
     },
-    {
-      id: 'projects',
-      name: '项目笔记',
-      type: 'folder',
-      count: notebooks.filter(n => n.project_id).length,
-      children: buildProjectsTree(),
-    },
+    // 不再需要“项目笔记”节点，直接展示项目组
+    ...buildProjectsTree(),
     {
       id: 'independent',
       name: '独立记事',
