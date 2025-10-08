@@ -92,6 +92,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     owner: "",
     budget: "",
     actual_cost: "",
+    okr_objective: "",
+    okr_key_results_text: "",
+    risk_register_text: "",
   });
 
   // 成员选择相关状态
@@ -131,6 +134,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       owner: "",
       budget: "",
       actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
     });
     setSelectedMembers([]);
     setTempUserId('');
@@ -167,6 +173,13 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       owner: (project as any).owner?.id || "",
       budget: "",  // FeaturedProject 类型中没有 budget 字段
       actual_cost: "",  // FeaturedProject 类型中没有 actual_cost 字段
+      okr_objective: (project as any).okrObjective || "",
+      okr_key_results_text: Array.isArray((project as any).okrKeyResults)
+        ? (project as any).okrKeyResults.map((kr: any) => kr?.title || "").filter(Boolean).join("\n")
+        : "",
+      risk_register_text: Array.isArray((project as any).riskRegister)
+        ? (project as any).riskRegister.map((item: any) => item?.title || "").filter(Boolean).join("\n")
+        : "",
     });
 
     // 加载项目组数据
@@ -225,6 +238,20 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
     setIsSubmitting(true);
     try {
+      const parseKeyResults = (text: string) =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((title, index) => ({ id: `kr-${index}`, title }));
+
+      const parseRisks = (text: string) =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((title, index) => ({ id: `risk-${index}`, title }));
+
       // 准备项目数据（将空字符串转换为 undefined，避免数据库日期字段错误）
       const projectData = {
         name: formData.name,
@@ -237,6 +264,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         owner: formData.owner || undefined,
         budget: parseNumber(formData.budget),        // 字符串转数字
         actual_cost: parseNumber(formData.actual_cost), // 字符串转数字
+        okr_objective: formData.okr_objective || undefined,
+        okr_key_results: parseKeyResults(formData.okr_key_results_text),
+        risk_register: parseRisks(formData.risk_register_text),
       };
 
       await updateProject(selectedProject.id, projectData);
@@ -523,6 +553,38 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
               id="edit-description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-okr-objective">OKR 目标</Label>
+              <Textarea
+                id="edit-okr-objective"
+                value={formData.okr_objective}
+                onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
+                placeholder="描述项目当前的主要目标"
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-okr-key-results">关键结果</Label>
+              <Textarea
+                id="edit-okr-key-results"
+                value={formData.okr_key_results_text}
+                onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
+                placeholder="每行一个关键结果"
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-risk-register">项目风险</Label>
+            <Textarea
+              id="edit-risk-register"
+              value={formData.risk_register_text}
+              onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+              placeholder="每行一条风险记录"
               className="bg-[#0f172a] border-[#475569] min-h-[100px]"
             />
           </div>

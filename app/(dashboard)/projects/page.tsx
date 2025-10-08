@@ -100,6 +100,22 @@ function ProjectsContent() {
     okr_key_results_text: "",
     risk_register_text: "",
   });
+  const parseKeyResults = useCallback((text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `kr-${index}`, title })),
+    []
+  );
+  const parseRisks = useCallback((text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `risk-${index}`, title })),
+    []
+  );
   // 成员选择相关状态
   const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
   const [tempUserId, setTempUserId] = useState<string>('');
@@ -218,20 +234,6 @@ function ProjectsContent() {
     try {
       // 准备项目数据
       // budget和actual_cost保持字符串类型,由服务层处理转换
-      const parseKeyResults = (text: string) =>
-        text
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((title, index) => ({ id: `kr-${index}`, title }));
-
-      const parseRisks = (text: string) =>
-        text
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((title, index) => ({ id: `risk-${index}`, title }));
-
       const projectData = {
         name: formData.name,
         description: formData.description,
@@ -316,6 +318,9 @@ function ProjectsContent() {
         owner: formData.owner,
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
+        okr_objective: formData.okr_objective || undefined,
+        okr_key_results: parseKeyResults(formData.okr_key_results_text),
+        risk_register: parseRisks(formData.risk_register_text),
       };
       await updateProject(selectedProject.id, projectData);
       // 同步成员列表 - 添加详细的错误处理和统计
@@ -791,6 +796,38 @@ function ProjectsContent() {
                 className="bg-[#0f172a] border-[#475569] min-h-[100px]"
               />
             </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="okr_objective">OKR 目标</Label>
+                <Textarea
+                  id="okr_objective"
+                  value={formData.okr_objective}
+                  onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
+                  placeholder="描述项目当前的主要目标"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="okr_key_results">关键结果</Label>
+                <Textarea
+                  id="okr_key_results"
+                  value={formData.okr_key_results_text}
+                  onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
+                  placeholder="每行一个关键结果"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="risk_register">项目风险</Label>
+              <Textarea
+                id="risk_register"
+                value={formData.risk_register_text}
+                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="status">状态</Label>
@@ -1036,6 +1073,38 @@ function ProjectsContent() {
                 id="edit-description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="edit-okr-objective">OKR 目标</Label>
+                <Textarea
+                  id="edit-okr-objective"
+                  value={formData.okr_objective}
+                  onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
+                  placeholder="描述项目当前的主要目标"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-okr-key-results">关键结果</Label>
+                <Textarea
+                  id="edit-okr-key-results"
+                  value={formData.okr_key_results_text}
+                  onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
+                  placeholder="每行一个关键结果"
+                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-risk-register">项目风险</Label>
+              <Textarea
+                id="edit-risk-register"
+                value={formData.risk_register_text}
+                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
                 className="bg-[#0f172a] border-[#475569] min-h-[100px]"
               />
             </div>

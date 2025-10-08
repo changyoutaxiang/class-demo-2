@@ -6,6 +6,10 @@ import { useNotebookStore } from '@/store/notebookStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { TiptapEditor } from '@/components/notebook/TiptapEditor';
+import { EditorToolbar } from '@/components/notebook/EditorToolbar';
+import { useTiptapEditor } from '@/lib/feature-flags';
+import type { Editor } from '@tiptap/react';
 import {
   ArrowLeft,
   Save,
@@ -58,6 +62,10 @@ export default function NotebookEditPage() {
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const titleGenerateTimeoutRef = useRef<NodeJS.Timeout>();
+  const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+  
+  // 功能开关：是否使用 Tiptap 编辑器
+  const enableTiptap = useTiptapEditor();
 
   useEffect(() => {
     fetchNotebook(id);
@@ -375,116 +383,149 @@ export default function NotebookEditPage() {
           </div>
         )}
 
-        {/* 简单的格式化工具栏 */}
-        <div className="flex items-center gap-1 pb-3 mb-4 border-b">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('bold')}
-            title="粗体"
-          >
-            <Bold className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('italic')}
-            title="斜体"
-          >
-            <Italic className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('heading')}
-            title="标题"
-          >
-            <Heading2 className="h-4 w-4" />
-          </Button>
-          <div className="w-px h-6 bg-border mx-1" />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('list')}
-            title="无序列表"
-          >
-            <List className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('ordered')}
-            title="有序列表"
-          >
-            <ListOrdered className="h-4 w-4" />
-          </Button>
-          <div className="w-px h-6 bg-border mx-1" />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('quote')}
-            title="引用"
-          >
-            <Quote className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => insertFormatting('link')}
-            title="链接"
-          >
-            <Link2 className="h-4 w-4" />
-          </Button>
-          <div className="w-px h-6 bg-border mx-1" />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => handleGenerateTitle()}
-            disabled={isGeneratingTitle || !content}
-            title="AI生成标题"
-          >
-            {isGeneratingTitle ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Wand2 className="h-4 w-4" />
+        {/* 根据功能开关显示不同的编辑器 */}
+        {enableTiptap ? (
+          <>
+            {/* Tiptap 富文本编辑器工具栏 */}
+            {editorInstance && (
+              <EditorToolbar
+                editor={editorInstance}
+                onAIAction={(action) => {
+                  if (action === 'title') {
+                    handleGenerateTitle();
+                  } else if (action === 'polish') {
+                    setPolishDialogOpen(true);
+                  }
+                }}
+                showAIButtons={true}
+              />
             )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setPolishDialogOpen(true)}
-            disabled={!content}
-            title="AI文本润色"
-          >
-            <Sparkles className="h-4 w-4" />
-          </Button>
-        </div>
+            
+            {/* Tiptap 编辑器 */}
+            <TiptapEditor
+              initialContent={content}
+              placeholder="开始记录项目知识..."
+              onChange={handleAutoSave}
+              onEditorReady={setEditorInstance}
+              editable={true}
+              className="min-h-[500px]"
+              autoSaveDelay={3000}
+            />
+          </>
+        ) : (
+          <>
+            {/* 传统的格式化工具栏 */}
+            <div className="flex items-center gap-1 pb-3 mb-4 border-b">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('bold')}
+                title="粗体"
+              >
+                <Bold className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('italic')}
+                title="斜体"
+              >
+                <Italic className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('heading')}
+                title="标题"
+              >
+                <Heading2 className="h-4 w-4" />
+              </Button>
+              <div className="w-px h-6 bg-border mx-1" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('list')}
+                title="无序列表"
+              >
+                <List className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('ordered')}
+                title="有序列表"
+              >
+                <ListOrdered className="h-4 w-4" />
+              </Button>
+              <div className="w-px h-6 bg-border mx-1" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('quote')}
+                title="引用"
+              >
+                <Quote className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => insertFormatting('link')}
+                title="链接"
+              >
+                <Link2 className="h-4 w-4" />
+              </Button>
+              <div className="w-px h-6 bg-border mx-1" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => handleGenerateTitle()}
+                disabled={isGeneratingTitle || !content}
+                title="AI生成标题"
+              >
+                {isGeneratingTitle ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="h-4 w-4" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setPolishDialogOpen(true)}
+                disabled={!content}
+                title="AI文本润色"
+              >
+                <Sparkles className="h-4 w-4" />
+              </Button>
+            </div>
 
-        {/* 内容编辑器 - 简洁的文本框 */}
-        <Textarea
-          ref={textareaRef}
-          value={content}
-          onChange={(e) => handleAutoSave(e.target.value)}
-          placeholder="开始输入..."
-          className={cn(
-            "w-full resize-none border-none shadow-none focus-visible:ring-0",
-            "text-base leading-relaxed min-h-[500px]",
-            "px-0 py-2",
-            "placeholder:text-muted-foreground/50"
-          )}
-          style={{
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif',
-          }}
-        />
+            {/* 传统 Textarea 编辑器 */}
+            <Textarea
+              ref={textareaRef}
+              value={content}
+              onChange={(e) => handleAutoSave(e.target.value)}
+              placeholder="开始输入..."
+              className={cn(
+                "w-full resize-none border-none shadow-none focus-visible:ring-0",
+                "text-base leading-relaxed min-h-[500px]",
+                "px-0 py-2",
+                "placeholder:text-muted-foreground/50"
+              )}
+              style={{
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif',
+              }}
+            />
+          </>
+        )}
 
         {/* 底部提示 */}
         <div className="mt-12 pt-6 border-t text-sm text-muted-foreground">
