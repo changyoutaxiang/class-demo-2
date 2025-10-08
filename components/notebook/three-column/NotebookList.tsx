@@ -29,7 +29,17 @@ export function NotebookList({
   // 筛选和排序笔记
   const filteredAndSortedNotebooks = notebooks
     .filter(notebook => {
-      // 过滤掉已归档的笔记
+      // 特殊处理：最近删除只显示归档的笔记
+      if (selectedProjectOrGroupId === 'trash') {
+        return notebook.is_archived;
+      }
+      
+      // 特殊处理：收藏显示收藏的且未归档的笔记
+      if (selectedProjectOrGroupId === 'favorites') {
+        return notebook.is_favorite && !notebook.is_archived;
+      }
+      
+      // 其他情况过滤掉已归档的笔记
       if (notebook.is_archived) return false;
       
       // 根据选中的项目组或项目过滤
@@ -46,7 +56,7 @@ export function NotebookList({
         } else if (selectedProjectOrGroupId === 'independent') {
           // 独立记事：没有 project_id
           if (notebook.project_id) return false;
-        } else if (!['all', 'favorites', 'trash'].includes(selectedProjectOrGroupId)) {
+        } else if (selectedProjectOrGroupId !== 'all') {
           // 具体项目
           if (notebook.project_id !== selectedProjectOrGroupId) return false;
         }
