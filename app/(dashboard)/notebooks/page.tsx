@@ -54,42 +54,16 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     loadProjects();
   }, []);
 
-  // 初始化数据
+  // 初始化数据：一次性加载所有笔记
   useEffect(() => {
-    refreshNotebooks();
-  }, [selectedProjectId]); // eslint-disable-line react-hooks/exhaustive-deps
+    fetchNotebooks({});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 处理项目选择
+  // 处理项目选择：只更新状态，不调用 API（由前端过滤）
   const handleProjectSelect = (id: string, type: string) => {
     setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
-    
-    // 根据类型获取笔记
-    if (type === 'favorites') {
-      fetchNotebooks({ is_favorite: true });
-    } else if (type === 'trash') {
-      fetchNotebooks({ is_archived: true });
-    } else if (type === 'all') {
-      fetchNotebooks({});
-    } else if (type === 'folder') {
-      // 项目组或独立记事，不筛选
-      if (id === 'projects') {
-        fetchNotebooks({});
-      } else if (id === 'independent') {
-        // 独立记事：需要前端筛选，暂时获取所有
-        fetchNotebooks({});
-      } else if (id.startsWith('group-')) {
-        // 项目组，不筛选（需要点击具体项目）
-        fetchNotebooks({});
-      } else {
-        fetchNotebooks({});
-      }
-    } else if (type === 'project') {
-      // 具体项目
-      fetchNotebooks({ project_id: id });
-    } else {
-      fetchNotebooks({});
-    }
+    // 不再调用 fetchNotebooks，由 NotebookList 组件在前端过滤
   };
 
   // 处理笔记选择
