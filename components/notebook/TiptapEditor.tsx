@@ -9,7 +9,7 @@ import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Markdown } from 'tiptap-markdown';
-import { lowlight } from 'lowlight';
+import { createLowlight } from 'lowlight';
 import { useEffect, useCallback, useRef } from 'react';
 import { debounce } from 'lodash-es';
 
@@ -20,6 +20,9 @@ import python from 'highlight.js/lib/languages/python';
 import sql from 'highlight.js/lib/languages/sql';
 import bash from 'highlight.js/lib/languages/bash';
 import json from 'highlight.js/lib/languages/json';
+
+// 创建 lowlight 实例
+const lowlight = createLowlight();
 
 // 注册语言
 lowlight.register('typescript', typescript);
@@ -155,7 +158,8 @@ export function TiptapEditor({
     // 内容更新回调
     onUpdate: ({ editor }) => {
       // 获取 Markdown 格式的内容
-      const markdown = editor.storage.markdown.getMarkdown();
+      // tiptap-markdown 使用 getMarkdown() 方法
+      const markdown = editor.storage.markdown?.getMarkdown?.() || editor.getText();
       debouncedOnChange(markdown);
     },
     
