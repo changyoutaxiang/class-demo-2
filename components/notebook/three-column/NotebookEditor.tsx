@@ -6,10 +6,7 @@ import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import { useNotebookStore } from '@/store/notebookStore';
-import { useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Placeholder from '@tiptap/extension-placeholder';
-import { Markdown } from 'tiptap-markdown';
+import type { Editor } from '@tiptap/react';
 
 interface NotebookEditorProps {
   notebookId: string | null;
@@ -18,46 +15,9 @@ interface NotebookEditorProps {
 export function NotebookEditor({ notebookId }: NotebookEditorProps) {
   const { notebooks, updateNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
+  const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   
   const currentNotebook = notebooks.find((nb) => nb.id === notebookId);
-
-  // 初始化 Tiptap 编辑器
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Placeholder.configure({
-        placeholder: '开始编写你的笔记...',
-      }),
-      Markdown.configure({
-        html: false,
-        transformPastedText: true,
-      }),
-    ],
-    content: currentNotebook?.content || '',
-    editorProps: {
-      attributes: {
-        class:
-          'prose prose-sm sm:prose lg:prose-lg xl:prose-xl focus:outline-none max-w-none prose-invert min-h-[400px] px-8 py-6',
-      },
-    },
-    onUpdate: ({ editor }) => {
-      // 使用类型断言来访问 markdown storage
-      const storage = editor.storage as any;
-      const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
-      handleContentChange(markdown);
-    },
-  });
-
-  // 当选中的笔记改变时更新编辑器内容
-  useEffect(() => {
-    if (editor && currentNotebook) {
-      const storage = editor.storage as any;
-      const currentContent = storage.markdown?.getMarkdown?.() || editor.getText();
-      if (currentContent !== currentNotebook.content) {
-        editor.commands.setContent(currentNotebook.content || '');
-      }
-    }
-  }, [notebookId, currentNotebook, editor]);
 
   const handleContentChange = async (markdown: string) => {
     if (!currentNotebook) return;
@@ -150,15 +110,21 @@ export function NotebookEditor({ notebookId }: NotebookEditorProps) {
       </div>
 
       {/* 编辑器工具栏 */}
-      {editor && (
+      {editorInstance && (
         <div className="border-b border-border px-6 py-2">
-          <EditorToolbar editor={editor} />
+          <EditorToolbar editor={editorInstance} />
         </div>
       )}
 
       {/* 编辑器主体 */}
       <div className="flex-1 overflow-y-auto">
-        {editor && <TiptapEditor editor={editor} />}
+        <TiptapEditor
+          initialContent={currentNotebook.content || ''}
+          placeholder="开始编写你的笔记..."
+          onChange={handleContentChange}
+          onEditorReady={setEditorInstance}
+          className="px-8 py-6"
+        />
       </div>
     </div>
   );
