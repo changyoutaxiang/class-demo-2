@@ -107,7 +107,7 @@ export function TiptapEditor({
       TaskItem.configure({
         nested: true,
         HTMLAttributes: {
-          class: 'flex items-start gap-2 my-1',
+          class: 'task-item-custom',
         },
       }),
       
@@ -303,19 +303,20 @@ export function TiptapEditor({
         .ProseMirror ul[data-type="taskList"] li {
           display: flex;
           align-items: flex-start;
-          gap: 0.75rem;
           margin: 0.5em 0;
-          padding: 0.25rem 0;
+          padding: 0;
+          position: relative;
         }
 
         .ProseMirror ul[data-type="taskList"] li > label {
           flex: 0 0 auto;
           margin: 0;
           padding: 0;
+          margin-right: 0.75rem;
           user-select: none;
           display: flex;
-          align-items: center;
-          height: 1.75em;
+          align-items: flex-start;
+          padding-top: 0.15em;
         }
 
         .ProseMirror ul[data-type="taskList"] li > div {
@@ -323,16 +324,24 @@ export function TiptapEditor({
           min-width: 0;
         }
 
+        .ProseMirror ul[data-type="taskList"] li > div > p {
+          margin: 0;
+          line-height: 1.75;
+        }
+
         .ProseMirror ul[data-type="taskList"] input[type="checkbox"] {
           cursor: pointer;
-          width: 1.1em;
-          height: 1.1em;
+          width: 1.125rem;
+          height: 1.125rem;
           margin: 0;
           flex-shrink: 0;
           border-radius: 0.25rem;
           border: 2px solid #6b7280;
           background-color: transparent;
           transition: all 0.2s ease;
+          appearance: none;
+          -webkit-appearance: none;
+          position: relative;
         }
 
         .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:checked {
@@ -340,8 +349,25 @@ export function TiptapEditor({
           border-color: #3b82f6;
         }
 
+        .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:checked::after {
+          content: '';
+          position: absolute;
+          left: 0.3rem;
+          top: 0.1rem;
+          width: 0.35rem;
+          height: 0.6rem;
+          border: solid white;
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg);
+        }
+
         .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:hover {
           border-color: #9ca3af;
+        }
+
+        .ProseMirror ul[data-type="taskList"] input[type="checkbox"]:focus {
+          outline: 2px solid #3b82f6;
+          outline-offset: 2px;
         }
 
         /* 引用样式 */
