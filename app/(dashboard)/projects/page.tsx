@@ -488,6 +488,14 @@ function ProjectsContent() {
     setSelectedProject(project);
     // ✅ 使用类型断言访问额外的 API 字段
     const projectWithExtras = project as Project & { actual_cost?: number };
+    // ✅ 将 OKR 和风险数组转换回文本格式
+    const keyResultsText = Array.isArray(project.okr_key_results)
+      ? project.okr_key_results.map(kr => kr.title).join("\n")
+      : "";
+    const risksText = Array.isArray(project.risk_register)
+      ? project.risk_register.map(r => r.title).join("\n")
+      : "";
+
     setFormData({
       name: project.name,
       description: project.description || "",
@@ -499,6 +507,9 @@ function ProjectsContent() {
       owner: project.owner || "",
       budget: project.budget ? project.budget.toString() : "",
       actual_cost: projectWithExtras.actual_cost ? projectWithExtras.actual_cost.toString() : "",
+      okr_objective: project.okr_objective || "",
+      okr_key_results_text: keyResultsText,
+      risk_register_text: risksText,
     });
     // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
