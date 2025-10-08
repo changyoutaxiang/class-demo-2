@@ -133,7 +133,15 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   // AI 分析回调：刷新当前笔记
   const handleAIAnalyze = async () => {
     if (selectedNotebookId) {
-      await fetchNotebook(selectedNotebookId);
+      console.log('[NotebooksPage] AI 分析完成，刷新笔记', selectedNotebookId);
+      try {
+        await fetchNotebook(selectedNotebookId);
+        // 也刷新列表，以便列表中显示 AI 摘要
+        refreshNotebooks();
+        console.log('[NotebooksPage] 刷新成功');
+      } catch (error) {
+        console.error('[NotebooksPage] 刷新失败', error);
+      }
     }
   };
 

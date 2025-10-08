@@ -48,6 +48,8 @@ export function AIAssistant({
   const handleAnalyze = async (action: 'full' | 'quick' | 'quality' = 'full') => {
     setIsAnalyzing(true);
     try {
+      console.log('[AIAssistant] 开始分析', { notebookId, action });
+      
       const response = await fetch(`/api/notebooks/${notebookId}/ai-analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -56,16 +58,24 @@ export function AIAssistant({
 
       if (!response.ok) {
         const error = await response.json();
+        console.error('[AIAssistant] API 错误', error);
         throw new Error(error.error || 'AI 分析失败');
       }
 
       const data = await response.json();
+      console.log('[AIAssistant] 分析完成', data);
+      
       toast.success('AI 分析完成！');
       
       // 调用父组件的刷新回调
-      onAnalyze?.();
+      if (onAnalyze) {
+        console.log('[AIAssistant] 调用刷新回调');
+        await onAnalyze();
+      } else {
+        console.warn('[AIAssistant] 没有提供 onAnalyze 回调');
+      }
     } catch (error: any) {
-      console.error('AI 分析失败:', error);
+      console.error('[AIAssistant] 分析失败', error);
       toast.error(error.message || 'AI 分析失败');
     } finally {
       setIsAnalyzing(false);
