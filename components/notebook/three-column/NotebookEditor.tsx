@@ -41,14 +41,18 @@ export function NotebookEditor({ notebookId }: NotebookEditorProps) {
       },
     },
     onUpdate: ({ editor }) => {
-      handleContentChange(editor.storage.markdown.getMarkdown());
+      // 使用类型断言来访问 markdown storage
+      const storage = editor.storage as any;
+      const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
+      handleContentChange(markdown);
     },
   });
 
   // 当选中的笔记改变时更新编辑器内容
   useEffect(() => {
     if (editor && currentNotebook) {
-      const currentContent = editor.storage.markdown.getMarkdown();
+      const storage = editor.storage as any;
+      const currentContent = storage.markdown?.getMarkdown?.() || editor.getText();
       if (currentContent !== currentNotebook.content) {
         editor.commands.setContent(currentNotebook.content || '');
       }
