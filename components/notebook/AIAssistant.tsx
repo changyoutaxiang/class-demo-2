@@ -6,6 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Sparkles,
   TrendingUp,
   Tag,
@@ -16,6 +22,9 @@ import {
   Lightbulb,
   RefreshCw,
   Loader2,
+  ChevronDown,
+  Zap,
+  CheckCircle,
 } from 'lucide-react';
 import { NotebookAIMetadata } from '@/types/notebook';
 import { cn } from '@/lib/utils';
@@ -103,18 +112,47 @@ export function AIAssistant({
             <Sparkles className="h-5 w-5 text-purple-500" />
             <h3 className="font-semibold">AI 助手</h3>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleAnalyze('full')}
-            disabled={isAnalyzing}
-          >
-            {isAnalyzing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isAnalyzing}
+              >
+                {isAnalyzing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4" />
+                    <ChevronDown className="h-3 w-3 ml-1" />
+                  </>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleAnalyze('full')}>
+                <Sparkles className="h-4 w-4 mr-2" />
+                <div>
+                  <div className="font-medium">完整分析</div>
+                  <div className="text-xs text-muted-foreground">摘要、关键词、实体、评分</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleAnalyze('quick')}>
+                <Zap className="h-4 w-4 mr-2" />
+                <div>
+                  <div className="font-medium">快速分析</div>
+                  <div className="text-xs text-muted-foreground">仅摘要和关键词</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleAnalyze('quality')}>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                <div>
+                  <div className="font-medium">质量检查</div>
+                  <div className="text-xs text-muted-foreground">评分和改进建议</div>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {lastAnalysisAt && (
           <p className="text-xs text-muted-foreground">
@@ -133,19 +171,47 @@ export function AIAssistant({
             <p className="text-sm text-muted-foreground mb-4">
               AI 将帮助您提取摘要、关键词和改进建议
             </p>
-            <Button onClick={() => handleAnalyze('full')} disabled={isAnalyzing}>
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  分析中...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  开始分析
-                </>
-              )}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button disabled={isAnalyzing}>
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      分析中...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      开始分析
+                      <ChevronDown className="ml-2 h-3 w-3" />
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => handleAnalyze('full')}>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  <div>
+                    <div className="font-medium">完整分析</div>
+                    <div className="text-xs text-muted-foreground">摘要、关键词、实体、评分</div>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleAnalyze('quick')}>
+                  <Zap className="h-4 w-4 mr-2" />
+                  <div>
+                    <div className="font-medium">快速分析</div>
+                    <div className="text-xs text-muted-foreground">仅摘要和关键词，更快速</div>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleAnalyze('quality')}>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  <div>
+                    <div className="font-medium">质量检查</div>
+                    <div className="text-xs text-muted-foreground">评分和改进建议</div>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         ) : (
           <>
