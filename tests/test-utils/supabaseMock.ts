@@ -23,7 +23,6 @@ class QueryBuilder {
   private _table: string
   private _responses: TableResponses
   private _operation: string = 'select'
-  private _callCount: { [key: string]: number } = {}
 
   constructor(table: string, responses: TableResponses) {
     this._table = table
@@ -31,11 +30,18 @@ class QueryBuilder {
   }
 
   select(columns?: string) {
-    this._operation = 'select'
+    // select 可能在 insert/update 之后调用
+    // 但我们保持当前 operation，因为最终响应就是 insert/update 的结果
+    // 只在不是 insert/update 时才设置为 select
+    if (this._operation !== 'insert' && this._operation !== 'update' && this._operation !== 'delete') {
+      this._operation = 'select'
+    }
     return this
   }
 
   insert(data: any) {
+    // insert 后通常调用 select() 来获取插入的数据
+    // 但我们先不改变 operation，等待后面的链式调用
     this._operation = 'insert'
     return this
   }
@@ -75,16 +81,26 @@ class QueryBuilder {
   }
 
   single() {
-    return this._getResponse('single')
+    // single 只是修饰符，不改变 operation
+    // 如果当前是 select，就使用 single
+    // 否则保持原有的 operation（insert/update/delete）
+    if (this._operation === 'select') {
+      this._operation = 'single'
+    }
+    return this
   }
 
   maybeSingle() {
-    return this._getResponse('single')
+    if (this._operation === 'select') {
+      this._operation = 'single'
+    }
+    return this
   }
 
-  then(resolve: (value: MockResponse) => any) {
+  // 使 QueryBuilder 变为 thenable，使其可以被 await
+  then(resolve: (value: MockResponse) => any, reject?: (reason: any) => any) {
     const response = this._getResponse(this._operation)
-    return Promise.resolve(response).then(resolve)
+    return Promise.resolve(response).then(resolve, reject)
   }
 
   private _getResponse(operation: string): MockResponse {
@@ -103,8 +119,8 @@ class QueryBuilder {
     // 支持队列式响应（用于多次调用）
     if (Array.isArray(response)) {
       const key = `${this._table}_${operation}`
-      const count = this._callCount[key] || 0
-      this._callCount[key] = count + 1
+      const count = globalCallCount[key] || 0
+      globalCallCount[key] = count + 1
       return response[count] || response[response.length - 1]
     }
 
@@ -115,21 +131,34 @@ class QueryBuilder {
 // 全局 Mock 状态
 let mockResponses: TableResponses = {}
 let mockAuthUser: any = null
+let globalCallCount: { [key: string]: number } = {}
 
 export function createSupabaseMock() {
-  const authMock = {
-    getUser: vi.fn().mockImplementation(() => {
-      if (mockAuthUser === null) {
-        return Promise.resolve({
-          data: { user: { id: 'u_test_001', email: 'tester@example.com' } },
-          error: null,
-        })
-      }
+  // 直接创建一个函数，而不是使用 vi.fn().mockImplementation
+  const getUser = () => {
+    // 如果 mockAuthUser 是 null，表示用户未登录
+    if (mockAuthUser === null) {
       return Promise.resolve({
-        data: { user: mockAuthUser },
+        data: { user: null },
         error: null,
       })
-    }),
+    }
+    // 如果 mockAuthUser 是 undefined，使用默认测试用户
+    if (mockAuthUser === undefined) {
+      return Promise.resolve({
+        data: { user: { id: 'u_test_001', email: 'tester@example.com' } },
+        error: null,
+      })
+    }
+    // 否则使用设置的用户
+    return Promise.resolve({
+      data: { user: mockAuthUser },
+      error: null,
+    })
+  }
+
+  const authMock = {
+    getUser: vi.fn(getUser),
     signIn: vi.fn(),
     signOut: vi.fn(),
   }
@@ -164,6 +193,7 @@ export function setMockAuthUser(user: any) {
 export function resetSupabaseMock() {
   mockResponses = {}
   mockAuthUser = undefined
+  globalCallCount = {}
 }
 
 /**
