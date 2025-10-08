@@ -57,11 +57,6 @@ export const FileManager = dynamic(
 );
 
 // ========== 笔记本组件 ==========
-export const NotebookHierarchyView = dynamic(
-  () => import('@/components/notebook/NotebookHierarchyView').then(mod => ({ default: mod.NotebookHierarchyView })),  // ✅ Named export 转 default
-  { loading: () => <LoadingSkeleton height={500} /> }
-);
-
 export const TemplateSelector = dynamic(
   () => import('@/components/notebook/template-selector').then(mod => ({ default: mod.TemplateSelector })),  // ✅ Named export 转 default
   { loading: () => <LoadingSkeleton height={300} /> }
