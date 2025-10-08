@@ -51,14 +51,22 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
         const groupsResponse = await fetch('/api/project-groups');
         if (groupsResponse.ok) {
           const groupsData = await groupsResponse.json();
-          setProjectGroups(groupsData.data?.groups || groupsData.groups || []);
+          const groups = groupsData.data?.groups || groupsData.groups || [];
+          console.log('📁 加载项目组:', groups);
+          setProjectGroups(groups);
+        } else {
+          console.error('❌ 加载项目组失败:', groupsResponse.status);
         }
 
         // 加载项目
         const projectsResponse = await fetch('/api/projects');
         if (projectsResponse.ok) {
           const projectsData = await projectsResponse.json();
-          setProjects(projectsData.data?.projects || projectsData.projects || []);
+          const projects = projectsData.data?.projects || projectsData.projects || [];
+          console.log('📂 加载项目:', projects);
+          setProjects(projects);
+        } else {
+          console.error('❌ 加载项目失败:', projectsResponse.status);
         }
       } catch (error) {
         console.error('加载数据失败:', error);
@@ -118,6 +126,13 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       icon: project.icon,
       count: notebooks.filter(n => n.project_id === project.id).length,
     }));
+
+    console.log('🌳 构建项目树:', {
+      projectGroups,
+      projects,
+      projectGroupNodes,
+      ungroupedNodes
+    });
 
     return [...projectGroupNodes, ...ungroupedNodes];
   };
