@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { TimezoneProvider } from "@/components/providers/timezone-provider";
 import AuthProvider from "@/components/auth/auth-provider";
 import { Suspense } from "react";
 
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body className="font-sans antialiased">
+        {/* 时区提供者：自动检测并设置用户时区 */}
+        <TimezoneProvider />
         <ThemeProvider>
           <AuthProvider>
             {/* ✅ 性能优化：Suspense fallback使用固定高度，减少CLS */}

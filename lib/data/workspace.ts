@@ -10,6 +10,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { differenceInDays, parseISO } from 'date-fns';
 import { mapSupabaseError, logError } from '@/lib/error/error-handler';
+import { getUserTimezoneDate, getUserDateRange } from '@/lib/utils/date';
 import { z } from 'zod';
 import type {
   FeaturedProject,
@@ -235,35 +236,57 @@ export async function getFeaturedProjects(): Promise<{
  * 获取近期任务并分配到矩阵象限
  *
  * 逻辑：
- * - 查询今天+未来7天截止的任务(滚动窗口)
+ * - 查询最近30天过期任务 + 今天 + 未来7天截止的任务(滚动窗口)
  * - 仅包含未完成的任务（todo, in_progress, blocked）
  * - 根据紧急性和重要性自动分配到 4 个象限
  * - 支持用户手动设置的紧急性标记
+ * - 过期任务自动归入"重要且紧急"象限
+ * - **时区感知**：根据用户所在时区计算日期
  *
  * 艾森豪威尔矩阵分配规则：
- * - do-first（重要且紧急）：高优先级 + 2天内截止
- * - schedule（重要不紧急）：高优先级 + 2天后截止
- * - delegate（不重要但紧急）：低优先级 + 2天内截止
- * - eliminate（不重要不紧急）：低优先级 + 2天后截止
+ * - do-first（重要且紧急）：已过期任务 OR 高优先级 + 3天内截止
+ * - schedule（重要不紧急）：高优先级 + 3天后截止
+ * - delegate（不重要但紧急）：低优先级 + 3天内截止
+ * - eliminate（不重要不紧急）：低优先级 + 3天后截止
  *
+ * 任务排序规则（每个象限内）：
+ * 1. 优先按截止日期排序：截止日期近的排在前面
+ * 2. 截止日期相同时，按创建日期排序：创建早的排在前面
+ * 3. 创建日期也相同时，保持稳定排序（顺序随机但稳定）
+ *
+ * 性能优化：
+ * - 过期任务限制在最近30天内，避免查询大量历史数据
+ * - 超过30天的过期任务建议在项目管理页面手动处理
+ *
+ * @param timezoneOffset 用户时区偏移量（分钟），默认为服务器时区（0）
  * @returns { data, error } - 象限任务数据和错误信息
+ *
+ * @example
+ * ```ts
+ * // 用户在中国（UTC+8）
+ * await getWeekTasksForMatrix(-480);
+ *
+ * // 用户在埃及（UTC+2）
+ * await getWeekTasksForMatrix(-120);
+ * ```
  */
-export async function getWeekTasksForMatrix(): Promise<{
+export async function getWeekTasksForMatrix(
+  timezoneOffset: number = 0
+): Promise<{
   data: QuadrantTasks;
   error: Error | null;
 }> {
   try {
     const supabase = await createServerSupabaseClient();
 
-    // 计算滚动窗口范围（今天 + 未来7天）
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // 设置为今天的开始时间
-    const startDate = now;
-    const endDate = new Date(now);
-    endDate.setDate(endDate.getDate() + 7); // 未来7天
-    endDate.setHours(23, 59, 59, 999); // 设置为第7天的结束时间
+    // 使用时区感知的日期范围计算
+    // 过去30天 + 今天 + 未来7天
+    const { startDate, endDate } = getUserDateRange(timezoneOffset, 30, 7);
 
-    // 查询本周任务
+    // 用户时区的"今天"（用于过期判断）
+    const userToday = getUserTimezoneDate(timezoneOffset);
+
+    // 查询任务：包含最近30天过期任务 + 今天 + 未来7天内的任务
     const { data: tasks, error } = await supabase
       .from('tasks')
       .select(
@@ -274,6 +297,7 @@ export async function getWeekTasksForMatrix(): Promise<{
         status,
         priority,
         due_date,
+        created_at,
         estimated_hours,
         manual_urgency,
         project:projects!inner(
@@ -294,17 +318,16 @@ export async function getWeekTasksForMatrix(): Promise<{
       `
       )
       .not('due_date', 'is', null) // 排除没有完成时间的任务
-      .gte('due_date', startDate.toISOString())
-      .lte('due_date', endDate.toISOString())
+      .gte('due_date', startDate.toISOString()) // 最近30天内的任务
+      .lte('due_date', endDate.toISOString()) // 未来7天内的任务
       .in('status', ['todo', 'in_progress', 'blocked'])
-      .order('due_date', { ascending: true });
 
     if (error) {
       throw mapSupabaseError(error);
     }
 
-    // 分配到象限
-    const result = categorizeTasksByQuadrant(tasks || []);
+    // 分配到象限（传递用户时区的"今天"）
+    const result = categorizeTasksByQuadrant(tasks || [], userToday);
 
     // 运行时类型验证（可配置）
     if (ENABLE_RUNTIME_VALIDATION) {
@@ -347,26 +370,36 @@ export async function getWeekTasksForMatrix(): Promise<{
  * 根据紧急性和重要性分配任务到象限
  *
  * @param tasks 原始任务数据
- * @returns 按象限分组的任务
+ * @param userToday 用户时区的"今天"日期（用于过期判断）
+ * @returns 按象限分组的任务（每个象限内按截止日期 → 创建日期排序）
  */
-function categorizeTasksByQuadrant(tasks: any[]): QuadrantTasks {
-  const now = new Date();
+function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks {
+  // 使用传入的用户时区日期
+  const now = userToday;
 
-  return tasks.reduce(
+  // 第一步：分配任务到各个象限
+  const quadrants = tasks.reduce(
     (acc, task) => {
+      const dueDate = parseISO(task.due_date);
+      const isOverdue = dueDate < now; // 截止日期早于今天 = 已过期
+
       // 判断紧急性
       let isUrgent: boolean;
-      if (task.manual_urgency !== null) {
+      if (isOverdue) {
+        // 过期任务强制标记为紧急
+        isUrgent = true;
+      } else if (task.manual_urgency !== null) {
         // 用户手动设置了紧急性，优先使用
         isUrgent = task.manual_urgency;
       } else {
-        // 自动判断：距离截止日期 ≤ 2天 = 紧急
-        const daysUntilDue = differenceInDays(parseISO(task.due_date), now);
-        isUrgent = daysUntilDue <= 2;
+        // 自动判断：距离截止日期 ≤ 3天 = 紧急
+        const daysUntilDue = differenceInDays(dueDate, now);
+        isUrgent = daysUntilDue <= 3;
       }
 
       // 判断重要性：urgent 和 high 优先级视为重要
-      const isImportant = ['urgent', 'high'].includes(task.priority);
+      // 过期任务也强制标记为重要
+      const isImportant = isOverdue || ['urgent', 'high'].includes(task.priority);
 
       // 分配象限
       const quadrant: Quadrant = isImportant && isUrgent
@@ -377,7 +410,7 @@ function categorizeTasksByQuadrant(tasks: any[]): QuadrantTasks {
         ? 'delegate'
         : 'eliminate';
 
-      // 转换任务数据格式
+      // 转换任务数据格式（保留 created_at 用于排序）
       const taskWithQuadrant: TaskWithQuadrant = {
         id: task.id,
         name: task.name,
@@ -400,7 +433,13 @@ function categorizeTasksByQuadrant(tasks: any[]): QuadrantTasks {
         })),
       };
 
-      acc[quadrant].push(taskWithQuadrant);
+      // 临时存储 created_at 用于排序（扩展类型）
+      const taskWithMeta = {
+        ...taskWithQuadrant,
+        _createdAt: task.created_at, // 内部使用，不暴露给外部
+      };
+
+      acc[quadrant].push(taskWithMeta);
       return acc;
     },
     {
@@ -408,8 +447,33 @@ function categorizeTasksByQuadrant(tasks: any[]): QuadrantTasks {
       schedule: [],
       delegate: [],
       eliminate: [],
-    } as QuadrantTasks
+    } as Record<Quadrant, any[]>
   );
+
+  // 第二步：对每个象限内的任务进行排序
+  const sortTasks = (tasks: any[]): TaskWithQuadrant[] => {
+    return tasks
+      .sort((a, b) => {
+        // 1. 首先按截止日期排序（升序：近的在前）
+        const dueDateCompare = new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+        if (dueDateCompare !== 0) return dueDateCompare;
+
+        // 2. 如果截止日期相同，按创建日期排序（升序：早创建的在前）
+        const createdAtCompare = new Date(a._createdAt).getTime() - new Date(b._createdAt).getTime();
+        if (createdAtCompare !== 0) return createdAtCompare;
+
+        // 3. 如果创建日期也相同，随机排序（保持稳定排序）
+        return 0;
+      })
+      .map(({ _createdAt, ...task }) => task); // 移除临时的 _createdAt 字段
+  };
+
+  return {
+    'do-first': sortTasks(quadrants['do-first']),
+    schedule: sortTasks(quadrants['schedule']),
+    delegate: sortTasks(quadrants['delegate']),
+    eliminate: sortTasks(quadrants['eliminate']),
+  };
 }
 
 /**

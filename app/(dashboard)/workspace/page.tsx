@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { getFeaturedProjects, getWeekTasksForMatrix } from '@/lib/data/workspace';
 import { FeaturedProjects } from './components/featured-projects';
 import { WeekTaskMatrix } from './components/week-task-matrix';
@@ -37,10 +38,16 @@ export const dynamic = 'force-dynamic';
  * 2. 本周任务矩阵 - 艾森豪威尔矩阵可视化任务
  */
 export default async function WorkspacePage() {
-  // 并行获取数据以优化性能
+  // 获取用户时区偏移量（从请求头中读取）
+  // 时区偏移量由客户端通过 middleware 设置到 headers 中
+  const headersList = await headers();
+  const timezoneOffsetHeader = headersList.get('x-timezone-offset');
+  const timezoneOffset = timezoneOffsetHeader ? parseInt(timezoneOffsetHeader, 10) : 0;
+
+  // 并行获取数据以优化性能（传递时区偏移量）
   const [projectsResult, tasksResult] = await Promise.all([
     getFeaturedProjects(),
-    getWeekTasksForMatrix(),
+    getWeekTasksForMatrix(timezoneOffset),
   ]);
 
   // 检查是否有任何数据加载错误

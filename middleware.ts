@@ -3,10 +3,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Database } from '@/lib/supabase/database.types'
 
 export async function middleware(req: NextRequest) {
+  // 获取客户端时区偏移量（从 cookie 中读取，由客户端设置）
+  const timezoneOffset = req.cookies.get('timezone-offset')?.value || '0'
+
+  // 创建新的 headers 并添加时区信息
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set('x-timezone-offset', timezoneOffset)
+
   // 创建响应对象
   const response = NextResponse.next({
     request: {
-      headers: req.headers,
+      headers: requestHeaders,
     },
   })
 
