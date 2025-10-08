@@ -128,6 +128,41 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       count: activeNotebooks.filter(n => n.project_id === project.id).length,
     }));
 
+    // 调试：检查所有笔记的项目关联
+    console.log('📊 笔记统计调试:', {
+      总笔记数: activeNotebooks.length,
+      有project_id的: activeNotebooks.filter(n => n.project_id).length,
+      没有project_id的: activeNotebooks.filter(n => !n.project_id).length,
+      笔记项目关联: activeNotebooks.map(n => ({
+        title: n.title,
+        project_id: n.project_id,
+        project: projects.find(p => p.id === n.project_id)?.name || '项目不存在'
+      }))
+    });
+
+    // 统计每个项目组的笔记数
+    const groupStats = projectGroups.map(group => {
+      const groupProjects = projects.filter(p => p.project_group_id === group.id);
+      const notebookCount = activeNotebooks.filter(n => {
+        const project = projects.find(p => p.id === n.project_id);
+        return project?.project_group_id === group.id;
+      }).length;
+      return {
+        项目组: group.name,
+        项目数: groupProjects.length,
+        笔记数: notebookCount,
+        项目列表: groupProjects.map(p => p.name)
+      };
+    });
+
+    console.log('📊 项目组统计:', groupStats);
+    console.log('📦 总计验证:', {
+      全部笔记: activeNotebooks.length,
+      项目组笔记总和: groupStats.reduce((sum, g) => sum + g.笔记数, 0),
+      独立记事: activeNotebooks.filter(n => !n.project_id).length,
+      应该相等: '?'
+    });
+
     console.log('🌳 构建项目树:', {
       projectGroups,
       projects,
