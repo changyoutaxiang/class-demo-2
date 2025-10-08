@@ -96,6 +96,9 @@ function ProjectsContent() {
     owner: "",
     budget: "", // 项目预算
     actual_cost: "", // 项目实际成本
+    okr_objective: "",
+    okr_key_results_text: "",
+    risk_register_text: "",
   });
   // 成员选择相关状态
   const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
@@ -215,6 +218,20 @@ function ProjectsContent() {
     try {
       // 准备项目数据
       // budget和actual_cost保持字符串类型,由服务层处理转换
+      const parseKeyResults = (text: string) =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((title, index) => ({ id: `kr-${index}`, title }));
+
+      const parseRisks = (text: string) =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((title, index) => ({ id: `risk-${index}`, title }));
+
       const projectData = {
         name: formData.name,
         description: formData.description,
@@ -226,8 +243,11 @@ function ProjectsContent() {
         owner: formData.owner,
         budget: formData.budget || undefined,
         actual_cost: formData.actual_cost || undefined,
+        okr_objective: formData.okr_objective || undefined,
+        okr_key_results: parseKeyResults(formData.okr_key_results_text),
+        risk_register: parseRisks(formData.risk_register_text),
       };
-      const newProject = await createProject(projectData) as Project;
+      const newProject = await createProject(projectData);
       // 如果创建成功且有选中的成员，添加成员到项目
       if (newProject?.id && selectedMembers.length > 0) {
         let successCount = 0;
@@ -439,6 +459,9 @@ function ProjectsContent() {
       owner: "",
       budget: "",
       actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
     });
     setSelectedMembers([]);
     setTempUserId('');
@@ -656,7 +679,7 @@ function ProjectsContent() {
                         {groupProjects.map((project: any) => {
                           if (useNeoCard) {
                             const ownerUser = project.owner ? getUserById(project.owner) : null;
-                            const summary = projectToCardSummary(project, {
+                            const summary = projectToCardSummary(project as Project, {
                               href: `/kanban?projectId=${project.id}`,
                               ownerOverride: ownerUser
                                 ? {
@@ -680,7 +703,9 @@ function ProjectsContent() {
                                   void handleArchive(project.id, !project.is_archived)
                                 }
                                 onDelete={() => void handleDeleteProject(project.id)}
-                                onEdit={() => openEditDialog(project)}
+                                onEdit={() => {
+                                  void openEditDialog(project);
+                                }}
                               />
                             );
                           }

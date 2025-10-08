@@ -91,7 +91,7 @@ export interface ProjectRiskEntry {
 // ✅ 项目：直接使用数据库类型，扩展额外字段
 export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_register'> & {
   // 预算信息（从project_budgets表关联）
-  budget?: ProjectBudget
+  budget_detail?: ProjectBudget
   // 预算汇总信息
   allocated_budget?: number      // 已分配预算（任务预算总和）
   unallocated_budget?: number    // 未分配预算
@@ -99,13 +99,19 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   tasks_actual_cost?: number     // 任务实际成本总和
   budget_utilization?: number    // 预算使用率（%）
   cost_performance?: number      // 成本绩效指数
+  total_budget?: number | null   // 服务层计算的预算总额
+  actual_cost?: number | null    // 服务层计算的实际成本
+  task_count?: number
+  active_task_count?: number
+  completed_tasks?: number
+  progress?: number
   // 任务关联（可选，用于级联查询）
   tasks?: Task[]
   // 项目成员（可选，用于级联查询）
   members?: ProjectMember[]
   // OKR 与风险
-  okr_key_results: ProjectKeyResult[]
-  risk_register: ProjectRiskEntry[]
+  okr_key_results?: ProjectKeyResult[]
+  risk_register?: ProjectRiskEntry[]
 }
 
 // ✅ 子任务：直接使用数据库类型，扩展额外字段

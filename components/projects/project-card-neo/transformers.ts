@@ -47,8 +47,16 @@ const calculateTimeProgress = (start?: string | null, end?: string | null) => {
 };
 
 const pickBudget = (project: Project) => {
-  const budgetTotal = project.budget ?? project.total_budget ?? null;
-  const budgetUsed = project.actual_cost ?? project.tasks_actual_cost ?? null;
+  const detail = project.budget_detail;
+  const budgetTotal =
+    (typeof project.total_budget === "number" ? project.total_budget : null) ??
+    (detail && typeof detail.total_budget === "number" ? detail.total_budget : null) ??
+    (typeof project.budget === "number" ? project.budget : null);
+
+  const budgetUsed =
+    (typeof project.actual_cost === "number" ? project.actual_cost : null) ??
+    (detail && typeof detail.actual_cost === "number" ? detail.actual_cost : null) ??
+    (typeof project.tasks_actual_cost === "number" ? project.tasks_actual_cost : null);
   return {
     budgetTotal,
     budgetUsed,
@@ -100,13 +108,27 @@ export const projectToCardSummary = (
   project: Project,
   options: ProjectTransformOptions = {}
 ): ProjectCardSummary => {
-  const taskTotal = project.active_task_count ?? project.task_count ?? project.tasks?.length ?? 0;
-  const taskCompleted = project.completed_tasks ?? project.tasks?.filter((task) => task.status === "done").length ?? 0;
-  const taskProgress = Number.isFinite(project.progress)
-    ? clamp(project.progress ?? 0)
-    : taskTotal > 0
-      ? clamp((taskCompleted / taskTotal) * 100)
-      : 0;
+  const taskTotal =
+    project.active_task_count ??
+    project.task_count ??
+    (Array.isArray(project.tasks) ? project.tasks.length : 0);
+
+  const taskCompleted =
+    project.completed_tasks ??
+    (Array.isArray(project.tasks)
+      ? project.tasks.filter((task) => task.status === "done").length
+      : 0);
+
+  const baseProgress =
+    project.progress ??
+    (typeof project.progress_percentage === "number" ? project.progress_percentage : undefined);
+
+  const taskProgress =
+    baseProgress !== undefined && Number.isFinite(baseProgress)
+      ? clamp(baseProgress)
+      : taskTotal > 0
+        ? clamp((taskCompleted / taskTotal) * 100)
+        : 0;
 
   const timeProgress = calculateTimeProgress(project.start_date ?? undefined, project.estimated_end_date ?? undefined);
   const { budgetTotal, budgetUsed } = pickBudget(project);

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase/client'
-import type {} from '@/types/database'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
+import type { Json } from '@/lib/supabase/database.types'
 
 function parseJsonArray<T>(value: unknown, fallback: T[] = []): T[] {
   if (Array.isArray(value)) {
@@ -50,7 +50,9 @@ export async function getProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),
@@ -152,8 +154,14 @@ export async function createProject(project: {
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
         owner: project.owner || null,
         okr_objective: project.okr_objective || null,
-        okr_key_results: project.okr_key_results && project.okr_key_results.length > 0 ? project.okr_key_results : [],
-        risk_register: project.risk_register && project.risk_register.length > 0 ? project.risk_register : [],
+        okr_key_results:
+          project.okr_key_results && project.okr_key_results.length > 0
+            ? (project.okr_key_results as unknown as Json)
+            : ([] as unknown as Json),
+        risk_register:
+          project.risk_register && project.risk_register.length > 0
+            ? (project.risk_register as unknown as Json)
+            : ([] as unknown as Json),
         user_id: user.id,
         created_by: user.id,
       })
@@ -225,14 +233,16 @@ export async function updateProject(id: string, updates: unknown) {
   if (updatesObj.owner !== undefined) dbUpdates.owner = updatesObj.owner
   if (updatesObj.okr_objective !== undefined) dbUpdates.okr_objective = updatesObj.okr_objective
   if (updatesObj.okr_key_results !== undefined) {
-    dbUpdates.okr_key_results = Array.isArray(updatesObj.okr_key_results)
+    const okrs = Array.isArray(updatesObj.okr_key_results)
       ? updatesObj.okr_key_results
-      : parseJsonArray<ProjectKeyResult>(updatesObj.okr_key_results)
+      : parseJsonArray<ProjectKeyResult>(updatesObj.okr_key_results);
+    dbUpdates.okr_key_results = okrs ? (okrs as unknown as Json) : ([] as unknown as Json);
   }
   if (updatesObj.risk_register !== undefined) {
-    dbUpdates.risk_register = Array.isArray(updatesObj.risk_register)
+    const risks = Array.isArray(updatesObj.risk_register)
       ? updatesObj.risk_register
-      : parseJsonArray<ProjectRiskEntry>(updatesObj.risk_register)
+      : parseJsonArray<ProjectRiskEntry>(updatesObj.risk_register);
+    dbUpdates.risk_register = risks ? (risks as unknown as Json) : ([] as unknown as Json);
   }
 
   const { data, error } = await supabase
@@ -513,7 +523,9 @@ export async function getFeaturedProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),
@@ -651,7 +663,9 @@ export async function getArchivedProjects() {
       ),
       tasks(
         id,
+        name,
         status,
+        due_date,
         estimated_cost,
         actual_cost
       ),

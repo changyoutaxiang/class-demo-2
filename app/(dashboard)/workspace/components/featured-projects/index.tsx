@@ -17,6 +17,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useCallback, useTransition } from 'react';
+import type { MouseEvent } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -144,8 +145,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   }, [router, startTransition]);
 
   // 打开编辑对话框
-  const openEditDialog = useCallback(async (projectId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const openEditDialog = useCallback(async (projectId: string, e?: MouseEvent) => {
+    e?.stopPropagation?.();
 
     // 查找项目
     const project = projects.find(p => p.id === projectId);
@@ -336,7 +337,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   }, [selectedProject, formData, selectedMembers, addProjectMember, getUserById, resetForm, refreshProjects]);
 
   // 取消重点项目 - 使用乐观更新
-  const handleToggleFeatured = useCallback(async (projectId: string, e?: React.MouseEvent) => {
+  const handleToggleFeatured = useCallback(async (projectId: string, e?: MouseEvent) => {
     e?.stopPropagation?.();
     if (togglingFeaturedId) return;
 
@@ -445,8 +446,13 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                     data={summary}
                     onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                     onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                    onToggleFeatured={() => handleToggleFeatured(project.id)}
-                    onEdit={(projectId, event) => openEditDialog(projectId, event)}
+                    onToggleFeatured={() => {
+                      void handleToggleFeatured(project.id);
+                    }}
+                    onEdit={() => {
+                      void openEditDialog(project.id);
+                    }}
+                    isTogglingFeatured={togglingFeaturedId === project.id}
                   />
                 );
               }

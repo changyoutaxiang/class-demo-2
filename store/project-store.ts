@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { Project } from '@/types';
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
-import { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/database.types';
+import { Tables, TablesInsert, TablesUpdate, Json } from '@/lib/supabase/database.types';
 
 // 类型辅助：将数据库返回的项目数据转换为 Project 类型
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -167,6 +167,9 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_utilization,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
+        budget_detail,
+        okr_key_results,
+        risk_register,
         ...dbFields
       } = project;
 
@@ -176,6 +179,12 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         name: dbFields.name || '', // 确保 name 是必填的
         user_id: dbFields.user_id || '', // 确保 user_id 是必填的
         is_archived: false,
+        okr_key_results: okr_key_results && okr_key_results.length > 0
+          ? (okr_key_results as unknown as Json)
+          : ([] as unknown as Json),
+        risk_register: risk_register && risk_register.length > 0
+          ? (risk_register as unknown as Json)
+          : ([] as unknown as Json),
       };
 
       // 调试日志：查看实际传递的数据
@@ -226,20 +235,31 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_utilization,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        budget_detail,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        okr_key_results,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        risk_register,
         ...dbFields
       } = updates;
 
-      // 调试日志：查看实际更新的数据
-      console.log('更新项目 - 传入数据:', {
-        id: id,
-        budget: dbFields.budget,
-        budget_type: typeof dbFields.budget,
-        全部更新: dbFields
-      });
+      const dbUpdates = dbFields as DbProjectUpdate;
+
+      if (okr_key_results !== undefined) {
+        dbUpdates.okr_key_results = okr_key_results
+          ? (okr_key_results as unknown as Json)
+          : ([] as unknown as Json);
+      }
+      if (risk_register !== undefined) {
+        dbUpdates.risk_register = risk_register
+          ? (risk_register as unknown as Json)
+          : ([] as unknown as Json);
+      }
 
       const { data, error } = await supabase
         .from('projects')
-        .update(dbFields)
+        .update(dbUpdates)
         .eq('id', id)
         .select()
         .single();
