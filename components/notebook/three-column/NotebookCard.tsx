@@ -1,6 +1,19 @@
 'use client';
 
-import { FileText, Star, Paperclip, User, Clock } from 'lucide-react';
+import { 
+  FileText, 
+  Star, 
+  Paperclip, 
+  User, 
+  Clock,
+  Calendar,
+  CheckSquare,
+  AlertTriangle,
+  Lightbulb,
+  AlertCircle,
+  Code,
+  TrendingUp,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
@@ -55,21 +68,73 @@ export function NotebookCard({
     }
   };
 
-  // 类型图标映射
-  const getTypeLabel = (type: string) => {
-    const types: Record<string, string> = {
-      project_overview: '项目',
-      meeting: '会议',
-      decision: '决策',
-      risk: '风险',
-      lesson: '教训',
-      task_detail: '任务',
-      problem_solving: '问题',
-      technical_spec: '技术',
-      progress_report: '进度',
+  // 类型图标和样式映射
+  const getTypeInfo = (type: string) => {
+    const types: Record<string, { label: string; icon: React.ReactNode; color: string; bg: string }> = {
+      project_overview: { 
+        label: '概览', 
+        icon: <FileText className="h-3 w-3" />, 
+        color: 'text-gray-400', 
+        bg: 'bg-gray-400/10' 
+      },
+      meeting: { 
+        label: '会议', 
+        icon: <Calendar className="h-3 w-3" />, 
+        color: 'text-blue-400', 
+        bg: 'bg-blue-400/10' 
+      },
+      decision: { 
+        label: '决策', 
+        icon: <CheckSquare className="h-3 w-3" />, 
+        color: 'text-green-400', 
+        bg: 'bg-green-400/10' 
+      },
+      risk: { 
+        label: '风险', 
+        icon: <AlertTriangle className="h-3 w-3" />, 
+        color: 'text-red-400', 
+        bg: 'bg-red-400/10' 
+      },
+      lesson: { 
+        label: '教训', 
+        icon: <Lightbulb className="h-3 w-3" />, 
+        color: 'text-yellow-400', 
+        bg: 'bg-yellow-400/10' 
+      },
+      task_detail: { 
+        label: '任务', 
+        icon: <CheckSquare className="h-3 w-3" />, 
+        color: 'text-cyan-400', 
+        bg: 'bg-cyan-400/10' 
+      },
+      problem_solving: { 
+        label: '问题', 
+        icon: <AlertCircle className="h-3 w-3" />, 
+        color: 'text-orange-400', 
+        bg: 'bg-orange-400/10' 
+      },
+      technical_spec: { 
+        label: '技术', 
+        icon: <Code className="h-3 w-3" />, 
+        color: 'text-purple-400', 
+        bg: 'bg-purple-400/10' 
+      },
+      progress_report: { 
+        label: '进度', 
+        icon: <TrendingUp className="h-3 w-3" />, 
+        color: 'text-indigo-400', 
+        bg: 'bg-indigo-400/10' 
+      },
     };
-    return types[type] || '笔记';
+    return types[type] || { 
+      label: '笔记', 
+      icon: <FileText className="h-3 w-3" />, 
+      color: 'text-gray-400', 
+      bg: 'bg-gray-400/10' 
+    };
   };
+
+  const typeInfo = getTypeInfo(type);
 
   return (
     <button
@@ -93,8 +158,13 @@ export function NotebookCard({
 
       {/* 元信息 */}
       <div className="flex items-center gap-2 mb-2 text-xs text-muted-foreground">
-        <span className="px-2 py-0.5 bg-primary/10 text-primary rounded">
-          {getTypeLabel(type)}
+        <span className={cn(
+          "flex items-center gap-1 px-2 py-0.5 rounded font-medium",
+          typeInfo.color,
+          typeInfo.bg
+        )}>
+          {typeInfo.icon}
+          {typeInfo.label}
         </span>
         <span className="flex items-center gap-1">
           <Clock className="h-3 w-3" />

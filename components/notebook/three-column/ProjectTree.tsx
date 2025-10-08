@@ -1,16 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useNotebookStore } from '@/store/notebookStore';
+
+interface Project {
+  id: string;
+  name: string;
+  icon?: string;
+}
 
 interface TreeNode {
   id: string;
   name: string;
-  type: 'folder' | 'notebook' | 'favorites' | 'trash';
+  type: 'folder' | 'notebook' | 'favorites' | 'trash' | 'project';
   count?: number;
   children?: TreeNode[];
   isFavorite?: boolean;
+  icon?: string;
 }
 
 interface ProjectTreeProps {
@@ -18,37 +26,77 @@ interface ProjectTreeProps {
   onSelect: (id: string, type: string) => void;
 }
 
-// 模拟数据 - 后续会从 API 加载
-const mockTreeData: TreeNode[] = [
-  {
-    id: 'favorites',
-    name: '收藏',
-    type: 'favorites',
-    count: 3,
-    children: [],
-  },
-  {
-    id: 'all',
-    name: '全部笔记',
-    type: 'folder',
-    count: 12,
-  },
-  {
-    id: 'independent',
-    name: '独立记事',
-    type: 'folder',
-    count: 5,
-  },
-  {
-    id: 'trash',
-    name: '最近删除',
-    type: 'trash',
-    count: 2,
-  },
-];
 
 export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all']));
+  const { notebooks } = useNotebookStore();
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all', 'projects']));
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+
+  // 加载项目列表
+  useEffect(() => {
+    async function loadProjects() {
+      setIsLoadingProjects(true);
+      try {
+        const response = await fetch('/api/projects');
+        if (response.ok) {
+          const data = await response.json();
+          setProjects(data.data?.projects || data.projects || []);
+        }
+      } catch (error) {
+        console.error('加载项目列表失败:', error);
+      } finally {
+        setIsLoadingProjects(false);
+      }
+    }
+    loadProjects();
+  }, []);
+
+  // 计算各个分类的笔记数量
+  const favoriteCount = notebooks.filter(n => n.is_favorite).length;
+  const archivedCount = notebooks.filter(n => n.is_archived).length;
+  const independentCount = notebooks.filter(n => !n.project_id).length;
+
+  // 构建树形结构数据
+  const treeData: TreeNode[] = [
+    {
+      id: 'favorites',
+      name: '收藏',
+      type: 'favorites',
+      count: favoriteCount,
+    },
+    {
+      id: 'all',
+      name: '全部笔记',
+      type: 'folder',
+      count: notebooks.length,
+    },
+    {
+      id: 'projects',
+      name: '项目笔记',
+      type: 'folder',
+      count: notebooks.filter(n => n.project_id).length,
+      children: projects.map(project => ({
+        id: project.id,
+        name: project.name,
+        type: 'project' as const,
+        icon: project.icon,
+        count: notebooks.filter(n => n.project_id === project.id).length,
+      })),
+    },
+    {
+      id: 'independent',
+      name: '独立记事',
+      type: 'folder',
+      count: independentCount,
+    },
+    {
+      id: 'trash',
+      name: '最近删除',
+      type: 'trash',
+      count: archivedCount,
+    },
+  ];
 
   const toggleNode = (id: string) => {
     const newExpanded = new Set(expandedNodes);
@@ -66,6 +114,12 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
         return <Star className="h-4 w-4 text-yellow-500" />;
       case 'trash':
         return <Trash2 className="h-4 w-4 text-red-500" />;
+      case 'project':
+        return node.icon ? (
+          <span className="text-sm">{node.icon}</span>
+        ) : (
+          <Folder className="h-4 w-4 text-blue-500" />
+        );
       case 'folder':
         return expandedNodes.has(node.id) ? (
           <FolderOpen className="h-4 w-4 text-blue-500" />
@@ -137,7 +191,14 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
 
       {/* 树形结构 */}
       <div className="flex-1 overflow-y-auto p-2">
-        {mockTreeData.map((node) => renderNode(node))}
+        {isLoadingProjects ? (
+          <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+            <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+            加载中...
+          </div>
+        ) : (
+          treeData.map((node) => renderNode(node))
+        )}
       </div>
     </div>
   );
