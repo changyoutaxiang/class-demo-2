@@ -77,10 +77,11 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
     loadData();
   }, []);
 
-  // 计算各个分类的笔记数量
-  const favoriteCount = notebooks.filter(n => n.is_favorite).length;
+  // 计算各个分类的笔记数量（排除已归档的）
+  const activeNotebooks = notebooks.filter(n => !n.is_archived);
+  const favoriteCount = notebooks.filter(n => n.is_favorite && !n.is_archived).length;
   const archivedCount = notebooks.filter(n => n.is_archived).length;
-  const independentCount = notebooks.filter(n => !n.project_id).length;
+  const independentCount = activeNotebooks.filter(n => !n.project_id).length;
 
   // 构建带有项目组的树形结构
   const buildProjectsTree = (): TreeNode[] => {
@@ -99,13 +100,13 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       }
     });
 
-    // 构建项目组节点
+    // 构建项目组节点（只统计活跃笔记）
     const projectGroupNodes = projectGroups.map(group => ({
       id: `group-${group.id}`,
       name: group.name,
       type: 'folder' as const,
       icon: group.icon,
-      count: notebooks.filter(n => {
+      count: activeNotebooks.filter(n => {
         const project = projects.find(p => p.id === n.project_id);
         return project?.project_group_id === group.id;
       }).length,
@@ -114,7 +115,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
         name: project.name,
         type: 'project' as const,
         icon: project.icon,
-        count: notebooks.filter(n => n.project_id === project.id).length,
+        count: activeNotebooks.filter(n => n.project_id === project.id).length,
       })),
     }));
 
@@ -124,7 +125,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       name: project.name,
       type: 'project' as const,
       icon: project.icon,
-      count: notebooks.filter(n => n.project_id === project.id).length,
+      count: activeNotebooks.filter(n => n.project_id === project.id).length,
     }));
 
     console.log('🌳 构建项目树:', {
@@ -149,7 +150,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
       id: 'all',
       name: '全部笔记',
       type: 'folder',
-      count: notebooks.length,
+      count: activeNotebooks.length,
     },
     // 不再需要“项目笔记”节点，直接展示项目组
     ...buildProjectsTree(),
