@@ -53,20 +53,28 @@ const ENABLE_RUNTIME_VALIDATION =
  * 逻辑：
  * - 查询 is_featured = true 的项目
  * - 包含项目的基本信息和统计数据
- * - 最多返回 3 个项目
+ * - 最多返回 10 个项目（支持多用户场景）
  * - 按更新时间倒序排列
  *
+ * @param options.filterByCreatedBy - 是否只显示当前用户创建的项目
  * @returns { data, error } - 数据和错误信息
  */
-export async function getFeaturedProjects(): Promise<{
+export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolean }): Promise<{
   data: FeaturedProject[];
   error: Error | null;
 }> {
   try {
     const supabase = await createServerSupabaseClient();
 
+    // 获取当前用户（如果需要过滤）
+    let currentUserId: string | undefined;
+    if (options?.filterByCreatedBy) {
+      const { data: { user } } = await supabase.auth.getUser();
+      currentUserId = user?.id;
+    }
+
     // Step 1: 查询项目数据（包含 owner VARCHAR 字段）
-    const { data: projects, error } = await supabase
+    let query = supabase
       .from('projects')
       .select(
         `
@@ -93,9 +101,16 @@ export async function getFeaturedProjects(): Promise<{
         )
       `
       )
-      .eq('is_featured', true)
+      .eq('is_featured', true);
+
+    // 如果需要按创建者过滤
+    if (currentUserId) {
+      query = query.eq('created_by', currentUserId);
+    }
+
+    const { data: projects, error } = await query
       .order('updated_at', { ascending: false })
-      .limit(3);
+      .limit(10);
 
     if (error) {
       throw mapSupabaseError(error);

@@ -65,6 +65,8 @@ import {
 import { UserSelector } from "@/components/members/UserSelector";
 import { useMembersStore } from "@/lib/stores/members-store";
 import { MemberRole } from "@/types/user";
+import { UserFilter } from "@/components/common/UserFilter";
+import { useFilterStore } from "@/lib/stores/filter-store";
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
@@ -123,6 +125,8 @@ function ProjectsContent() {
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   // 获取store方法
   const { addProjectMember, getUserById } = useMembersStore();
+  // 获取过滤状态
+  const { showOnlyMyProjects } = useFilterStore();
   // ✅ 加载展开状态
   const loadExpandedState = useCallback(() => {
     const saved = localStorage.getItem("project-groups-expanded");
@@ -144,10 +148,12 @@ function ProjectsContent() {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      // 并行加载项目组和项目（根据showArchived状态决定调用哪个函数）
+      // 并行加载项目组和项目（根据showArchived状态和过滤状态决定调用哪个函数）
       const [groups, projectList] = await Promise.all([
         getProjectGroups(),
-        showArchived ? getArchivedProjects() : getProjects(),
+        showArchived
+          ? getArchivedProjects({ filterByCreatedBy: showOnlyMyProjects })
+          : getProjects({ filterByCreatedBy: showOnlyMyProjects }),
       ]);
       setProjectGroups(groups);
       setProjects(projectList as unknown as Project[]);  // ✅ 双重类型断言：处理API返回的扩展字段
@@ -159,7 +165,7 @@ function ProjectsContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [showArchived]); // ✅ 只依赖showArchived
+  }, [showArchived, showOnlyMyProjects]); // ✅ 依赖showArchived和showOnlyMyProjects
   // ✅ 合并useEffect，避免重复调用
   useEffect(() => {
     loadExpandedState();
@@ -569,6 +575,8 @@ function ProjectsContent() {
         </div>
         {/* 操作按钮区域 - 桌面端显示 */}
         <div className="hidden sm:flex gap-2 flex-wrap">
+          {/* 用户过滤按钮 */}
+          <UserFilter size="sm" />
           <Button
             variant="outline"
             onClick={() => setShowArchived(!showArchived)}

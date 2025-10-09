@@ -2,7 +2,7 @@
  * 重点项目模块 (Client Component)
  *
  * 职责：
- * - 展示用户标记的重点项目（最多6个）
+ * - 展示用户标记的重点项目（最多10个，支持多用户）
  * - 提供项目概览信息：进度、任务统计、状态
  * - 支持快速跳转到项目看板
  * - 支持取消重点项目标记
@@ -63,8 +63,8 @@ interface ProjectGroup {
   color?: string | null;
 }
 
-// 常量定义
-const MAX_FEATURED_PROJECTS = 3;
+// 常量定义 - 最多显示 10 个重点项目（支持多用户场景）
+const MAX_FEATURED_PROJECTS = 10;
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();

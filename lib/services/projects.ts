@@ -38,8 +38,15 @@ export async function getProjectGroups() {
 }
 
 // 获取所有项目
-export async function getProjects() {
-  const { data, error } = await supabase
+export async function getProjects(options?: { filterByCreatedBy?: boolean }) {
+  // 获取当前用户（如果需要过滤）
+  let currentUserId: string | undefined;
+  if (options?.filterByCreatedBy) {
+    const { data: { user } } = await supabase.auth.getUser();
+    currentUserId = user?.id;
+  }
+
+  let query = supabase
     .from('projects')
     .select(`
       *,
@@ -63,8 +70,14 @@ export async function getProjects() {
         actual_cost
       )
     `)
-    .eq('is_archived', false)  // 默认不显示已归档的项目
-    .order('created_at', { ascending: false })
+    .eq('is_archived', false);  // 默认不显示已归档的项目
+
+  // 如果需要按创建者过滤
+  if (currentUserId) {
+    query = query.eq('created_by', currentUserId);
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     console.error('获取项目失败:', error)
@@ -651,8 +664,15 @@ export async function toggleArchiveProject(projectId: string, isArchived: boolea
  * console.log(`共有 ${archivedProjects.length} 个已归档项目`);
  * ```
  */
-export async function getArchivedProjects() {
-  const { data, error } = await supabase
+export async function getArchivedProjects(options?: { filterByCreatedBy?: boolean }) {
+  // 获取当前用户（如果需要过滤）
+  let currentUserId: string | undefined;
+  if (options?.filterByCreatedBy) {
+    const { data: { user } } = await supabase.auth.getUser();
+    currentUserId = user?.id;
+  }
+
+  let query = supabase
     .from('projects')
     .select(`
       *,
@@ -676,8 +696,14 @@ export async function getArchivedProjects() {
         actual_cost
       )
     `)
-    .eq('is_archived', true)  // 只查询已归档的项目
-    .order('updated_at', { ascending: false })  // 按最近归档时间排序
+    .eq('is_archived', true);  // 只查询已归档的项目
+
+  // 如果需要按创建者过滤
+  if (currentUserId) {
+    query = query.eq('created_by', currentUserId);
+  }
+
+  const { data, error } = await query.order('updated_at', { ascending: false });  // 按最近归档时间排序
 
   if (error) {
     console.error('获取已归档项目失败:', error)

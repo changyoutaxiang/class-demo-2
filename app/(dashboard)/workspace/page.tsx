@@ -4,6 +4,8 @@ import { getFeaturedProjects, getWeekTasksForMatrix } from '@/lib/data/workspace
 import { FeaturedProjects } from './components/featured-projects';
 import { WeekTaskMatrix } from './components/week-task-matrix';
 import { formatFullDate } from '@/lib/utils/date';
+import { WorkspaceFilter } from './components/workspace-filter';
+import { Suspense } from 'react';
 
 export const metadata: Metadata = {
   title: '工作台 - 项目管理系统',
@@ -34,19 +36,26 @@ export const dynamic = 'force-dynamic';
  * - loading.tsx 提供统一的加载骨架屏
  *
  * 模块组成：
- * 1. 重点项目 - 展示标记的重点项目（最多3个）
+ * 1. 重点项目 - 展示标记的重点项目（最多10个，支持多用户）
  * 2. 本周任务矩阵 - 艾森豪威尔矩阵可视化任务
  */
-export default async function WorkspacePage() {
+export default async function WorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filterByCreator?: string }>;
+}) {
+  // 解析 searchParams
+  const params = await searchParams;
+  const filterByCreator = params.filterByCreator === 'true';
   // 获取用户时区偏移量（从请求头中读取）
   // 时区偏移量由客户端通过 middleware 设置到 headers 中
   const headersList = await headers();
   const timezoneOffsetHeader = headersList.get('x-timezone-offset');
   const timezoneOffset = timezoneOffsetHeader ? parseInt(timezoneOffsetHeader, 10) : 0;
 
-  // 并行获取数据以优化性能（传递时区偏移量）
+  // 并行获取数据以优化性能（传递时区偏移量和过滤状态）
   const [projectsResult, tasksResult] = await Promise.all([
-    getFeaturedProjects(),
+    getFeaturedProjects({ filterByCreatedBy: filterByCreator }),
     getWeekTasksForMatrix(timezoneOffset),
   ]);
 
@@ -104,10 +113,16 @@ export default async function WorkspacePage() {
 
   return (
     <div className="workspace-container space-y-6 p-6">
-      {/* 页面标题 */}
-      <header className="workspace-header">
-        <h1 className="text-3xl font-bold text-white">工作台</h1>
-        <p className="text-gray-400 mt-1">{formatFullDate()}</p>
+      {/* 页面标题和过滤按钮 */}
+      <header className="workspace-header flex justify-between items-start gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white">工作台</h1>
+          <p className="text-gray-400 mt-1">{formatFullDate()}</p>
+        </div>
+        {/* 用户过滤按钮 */}
+        <Suspense fallback={<div className="h-9 w-28 bg-[#1e293b] animate-pulse rounded" />}>
+          <WorkspaceFilter />
+        </Suspense>
       </header>
 
       {/* 重点项目模块 */}
