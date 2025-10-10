@@ -7,6 +7,7 @@ import { NotebookList } from '@/components/notebook/three-column/NotebookList';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
 import { ViewModeSwitcher } from '@/components/notebook/ViewModeSwitcher';
+import { GalleryView } from '@/components/notebook/GalleryView';
 import {
   ProjectTreeSidebar,
   NotebookListSidebar,
@@ -25,7 +26,7 @@ interface NotebooksContentProps {
 
 function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const { fetchNotebooks, fetchNotebook } = useNotebookStore();
-  const { viewMode, sidebarState } = useNotebookLayoutStore();
+  const { viewMode, sidebarState, setViewMode } = useNotebookLayoutStore();
 
   // 启用键盘快捷键
   useNotebookKeyboardShortcuts();
@@ -168,66 +169,94 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
 
       {/* 自适应布局容器 */}
       <div className="flex-1 flex min-h-0">
-        {/* 左侧：项目树 (支持展开/折叠/隐藏) */}
-        <ProjectTreeSidebar state={sidebarState.projectTree}>
-          <ProjectTree
-            selectedId={selectedProjectId}
-            onSelect={handleProjectSelect}
-            isCollapsed={sidebarState.projectTree === 'collapsed'}
-          />
-        </ProjectTreeSidebar>
+        {/* 浏览模式：显示画廊视图 */}
+        {viewMode === 'browse' ? (
+          <>
+            {/* 左侧：项目树 */}
+            <ProjectTreeSidebar state={sidebarState.projectTree}>
+              <ProjectTree
+                selectedId={selectedProjectId}
+                onSelect={handleProjectSelect}
+                isCollapsed={sidebarState.projectTree === 'collapsed'}
+              />
+            </ProjectTreeSidebar>
 
-        {/* 中左：笔记列表 (可隐藏) */}
-        <NotebookListSidebar isVisible={sidebarState.notebookList === 'visible'}>
-          <NotebookList
-            selectedNotebookId={selectedNotebookId}
-            selectedProjectOrGroupId={selectedProjectId}
-            projects={projects}
-            onSelectNotebook={handleNotebookSelect}
-            onCreateNotebook={handleCreateNotebook}
-          />
-        </NotebookListSidebar>
-
-        {/* 中右：编辑器 (响应式宽度) */}
-        <div
-          className={cn(
-            'flex-1 min-w-0 transition-all duration-300 ease-in-out',
-            viewMode === 'focus' && 'flex items-center justify-center'
-          )}
-        >
-          <div
-            className={cn(
-              'h-full w-full',
-              viewMode === 'focus' && 'max-w-[1400px]'
-            )}
-          >
-            <NotebookEditor
-              notebookId={selectedNotebookId}
-              onNotebookDeleted={handleNotebookDeleted}
-              onNotebookArchived={handleNotebookArchived}
-              isFocusMode={viewMode === 'focus'}
-            />
-          </div>
-        </div>
-
-        {/* 右侧：AI 助手 (可隐藏) */}
-        <AIAssistantSidebar isVisible={sidebarState.aiAssistant === 'visible'}>
-          {selectedNotebookId && notebook ? (
-            <AIAssistant
-              notebookId={selectedNotebookId}
-              aiMetadata={notebook.ai_metadata}
-              aiSummary={notebook.ai_summary}
-              aiKeywords={notebook.ai_keywords}
-              aiQualityScore={notebook.ai_quality_score}
-              lastAnalysisAt={notebook.last_ai_analysis_at}
-              onAnalyze={handleAIAnalyze}
-            />
-          ) : (
-            <div className="h-full flex items-center justify-center text-muted-foreground">
-              <p className="text-sm">选择一个笔记查看 AI 分析</p>
+            {/* 画廊视图 */}
+            <div className="flex-1 min-w-0">
+              <GalleryView
+                selectedProjectOrGroupId={selectedProjectId}
+                projects={projects}
+                onSelectNotebook={handleNotebookSelect}
+                onCreateNotebook={handleCreateNotebook}
+                onSwitchToDefault={() => setViewMode('default')}
+              />
             </div>
-          )}
-        </AIAssistantSidebar>
+          </>
+        ) : (
+          <>
+            {/* 默认三栏布局 */}
+            {/* 左侧：项目树 (支持展开/折叠/隐藏) */}
+            <ProjectTreeSidebar state={sidebarState.projectTree}>
+              <ProjectTree
+                selectedId={selectedProjectId}
+                onSelect={handleProjectSelect}
+                isCollapsed={sidebarState.projectTree === 'collapsed'}
+              />
+            </ProjectTreeSidebar>
+
+            {/* 中左：笔记列表 (可隐藏) */}
+            <NotebookListSidebar isVisible={sidebarState.notebookList === 'visible'}>
+              <NotebookList
+                selectedNotebookId={selectedNotebookId}
+                selectedProjectOrGroupId={selectedProjectId}
+                projects={projects}
+                onSelectNotebook={handleNotebookSelect}
+                onCreateNotebook={handleCreateNotebook}
+              />
+            </NotebookListSidebar>
+
+            {/* 中右：编辑器 (响应式宽度) */}
+            <div
+              className={cn(
+                'flex-1 min-w-0 transition-all duration-300 ease-in-out',
+                viewMode === 'focus' && 'flex items-center justify-center'
+              )}
+            >
+              <div
+                className={cn(
+                  'h-full w-full',
+                  viewMode === 'focus' && 'max-w-[1400px]'
+                )}
+              >
+                <NotebookEditor
+                  notebookId={selectedNotebookId}
+                  onNotebookDeleted={handleNotebookDeleted}
+                  onNotebookArchived={handleNotebookArchived}
+                  isFocusMode={viewMode === 'focus'}
+                />
+              </div>
+            </div>
+
+            {/* 右侧：AI 助手 (可隐藏) */}
+            <AIAssistantSidebar isVisible={sidebarState.aiAssistant === 'visible'}>
+              {selectedNotebookId && notebook ? (
+                <AIAssistant
+                  notebookId={selectedNotebookId}
+                  aiMetadata={notebook.ai_metadata}
+                  aiSummary={notebook.ai_summary}
+                  aiKeywords={notebook.ai_keywords}
+                  aiQualityScore={notebook.ai_quality_score}
+                  lastAnalysisAt={notebook.last_ai_analysis_at}
+                  onAnalyze={handleAIAnalyze}
+                />
+              ) : (
+                <div className="h-full flex items-center justify-center text-muted-foreground">
+                  <p className="text-sm">选择一个笔记查看 AI 分析</p>
+                </div>
+              )}
+            </AIAssistantSidebar>
+          </>
+        )}
       </div>
     </div>
   );
