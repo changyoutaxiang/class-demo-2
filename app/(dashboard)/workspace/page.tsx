@@ -44,18 +44,19 @@ export default async function WorkspacePage({
 }: {
   searchParams: Promise<{ filterByCreator?: string }>;
 }) {
-  // 解析 searchParams
+  // 解析 searchParams (暂时保留以兼容现有 URL,但不再使用)
   const params = await searchParams;
-  const filterByCreator = params.filterByCreator === 'true';
+
   // 获取用户时区偏移量（从请求头中读取）
   // 时区偏移量由客户端通过 middleware 设置到 headers 中
   const headersList = await headers();
   const timezoneOffsetHeader = headersList.get('x-timezone-offset');
   const timezoneOffset = timezoneOffsetHeader ? parseInt(timezoneOffsetHeader, 10) : 0;
 
-  // 并行获取数据以优化性能（传递时区偏移量和过滤状态）
+  // 并行获取数据以优化性能
+  // 注意: 现在始终获取所有重点项目,在客户端进行过滤以提升响应速度
   const [projectsResult, tasksResult] = await Promise.all([
-    getFeaturedProjects({ filterByCreatedBy: filterByCreator }),
+    getFeaturedProjects({ filterByCreatedBy: false }),  // 始终获取所有重点项目
     getWeekTasksForMatrix(timezoneOffset),
   ]);
 

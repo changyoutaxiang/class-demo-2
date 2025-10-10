@@ -16,7 +16,7 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
-import { useState, useCallback, useTransition } from 'react';
+import { useState, useCallback, useTransition, useMemo } from 'react';
 import type { MouseEvent } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,8 @@ import { ProjectCard } from '@/components/projects/project-card';
 import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { FeaturedProject } from '@/types/workspace';
+import { useUser } from '@/store/auth-store';
+import { useFilterStore } from '@/lib/stores/filter-store';
 import {
   Dialog,
   DialogContent,
@@ -104,8 +106,30 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isPending, startTransition] = useTransition();
-  const [projects, setProjects] = useState(initialData);
+  const [allProjects, setAllProjects] = useState(initialData);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
+
+  // 获取当前用户和过滤状态
+  const user = useUser();
+  const { showOnlyMyProjects, setShowOnlyMyProjects } = useFilterStore();
+
+  // 客户端过滤项目 - 使用 useMemo 避免不必要的重新计算
+  const projects = useMemo(() => {
+    // 如果用户未登录,返回空数组(安全考虑)
+    if (!user) {
+      console.warn('[工作台] 用户未登录,无法显示重点项目');
+      return [];
+    }
+
+    // 如果不过滤,返回全部项目
+    if (!showOnlyMyProjects) {
+      return allProjects;
+    }
+
+    // 过滤出当前用户创建的项目(通过 owner.id 字段)
+    const userId = user.id;
+    return allProjects.filter(project => project.owner?.id === userId);
+  }, [allProjects, showOnlyMyProjects, user?.id]); // 只依赖 user.id,避免不必要的重新计算
 
   // 编辑对话框相关状态
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -423,7 +447,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     let previousProjects: FeaturedProject[] = [];
     if (isFeatured) {
       // 取消重点项目 - 乐观更新
-      setProjects(prev => {
+      setAllProjects(prev => {
         previousProjects = prev;
         return prev.filter(p => p.id !== projectId);
       });
@@ -442,7 +466,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
       // 如果是取消重点，回滚乐观更新
       if (isFeatured) {
-        setProjects(previousProjects);
+        setAllProjects(previousProjects);
       }
 
       toast.error((error as Error)?.message || '操作失败，请重试');
@@ -481,6 +505,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
   // 空状态处理 - 使用本地状态
   if (!projects || projects.length === 0) {
+    // 检查是否是过滤导致的空状态
+    const isFilteredEmpty = showOnlyMyProjects && allProjects.length > 0;
+
     return (
       <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
         <CardHeader className="pb-4">
@@ -491,19 +518,37 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         </CardHeader>
         <CardContent>
           <div className="flex-col items-center justify-center py-12 text-gray-400">
-            <span className="text-4xl mb-3">⚡</span>
-            <p className="text-center">暂无重点项目</p>
-            <p className="text-sm text-gray-500 mt-2">
-              在项目列表中点击闪电图标可标记重点项目（最多{MAX_FEATURED_PROJECTS}个）
+            <span className="text-4xl mb-3">
+              {isFilteredEmpty ? '🔍' : '⚡'}
+            </span>
+            <p className="text-center">
+              {isFilteredEmpty ? '没有找到您创建的重点项目' : '暂无重点项目'}
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
-              onClick={() => router.push('/projects')}
-            >
-              前往项目列表
-            </Button>
+            <p className="text-sm text-gray-500 mt-2">
+              {isFilteredEmpty
+                ? '尝试切换到"全部项目"查看其他成员的重点项目'
+                : `在项目列表中点击闪电图标可标记重点项目(最多${MAX_FEATURED_PROJECTS}个)`
+              }
+            </p>
+            {isFilteredEmpty ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+                onClick={() => setShowOnlyMyProjects(false)}
+              >
+                显示全部项目
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+                onClick={() => router.push('/projects')}
+              >
+                前往项目列表
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -5,46 +5,39 @@
  *
  * 功能：
  * - 在工作台页面提供用户过滤按钮
- * - 通过 URL 参数控制过滤状态（因为工作台是 Server Component）
- * - 同步 Zustand store 和 URL 参数
+ * - 通过 Zustand store 管理过滤状态
+ * - 客户端过滤,无需服务器重新渲染,响应速度 <100ms
+ * - 使用 useTransition 提供平滑的过渡动画
  */
 
-import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Users, User } from "lucide-react";
-import { useEffect } from "react";
+import { Users, User, Loader2 } from "lucide-react";
 import { useFilterStore } from "@/lib/stores/filter-store";
+import { useTransition } from "react";
 
 export function WorkspaceFilter() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { showOnlyMyProjects, setShowOnlyMyProjects } = useFilterStore();
-
-  // 从 URL 读取过滤状态
-  const filterFromUrl = searchParams.get("filterByCreator") === "true";
-
-  // 同步 URL 状态到 store
-  useEffect(() => {
-    if (filterFromUrl !== showOnlyMyProjects) {
-      setShowOnlyMyProjects(filterFromUrl);
-    }
-  }, [filterFromUrl, showOnlyMyProjects, setShowOnlyMyProjects]);
+  const [isPending, startTransition] = useTransition();
 
   const handleToggle = () => {
-    const newValue = !showOnlyMyProjects;
-    setShowOnlyMyProjects(newValue);
+    // 性能监控(仅开发环境)
+    const startTime = performance.now();
 
-    // 更新 URL 参数
-    const params = new URLSearchParams(searchParams.toString());
-    if (newValue) {
-      params.set("filterByCreator", "true");
-    } else {
-      params.delete("filterByCreator");
-    }
+    startTransition(() => {
+      // 直接更新 store,触发客户端过滤
+      setShowOnlyMyProjects(!showOnlyMyProjects);
 
-    // 导航到新 URL（会触发服务器重新渲染）
-    const queryString = params.toString();
-    router.push(queryString ? `/workspace?${queryString}` : '/workspace');
+      if (process.env.NODE_ENV === 'development') {
+        const endTime = performance.now();
+        const duration = (endTime - startTime).toFixed(2);
+        console.log(`[性能] 工作台过滤切换耗时: ${duration}ms`);
+
+        // 如果超过目标时间,输出警告
+        if (parseFloat(duration) > 100) {
+          console.warn(`[性能警告] 过滤切换耗时 ${duration}ms 超过目标 100ms`);
+        }
+      }
+    });
   };
 
   return (
@@ -52,14 +45,17 @@ export function WorkspaceFilter() {
       variant="outline"
       size="sm"
       onClick={handleToggle}
+      disabled={isPending}
       className={`border-[#475569] ${
         showOnlyMyProjects
           ? "text-blue-400 bg-blue-500/10 hover:bg-blue-500/20"
           : "text-gray-300 hover:bg-[#475569]"
-      }`}
+      } ${isPending ? 'opacity-70 cursor-wait' : ''}`}
       title={showOnlyMyProjects ? "显示全部项目" : "只显示我创建的项目"}
     >
-      {showOnlyMyProjects ? (
+      {isPending ? (
+        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+      ) : showOnlyMyProjects ? (
         <User className="h-4 w-4 mr-2" />
       ) : (
         <Users className="h-4 w-4 mr-2" />
