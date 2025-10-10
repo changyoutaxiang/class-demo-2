@@ -99,21 +99,99 @@ export function ProjectTemplateSelectorNew({
   // 获取 members store 方法
   const { addProjectMember, getUserById } = useMembersStore();
 
-  // 解析关键结果
-  const parseKeyResults = (text: string) =>
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((title, index) => ({ id: `kr-${index}`, title }));
+  // 生成唯一ID的辅助函数
+  const generateUniqueId = (prefix: string) =>
+    `${prefix}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-  // 解析风险
-  const parseRisks = (text: string) =>
-    text
+  // 解析关键结果(最多10条,每条最多200字符)
+  const parseKeyResults = (text: string) => {
+    if (!text || !text.trim()) return [];
+
+    return text
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((title, index) => ({ id: `risk-${index}`, title }));
+      .slice(0, 10) // 限制最多10条
+      .map((title) => ({
+        id: generateUniqueId('kr'),
+        title: title.substring(0, 200) // 限制长度
+      }));
+  };
+
+  // 解析风险(最多20条,每条最多300字符)
+  const parseRisks = (text: string) => {
+    if (!text || !text.trim()) return [];
+
+    return text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 20) // 限制最多20条
+      .map((title) => ({
+        id: generateUniqueId('risk'),
+        title: title.substring(0, 300) // 限制长度
+      }));
+  };
+
+  // 表单验证
+  const validateForm = () => {
+    if (!selectedTemplate || !createForm.name || !createForm.projectGroupId) {
+      toast.error("请填写项目名称和项目组");
+      return false;
+    }
+
+    // 日期验证
+    if (createForm.start_date && createForm.end_date) {
+      const start = new Date(createForm.start_date);
+      const end = new Date(createForm.end_date);
+      if (end < start) {
+        toast.error("结束日期不能早于开始日期");
+        return false;
+      }
+    }
+
+    // 预算验证
+    if (createForm.budget && parseFloat(createForm.budget) < 0) {
+      toast.error("项目预算不能为负数");
+      return false;
+    }
+
+    if (createForm.actual_cost && parseFloat(createForm.actual_cost) < 0) {
+      toast.error("实际成本不能为负数");
+      return false;
+    }
+
+    // OKR验证(只是警告,不阻止提交)
+    if (createForm.okr_key_results_text && !createForm.okr_objective) {
+      toast.warning("填写了关键结果,建议同时填写OKR目标");
+    }
+
+    return true;
+  };
+
+  // 重置表单
+  const resetForm = () => {
+    setShowCreateDialog(false);
+    setSelectedTemplate(null);
+    setCreateForm({
+      name: "",
+      description: "",
+      projectGroupId: "",
+      status: "planning",
+      priority: "medium",
+      start_date: "",
+      end_date: "",
+      owner: "",
+      budget: "",
+      actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
+    });
+    setSelectedMembers([]);
+    setTempUserId('');
+    setTempUserRole('member');
+  };
 
   // 分类定义（包含自定义分类）
   const categories = [
@@ -214,8 +292,7 @@ export function ProjectTemplateSelectorNew({
   };
 
   const handleCreateProject = async () => {
-    if (!selectedTemplate || !createForm.name || !createForm.projectGroupId) {
-      toast.error("请填写所有必填字段");
+    if (!validateForm()) {
       return;
     }
 
@@ -276,6 +353,7 @@ export function ProjectTemplateSelectorNew({
           estimated_end_date: createForm.end_date || null,
           owner: createForm.owner || null,
           budget: createForm.budget ? parseFloat(createForm.budget) : null,
+          actual_cost: createForm.actual_cost ? parseFloat(createForm.actual_cost) : null,
           okr_objective: createForm.okr_objective || null,
           okr_key_results: parseKeyResults(createForm.okr_key_results_text),
           risk_register: parseRisks(createForm.risk_register_text),
@@ -359,26 +437,7 @@ export function ProjectTemplateSelectorNew({
         toast.success(`项目"${createForm.name}"创建成功！`);
       }
 
-      setShowCreateDialog(false);
-      setSelectedTemplate(null);
-      setCreateForm({
-        name: "",
-        description: "",
-        projectGroupId: "",
-        status: "planning",
-        priority: "medium",
-        start_date: "",
-        end_date: "",
-        owner: "",
-        budget: "",
-        actual_cost: "",
-        okr_objective: "",
-        okr_key_results_text: "",
-        risk_register_text: "",
-      });
-      setSelectedMembers([]);
-      setTempUserId('');
-      setTempUserRole('member');
+      resetForm();
 
       if (onProjectCreated) {
         onProjectCreated(project.id);
@@ -649,6 +708,223 @@ export function ProjectTemplateSelectorNew({
               </Select>
             </div>
 
+            {/* OKR 目标和关键结果 */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="okr_objective">OKR 目标</Label>
+                <Textarea
+                  id="okr_objective"
+                  value={createForm.okr_objective}
+                  onChange={(e) => setCreateForm({ ...createForm, okr_objective: e.target.value })}
+                  placeholder="描述项目当前的主要目标"
+                  className="bg-[#0f172a] border-[#475569] text-white min-h-[100px]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="okr_key_results">关键结果</Label>
+                <Textarea
+                  id="okr_key_results"
+                  value={createForm.okr_key_results_text}
+                  onChange={(e) => setCreateForm({ ...createForm, okr_key_results_text: e.target.value })}
+                  placeholder="每行一个关键结果"
+                  className="bg-[#0f172a] border-[#475569] text-white min-h-[100px]"
+                />
+              </div>
+            </div>
+
+            {/* 项目风险 */}
+            <div className="space-y-2">
+              <Label htmlFor="risk_register">项目风险</Label>
+              <Textarea
+                id="risk_register"
+                value={createForm.risk_register_text}
+                onChange={(e) => setCreateForm({ ...createForm, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
+                className="bg-[#0f172a] border-[#475569] text-white min-h-[100px]"
+              />
+            </div>
+
+            {/* 状态和优先级 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="status">状态</Label>
+                <Select
+                  value={createForm.status}
+                  onValueChange={(value: any) => setCreateForm({ ...createForm, status: value })}
+                >
+                  <SelectTrigger className="bg-[#0f172a] border-[#475569] text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
+                    <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
+                    <SelectItem value="completed" className="text-white">已完成</SelectItem>
+                    <SelectItem value="on_hold" className="text-white">搁置中</SelectItem>
+                    <SelectItem value="cancelled" className="text-white">已取消</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="priority">优先级</Label>
+                <Select
+                  value={createForm.priority}
+                  onValueChange={(value: any) => setCreateForm({ ...createForm, priority: value })}
+                >
+                  <SelectTrigger className="bg-[#0f172a] border-[#475569] text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="urgent" className="text-white">紧急</SelectItem>
+                    <SelectItem value="high" className="text-white">高</SelectItem>
+                    <SelectItem value="medium" className="text-white">中</SelectItem>
+                    <SelectItem value="low" className="text-white">低</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* 开始和结束日期 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="start_date">开始日期</Label>
+                <Input
+                  id="start_date"
+                  type="date"
+                  value={createForm.start_date}
+                  onChange={(e) => setCreateForm({ ...createForm, start_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="end_date">结束日期</Label>
+                <Input
+                  id="end_date"
+                  type="date"
+                  value={createForm.end_date}
+                  onChange={(e) => setCreateForm({ ...createForm, end_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+            </div>
+
+            {/* 项目负责人和预算 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="owner">项目负责人</Label>
+                <UserSelector
+                  value={createForm.owner}
+                  onValueChange={(value) => setCreateForm({ ...createForm, owner: value })}
+                  placeholder="选择项目负责人"
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="budget">项目预算 (元)</Label>
+                <Input
+                  id="budget"
+                  type="number"
+                  placeholder="0"
+                  value={createForm.budget}
+                  onChange={(e) => setCreateForm({ ...createForm, budget: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+            </div>
+
+            {/* 项目成员选择 */}
+            <div className="space-y-3">
+              <Label>项目成员（可选）</Label>
+              <div className="space-y-2">
+                {/* 添加成员 */}
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <UserSelector
+                      value={tempUserId}
+                      onValueChange={setTempUserId}
+                      placeholder="选择成员"
+                      className="bg-[#0f172a] border-[#475569] text-white"
+                    />
+                  </div>
+                  <Select value={tempUserRole} onValueChange={(value: any) => setTempUserRole(value)}>
+                    <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569] text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[#1e293b] border-[#475569]">
+                      <SelectItem value="admin" className="text-white">管理员</SelectItem>
+                      <SelectItem value="member" className="text-white">成员</SelectItem>
+                      <SelectItem value="viewer" className="text-white">观察者</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (!tempUserId) {
+                        toast.warning("请先选择用户");
+                        return;
+                      }
+                      if (selectedMembers.some(m => m.userId === tempUserId)) {
+                        toast.warning("该用户已添加");
+                        return;
+                      }
+                      setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                      setTempUserId('');
+                      // 保持角色选择,方便连续添加同角色成员
+                      toast.success("成员已添加");
+                    }}
+                    disabled={!tempUserId}
+                    className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                {/* 已选成员列表 */}
+                {selectedMembers.length > 0 && (
+                  <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569]">
+                    <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
+                    {selectedMembers.map((member, index) => {
+                      const user = getUserById(member.userId);
+                      if (!user) return null;
+                      return (
+                        <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="text-sm truncate text-white">{user.name}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {member.role === 'admin' ? '管理员' : member.role === 'member' ? '成员' : '观察者'}
+                            </Badge>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 实际成本 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="actual_cost">实际成本 (元)</Label>
+                <Input
+                  id="actual_cost"
+                  type="number"
+                  placeholder="0"
+                  value={createForm.actual_cost}
+                  onChange={(e) => setCreateForm({ ...createForm, actual_cost: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+              <div></div>
+            </div>
+
             {/* 模板结构预览 */}
             {selectedTemplate && (
               <div className="border border-[#475569] rounded-lg p-4 bg-[#0f172a]">
@@ -699,7 +975,7 @@ export function ProjectTemplateSelectorNew({
           <DialogFooter>
             <Button
               variant="ghost"
-              onClick={() => setShowCreateDialog(false)}
+              onClick={resetForm}
               disabled={creating}
             >
               取消
