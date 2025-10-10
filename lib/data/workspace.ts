@@ -88,7 +88,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         priority,
         progress_percentage,
         start_date,
-        end_date,
+        estimated_end_date,
         updated_at,
         is_featured,
         owner,
@@ -275,7 +275,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         okrKeyResults: okrKeyResults,
         riskRegister: riskRegister,
         startDate: project.start_date,
-        endDate: project.end_date,
+        endDate: project.estimated_end_date,
         updatedAt: project.updated_at,
         is_featured: project.is_featured,  // 是否为重点项目
         projectGroup: {
