@@ -43,7 +43,7 @@ import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Layout,
 } from "lucide-react";
-import { TaskStatus, Priority } from "@/types";
+import { TaskStatus, Priority, Task } from "@/types";
 import { subtaskService } from "@/lib/services/subtasks";
 import { taskService } from "@/lib/services/tasks";
 import { toast } from "sonner";
@@ -88,7 +88,7 @@ export function TaskDetailDialog({
   onUpdate,
 }: TaskDetailDialogProps) {
   const router = useRouter();
-  const [task, setTask] = useState<any>(null);
+  const [task, setTask] = useState<Task | null>(null);
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [dependencies, setDependencies] = useState<Record<string, unknown>[]>([]);
@@ -110,6 +110,7 @@ export function TaskDetailDialog({
     owner: "",
     start_date: "",
     due_date: "",
+    estimated_hours: 0,  // ✅ 添加缺失的字段
   });
 
   // 协作功能
@@ -147,11 +148,12 @@ export function TaskDetailDialog({
       setTaskForm({
         name: task.name || "",
         description: task.description || "",
-        status: task.status || "todo",
-        priority: task.priority || "medium",
+        status: (task.status || "todo") as TaskStatus,
+        priority: (task.priority || "medium") as Priority,
         owner: task.owner || "",
         start_date: task.start_date || "",
         due_date: task.due_date || "",
+        estimated_hours: task.estimated_hours || 0,  // ✅ 添加缺失的字段
       });
     }
   }, [task, isEditingTask]);
@@ -339,11 +341,12 @@ export function TaskDetailDialog({
       setTaskForm({
         name: task.name || "",
         description: task.description || "",
-        status: task.status || "todo",
-        priority: task.priority || "medium",
+        status: (task.status || "todo") as TaskStatus,
+        priority: (task.priority || "medium") as Priority,
         owner: task.owner || "",
         start_date: task.start_date || "",
         due_date: task.due_date || "",
+        estimated_hours: task.estimated_hours || 0,  // ✅ 添加缺失的字段
       });
     }
   };
@@ -371,7 +374,9 @@ export function TaskDetailDialog({
     }
   };
 
-  const getPriorityColor = (priority: Priority) => {
+  const getPriorityColor = (priority: Priority | string | null) => {
+    if (!priority) return "bg-gray-600 text-white";
+
     switch (priority) {
       case "urgent":
         return "bg-red-600 text-white";
@@ -386,8 +391,10 @@ export function TaskDetailDialog({
     }
   };
 
-  const getStatusName = (status: TaskStatus) => {
-    const names: Record<TaskStatus, string> = {
+  const getStatusName = (status: TaskStatus | string | null) => {
+    if (!status) return "未设置";
+
+    const names: Record<string, string> = {
       planning: "规划中",
       todo: "待办",
       in_progress: "进行中",
@@ -398,8 +405,10 @@ export function TaskDetailDialog({
     return names[status] || status;
   };
 
-  const getPriorityName = (priority: Priority) => {
-    const names: Record<Priority, string> = {
+  const getPriorityName = (priority: Priority | string | null) => {
+    if (!priority) return "未设置";
+
+    const names: Record<string, string> = {
       urgent: "紧急",
       high: "高",
       medium: "中",

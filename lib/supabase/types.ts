@@ -159,7 +159,7 @@ export type QAConversationUpdate = TablesUpdate<'qa_conversations'>
 export type ProjectWithCreator = Views<'projects_with_creator'>
 export type TaskWithCreator = Views<'tasks_with_creator'>
 export type NotebookWithCreator = Views<'notebooks_with_creator'>
-export type SubtaskWithDependencies = Views<'subtask_with_dependencies'>
+// export type SubtaskWithDependencies = Views<'subtask_with_dependencies'> // ❌ 视图不存在于数据库中
 
 // ==========================================
 // 通用类型（用于API响应）

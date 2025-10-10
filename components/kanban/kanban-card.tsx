@@ -26,9 +26,9 @@ interface KanbanCardProps {
     assignee?: string;  // 兼容旧代码
     due_date?: string | null;  // ✅ 允许 null
     description?: string | null;  // ✅ 允许 null
-    subtask_count?: number;
-    completed_subtasks?: number;
-    blocked_reason?: string;
+    subtask_count?: number | null;  // ✅ 修复: 允许 null (与数据库类型一致)
+    completed_subtasks?: number | null;  // ✅ 修复: 允许 null
+    blocked_reason?: string | null;  // ✅ 修复: 允许 null
     estimated_cost?: number | null;  // ✅ 预估成本，允许 null
     actual_cost?: number | null;     // ✅ 实际成本，允许 null
   };
@@ -255,14 +255,14 @@ export const KanbanCard = memo(function KanbanCard({
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="text-gray-400">子任务</span>
                 <span className="text-gray-300">
-                  {task.completed_subtasks}/{task.subtask_count}
+                  {task.completed_subtasks ?? 0}/{task.subtask_count}
                 </span>
               </div>
               <div className="h-1 bg-[#1e293b] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[#3b82f6] transition-all"
                   style={{
-                    width: `${(task.completed_subtasks! / task.subtask_count) * 100}%`,
+                    width: `${Math.min(100, Math.max(0, ((task.completed_subtasks ?? 0) / task.subtask_count) * 100))}%`,
                   }}
                 />
               </div>
