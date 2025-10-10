@@ -10,8 +10,7 @@
  * - 支持项目/分类过滤
  */
 
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
-import { cookies } from 'next/headers';
+import { createClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // 类型定义
@@ -40,14 +39,15 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createClient();
 
     // 验证用户身份
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-    if (!session) {
+    if (authError || !user) {
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
@@ -89,7 +89,7 @@ export async function GET(
       );
     }
 
-    if (notebook.created_by !== session.user.id) {
+    if (notebook.created_by !== user.id) {
       return NextResponse.json(
         { error: '无权访问此笔记' },
         { status: 403 }
@@ -159,7 +159,7 @@ export async function GET(
     }
 
     // 确保只返回当前用户的笔记
-    query = query.eq('created_by', session.user.id);
+    query = query.eq('created_by', user.id);
 
     const { data: notebooksDetails, error: detailsError } = await query;
 
