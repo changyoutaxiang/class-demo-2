@@ -27,7 +27,6 @@ export const subtaskService = {
     status?: TaskStatus
     priority?: Priority
     owner?: string
-    estimated_hours?: number
     start_date?: string
     due_date?: string
   }) {
@@ -47,19 +46,6 @@ export const subtaskService = {
         user_id: user?.id,
         created_by: user?.id,
       }
-
-      // 处理数字字段
-      if (subtask.estimated_hours !== undefined) {
-        const hours = typeof subtask.estimated_hours === 'string'
-          ? parseFloat(subtask.estimated_hours)
-          : subtask.estimated_hours
-        insertData.estimated_hours = isNaN(hours) ? 0 : hours
-      } else {
-        insertData.estimated_hours = 0
-      }
-
-      // 设置actual_hours默认值
-      insertData.actual_hours = 0
 
       // 处理日期字段
       if (subtask.start_date && subtask.start_date !== '') {
@@ -121,33 +107,18 @@ export const subtaskService = {
     status?: TaskStatus
     priority?: Priority
     owner?: string
-    estimated_hours?: number
-    actual_hours?: number
     start_date?: string
     due_date?: string
   }) {
-    // 过滤掉空值和undefined，特殊处理数字和日期
+    // 过滤掉空值和undefined，特殊处理日期
     const cleanedUpdates = Object.entries(updates).reduce((acc, [key, value]) => {
       // 跳过 undefined
       if (value === undefined) {
         return acc
       }
 
-      // 对于数字字段，0是有效值
-      if ((key === 'estimated_hours' || key === 'actual_hours')) {
-        if (typeof value === 'number' && !isNaN(value)) {
-          acc[key] = value
-        } else if (value === null || value === '') {
-          acc[key] = null
-        } else if (typeof value === 'string') {
-          const numValue = parseFloat(value)
-          if (!isNaN(numValue)) {
-            acc[key] = numValue
-          }
-        }
-      }
       // 对于日期字段，空字符串转为null
-      else if ((key === 'start_date' || key === 'due_date')) {
+      if ((key === 'start_date' || key === 'due_date')) {
         acc[key] = value === '' ? null : value
       }
       // 对于描述字段，允许空字符串
@@ -288,8 +259,6 @@ export const subtaskService = {
         status: subtask.status,
         priority: subtask.priority,
         owner: subtask.owner,
-        estimated_hours: subtask.estimated_hours,
-        actual_hours: subtask.actual_hours,
         start_date: subtask.start_date,
         due_date: subtask.due_date,
         user_id: user.id,

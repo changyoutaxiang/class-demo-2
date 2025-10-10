@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 
 -- 4. 子任务表 (subtasks)
+-- 注: 不包含时间统计功能(estimated_hours/actual_hours),时间统计仅在任务层面使用
 CREATE TABLE IF NOT EXISTS subtasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
@@ -58,8 +59,6 @@ CREATE TABLE IF NOT EXISTS subtasks (
     status VARCHAR(20) DEFAULT 'planning' CHECK (status IN ('planning', 'todo', 'in_progress', 'done', 'blocked', 'pending')),
     priority VARCHAR(10) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
     owner VARCHAR(100),
-    estimated_hours INTEGER DEFAULT 0,
-    actual_hours INTEGER DEFAULT 0,
     start_date DATE,
     due_date DATE,
     position INTEGER DEFAULT 0,
@@ -100,16 +99,15 @@ CREATE TABLE IF NOT EXISTS task_tags (
 );
 
 -- 9. 时间记录表 (time_entries)
+-- 注: 仅用于任务层面的时间跟踪,不包含子任务时间记录
 CREATE TABLE IF NOT EXISTS time_entries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
-    subtask_id UUID REFERENCES subtasks(id) ON DELETE CASCADE,
+    task_id UUID REFERENCES tasks(id) ON DELETE CASCADE NOT NULL,
     start_time TIMESTAMP WITH TIME ZONE NOT NULL,
     end_time TIMESTAMP WITH TIME ZONE,
     duration_minutes INTEGER,
     description TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    CHECK ((task_id IS NOT NULL AND subtask_id IS NULL) OR (task_id IS NULL AND subtask_id IS NOT NULL))
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- 10. 附件表 (attachments)
@@ -138,7 +136,6 @@ CREATE INDEX idx_tasks_project_id ON tasks(project_id);
 CREATE INDEX idx_tasks_status ON tasks(status);
 CREATE INDEX idx_subtasks_task_id ON subtasks(task_id);
 CREATE INDEX idx_time_entries_task_id ON time_entries(task_id);
-CREATE INDEX idx_time_entries_subtask_id ON time_entries(subtask_id);
 
 -- 复合索引
 CREATE INDEX idx_tasks_project_status ON tasks(project_id, status);

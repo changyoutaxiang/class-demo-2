@@ -279,7 +279,6 @@ ${task.subtasks.map(st => `  - ${this.getStatusIcon(st.status)} ${st.name}`).joi
 
 - **状态**: ${this.getStatusDisplay(subtask.status)}
 - **优先级**: ${this.getPriorityDisplay(subtask.priority)}
-- **预估工时**: ${subtask.estimated_hours || '未设置'} 小时
 
 ${subtask.description ? `**描述**: ${subtask.description}` : ''}`;
   }

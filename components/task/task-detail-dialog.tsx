@@ -75,8 +75,6 @@ interface Subtask {
   status: TaskStatus;
   priority: Priority;
   owner?: string;
-  estimated_hours?: number;
-  actual_hours?: number;
   start_date?: string;
   due_date?: string;
   position: number;
@@ -110,7 +108,6 @@ export function TaskDetailDialog({
     status: "todo" as TaskStatus,
     priority: "medium" as Priority,
     owner: "",
-    estimated_hours: 0,
     start_date: "",
     due_date: "",
   });
@@ -128,7 +125,6 @@ export function TaskDetailDialog({
     status: "todo" as TaskStatus,
     priority: "medium" as Priority,
     owner: "",
-    estimated_hours: 0,
     start_date: "",
     due_date: "",
   });
@@ -154,7 +150,6 @@ export function TaskDetailDialog({
         status: task.status || "todo",
         priority: task.priority || "medium",
         owner: task.owner || "",
-        estimated_hours: task.estimated_hours || 0,
         start_date: task.start_date || "",
         due_date: task.due_date || "",
       });
@@ -217,7 +212,6 @@ export function TaskDetailDialog({
         status: subtaskForm.status || 'todo',
         priority: subtaskForm.priority || 'medium',
         owner: subtaskForm.owner || '',
-        estimated_hours: subtaskForm.estimated_hours || 0,
         start_date: subtaskForm.start_date || undefined,
         due_date: subtaskForm.due_date || undefined,
       };
@@ -298,7 +292,6 @@ export function TaskDetailDialog({
       status: "todo",
       priority: "medium",
       owner: "",
-      estimated_hours: 0,
       start_date: "",
       due_date: "",
     });
@@ -349,7 +342,6 @@ export function TaskDetailDialog({
         status: task.status || "todo",
         priority: task.priority || "medium",
         owner: task.owner || "",
-        estimated_hours: task.estimated_hours || 0,
         start_date: task.start_date || "",
         due_date: task.due_date || "",
       });
@@ -801,9 +793,6 @@ export function TaskDetailDialog({
                                 {subtask.due_date && (
                                   <span>截止: {subtask.due_date}</span>
                                 )}
-                                {(subtask.estimated_hours ?? 0) > 0 && (
-                                  <span>预估: {subtask.estimated_hours}h</span>
-                                )}
                               </div>
                             </div>
                           )}
@@ -822,9 +811,8 @@ export function TaskDetailDialog({
                               status: subtask.status,
                               priority: subtask.priority,
                               owner: subtask.owner || "",
-                              estimated_hours: subtask.estimated_hours || 0,
                               start_date: subtask.start_date || "",
-                              due_date: subtask.due_date || "",
+                due_date: subtask.due_date || "",
                             });
                           }}
                         >

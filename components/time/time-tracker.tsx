@@ -29,15 +29,13 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
 
 interface TimeTrackerProps {
-  taskId?: string;
-  subtaskId?: string;
+  taskId: string;
   taskName?: string;
   onTimeRecorded?: (minutes: number) => void;
 }
 
 export function TimeTracker({
   taskId,
-  subtaskId,
   taskName = "未命名任务",
   onTimeRecorded,
 }: TimeTrackerProps) {
@@ -137,30 +135,24 @@ export function TimeTracker({
 
     try {
       // 验证UUID格式
-      const isValidUUID = (uuid: string | undefined) => {
-        if (!uuid) return false;
+      const isValidUUID = (uuid: string) => {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         return uuidRegex.test(uuid);
       };
 
-      // 构建时间记录对象，确保只传递有效的UUID
-      const timeEntry: any = {
+      if (!isValidUUID(taskId)) {
+        toast.error("无效的任务ID，无法保存时间记录");
+        return;
+      }
+
+      // 构建时间记录对象
+      const timeEntry = {
+        task_id: taskId,
         start_time: startTime.toISOString(),
         end_time: new Date().toISOString(),
         duration_minutes: durationMinutes,
         description: description || `${taskName} - 时间记录`,
       };
-
-      // 只有在UUID有效时才添加字段
-      if (subtaskId && isValidUUID(subtaskId)) {
-        timeEntry.subtask_id = subtaskId;
-      } else if (taskId && isValidUUID(taskId)) {
-        timeEntry.task_id = taskId;
-      } else {
-        // 如果没有有效的任务ID，显示错误
-        toast.error("无效的任务ID，无法保存时间记录");
-        return;
-      }
 
       const { error } = await supabase
         .from("time_entries")
