@@ -23,8 +23,6 @@ interface CollapsibleSidebarProps {
   showBorder?: boolean;
   /** 自定义类名 */
   className?: string;
-  /** 是否启用悬停展开 (仅在折叠时) */
-  hoverExpand?: boolean;
 }
 
 export function CollapsibleSidebar({
@@ -34,7 +32,6 @@ export function CollapsibleSidebar({
   position = 'left',
   showBorder = true,
   className,
-  hoverExpand = false,
 }: CollapsibleSidebarProps) {
   if (!isVisible) {
     return null;
@@ -128,7 +125,7 @@ export function NotebookListSidebar({ children, isVisible, className }: Notebook
 }
 
 /**
- * AI助手侧边栏
+ * AI助手侧边栏 (带关闭按钮,仿 Notion 设计)
  */
 interface AIAssistantSidebarProps {
   /** 侧边栏内容 */
@@ -137,18 +134,65 @@ interface AIAssistantSidebarProps {
   isVisible: boolean;
   /** 自定义类名 */
   className?: string;
+  /** 关闭回调 */
+  onClose?: () => void;
 }
 
-export function AIAssistantSidebar({ children, isVisible, className }: AIAssistantSidebarProps) {
+export function AIAssistantSidebar({ children, isVisible, className, onClose }: AIAssistantSidebarProps) {
+  if (!isVisible) {
+    return null;
+  }
+
   return (
-    <CollapsibleSidebar
-      isVisible={isVisible}
-      width={LAYOUT_SIZES.AI_ASSISTANT}
-      position="right"
-      showBorder={true}
-      className={className}
+    <div
+      className={cn(
+        'flex-shrink-0 flex flex-col overflow-hidden transition-all duration-300 ease-in-out border-l border-border bg-background',
+        className
+      )}
+      style={{
+        width: `${LAYOUT_SIZES.AI_ASSISTANT}px`,
+        transitionDuration: `${TRANSITION_DURATION.SIDEBAR}ms`,
+      }}
     >
-      {children}
-    </CollapsibleSidebar>
+      {/* 顶部关闭按钮条 (仿 Notion) */}
+      {onClose && (
+        <div className="h-10 border-b border-border flex items-center justify-end px-2 flex-shrink-0">
+          <button
+            onClick={onClose}
+            className="h-6 w-6 flex items-center justify-center rounded hover:bg-accent transition-colors"
+            title="关闭 AI 侧边栏"
+          >
+            {/* 双箭头向右图标 (») */}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="text-muted-foreground"
+            >
+              <path
+                d="M10 4L6 8L10 12"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M13 4L9 8L13 12"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      )}
+      {/* AI 助手内容区域 */}
+      <div className="flex-1 min-h-0 overflow-auto">
+        {children}
+      </div>
+    </div>
   );
 }

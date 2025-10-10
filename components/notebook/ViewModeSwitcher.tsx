@@ -10,8 +10,6 @@ import { useState } from 'react';
 import {
   LayoutGrid,
   Maximize2,
-  Sparkles,
-  FolderTree,
   ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -39,10 +37,8 @@ interface ViewModeSwitcherProps {
  * 视图模式图标映射
  */
 const VIEW_MODE_ICONS: Record<ViewMode, React.ComponentType<{ className?: string }>> = {
-  default: LayoutGrid,
+  browse: LayoutGrid,
   focus: Maximize2,
-  'ai-collaborate': Sparkles,
-  browse: FolderTree,
 };
 
 export function ViewModeSwitcher({ compact = false, className }: ViewModeSwitcherProps) {
@@ -141,7 +137,7 @@ interface QuickViewModeSwitcherProps {
 export function QuickViewModeSwitcher({ className }: QuickViewModeSwitcherProps) {
   const { viewMode, setViewMode } = useNotebookLayoutStore();
 
-  const modes: ViewMode[] = ['default', 'focus', 'ai-collaborate', 'browse'];
+  const modes: ViewMode[] = ['browse', 'focus'];
 
   return (
     <div className={cn('flex items-center gap-1', className)}>

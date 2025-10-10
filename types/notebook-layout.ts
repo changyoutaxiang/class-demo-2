@@ -7,12 +7,10 @@
 /**
  * 视图模式
  *
- * - default: 默认模式 - 项目树折叠 + 笔记列表 + 编辑器
- * - focus: 专注模式 - 全屏编辑器,居中显示
- * - ai-collaborate: AI协作模式 - 编辑器 + AI助手并排
- * - browse: 浏览模式 - 项目树展开 + 笔记列表
+ * - browse: 画廊视图 - 项目树展开 + 卡片网格展示(默认)
+ * - focus: 专注视图 - 全屏编辑器,居中显示
  */
-export type ViewMode = 'default' | 'focus' | 'ai-collaborate' | 'browse';
+export type ViewMode = 'browse' | 'focus';
 
 /**
  * 项目树状态
@@ -57,32 +55,18 @@ export interface SidebarState {
  * 定义每种视图模式对应的侧边栏状态
  */
 export const VIEW_MODE_CONFIG: Record<ViewMode, SidebarState> = {
-  // 默认模式: 项目树折叠 + 笔记列表 + 编辑器
-  default: {
-    projectTree: 'collapsed',
-    notebookList: 'visible',
-    aiAssistant: 'hidden',
+  // 画廊视图: 项目树展开 + 卡片网格展示
+  browse: {
+    projectTree: 'expanded',
+    notebookList: 'hidden',  // 画廊视图不需要笔记列表
+    aiAssistant: 'hidden',   // 默认隐藏,可通过右侧按钮打开
   },
 
-  // 专注模式: 只显示编辑器
+  // 专注视图: 只显示编辑器
   focus: {
     projectTree: 'hidden',
     notebookList: 'hidden',
-    aiAssistant: 'hidden',
-  },
-
-  // AI协作模式: 项目树折叠 + 编辑器 + AI助手
-  'ai-collaborate': {
-    projectTree: 'collapsed',
-    notebookList: 'hidden',
-    aiAssistant: 'visible',
-  },
-
-  // 浏览模式: 项目树展开 + 笔记列表
-  browse: {
-    projectTree: 'expanded',
-    notebookList: 'visible',
-    aiAssistant: 'hidden',
+    aiAssistant: 'hidden',  // 默认隐藏,可通过右侧按钮打开
   },
 };
 
@@ -104,28 +88,16 @@ export interface ViewModeMetadata {
  * 视图模式元数据配置
  */
 export const VIEW_MODE_METADATA: Record<ViewMode, ViewModeMetadata> = {
-  default: {
-    label: '默认视图',
-    description: '平衡的工作视图,快速访问笔记',
+  browse: {
+    label: '画廊视图',
+    description: '卡片网格展示,快速浏览和组织笔记',
     icon: 'LayoutGrid',
     shortcut: 'Cmd+1',
   },
   focus: {
-    label: '专注模式',
+    label: '专注视图',
     description: '沉浸式写作,最小化干扰',
     icon: 'Maximize2',
-    shortcut: 'Cmd+\\',
-  },
-  'ai-collaborate': {
-    label: 'AI协作',
-    description: '编辑器与AI助手并排显示',
-    icon: 'Sparkles',
-    shortcut: 'Cmd+Shift+A',
-  },
-  browse: {
-    label: '浏览模式',
-    description: '组织和导航笔记',
-    icon: 'FolderTree',
     shortcut: 'Cmd+2',
   },
 };

@@ -33,7 +33,7 @@ interface NotebookLayoutStore {
 
   /**
    * 切换到下一个视图模式
-   * 循环顺序: default → focus → ai-collaborate → browse → default
+   * 循环顺序: browse → focus → browse
    */
   cycleViewMode: () => void;
 
@@ -99,14 +99,14 @@ interface NotebookLayoutStore {
 /**
  * 视图模式循环顺序
  */
-const VIEW_MODE_CYCLE: ViewMode[] = ['default', 'focus', 'ai-collaborate', 'browse'];
+const VIEW_MODE_CYCLE: ViewMode[] = ['browse', 'focus'];
 
 export const useNotebookLayoutStore = create<NotebookLayoutStore>()(
   persist(
     (set, get) => ({
       // === 初始状态 ===
-      viewMode: 'default',
-      sidebarState: VIEW_MODE_CONFIG.default,
+      viewMode: 'browse',  // 默认为画廊视图
+      sidebarState: VIEW_MODE_CONFIG.browse,
       isTransitioning: false,
 
       // === 视图模式操作 ===
