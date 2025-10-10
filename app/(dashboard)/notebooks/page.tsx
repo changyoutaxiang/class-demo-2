@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
-import { ViewModeSwitcher } from '@/components/notebook/ViewModeSwitcher';
 import { AIToggleButton } from '@/components/notebook/AIToggleButton';
 import { GalleryView } from '@/components/notebook/GalleryView';
 import {
@@ -172,7 +171,6 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
       <div className="flex-shrink-0 h-12 border-b border-border flex items-center justify-between px-4">
         <div className="flex items-center gap-4">
           <h1 className="text-lg font-semibold">笔记本</h1>
-          <ViewModeSwitcher />
         </div>
         <div className="flex items-center gap-2">
           <AIToggleButton hasSelectedNotebook={!!selectedNotebookId} />
