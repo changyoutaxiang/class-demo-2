@@ -93,45 +93,36 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     }
   };
 
-  // 处理创建笔记：直接创建无需弹窗
+  // 处理创建笔记：极速响应策略
   const handleCreateNotebook = async () => {
     try {
-      // 确定分类（项目组）
+      // 🚀 极速优化：同步确定分类，避免异步等待
       let categoryId = '';
       if (isRealProjectId(selectedProjectId)) {
-        // 如果选中的是真实项目，获取其所属项目组
         const project = projects.find(p => p.id === selectedProjectId);
         categoryId = project?.project_group_id || '';
       }
+      // 如果找不到项目组，使用空字符串（API 会处理默认值）
 
-      // 如果没有找到项目组，获取第一个可用的项目组
-      if (!categoryId) {
-        const { getNotebookCategoriesWithCache } = await import('@/lib/services/notebook-categories');
-        const categories = await getNotebookCategoriesWithCache();
-        if (categories.length > 0) {
-          categoryId = categories[0].id;
-        }
-      }
+      // 🚀 立即切换到专注视图（不等待 API）
+      setViewMode('focus');
 
-      // 创建笔记（内部已使用乐观更新）
-      const notebook = await createNotebook({
+      // 后台创建笔记（createNotebook 内部已使用乐观更新）
+      createNotebook({
         category: categoryId,
         title: '未命名笔记',
         type: 'project_overview',
         project_id: isRealProjectId(selectedProjectId) ? selectedProjectId! : undefined,
         task_id: taskId,
+      }).then(notebook => {
+        // 创建成功后选中新笔记
+        setSelectedNotebookId(notebook.id);
+      }).catch(error => {
+        console.error('创建笔记失败:', error);
+        // 失败时回退到画廊视图
+        setViewMode('browse');
       });
 
-      // 选中新笔记并切换到专注视图（即时响应）
-      setSelectedNotebookId(notebook.id);
-      setViewMode('focus');
-
-      // createNotebook 内部已经：
-      // 1. 返回完整笔记数据
-      // 2. 设置 currentNotebook
-      // 3. 乐观更新 notebooks 列表
-      // 4. 后台异步刷新列表
-      // 所以这里无需额外的 API 调用！
     } catch (error) {
       console.error('创建笔记失败:', error);
     }
