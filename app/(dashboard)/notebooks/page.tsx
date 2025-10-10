@@ -74,6 +74,12 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const handleProjectSelect = (id: string) => {
     setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
+
+    // ✨ 优化：如果当前处于专注视图，点击项目组/项目时自动切回画廊视图
+    if (viewMode === 'focus') {
+      setViewMode('browse');
+    }
+
     // 不再调用 fetchNotebooks，由 NotebookList 组件在前端过滤
   };
 
