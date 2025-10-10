@@ -12,15 +12,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { logger, configureLogger, LogLevel } from './logger';
+import { logger, configureLogger } from './logger';
 
 describe('Logger 工具', () => {
-  // 保存原始console方法
-  const originalConsole = {
-    log: console.log,
-    warn: console.warn,
-    error: console.error,
-  };
 
   // Mock console方法
   let consoleLogSpy: ReturnType<typeof vi.spyOn>;

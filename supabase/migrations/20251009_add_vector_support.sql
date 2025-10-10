@@ -116,6 +116,12 @@ COMMENT ON COLUMN notebook_tag_stats.usage_count IS '标签使用次数，用于
 COMMENT ON COLUMN notebook_tag_stats.last_used_at IS '最后使用时间，用于识别最近常用标签';
 
 -- 7. 创建相似度检索存储函数
+-- 先删除旧版本（如果存在）
+DROP FUNCTION IF EXISTS get_related_notebooks(UUID, INTEGER, DECIMAL);
+DROP FUNCTION IF EXISTS get_related_notebooks(UUID, INTEGER);
+DROP FUNCTION IF EXISTS get_related_notebooks(UUID);
+
+-- 创建新版本
 CREATE OR REPLACE FUNCTION get_related_notebooks(
   notebook_id UUID,
   p_limit INTEGER DEFAULT 5,
@@ -152,7 +158,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
 
-COMMENT ON FUNCTION get_related_notebooks IS '基于向量相似度查找相关笔记，返回相似度得分 0-1';
+COMMENT ON FUNCTION get_related_notebooks(UUID, INTEGER, DECIMAL) IS '基于向量相似度查找相关笔记，返回相似度得分 0-1';
 
 -- 8. 创建触发器：自动更新 notebook_relations 的 updated_at
 CREATE OR REPLACE FUNCTION update_notebook_relations_timestamp()
@@ -214,6 +220,8 @@ ON notebook_tag_stats FOR DELETE
 USING (user_id = auth.uid());
 
 -- 10. 创建辅助函数：更新或插入标签统计
+DROP FUNCTION IF EXISTS upsert_tag_stat(UUID, UUID, TEXT);
+
 CREATE OR REPLACE FUNCTION upsert_tag_stat(
   p_user_id UUID,
   p_project_id UUID,
@@ -232,7 +240,10 @@ $$ LANGUAGE plpgsql;
 
 COMMENT ON FUNCTION upsert_tag_stat IS '更新或插入标签使用统计，自动累加使用次数';
 
--- 11. 创建清理过期关系的函数（可选，用于定期维护）
+-- 11. 创建清理过期关系的函数（可选）
+DROP FUNCTION IF EXISTS cleanup_outdated_relations(INTEGER);
+DROP FUNCTION IF EXISTS cleanup_outdated_relations();
+
 CREATE OR REPLACE FUNCTION cleanup_outdated_relations(
   days_threshold INTEGER DEFAULT 30
 )
@@ -269,6 +280,10 @@ WHERE is_archived = FALSE;
 COMMENT ON VIEW notebook_embedding_stats IS '嵌入生成统计视图，用于监控嵌入覆盖率';
 
 -- 13. 创建热门标签查询函数
+DROP FUNCTION IF EXISTS get_popular_tags(UUID, UUID, INTEGER);
+DROP FUNCTION IF EXISTS get_popular_tags(UUID, UUID);
+DROP FUNCTION IF EXISTS get_popular_tags(UUID);
+
 CREATE OR REPLACE FUNCTION get_popular_tags(
   p_user_id UUID,
   p_project_id UUID DEFAULT NULL,

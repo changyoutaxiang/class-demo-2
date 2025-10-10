@@ -13,26 +13,32 @@ ADD COLUMN IF NOT EXISTS content_embedding_v2 vector(3072);
 COMMENT ON COLUMN notebooks.content_embedding_v2 IS '高性能 3072 维向量嵌入 (text-embedding-3-large)';
 
 -- 2. 创建 3072 维向量的索引
--- 优先使用 HNSW（更快），如不可用则 IVFFlat
+-- 只使用 HNSW 索引（IVFFlat 最多支持 2000 维）
+-- 注意：移除 CONCURRENTLY 以允许在事务块中执行
 DO $$
 BEGIN
-  -- 尝试创建 HNSW 索引（优化参数以提升性能）
-  BEGIN
-    CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notebooks_embedding_v2_hnsw 
-    ON notebooks 
-    USING hnsw (content_embedding_v2 vector_cosine_ops) 
-    WITH (m = 24, ef_construction = 128);
-    
-    RAISE NOTICE 'HNSW index for 3072D vectors created successfully';
-  EXCEPTION WHEN OTHERS THEN
-    -- HNSW 不可用，使用 IVFFlat
-    RAISE NOTICE 'HNSW not available for 3072D, using IVFFlat index';
-    
-    CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notebooks_embedding_v2_ivf 
-    ON notebooks 
-    USING ivfflat (content_embedding_v2 vector_cosine_ops) 
-    WITH (lists = 150); -- 增加 lists 数量以适应更高维度
-  END;
+  -- 检查索引是否已存在
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes 
+    WHERE tablename = 'notebooks' 
+    AND indexname = 'idx_notebooks_embedding_v2_hnsw'
+  ) THEN
+    -- 创建 HNSW 索引（优化参数以提升性能）
+    BEGIN
+      CREATE INDEX idx_notebooks_embedding_v2_hnsw 
+      ON notebooks 
+      USING hnsw (content_embedding_v2 vector_cosine_ops) 
+      WITH (m = 24, ef_construction = 128);
+      
+      RAISE NOTICE 'HNSW index for 3072D vectors created successfully';
+    EXCEPTION WHEN OTHERS THEN
+      -- HNSW 不可用，记录警告但不创建索引
+      -- IVFFlat 无法支持 3072 维向量（最大 2000 维）
+      RAISE WARNING 'Failed to create HNSW index: %. Vector search may be slower without index.', SQLERRM;
+    END;
+  ELSE
+    RAISE NOTICE 'HNSW index already exists, skipping';
+  END IF;
 END $$;
 
 -- 3. 创建增强的相似度检索函数（使用 3072 维向量）
@@ -241,7 +247,8 @@ $$ LANGUAGE plpgsql STABLE;
 COMMENT ON FUNCTION get_migration_progress IS '获取向量迁移进度统计';
 
 -- 9. 性能优化：添加部分索引（仅索引需要迁移的笔记）
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notebooks_needs_v2_migration
+-- 注意：移除 CONCURRENTLY 以允许在事务块中执行
+CREATE INDEX IF NOT EXISTS idx_notebooks_needs_v2_migration
 ON notebooks(id, updated_at)
 WHERE content_embedding IS NOT NULL 
   AND content_embedding_v2 IS NULL 

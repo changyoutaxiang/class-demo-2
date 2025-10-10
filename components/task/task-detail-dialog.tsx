@@ -812,7 +812,7 @@ export function TaskDetailDialog({
                               priority: subtask.priority,
                               owner: subtask.owner || "",
                               start_date: subtask.start_date || "",
-                due_date: subtask.due_date || "",
+                              due_date: subtask.due_date || "",
                             });
                           }}
                         >
