@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Kanban,
   Settings,
-  FileText,
   BookOpen,
   DollarSign,
   Brain,
@@ -34,7 +33,6 @@ interface NavItem {
 const MAIN_NAVIGATION: NavItem[] = [
   { name: "工作台", href: "/workspace", icon: Briefcase },
   { name: "项目管理", href: "/projects", icon: FolderOpen },
-  { name: "项目模板", href: "/templates", icon: FileText },
   { name: "记事本", href: "/notebooks", icon: BookOpen },
   { name: "看板视图", href: "/kanban", icon: Kanban },
   { name: "成本管理", href: "/budgets", icon: DollarSign },
