@@ -32,28 +32,20 @@ import {
   Clock,
   ChevronRight,
   CheckCircle,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Sparkles,
   Layers,
   Search,
   Star,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  StarOff,
   Zap,
   Package,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  User,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Calendar,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  ArrowLeft,
   Plus,
   Loader2,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  BookTemplate,
+  X,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
+import { UserSelector } from "@/components/members/UserSelector";
+import { useMembersStore } from "@/lib/stores/members-store";
 
 interface ProjectTemplateSelectorProps {
   projectGroups: Array<{ id: string; name: string }>;
@@ -88,8 +80,40 @@ export function ProjectTemplateSelectorNew({
     name: "",
     description: "",
     projectGroupId: "",
+    status: "planning" as "planning" | "in_progress" | "completed" | "on_hold" | "cancelled",
+    priority: "medium" as "urgent" | "high" | "medium" | "low",
+    start_date: "",
+    end_date: "",
+    owner: "",
+    budget: "",
+    actual_cost: "",
+    okr_objective: "",
+    okr_key_results_text: "",
+    risk_register_text: "",
   });
   const [creating, setCreating] = useState(false);
+  const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: "admin" | "member" | "viewer" }>>([]);
+  const [tempUserId, setTempUserId] = useState<string>('');
+  const [tempUserRole, setTempUserRole] = useState<"admin" | "member" | "viewer">('member');
+
+  // 获取 members store 方法
+  const { addProjectMember, getUserById } = useMembersStore();
+
+  // 解析关键结果
+  const parseKeyResults = (text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `kr-${index}`, title }));
+
+  // 解析风险
+  const parseRisks = (text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ id: `risk-${index}`, title }));
 
   // 分类定义（包含自定义分类）
   const categories = [
@@ -172,7 +196,20 @@ export function ProjectTemplateSelectorNew({
       name: template.name,
       description: template.description,
       projectGroupId: projectGroups[0]?.id || "",
+      status: "planning",
+      priority: "medium",
+      start_date: "",
+      end_date: "",
+      owner: "",
+      budget: "",
+      actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
     });
+    setSelectedMembers([]);
+    setTempUserId('');
+    setTempUserRole('member');
     setShowCreateDialog(true);
   };
 
@@ -226,13 +263,22 @@ export function ProjectTemplateSelectorNew({
         return;
       }
 
-      // 创建项目
+      // 创建项目(包含新增字段)
       const { data: project, error: projectError } = await supabase
         .from("projects")
         .insert({
           ...projectData.project,
           description: createForm.description,
           user_id: user.id,
+          status: createForm.status,
+          priority: createForm.priority,
+          start_date: createForm.start_date || null,
+          estimated_end_date: createForm.end_date || null,
+          owner: createForm.owner || null,
+          budget: createForm.budget ? parseFloat(createForm.budget) : null,
+          okr_objective: createForm.okr_objective || null,
+          okr_key_results: parseKeyResults(createForm.okr_key_results_text),
+          risk_register: parseRisks(createForm.risk_register_text),
         })
         .select()
         .single();
@@ -279,10 +325,60 @@ export function ProjectTemplateSelectorNew({
         }
       }
 
-      toast.success(`项目"${createForm.name}"创建成功！`);
+      // 如果创建成功且有选中的成员，添加成员到项目
+      if (project?.id && selectedMembers.length > 0) {
+        let successCount = 0;
+        const failedMembers: string[] = [];
+
+        for (const member of selectedMembers) {
+          try {
+            const result = await addProjectMember(project.id, member.userId, member.role);
+            if (result) {
+              successCount++;
+            } else {
+              const user = getUserById(member.userId);
+              failedMembers.push(user?.name || '未知用户');
+            }
+          } catch (error) {
+            console.error('添加成员失败:', error);
+            const user = getUserById(member.userId);
+            failedMembers.push(user?.name || '未知用户');
+          }
+        }
+
+        // 根据结果显示不同的提示
+        if (successCount > 0 && failedMembers.length === 0) {
+          toast.success(`项目"${createForm.name}"创建成功，已添加 ${successCount} 名成员`);
+        } else if (successCount > 0 && failedMembers.length > 0) {
+          toast.success(`项目"${createForm.name}"创建成功，已添加 ${successCount} 名成员`);
+          toast.error(`以下成员添加失败: ${failedMembers.join(', ')}`);
+        } else if (successCount === 0) {
+          toast.warning(`项目"${createForm.name}"创建成功，但所有成员添加失败`);
+        }
+      } else {
+        toast.success(`项目"${createForm.name}"创建成功！`);
+      }
+
       setShowCreateDialog(false);
       setSelectedTemplate(null);
-      setCreateForm({ name: "", description: "", projectGroupId: "" });
+      setCreateForm({
+        name: "",
+        description: "",
+        projectGroupId: "",
+        status: "planning",
+        priority: "medium",
+        start_date: "",
+        end_date: "",
+        owner: "",
+        budget: "",
+        actual_cost: "",
+        okr_objective: "",
+        okr_key_results_text: "",
+        risk_register_text: "",
+      });
+      setSelectedMembers([]);
+      setTempUserId('');
+      setTempUserRole('member');
 
       if (onProjectCreated) {
         onProjectCreated(project.id);
