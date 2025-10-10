@@ -318,17 +318,10 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
 
   return (
     <div className="h-full flex flex-col bg-background">
-      {/* 头部 */}
-      {!isCollapsed && (
-        <div className="px-4 py-3 border-b border-border">
-          <h2 className="font-semibold text-sm text-gray-300">记事本</h2>
-        </div>
-      )}
-
       {/* 树形结构 */}
       <div className={cn(
         'flex-1 overflow-y-auto',
-        isCollapsed ? 'p-1' : 'p-2'
+        isCollapsed ? 'p-1' : 'p-2 pt-3'
       )}>
         {isLoadingProjects ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
