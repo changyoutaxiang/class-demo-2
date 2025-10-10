@@ -198,7 +198,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
           <div
             className={cn(
               'h-full w-full',
-              viewMode === 'focus' && 'max-w-[900px]'
+              viewMode === 'focus' && 'max-w-[1400px]'
             )}
           >
             <NotebookEditor

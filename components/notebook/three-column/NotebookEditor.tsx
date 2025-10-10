@@ -229,9 +229,12 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
         )}
       </div>
 
-      {/* 编辑器工具栏 - 专注模式下可选显示 */}
-      {editorInstance && !isFocusMode && (
-        <div className="border-b border-border px-6 py-2">
+      {/* 编辑器工具栏 - 专注模式下也显示 */}
+      {editorInstance && (
+        <div className={cn(
+          "border-b border-border py-2 transition-all duration-300",
+          isFocusMode ? 'px-12' : 'px-6'
+        )}>
           <EditorToolbar editor={editorInstance} />
         </div>
       )}
