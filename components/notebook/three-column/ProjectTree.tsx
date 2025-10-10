@@ -31,10 +31,12 @@ interface TreeNode {
 interface ProjectTreeProps {
   selectedId: string | null;
   onSelect: (id: string, type: string) => void;
+  /** 是否处于折叠状态 (仅显示图标) */
+  isCollapsed?: boolean;
 }
 
 
-export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
+export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: ProjectTreeProps) {
   const { notebooks } = useNotebookStore();
   // 默认展开“收藏”和“全部笔记”
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all']));
@@ -250,6 +252,26 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
     const isSelected = selectedId === node.id;
     const hasChildren = node.children && node.children.length > 0;
 
+    // 折叠模式下的渲染
+    if (isCollapsed) {
+      return (
+        <button
+          key={node.id}
+          onClick={() => onSelect(node.id, node.type)}
+          className={cn(
+            'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
+            'hover:bg-accent',
+            isSelected && 'bg-accent text-accent-foreground',
+            !isSelected && 'text-gray-300'
+          )}
+          title={node.name}
+        >
+          <span className="shrink-0">{getIcon(node)}</span>
+        </button>
+      );
+    }
+
+    // 展开模式下的渲染
     return (
       <div key={node.id}>
         <button
@@ -284,7 +306,7 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
             </span>
           )}
         </button>
-        
+
         {hasChildren && isExpanded && (
           <div className="ml-2">
             {node.children!.map((child) => renderNode(child, level + 1))}
@@ -295,20 +317,24 @@ export function ProjectTree({ selectedId, onSelect }: ProjectTreeProps) {
   };
 
   return (
-    <div className="h-full flex flex-col bg-background border-r border-border">
-      {/* 头部 */}
-      <div className="px-4 py-3 border-b border-border">
-        <h2 className="font-semibold text-sm text-gray-300">记事本</h2>
-      </div>
-
+    <div className="h-full flex flex-col bg-background">
       {/* 树形结构 */}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className={cn(
+        'flex-1 overflow-y-auto',
+        isCollapsed ? 'p-1' : 'p-2 pt-3'
+      )}>
         {isLoadingProjects ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
             <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
-            加载中...
+            {!isCollapsed && '加载中...'}
+          </div>
+        ) : isCollapsed ? (
+          // 折叠模式：只显示顶层节点的图标
+          <div className="flex flex-col gap-1">
+            {treeData.map((node) => renderNode(node))}
           </div>
         ) : (
+          // 展开模式：显示完整树形结构
           treeData.map((node) => renderNode(node))
         )}
       </div>

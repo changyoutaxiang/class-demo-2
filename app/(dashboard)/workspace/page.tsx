@@ -3,8 +3,6 @@ import { headers } from 'next/headers';
 import { getFeaturedProjects, getWeekTasksForMatrix } from '@/lib/data/workspace';
 import { FeaturedProjects } from './components/featured-projects';
 import { WeekTaskMatrix } from './components/week-task-matrix';
-import { formatFullDate } from '@/lib/utils/date';
-import { WorkspaceFilter } from './components/workspace-filter';
 import { Suspense } from 'react';
 
 export const metadata: Metadata = {
@@ -67,12 +65,6 @@ export default async function WorkspacePage({
   if (hasError) {
     return (
       <div className="workspace-container space-y-6 p-6">
-        {/* 页面标题 */}
-        <header className="workspace-header">
-          <h1 className="text-3xl font-bold text-white">工作台</h1>
-          <p className="text-gray-400 mt-1">{formatFullDate()}</p>
-        </header>
-
         {/* 错误状态 */}
         <div
           className="bg-[#1e293b] border border-red-500/50 rounded-lg p-8"
@@ -114,18 +106,6 @@ export default async function WorkspacePage({
 
   return (
     <div className="workspace-container space-y-6 p-6">
-      {/* 页面标题和过滤按钮 */}
-      <header className="workspace-header flex justify-between items-start gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white">工作台</h1>
-          <p className="text-gray-400 mt-1">{formatFullDate()}</p>
-        </div>
-        {/* 用户过滤按钮 */}
-        <Suspense fallback={<div className="h-9 w-28 bg-[#1e293b] animate-pulse rounded" />}>
-          <WorkspaceFilter />
-        </Suspense>
-      </header>
-
       {/* 重点项目模块 */}
       <FeaturedProjects initialData={projectsResult.data} />
 

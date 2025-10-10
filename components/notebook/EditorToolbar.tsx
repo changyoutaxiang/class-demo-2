@@ -181,7 +181,9 @@ export function EditorToolbar({
           name: 'ai-title',
           icon: Wand2,
           label: 'AI 生成标题',
-          onClick: () => {
+          onClick: (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
             console.log('[EditorToolbar] AI 按钮点击: title');
             onAIAction?.('title');
           },
@@ -192,7 +194,9 @@ export function EditorToolbar({
           name: 'ai-tags',
           icon: Tags,
           label: 'AI 生成标签',
-          onClick: () => {
+          onClick: (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
             console.log('[EditorToolbar] AI 按钮点击: tags');
             onAIAction?.('tags');
           },
@@ -203,7 +207,9 @@ export function EditorToolbar({
           name: 'ai-polish',
           icon: Sparkles,
           label: 'AI 文本润色',
-          onClick: () => {
+          onClick: (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
             console.log('[EditorToolbar] AI 按钮点击: polish');
             onAIAction?.('polish');
           },
@@ -219,7 +225,7 @@ export function EditorToolbar({
       name: string;
       icon: any;
       label: string;
-      onClick: () => void;
+      onClick: (e: React.MouseEvent) => void;
       isActive: () => boolean;
       disabled?: boolean;
       variant?: 'ai';
@@ -236,6 +242,7 @@ export function EditorToolbar({
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 onClick={button.onClick}

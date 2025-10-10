@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "./global-search";
 import { UserMenu } from "./user-menu";
 import { MobileSidebar } from "./mobile-sidebar";
+import { WorkspaceFilter } from "@/app/(dashboard)/workspace/components/workspace-filter";
 
 // 响应式Header - 移动端56px，桌面端60px
 export function Header() {
@@ -39,6 +40,8 @@ export function Header() {
 
           {/* 右侧功能按钮 */}
           <div className="flex items-center space-x-2 md:space-x-4 shrink-0">
+            {/* 全部项目过滤按钮 */}
+            <WorkspaceFilter />
             {/* 用户菜单 */}
             <UserMenu />
           </div>
