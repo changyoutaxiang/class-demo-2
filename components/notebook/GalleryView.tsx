@@ -118,12 +118,18 @@ export function GalleryView({
       {/* 顶部工具栏 */}
       <div className="flex-shrink-0 border-b border-border px-6 py-4">
         <div className="flex items-center justify-between gap-4">
-          {/* 左侧：视图标识和搜索 */}
+          {/* 左侧：视图标识、新建按钮和搜索 */}
           <div className="flex items-center gap-4 flex-1">
             <div className="flex items-center gap-2 text-muted-foreground">
               <LayoutGrid className="h-5 w-5" />
               <span className="font-medium">画廊</span>
             </div>
+
+            {/* 新建按钮 - 移到画廊标识右侧 */}
+            <Button onClick={onCreateNotebook} size="sm" className="h-9">
+              <Plus className="h-4 w-4 mr-1" />
+              新建
+            </Button>
 
             <div className="relative max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -136,7 +142,7 @@ export function GalleryView({
             </div>
           </div>
 
-          {/* 右侧：排序、筛选、新建 */}
+          {/* 右侧：排序、筛选 */}
           <div className="flex items-center gap-2">
             {/* 筛选 */}
             <Select value={filterBy} onValueChange={(v: any) => setFilterBy(v)}>
@@ -163,12 +169,6 @@ export function GalleryView({
                 <SelectItem value="title">标题</SelectItem>
               </SelectContent>
             </Select>
-
-            {/* 新建按钮 */}
-            <Button onClick={onCreateNotebook} size="sm" className="h-9">
-              <Plus className="h-4 w-4 mr-1" />
-              新建
-            </Button>
           </div>
         </div>
       </div>
