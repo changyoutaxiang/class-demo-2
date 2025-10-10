@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  LayoutGrid,
   Search,
   SortAsc,
   Filter,
@@ -118,15 +117,10 @@ export function GalleryView({
       {/* 顶部工具栏 */}
       <div className="flex-shrink-0 border-b border-border px-6 py-4">
         <div className="flex items-center justify-between gap-4">
-          {/* 左侧：视图标识、新建按钮和搜索 */}
+          {/* 左侧：新建按钮和搜索 */}
           <div className="flex items-center gap-4 flex-1">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <LayoutGrid className="h-5 w-5" />
-              <span className="font-medium">画廊</span>
-            </div>
-
-            {/* 新建按钮 - 移到画廊标识右侧 */}
-            <Button onClick={onCreateNotebook} size="sm" className="h-9">
+            {/* 新建按钮 - 使用 default variant 确保可见性 */}
+            <Button onClick={onCreateNotebook} size="sm" variant="default" className="h-9">
               <Plus className="h-4 w-4 mr-1" />
               新建
             </Button>

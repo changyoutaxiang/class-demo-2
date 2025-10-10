@@ -122,10 +122,16 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         task_id: taskId,
       });
 
-      // 立即选中并跳转到编辑器
+      // 选中新笔记
       setSelectedNotebookId(notebook.id);
+
+      // 切换到专注视图
+      setViewMode('focus');
+
+      // 获取完整笔记数据（createNotebook 返回的数据可能不完整）
       await fetchNotebook(notebook.id);
-      refreshNotebooks();
+
+      // 注意：createNotebook 内部已经调用了 fetchNotebooks()，无需再次调用
     } catch (error) {
       console.error('创建笔记失败:', error);
     }
