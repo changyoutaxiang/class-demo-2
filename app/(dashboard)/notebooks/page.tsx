@@ -97,19 +97,18 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const handleCreateNotebook = async () => {
     try {
       // 🚀 极速优化：同步确定分类，避免异步等待
-      let categoryId = '';
+      let categoryId: string | undefined = undefined;
       if (isRealProjectId(selectedProjectId)) {
         const project = projects.find(p => p.id === selectedProjectId);
-        categoryId = project?.project_group_id || '';
+        categoryId = project?.project_group_id || undefined;
       }
-      // 如果找不到项目组，使用空字符串（API 会处理默认值）
 
       // 🚀 立即切换到专注视图（不等待 API）
       setViewMode('focus');
 
       // 后台创建笔记（createNotebook 内部已使用乐观更新）
       createNotebook({
-        category: categoryId,
+        category: categoryId,  // undefined 会被忽略，符合 Zod schema
         title: '未命名笔记',
         type: 'project_overview',
         project_id: isRealProjectId(selectedProjectId) ? selectedProjectId! : undefined,
