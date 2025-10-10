@@ -552,7 +552,7 @@ const DocumentsSection = memo(function DocumentsSection({
   ];
 
   // TODO: 将来根据标签筛选文档，现在暂时使用空数据
-  const getDocForSlot = (slotId: string) => {
+  const getDocForSlot = (slotId: string): { id?: string; title: string; url?: string; icon?: ReactNode } | null => {
     // 预留：根据 slotId 从 documents 中筛选对应标签的文档
     return null;
   };
