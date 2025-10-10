@@ -539,7 +539,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                     onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                     onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
                     onToggleFeatured={() => {
-                      void handleToggleFeatured(project.id, true); // 工作台显示的都是重点项目，传 true
+                      void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
                     }}
                     onEdit={() => {
                       void openEditDialog(project.id);

@@ -90,6 +90,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         start_date,
         end_date,
         updated_at,
+        is_featured,
         owner,
         project_group:project_groups!inner(
           id,
@@ -276,6 +277,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         startDate: project.start_date,
         endDate: project.end_date,
         updatedAt: project.updated_at,
+        is_featured: project.is_featured,  // 是否为重点项目
         projectGroup: {
           id: projectGroup?.id || '',
           name: projectGroup?.name || '',

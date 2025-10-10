@@ -99,6 +99,7 @@ export interface FeaturedProject {
   startDate?: string | null;
   endDate?: string | null;
   updatedAt: string;
+  is_featured: boolean;  // 是否为重点项目（用于切换星标状态）
   okrObjective?: string | null;
   okrKeyResults: ProjectKeyResult[];
   riskRegister: ProjectRiskEntry[];
@@ -287,6 +288,7 @@ export const FeaturedProjectSchema = z.object({
   startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
   updatedAt: z.string(),
+  is_featured: z.boolean(),  // 是否为重点项目
   okrObjective: z.string().nullable().optional(),
   okrKeyResults: z.array(ProjectKeyResultSchema).default([]),
   riskRegister: z.array(ProjectRiskEntrySchema).default([]),
