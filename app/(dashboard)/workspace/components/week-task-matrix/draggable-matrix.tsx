@@ -244,18 +244,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
         {/* 模块标题和筛选 */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2
-              id="task-matrix-title"
-              className="text-xl font-semibold text-white flex items-center gap-2"
-            >
-              📊 艾森豪威尔矩阵
-              <span className="text-sm text-gray-400 font-normal">
-                (未来{timeRange}天 · {totalTasks} 个任务)
-              </span>
-              {isUpdating && (
-                <span className="text-xs text-blue-400">更新中...</span>
-              )}
-            </h2>
+
           </div>
 
           {/* 筛选栏 */}
@@ -357,9 +346,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
             </div>
           )}
 
-          <p className="text-sm text-gray-500 mt-3">
-            基于重要性和紧急性管理任务优先级 · 可拖拽移动
-          </p>
+
         </div>
 
         {/* 四象限网格 */}
