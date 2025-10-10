@@ -119,8 +119,8 @@ export function GalleryView({
         <div className="flex items-center justify-between gap-4">
           {/* 左侧：新建按钮和搜索 */}
           <div className="flex items-center gap-4 flex-1">
-            {/* 新建按钮 - 使用 default variant 确保可见性 */}
-            <Button onClick={onCreateNotebook} size="sm" variant="default" className="h-9">
+            {/* 新建按钮 - 使用 outline variant 提升可见性 */}
+            <Button onClick={onCreateNotebook} size="sm" variant="outline" className="h-9 border-primary/50 hover:border-primary text-primary hover:text-primary-foreground hover:bg-primary">
               <Plus className="h-4 w-4 mr-1" />
               新建
             </Button>

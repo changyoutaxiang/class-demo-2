@@ -187,9 +187,16 @@ export const useNotebookStore = create<NotebookState>()(
             console.log('创建记事本API响应:', responseData);
             console.log('提取的记事本数据:', notebook);
 
-            // 刷新列表
-            await get().fetchNotebooks();
-            set({ isLoading: false });
+            // 乐观更新：立即添加到列表中，不等待 fetchNotebooks
+            set(state => ({
+              notebooks: [notebook, ...state.notebooks],
+              currentNotebook: notebook,
+              isLoading: false,
+            }));
+
+            // 后台异步刷新列表（不阻塞返回）
+            get().fetchNotebooks().catch(console.error);
+
             return notebook;
           } catch (error) {
             set({ error: (error as Error).message, isLoading: false });

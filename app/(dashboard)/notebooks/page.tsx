@@ -113,7 +113,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         }
       }
 
-      // 直接创建笔记（使用从 Hook 获取的 createNotebook）
+      // 创建笔记（内部已使用乐观更新）
       const notebook = await createNotebook({
         category: categoryId,
         title: '未命名笔记',
@@ -122,16 +122,16 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
         task_id: taskId,
       });
 
-      // 选中新笔记
+      // 选中新笔记并切换到专注视图（即时响应）
       setSelectedNotebookId(notebook.id);
-
-      // 切换到专注视图
       setViewMode('focus');
 
-      // 获取完整笔记数据（createNotebook 返回的数据可能不完整）
-      await fetchNotebook(notebook.id);
-
-      // 注意：createNotebook 内部已经调用了 fetchNotebooks()，无需再次调用
+      // createNotebook 内部已经：
+      // 1. 返回完整笔记数据
+      // 2. 设置 currentNotebook
+      // 3. 乐观更新 notebooks 列表
+      // 4. 后台异步刷新列表
+      // 所以这里无需额外的 API 调用！
     } catch (error) {
       console.error('创建笔记失败:', error);
     }
