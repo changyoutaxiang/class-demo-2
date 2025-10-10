@@ -29,38 +29,24 @@ export function useNotebookKeyboardShortcuts() {
         target.isContentEditable
       ) {
         // 只有特定快捷键在输入框中也生效
-        if (!['\\', '1', '2'].includes(event.key) || !isModifier) {
+        if (!['1', '2'].includes(event.key) || !isModifier) {
           return;
         }
       }
 
       // === 视图模式切换 ===
 
-      // Cmd/Ctrl + \ : 切换专注模式
-      if (isModifier && event.key === '\\') {
-        event.preventDefault();
-        setViewMode('focus');
-        return;
-      }
-
-      // Cmd/Ctrl + 1 : 默认模式
+      // Cmd/Ctrl + 1 : 画廊视图
       if (isModifier && event.key === '1') {
-        event.preventDefault();
-        setViewMode('default');
-        return;
-      }
-
-      // Cmd/Ctrl + 2 : 浏览模式
-      if (isModifier && event.key === '2') {
         event.preventDefault();
         setViewMode('browse');
         return;
       }
 
-      // Cmd/Ctrl + Shift + A : AI协作模式
-      if (isModifier && event.shiftKey && event.key === 'A') {
+      // Cmd/Ctrl + 2 : 专注视图
+      if (isModifier && event.key === '2') {
         event.preventDefault();
-        setViewMode('ai-collaborate');
+        setViewMode('focus');
         return;
       }
 
@@ -102,10 +88,8 @@ export function useNotebookKeyboardShortcuts() {
  * 快捷键说明文档
  *
  * 视图模式切换:
- * - Cmd/Ctrl + 1: 默认模式
- * - Cmd/Ctrl + 2: 浏览模式
- * - Cmd/Ctrl + \: 专注模式
- * - Cmd/Ctrl + Shift + A: AI协作模式
+ * - Cmd/Ctrl + 1: 画廊视图
+ * - Cmd/Ctrl + 2: 专注视图
  *
  * 侧边栏控制:
  * - Cmd/Ctrl + E: 切换项目树
