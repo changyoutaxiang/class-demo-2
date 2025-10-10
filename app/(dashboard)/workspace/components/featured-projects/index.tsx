@@ -510,13 +510,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
     return (
       <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-white flex items-center gap-2">
-            <span className="text-2xl">⚡</span>
-            <span>重点项目</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="flex-col items-center justify-center py-12 text-gray-400">
             <span className="text-4xl mb-3">
               {isFilteredEmpty ? '🔍' : '⚡'}
@@ -558,18 +552,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   return (
     <>
       <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">⚡</span>
-              <span>重点项目</span>
-            </div>
-            <Badge variant="secondary" className="font-normal">
-              {projects.length}/{MAX_FEATURED_PROJECTS}
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project: any) => {
               if (useNeoCard) {
