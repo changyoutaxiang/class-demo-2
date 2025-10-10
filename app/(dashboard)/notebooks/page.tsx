@@ -175,39 +175,34 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
 
       {/* 主布局容器 */}
       <div className="flex-1 flex min-h-0">
+        {/* 左侧：项目树（两个视图共用） */}
+        <ProjectTreeSidebar state={sidebarState.projectTree}>
+          <ProjectTree
+            selectedId={selectedProjectId}
+            onSelect={handleProjectSelect}
+            isCollapsed={sidebarState.projectTree === 'collapsed'}
+          />
+        </ProjectTreeSidebar>
+
         {/* 画廊视图 */}
         {viewMode === 'browse' ? (
-          <>
-            {/* 左侧：项目树 */}
-            <ProjectTreeSidebar state={sidebarState.projectTree}>
-              <ProjectTree
-                selectedId={selectedProjectId}
-                onSelect={handleProjectSelect}
-                isCollapsed={sidebarState.projectTree === 'collapsed'}
-              />
-            </ProjectTreeSidebar>
-
-            {/* 画廊主区域 */}
-            <div className="flex-1 min-w-0">
-              <GalleryView
-                selectedProjectOrGroupId={selectedProjectId}
-                projects={projects}
-                onSelectNotebook={handleNotebookSelect}
-                onCreateNotebook={handleCreateNotebook}
-              />
-            </div>
-          </>
+          <div className="flex-1 min-w-0">
+            <GalleryView
+              selectedProjectOrGroupId={selectedProjectId}
+              projects={projects}
+              onSelectNotebook={handleNotebookSelect}
+              onCreateNotebook={handleCreateNotebook}
+            />
+          </div>
         ) : (
           /* 专注视图 */
-          <div className="flex-1 min-w-0 flex items-center justify-center">
-            <div className="h-full w-full max-w-[1400px]">
-              <NotebookEditor
-                notebookId={selectedNotebookId}
-                onNotebookDeleted={handleNotebookDeleted}
-                onNotebookArchived={handleNotebookArchived}
-                isFocusMode={true}
-              />
-            </div>
+          <div className="flex-1 min-w-0">
+            <NotebookEditor
+              notebookId={selectedNotebookId}
+              onNotebookDeleted={handleNotebookDeleted}
+              onNotebookArchived={handleNotebookArchived}
+              isFocusMode={false}
+            />
           </div>
         )}
 

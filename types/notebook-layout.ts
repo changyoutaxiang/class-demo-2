@@ -57,16 +57,16 @@ export interface SidebarState {
 export const VIEW_MODE_CONFIG: Record<ViewMode, SidebarState> = {
   // 画廊视图: 项目树展开 + 卡片网格展示
   browse: {
-    projectTree: 'expanded',
-    notebookList: 'hidden',  // 画廊视图不需要笔记列表
-    aiAssistant: 'hidden',   // 默认隐藏,可通过右侧按钮打开
+    projectTree: 'expanded',  // 保留项目树,方便切换项目
+    notebookList: 'hidden',   // 画廊视图不需要笔记列表
+    aiAssistant: 'hidden',    // 默认隐藏,可通过右侧按钮打开
   },
 
-  // 专注视图: 只显示编辑器
+  // 专注视图: 项目树展开 + 全屏编辑器
   focus: {
-    projectTree: 'hidden',
-    notebookList: 'hidden',
-    aiAssistant: 'hidden',  // 默认隐藏,可通过右侧按钮打开
+    projectTree: 'expanded',  // 保留项目树,与画廊视图保持一致
+    notebookList: 'hidden',   // 专注模式不显示笔记列表
+    aiAssistant: 'hidden',    // 默认隐藏,可通过右侧按钮打开
   },
 };
 
