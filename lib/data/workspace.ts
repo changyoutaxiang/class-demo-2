@@ -97,7 +97,9 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         ),
         tasks:tasks(
           id,
+          name,
           status,
+          due_date,
           estimated_cost,
           actual_cost
         ),
@@ -291,6 +293,13 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         budgetUtilization,
         allocatedBudget,
         unallocatedBudget,
+        // 任务列表（用于 ProjectCardNeo 显示进行中的任务）
+        tasks: tasks.map((t: any) => ({
+          id: t.id,
+          name: t.name,
+          status: t.status,
+          due_date: t.due_date,
+        })),
       };
     });
 

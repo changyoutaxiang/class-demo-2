@@ -180,6 +180,24 @@ export const featuredProjectToCardSummary = (
   const budgetTotal = project.budget ?? null;
   const budgetUsed = project.allocatedBudget ?? null;
 
+  // 提取进行中的任务（与 projectToCardSummary 保持一致）
+  const inProgressTasks = project.tasks
+    ? project.tasks
+        .filter((task) => task.status === "in_progress")
+        .sort((a, b) => {
+          if (!a.due_date && !b.due_date) return 0;
+          if (!a.due_date) return 1;
+          if (!b.due_date) return -1;
+          return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
+        })
+        .map((task) => ({
+          id: task.id,
+          title: task.name,
+          status: task.status ?? "in_progress",
+          deadline: task.due_date ?? null,
+        }))
+    : [];
+
   return {
     id: project.id,
     name: project.name,
@@ -200,7 +218,7 @@ export const featuredProjectToCardSummary = (
       budgetTotal,
       budgetUsed,
     },
-    inProgressTasks: [],
+    inProgressTasks,
     risks: ensureRisks(project.riskRegister),
     updatedAt: project.updatedAt,
     href,

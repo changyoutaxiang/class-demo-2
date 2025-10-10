@@ -123,6 +123,13 @@ export interface FeaturedProject {
   budgetUtilization?: number;
   allocatedBudget?: number;
   unallocatedBudget?: number;
+  // 任务列表（用于显示进行中的任务）
+  tasks?: Array<{
+    id: string;
+    name: string;
+    status: string;
+    due_date?: string | null;
+  }>;
 }
 
 /**
