@@ -2,10 +2,10 @@
  * 笔记本布局状态管理
  *
  * 使用 Zustand 管理笔记本页面的视图模式和侧边栏状态
+ * 注意：不持久化 viewMode，每次进入页面都重置为画廊视图
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type {
   ViewMode,
   SidebarState,
@@ -102,12 +102,11 @@ interface NotebookLayoutStore {
 const VIEW_MODE_CYCLE: ViewMode[] = ['browse', 'focus'];
 
 export const useNotebookLayoutStore = create<NotebookLayoutStore>()(
-  persist(
-    (set, get) => ({
-      // === 初始状态 ===
-      viewMode: 'browse',  // 默认为画廊视图
-      sidebarState: VIEW_MODE_CONFIG.browse,
-      isTransitioning: false,
+  (set, get) => ({
+    // === 初始状态 ===
+    viewMode: 'browse',  // 每次进入都默认为画廊视图（不持久化）
+    sidebarState: VIEW_MODE_CONFIG.browse,
+    isTransitioning: false,
 
       // === 视图模式操作 ===
       setViewMode: (mode: ViewMode) => {
@@ -234,13 +233,5 @@ export const useNotebookLayoutStore = create<NotebookLayoutStore>()(
           sidebarState.aiAssistant === 'visible'
         );
       },
-    }),
-    {
-      name: 'notebook-layout-storage', // localStorage key
-      // 只持久化视图模式,侧边栏状态每次从配置重新生成
-      partialize: (state) => ({
-        viewMode: state.viewMode,
-      }),
-    }
-  )
+    })
 );

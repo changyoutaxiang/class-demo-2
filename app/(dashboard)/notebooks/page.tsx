@@ -82,6 +82,10 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
     setSelectedNotebookId(notebookId);
     // 确保获取最新的笔记数据
     await fetchNotebook(notebookId);
+    // 从画廊视图点击笔记后，自动切换到专注视图
+    if (viewMode === 'browse') {
+      setViewMode('focus');
+    }
   };
 
   // 处理创建笔记：直接创建无需弹窗
@@ -188,7 +192,6 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
                 projects={projects}
                 onSelectNotebook={handleNotebookSelect}
                 onCreateNotebook={handleCreateNotebook}
-                onSwitchToDefault={() => setViewMode('focus')}
               />
             </div>
           </>

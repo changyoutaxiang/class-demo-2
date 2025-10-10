@@ -31,7 +31,6 @@ interface GalleryViewProps {
   projects: any[];
   onSelectNotebook: (id: string) => void;
   onCreateNotebook: () => void;
-  onSwitchToDefault?: () => void;
 }
 
 export function GalleryView({
@@ -39,7 +38,6 @@ export function GalleryView({
   projects,
   onSelectNotebook,
   onCreateNotebook,
-  onSwitchToDefault,
 }: GalleryViewProps) {
   const { notebooks } = useNotebookStore();
   const [searchQuery, setSearchQuery] = useState('');
@@ -191,8 +189,7 @@ export function GalleryView({
                   key={notebook.id}
                   onClick={() => {
                     onSelectNotebook(notebook.id);
-                    // 点击卡片后自动切换回默认视图以便编辑
-                    onSwitchToDefault?.();
+                    // 点击卡片后会在父组件自动切换到专注视图
                   }}
                   className={cn(
                     'group relative bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
