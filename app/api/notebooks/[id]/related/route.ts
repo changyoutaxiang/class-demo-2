@@ -1,78 +1,190 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-// GET /api/notebooks/[id]/related - 获取相关记事本推荐
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const revalidate = 300; // 缓存5分钟
+
+// GET /api/notebooks/[id]/related - 获取相关记事本推荐（支持 3072D 向量）
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const startTime = Date.now();
+  
   try {
     const { id } = await params;
     const supabase = await createClient();
     const limit = parseInt(request.nextUrl.searchParams.get('limit') || '5');
+    const threshold = parseFloat(request.nextUrl.searchParams.get('threshold') || '0.7');
 
-    // 调用数据库函数获取相关记事本
-    const { data, error } = await supabase.rpc('get_related_notebooks', {
+    // 验证用户身份
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: '未授权访问' },
+        { status: 401 }
+      );
+    }
+
+    // 检查笔记是否存在且有嵌入
+    const { data: sourceNotebook, error: fetchError } = await supabase
+      .from('notebooks')
+      .select('id, title, content_embedding, content_embedding_v2')
+      .eq('id', id)
+      .single();
+
+    if (fetchError || !sourceNotebook) {
+      return NextResponse.json(
+        { error: '笔记不存在' },
+        { status: 404 }
+      );
+    }
+
+    // 确定使用哪个向量字段
+    const useV2 = process.env.USE_HIGH_PERFORMANCE_EMBEDDINGS === 'true';
+    const hasV2Embedding = !!sourceNotebook.content_embedding_v2;
+    const hasV1Embedding = !!sourceNotebook.content_embedding;
+    
+    let dimension = 0;
+    let hasEmbedding = false;
+
+    if (useV2 && hasV2Embedding) {
+      dimension = 3072;
+      hasEmbedding = true;
+    } else if (hasV1Embedding) {
+      dimension = 1536;
+      hasEmbedding = true;
+    }
+
+    // 如果没有嵌入，返回空结果
+    if (!hasEmbedding) {
+      return NextResponse.json({
+        related_notebooks: [],
+        total: 0,
+        has_embedding: false,
+        dimension: 0,
+        message: '此笔记尚未生成嵌入，请先生成嵌入',
+        execution_time_ms: Date.now() - startTime,
+      });
+    }
+
+    console.log(`[Related API] Searching using ${dimension}D vectors`);
+
+    // 调用增强的数据库函数获取相关记事本
+    const { data, error } = await supabase.rpc('get_related_notebooks_v2', {
       notebook_id: id,
-      p_limit: limit
+      p_limit: limit,
+      similarity_threshold: threshold,
+      use_v2_embedding: useV2 && hasV2Embedding,
     });
 
     if (error) {
-      console.error('Error fetching related notebooks:', error);
+      console.error('[Related API] Search error:', error);
       return NextResponse.json(
-        { error: '获取相关记事本失败', details: error.message },
+        { error: '查询相关笔记失败', details: error.message },
         { status: 500 }
       );
     }
 
-    // 获取完整的记事本信息
-    if (data && data.length > 0) {
-      const notebookIds = data.map((item: any) => item.id);
-      const { data: notebooks } = await supabase
-        .from('notebooks')
-        .select(`
-          id,
-          title,
-          content_preview,
-          type,
-          tags,
-          project:projects!notebooks_project_id_fkey (
-            id,
-            name
-          ),
-          task:tasks!notebooks_task_id_fkey (
-            id,
-            name
-          ),
-          created_at,
-          updated_at
-        `)
-        .in('id', notebookIds);
-
-      // 合并相关性信息
-      const enrichedData = data.map((item: any) => {
-        const notebook = notebooks?.find((n: any) => n.id === item.id);
-        return {
-          ...notebook,
-          similarity_score: item.similarity_score,
-          relation_type: item.relation_type
-        };
-      });
-
+    // 如果没有找到相关笔记
+    if (!data || data.length === 0) {
       return NextResponse.json({
-        related_notebooks: enrichedData,
-        total: enrichedData.length
+        related_notebooks: [],
+        total: 0,
+        has_embedding: true,
+        dimension,
+        message: '未找到相关笔记，尝试降低相似度阈值',
+        execution_time_ms: Date.now() - startTime,
       });
     }
 
+    // 获取完整的记事本信息（批量查询）
+    const notebookIds = data.map((item: any) => item.id);
+    
+    const { data: notebooks, error: detailsError } = await supabase
+      .from('notebooks')
+      .select(`
+        id,
+        title,
+        content,
+        type,
+        tags,
+        ai_summary,
+        ai_keywords,
+        ai_quality_score,
+        created_at,
+        updated_at,
+        project:projects(id, name),
+        task:tasks(id, name)
+      `)
+      .in('id', notebookIds);
+
+    if (detailsError) {
+      console.error('[Related API] Details error:', detailsError);
+      // 降级：只返回基本信息
+      return NextResponse.json({
+        related_notebooks: data.map((item: any) => ({
+          id: item.id,
+          title: item.title,
+          similarity_score: item.similarity_score,
+          relation_type: item.relation_type,
+        })),
+        total: data.length,
+        has_embedding: true,
+        dimension,
+        execution_time_ms: Date.now() - startTime,
+      });
+    }
+
+    // 合并相似度信息和笔记详情
+    const enrichedNotebooks = data.map((relatedItem: any) => {
+      const notebook = notebooks?.find((n: any) => n.id === relatedItem.id);
+      
+      if (!notebook) return null;
+
+      return {
+        id: notebook.id,
+        title: notebook.title,
+        similarity_score: relatedItem.similarity_score,
+        relation_type: relatedItem.relation_type,
+        content_preview: notebook.content 
+          ? notebook.content.substring(0, 150) + (notebook.content.length > 150 ? '...' : '')
+          : '',
+        type: notebook.type,
+        tags: notebook.tags || [],
+        ai_summary: notebook.ai_summary,
+        ai_keywords: notebook.ai_keywords || [],
+        ai_quality_score: notebook.ai_quality_score,
+        project: notebook.project,
+        task: notebook.task,
+        created_at: notebook.created_at,
+        updated_at: notebook.updated_at,
+      };
+    }).filter(Boolean); // 过滤掉 null
+
+    const executionTime = Date.now() - startTime;
+
+    console.log(`[Related API] Found ${enrichedNotebooks.length} related notebooks in ${executionTime}ms`);
+
     return NextResponse.json({
-      related_notebooks: [],
-      total: 0
+      related_notebooks: enrichedNotebooks,
+      total: enrichedNotebooks.length,
+      has_embedding: true,
+      dimension,
+      threshold_used: threshold,
+      execution_time_ms: executionTime,
     });
-  } catch (error) {
-    console.error('Unexpected error:', error);
+
+  } catch (error: any) {
+    const executionTime = Date.now() - startTime;
+    console.error('[Related API] Error:', error);
+    
     return NextResponse.json(
-      { error: '服务器错误' },
+      {
+        error: error.message || '查询相关笔记失败',
+        execution_time_ms: executionTime,
+      },
       { status: 500 }
     );
   }

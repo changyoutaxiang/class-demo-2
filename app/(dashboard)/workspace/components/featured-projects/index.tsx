@@ -22,8 +22,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
-import { toggleFeaturedProject, updateProject, getProjectGroups } from '@/lib/services/projects';
-import { ProjectCard } from './project-card';
+import { toggleFeaturedProject, updateProject, getProjectGroups, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
+import { ProjectCard } from '@/components/projects/project-card';
 import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { FeaturedProject } from '@/types/workspace';
@@ -66,6 +66,38 @@ interface ProjectGroup {
 
 // 常量定义 - 最多显示 10 个重点项目（支持多用户场景）
 const MAX_FEATURED_PROJECTS = 10;
+
+// 优先级颜色映射（与项目管理页面保持一致）
+const getPriorityColor = (priority: string | null) => {
+  switch (priority) {
+    case "urgent":
+      return "bg-red-500/10 text-red-400 border-red-500/20";
+    case "high":
+      return "bg-orange-500/10 text-orange-400 border-orange-500/20";
+    case "medium":
+      return "bg-blue-500/10 text-blue-400 border-blue-500/20";
+    case "low":
+      return "bg-gray-500/10 text-gray-400 border-gray-500/20";
+    default:
+      return "bg-gray-500/10 text-gray-400 border-gray-500/20";
+  }
+};
+
+// 状态颜色映射（与项目管理页面保持一致）
+const getStatusColor = (status: string | null) => {
+  switch (status) {
+    case "planning":
+      return "bg-gray-500";
+    case "in_progress":
+      return "bg-blue-500";
+    case "completed":
+      return "bg-green-500";
+    case "archived":
+      return "bg-yellow-500";
+    default:
+      return "bg-gray-500";
+  }
+};
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();
@@ -381,56 +413,71 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
   }, [selectedProject, formData, selectedMembers, addProjectMember, getUserById, resetForm, refreshProjects]);
 
-  // 取消重点项目 - 使用乐观更新
-  const handleToggleFeatured = useCallback(async (projectId: string, e?: MouseEvent) => {
-    e?.stopPropagation?.();
+  // 切换重点项目状态
+  const handleToggleFeatured = useCallback(async (projectId: string, isFeatured: boolean) => {
     if (togglingFeaturedId) return;
 
     setTogglingFeaturedId(projectId);
 
-    // 乐观更新：立即从UI中移除项目，使用函数式更新保存旧状态
+    // 如果是取消重点项目，使用乐观更新
     let previousProjects: FeaturedProject[] = [];
-    setProjects(prev => {
-      previousProjects = prev;
-      return prev.filter(p => p.id !== projectId);
-    });
+    if (isFeatured) {
+      // 取消重点项目 - 乐观更新
+      setProjects(prev => {
+        previousProjects = prev;
+        return prev.filter(p => p.id !== projectId);
+      });
+    }
 
     try {
-      await toggleFeaturedProject(projectId, false);
-      toast.success("已取消重点项目");
+      await toggleFeaturedProject(projectId, !isFeatured);
+      toast.success(isFeatured ? "已取消重点项目" : "已设为重点项目");
 
-      // 使用 startTransition 进行非阻塞刷新（同步其他可能的数据变化）
+      // 刷新数据
       startTransition(() => {
         router.refresh();
       });
     } catch (error) {
-      console.error('取消重点项目失败:', {
-        projectId,
-        errorType: error?.constructor?.name || 'Unknown',
-        errorMessage: error instanceof Error ? (error as Error).message : String(error),
-        errorStack: error instanceof Error ? (error as Error).stack : undefined,
-        timestamp: new Date().toISOString(),
-      });
+      console.error('切换重点项目状态失败:', error);
 
-      // 回滚乐观更新
-      setProjects(previousProjects);
-
-      // 区分错误类型给出不同提示
-      if (error instanceof Error) {
-        if ((error as Error).message.includes('网络') || (error as Error).message.includes('Network')) {
-          toast.error('网络连接失败，请检查网络后重试');
-        } else if ((error as Error).message.includes('权限') || (error as Error).message.includes('Permission')) {
-          toast.error('没有操作权限，请联系管理员');
-        } else {
-          toast.error((error as Error)?.message || '操作失败，请重试');
-        }
-      } else {
-        toast.error('操作失败，请重试');
+      // 如果是取消重点，回滚乐观更新
+      if (isFeatured) {
+        setProjects(previousProjects);
       }
+
+      toast.error((error as Error)?.message || '操作失败，请重试');
     } finally {
       setTogglingFeaturedId(null);
     }
   }, [togglingFeaturedId, router, startTransition]);
+
+  // 删除项目
+  const handleDelete = useCallback(async (projectId: string) => {
+    if (!confirm('确定要删除这个项目吗？此操作不可撤销。')) {
+      return;
+    }
+
+    try {
+      await deleteProject(projectId);
+      toast.success('项目已删除');
+      refreshProjects();
+    } catch (error) {
+      console.error('删除项目失败:', error);
+      toast.error((error as Error)?.message || '删除失败，请重试');
+    }
+  }, [refreshProjects]);
+
+  // 归档/恢复项目
+  const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
+    try {
+      await toggleArchiveProject(projectId, !isArchived);
+      toast.success(isArchived ? '项目已恢复' : '项目已归档');
+      refreshProjects();
+    } catch (error) {
+      console.error('归档/恢复项目失败:', error);
+      toast.error((error as Error)?.message || '操作失败，请重试');
+    }
+  }, [refreshProjects]);
 
   // 空状态处理 - 使用本地状态
   if (!projects || projects.length === 0) {
@@ -503,13 +550,38 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                 );
               }
 
+              // 转换 FeaturedProject 数据格式为 ProjectCard 所需的格式
+              const projectData = {
+                id: project.id,
+                name: project.name,
+                description: project.description,
+                priority: project.priority,
+                status: project.status,
+                progress: project.progress,
+                completed_tasks: project.taskStats.completed,
+                task_count: project.taskStats.total,
+                active_task_count: project.taskStats.active,
+                budget: project.budget,
+                budget_utilization: project.budgetUtilization,
+                allocated_budget: project.allocatedBudget,
+                unallocated_budget: project.unallocatedBudget,
+                owner: project.owner?.id,
+                start_date: project.startDate,
+                estimated_end_date: project.endDate,
+                is_featured: true, // 工作台显示的都是重点项目
+                is_archived: false,
+              };
+
               return (
                 <ProjectCard
-                  key={(project as any).id}
-                  project={project}
+                  key={project.id}
+                  project={projectData}
+                  getPriorityColor={getPriorityColor}
+                  getStatusColor={getStatusColor}
+                  onEdit={() => openEditDialog(project.id)}
+                  onDelete={handleDelete}
                   onToggleFeatured={handleToggleFeatured}
-                  isTogglingFeatured={togglingFeaturedId === (project as any).id}
-                  onEdit={openEditDialog}
+                  onArchive={handleArchive}
                 />
               );
             })}

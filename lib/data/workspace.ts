@@ -73,7 +73,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       currentUserId = user?.id;
     }
 
-    // Step 1: 查询项目数据（包含 owner VARCHAR 字段）
+    // Step 1: 查询项目数据（包含 owner VARCHAR 字段和预算信息）
     let query = supabase
       .from('projects')
       .select(
@@ -97,7 +97,15 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         ),
         tasks:tasks(
           id,
-          status
+          status,
+          estimated_cost,
+          actual_cost
+        ),
+        project_budgets(
+          id,
+          total_budget,
+          currency,
+          actual_cost
         )
       `
       )
@@ -198,17 +206,20 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length;
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
-      // 🔍 调试日志
-      if (project.name === 'IUR培训') {
-        console.log('📊 IUR培训 进度计算:', {
-          projectName: project.name,
-          totalTasks,
-          completedTasks,
-          activeTasks,
-          taskStatuses: tasks.map((t: any) => t.status),
-          calculatedProgress: progress,
-        });
-      }
+      // 计算预算信息（完全照搬项目管理页面的逻辑）
+      const budgetInfo = project.project_budgets?.[0];
+      const totalBudget = budgetInfo?.total_budget || 0;
+
+      // 计算已分配预算（任务的预估成本总和）
+      const allocatedBudget = tasks.reduce((sum: number, task: any) => {
+        return sum + (task.estimated_cost || 0);
+      }, 0);
+
+      // 计算未分配预算
+      const unallocatedBudget = totalBudget - allocatedBudget;
+
+      // 计算预算使用率（已分配/总预算）
+      const budgetUtilization = totalBudget > 0 ? (allocatedBudget / totalBudget) * 100 : 0;
 
       const okrKeyResults = Array.isArray(project.okr_key_results)
         ? (project.okr_key_results as ProjectKeyResult[])
@@ -275,6 +286,11 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           active: activeTasks,  // 添加活动任务数（排除planning和pending）
         },
         owner,
+        // 预算相关字段（与项目管理页面保持一致）
+        budget: totalBudget,
+        budgetUtilization,
+        allocatedBudget,
+        unallocatedBudget,
       };
     });
 

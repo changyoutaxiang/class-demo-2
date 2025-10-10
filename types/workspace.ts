@@ -118,6 +118,11 @@ export interface FeaturedProject {
     name: string;
     avatar?: string | null;
   } | null;
+  // 预算相关字段（与项目管理页面保持一致）
+  budget?: number;
+  budgetUtilization?: number;
+  allocatedBudget?: number;
+  unallocatedBudget?: number;
 }
 
 /**
@@ -281,6 +286,11 @@ export const FeaturedProjectSchema = z.object({
   projectGroup: ProjectGroupSchema,
   taskStats: TaskStatsSchema,
   owner: OwnerSchema.nullable().optional(),
+  // 预算相关字段
+  budget: z.number().optional(),
+  budgetUtilization: z.number().optional(),
+  allocatedBudget: z.number().optional(),
+  unallocatedBudget: z.number().optional(),
 });
 
 /**

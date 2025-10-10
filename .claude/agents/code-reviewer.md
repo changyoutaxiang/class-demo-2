@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Use this agent when you have just completed writing or modifying a logical chunk of code (a function, component, API route, or feature) and need it reviewed before moving forward. This agent should be called proactively after code implementation to ensure quality, adherence to project standards, and identify potential issues early.\n\n示例场景：\n\n<example>\n用户: "我刚写完了一个新的项目卡片组件，代码如下：[代码内容]"\n助手: "让我使用 code-reviewer 代理来审查这段代码，确保它符合项目标准并识别潜在问题。"\n<使用 Task 工具调用 code-reviewer 代理>\n</example>\n\n<example>\n用户: "请帮我实现一个任务拖拽功能"\n助手: "好的，我来实现这个功能。"\n<实现代码>\n助手: "功能已实现。现在让我使用 code-reviewer 代理来审查刚才写的代码。"\n<使用 Task 工具调用 code-reviewer 代理>\n</example>\n\n<example>\n用户: "修复了看板视图的性能问题"\n助手: "让我使用 code-reviewer 代理来审查这次修复，确保没有引入新问题。"\n<使用 Task 工具调用 code-reviewer 代理>\n</example>
-model: opus
+model: sonnet
 color: orange
 ---
 

@@ -62,13 +62,9 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
   const [editingBudget, setEditingBudget] = useState<ProjectBudget | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [formData, setFormData] = useState<Partial<ProjectBudget>>({
-    budget_name: '',
-    description: '',
-    category: 'development',
-    planned_value: 0,
+    total_budget: 0,
     actual_cost: 0,
-    earned_value: 0,
-    status: 'draft',
+    currency: 'CNY',
   });
   useEffect(() => {
     fetchProjects();
@@ -103,10 +99,6 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
   const handleCreateBudget = async () => {
     if (!selectedProject || selectedProject === 'all') {
       toast.error('请选择具体项目');
-      return;
-    }
-    if (!formData.budget_name) {
-      toast.error('请输入预算名称');
       return;
     }
     try {
@@ -171,25 +163,17 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
   };
   const resetForm = () => {
     setFormData({
-      budget_name: '',
-      description: '',
-      category: 'development',
-      planned_value: 0,
+      total_budget: 0,
       actual_cost: 0,
-      earned_value: 0,
-      status: 'draft',
+      currency: 'CNY',
     });
   };
   const startEdit = (budget: ProjectBudget) => {
     setEditingBudget(budget);
     setFormData({
-      budget_name: budget.budget_name || '',
-      description: budget.description || '',
-      category: budget.category || 'development',
-      planned_value: budget.planned_value || 0,
+      total_budget: budget.total_budget || 0,
       actual_cost: budget.actual_cost || 0,
-      earned_value: budget.earned_value || 0,
-      status: budget.status || 'active',
+      currency: budget.currency || 'CNY',
     });
     setIsCreateDialogOpen(true);
   };
@@ -343,52 +327,12 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="budget_name">预算名称</Label>
+                    <Label htmlFor="total_budget">总预算 (¥)</Label>
                     <Input
-                      id="budget_name"
-                      value={formData.budget_name || ''}
-                      onChange={(e) => setFormData({ ...formData, budget_name: e.target.value })}
-                      placeholder="输入预算名称"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="category">预算类别</Label>
-                    <Select
-                      value={formData.category}
-                      onValueChange={(value) => setFormData({ ...formData, category: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="development">开发费用</SelectItem>
-                        <SelectItem value="design">设计费用</SelectItem>
-                        <SelectItem value="marketing">营销费用</SelectItem>
-                        <SelectItem value="operations">运营费用</SelectItem>
-                        <SelectItem value="infrastructure">基础设施</SelectItem>
-                        <SelectItem value="other">其他费用</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="description">预算描述</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description || ''}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="详细描述预算内容"
-                    rows={3}
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="planned_value">计划价值 (¥)</Label>
-                    <Input
-                      id="planned_value"
+                      id="total_budget"
                       type="number"
-                      value={formData.planned_value}
-                      onChange={(e) => setFormData({ ...formData, planned_value: parseFloat(e.target.value) || 0 })}
+                      value={formData.total_budget || 0}
+                      onChange={(e) => setFormData({ ...formData, total_budget: parseFloat(e.target.value) || 0 })}
                       placeholder="0"
                     />
                   </div>
@@ -397,37 +341,26 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
                     <Input
                       id="actual_cost"
                       type="number"
-                      value={formData.actual_cost}
+                      value={formData.actual_cost || 0}
                       onChange={(e) => setFormData({ ...formData, actual_cost: parseFloat(e.target.value) || 0 })}
-                      placeholder="0"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="earned_value">挣得价值 (¥)</Label>
-                    <Input
-                      id="earned_value"
-                      type="number"
-                      value={formData.earned_value}
-                      onChange={(e) => setFormData({ ...formData, earned_value: parseFloat(e.target.value) || 0 })}
                       placeholder="0"
                     />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="status">状态</Label>
+                  <Label htmlFor="currency">货币类型</Label>
                   <Select
-                    value={formData.status}
-                    onValueChange={(value) => setFormData({ ...formData, status: value })}
+                    value={formData.currency || 'CNY'}
+                    onValueChange={(value) => setFormData({ ...formData, currency: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="draft">草稿</SelectItem>
-                      <SelectItem value="approved">已批准</SelectItem>
-                      <SelectItem value="active">执行中</SelectItem>
-                      <SelectItem value="completed">已完成</SelectItem>
-                      <SelectItem value="cancelled">已取消</SelectItem>
+                      <SelectItem value="CNY">人民币 (¥)</SelectItem>
+                      <SelectItem value="USD">美元 ($)</SelectItem>
+                      <SelectItem value="EUR">欧元 (€)</SelectItem>
+                      <SelectItem value="JPY">日元 (¥)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
