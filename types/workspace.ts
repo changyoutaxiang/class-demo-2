@@ -191,6 +191,18 @@ export const ProjectStatusSchema = z.enum(['planning', 'in_progress', 'completed
 export const QuadrantSchema = z.enum(['do-first', 'schedule', 'delegate', 'eliminate']);
 
 /**
+ * 可选的实体 ID Schema
+ * 用于处理新建/编辑实体时的 ID 字段
+ * - 新建时：可以是空字符串、null 或 undefined
+ * - 编辑时：必须是有效的 UUID
+ */
+const OptionalEntityIdSchema = z.union([
+  z.string().uuid(),
+  z.literal(''),
+  z.null()
+]).optional().describe('实体 ID（新建时可为空）');
+
+/**
  * 项目组 Schema
  */
 const ProjectGroupSchema = z.object({
@@ -211,9 +223,10 @@ const TaskStatsSchema = z.object({
 
 /**
  * 负责人 Schema
+ * 注意: id 可能是 UUID 或用户名字符串,因此放宽验证
  */
 const OwnerSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1), // 允许任意字符串 ID (UUID 或用户名)
   name: z.string().min(1),
   avatar: z.string().nullable().optional(),
 });
@@ -221,7 +234,7 @@ const OwnerSchema = z.object({
 const ProjectKeyResultStatusSchema = z.enum(['not_started', 'on_track', 'at_risk', 'off_track', 'completed']);
 
 const ProjectKeyResultSchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: OptionalEntityIdSchema,
   title: z.string().min(1),
   description: z.string().nullable().optional(),
   metric: z.string().nullable().optional(),
@@ -236,7 +249,7 @@ const ProjectRiskSeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 const ProjectRiskStatusSchema = z.enum(['open', 'monitoring', 'mitigating', 'resolved', 'closed']);
 
 const ProjectRiskEntrySchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: OptionalEntityIdSchema,
   title: z.string().min(1),
   description: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
@@ -320,7 +333,7 @@ export const TaskWithQuadrantSchema = z.object({
   status: TaskStatusSchema,
   priority: TaskPrioritySchema,
   dueDate: z.string(),
-  estimatedHours: z.number().positive().nullable().optional(),
+  estimatedHours: z.number().nonnegative().nullable().optional(), // 允许 0 和 null
   quadrant: QuadrantSchema,
   project: TaskProjectSchema,
   tags: z.array(TagSchema),

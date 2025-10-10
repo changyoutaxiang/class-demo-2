@@ -16,11 +16,14 @@ import {
   Zap,
   Clock,
   AlertTriangle,
+  MoreVertical,
+  Target,
+  TrendingUp,
+  BookOpen,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import {
   DropdownMenu,
@@ -42,6 +45,7 @@ export interface ProjectCardQuickActions {
   onEdit?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
+  onTaskClick?: (taskId: string) => void;
 }
 
 export interface ProjectCardSummary {
@@ -73,13 +77,13 @@ export interface ProjectCardSummary {
     budgetUsed?: number | null;
     budgetTotal?: number | null;
   };
-  nextTask?: {
+  inProgressTasks: Array<{
     id?: string;
     title: string;
     status: TaskStatus | string;
     deadline?: string | null;
     url?: string;
-  };
+  }>;
   risks: ProjectRiskEntry[];
   updatedAt?: string | null;
   href?: string;
@@ -115,9 +119,9 @@ const STATUS_TEXT: Record<string, string> = {
 
 const STATUS_DOT: Record<string, string> = {
   planning: "bg-slate-500",
-  in_progress: "bg-blue-500",
-  completed: "bg-emerald-500",
-  archived: "bg-amber-500",
+  in_progress: "bg-blue-500 shadow-sm shadow-blue-500/50",
+  completed: "bg-emerald-500 shadow-sm shadow-emerald-500/50",
+  archived: "bg-amber-500 shadow-sm shadow-amber-500/50",
 };
 
 const MAX_RISKS_DISPLAY = 3;
@@ -213,31 +217,49 @@ const Header = memo(function Header({
   );
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0 flex-1 space-y-3">
-        <div className="flex items-center gap-3">
-          <Link
-            href={data.href || "#"}
-            onClick={(event) => {
-              if (!data.href) {
-                event.preventDefault();
-                onClick?.();
-              }
-            }}
-            className="group flex items-center gap-3 text-left"
-          >
-            <h2 className="truncate text-xl font-semibold text-white group-hover:text-sky-400">
-              {data.name}
-            </h2>
-          </Link>
-          {data.projectGroupName && (
-            <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-xs text-slate-300">
-              {data.projectGroupName}
-            </span>
-          )}
-        </div>
+    <div className="space-y-4">
+      {/* 第一行：标题居中 */}
+      <div className="space-y-3">
+        <Link
+          href={data.href || "#"}
+          onClick={(event) => {
+            if (!data.href) {
+              event.preventDefault();
+              onClick?.();
+            }
+          }}
+          className="group block text-center"
+        >
+          <h2 className="text-2xl font-bold text-white group-hover:text-sky-400">
+            {data.name}
+          </h2>
+        </Link>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+        {/* 渐变分割线 */}
+        <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
+      </div>
+
+      {/* 第二行：标签左对齐，按钮右对齐 */}
+      <div className="flex items-center justify-between gap-4">
+        {/* 左侧：标签组 */}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          {data.owner ? (
+            <Badge variant="outline" className="border-slate-400/40 bg-slate-500/10 text-slate-200">
+              {data.owner.name}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="border-slate-400/40 bg-slate-500/10 text-slate-400">
+              未分配
+            </Badge>
+          )}
+          {data.projectGroupName && (
+            <Badge
+              variant="outline"
+              className="border-sky-400/40 bg-sky-500/10 text-sky-300 hover:border-sky-400/60 hover:bg-sky-500/15"
+            >
+              {data.projectGroupName}
+            </Badge>
+          )}
           <Badge
             variant="outline"
             className={cn("border bg-transparent", PRIORITY_COLOR[data.priority])}
@@ -248,39 +270,9 @@ const Header = memo(function Header({
             <span className={cn("h-2 w-2 rounded-full", STATUS_DOT[data.status] ?? "bg-slate-500")}></span>
             <span>{STATUS_TEXT[data.status] ?? data.status}</span>
           </span>
-          {data.updatedAt && (
-            <span className="text-slate-400">更新于 {formatDate(data.updatedAt)}</span>
-          )}
         </div>
 
-        {data.description && (
-          <p className="line-clamp-2 text-sm text-slate-400">{data.description}</p>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-2">
-          {data.owner ? (
-            <div className="flex items-center gap-2">
-              <Avatar className="h-9 w-9 border border-white/10">
-                {data.owner.avatar ? (
-                  <AvatarImage src={data.owner.avatar} alt={data.owner.name} />
-                ) : (
-                  <AvatarFallback className="bg-slate-700 text-xs text-slate-200">
-                    {data.owner.name.slice(0, 2)}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <div className="min-w-[80px] text-right">
-                <div className="text-xs text-slate-400">负责人</div>
-                <div className="truncate text-sm text-slate-100">{data.owner.name}</div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-xs text-slate-400">未分配负责人</div>
-          )}
-        </div>
-
+        {/* 右侧：按钮组 */}
         <div className="flex items-center gap-1">
           {quickActions.map((action, index) => (
             <Button
@@ -322,7 +314,23 @@ const Header = memo(function Header({
             )}
           </Button>
 
-          {(onEdit || onArchive || onDelete) && (
+          {onEdit && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-slate-400 transition hover:text-slate-100"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+              title="编辑项目"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+
+          {(onArchive || onDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -331,21 +339,12 @@ const Header = memo(function Header({
                   size="icon"
                   className="h-8 w-8 text-slate-400 transition hover:text-slate-100"
                   onClick={(event) => event.stopPropagation()}
+                  title="更多操作"
                 >
-                  <Edit className="h-4 w-4" />
+                  <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 bg-slate-900 text-slate-100">
-                {onEdit && (
-                  <DropdownMenuItem
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onEdit();
-                    }}
-                  >
-                    <Edit className="mr-2 h-4 w-4" />编辑项目
-                  </DropdownMenuItem>
-                )}
                 {onArchive && (
                   <DropdownMenuItem
                     onClick={(event) => {
@@ -358,7 +357,7 @@ const Header = memo(function Header({
                 )}
                 {onDelete && (
                   <>
-                    <DropdownMenuSeparator />
+                    {onArchive && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       onClick={(event) => {
                         event.stopPropagation();
@@ -382,67 +381,44 @@ const Header = memo(function Header({
 const OKRSection = memo(function OKRSection({
   objective,
   results,
-  documents,
 }: {
   objective?: string | null;
   results: ProjectKeyResult[];
-  documents: ProjectCardSummary["documents"];
 }) {
-  const docs = documents.slice(0, 3);
-
   return (
-    <Section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div className="flex-1 space-y-2">
-        <p className="text-sm font-medium text-slate-100">
-          {objective ? objective : "暂无目标（请设置项目 OKR）"}
-        </p>
-        <div className="space-y-2">
-          {results.length > 0 ? (
-            results.slice(0, 3).map((kr, index) => (
-              <div key={kr.id || index} className="flex items-start gap-2 text-sm text-slate-300">
-                <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-slate-500" />
-                <span className="leading-relaxed">
-                  {kr.title}
-                  {kr.metric && kr.target !== undefined && (
-                    <span className="ml-2 text-xs text-slate-400">
-                      {kr.metric} {kr.current ?? 0}/{kr.target}
-                    </span>
-                  )}
-                  {kr.progress !== undefined && kr.progress !== null && (
-                    <span className="ml-2 text-xs text-slate-400">{formatPercent(kr.progress)}</span>
-                  )}
-                </span>
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-slate-500">尚未设置关键结果</p>
-          )}
-        </div>
+    <Section className="space-y-2 border border-red-400/30 bg-red-500/5">
+      {/* 标题行：🎯 目标 */}
+      <div className="flex items-center gap-2 text-red-300">
+        <Target className="h-4 w-4 flex-shrink-0" />
+        <span className="text-sm font-medium">目标</span>
       </div>
 
-      <div className="flex min-w-[180px] flex-col gap-2">
-        <div className="text-xs font-medium text-slate-400">重点文档</div>
-        {docs.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            {docs.map((doc, index) => (
-              <Link
-                key={doc.id || index}
-                href={doc.url || "#"}
-                target={doc.url ? "_blank" : undefined}
-                rel={doc.url ? "noreferrer" : undefined}
-                className="group flex items-center gap-2 rounded-lg border border-white/5 bg-black/20 px-2 py-1.5 text-xs text-slate-300 transition hover:border-sky-400 hover:text-slate-100"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-800/60 text-slate-200">
-                  {doc.icon ?? <FileText className="h-3.5 w-3.5" />}
-                </span>
-                <span className="line-clamp-1 flex-1">{doc.title}</span>
-              </Link>
-            ))}
-          </div>
+      {/* 目标内容 */}
+      <p className="text-sm font-medium text-slate-100 leading-relaxed pl-6">
+        {objective ? objective : "暂无目标（请设置项目 OKR）"}
+      </p>
+
+      {/* 关键结果列表 */}
+      <div className="space-y-1.5 pl-6">
+        {results.length > 0 ? (
+          results.slice(0, 3).map((kr, index) => (
+            <div key={kr.id || index} className="flex items-center gap-2 text-sm text-slate-300">
+              <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-slate-500" />
+              <span className="leading-relaxed">
+                {kr.title}
+                {kr.metric && kr.target !== undefined && (
+                  <span className="ml-2 text-xs text-slate-400">
+                    {kr.current ?? 0}/{kr.target}
+                  </span>
+                )}
+                {kr.progress !== undefined && kr.progress !== null && (
+                  <span className="ml-2 text-xs text-slate-400">{formatPercent(kr.progress)}</span>
+                )}
+              </span>
+            </div>
+          ))
         ) : (
-          <div className="rounded-lg border border-dashed border-white/10 bg-black/10 px-3 py-2 text-xs text-slate-500">
-            尚未配置重点文档
-          </div>
+          <p className="text-sm text-slate-500">尚未设置关键结果</p>
         )}
       </div>
     </Section>
@@ -451,61 +427,82 @@ const OKRSection = memo(function OKRSection({
 
 interface ProgressSectionProps {
   progress: ProjectCardSummary["progress"];
-  nextTask?: ProjectCardSummary["nextTask"];
+  inProgressTasks: ProjectCardSummary["inProgressTasks"];
+  onTaskClick?: (taskId: string) => void;
 }
 
-const ProgressSection = memo(function ProgressSection({ progress, nextTask }: ProgressSectionProps) {
+const ProgressSection = memo(function ProgressSection({ progress, inProgressTasks, onTaskClick }: ProgressSectionProps) {
   const timeProgress = Math.min(Math.max(progress.timeProgress, 0), 100);
   const taskProgress = Math.min(Math.max(progress.taskProgress, 0), 100);
 
+  // 🎨 智能颜色选择：时钟在绿色进度条上时使用白色，在灰色背景上时使用蓝色
+  const isClockOnProgress = timeProgress <= taskProgress;
+  const clockColor = isClockOnProgress ? 'text-white' : 'text-sky-400';
+  const clockShadow = isClockOnProgress
+    ? 'drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]'
+    : 'drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]';
+
   return (
-    <Section className="space-y-4">
+    <Section className="space-y-4 border border-emerald-400/30 bg-emerald-500/5">
+      <div className="flex items-center gap-2 mb-3 text-emerald-300">
+        <TrendingUp className="h-4 w-4 flex-shrink-0" />
+        <span className="text-sm font-medium">进度</span>
+      </div>
       <div className="space-y-3">
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>任务进度</span>
-            <span className="text-sm text-slate-100">
-              {formatPercent(taskProgress)} ({progress.taskCompleted}/{progress.taskTotal})
-            </span>
+            <span>任务：{progress.taskCompleted}/{progress.taskTotal} 个</span>
           </div>
           <div className="relative">
-            <Progress value={taskProgress} className="h-2 bg-slate-800" />
+            <Progress
+              value={taskProgress}
+              className="h-2 bg-slate-800"
+              indicatorClassName="bg-emerald-500"
+            />
             <div
-              className="absolute top-1/2 -translate-y-1/2"
+              className="absolute top-1/2 -translate-y-1/2 z-20 pointer-events-none"
               style={{ left: `${timeProgress}%` }}
+              role="img"
+              aria-label={`时间进度：${Math.round(timeProgress)}%`}
             >
-              <div className="flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-sky-400 bg-slate-950">
-                <Clock className="h-3.5 w-3.5 text-sky-400" />
-              </div>
+              <Clock className={`h-3.5 w-3.5 -translate-x-1/2 ${clockColor} ${clockShadow}`} />
             </div>
-          </div>
-          <div className="flex justify-between text-xs text-slate-500">
-            <span>时间进度 {formatPercent(timeProgress)}</span>
-            <span>任务进度 {formatPercent(taskProgress)}</span>
           </div>
         </div>
 
         <div className="flex items-center justify-between rounded-lg bg-slate-900/40 px-3 py-2 text-xs text-slate-300">
-          <span>预算消耗</span>
+          <span className="flex items-center gap-1.5">
+            <span>💰</span>
+            <span>预算消耗</span>
+          </span>
           <span className="text-sm text-slate-100">
             {formatBudget(progress.budgetUsed)} / {formatBudget(progress.budgetTotal)}
           </span>
         </div>
       </div>
 
-      {nextTask && (
-        <div className="space-y-2 border-t border-white/5 pt-3">
-          <div className="text-xs font-medium text-slate-400">下一关键任务</div>
-          <div className="flex items-start gap-3">
-            <div className="mt-1 h-6 w-1 rounded-full bg-sky-500" />
-            <div className="space-y-1 text-sm text-slate-200">
-              <div className="font-medium">{nextTask.title}</div>
-              <div className="text-xs text-slate-400">
-                {STATUS_TEXT[nextTask.status] ?? nextTask.status}
-                {nextTask.deadline && <span className="ml-1">· 截止 {formatDate(nextTask.deadline)}</span>}
+      {inProgressTasks.length > 0 && (
+        <div className="space-y-2">
+          {inProgressTasks.map((task, index) => (
+            <div
+              key={task.id || index}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-2 py-1 -mx-2 transition-colors",
+                onTaskClick && task.id && "cursor-pointer hover:bg-white/5"
+              )}
+              onClick={(e) => {
+                if (onTaskClick && task.id) {
+                  e.stopPropagation();
+                  onTaskClick(task.id);
+                }
+              }}
+            >
+              <div className="h-6 w-1 rounded-full bg-sky-500" />
+              <div className="text-sm text-slate-200">
+                <div className="font-medium">{task.title}</div>
               </div>
             </div>
-          </div>
+          ))}
         </div>
       )}
     </Section>
@@ -514,12 +511,7 @@ const ProgressSection = memo(function ProgressSection({ progress, nextTask }: Pr
 
 const RiskSection = memo(function RiskSection({ risks }: { risks: ProjectRiskEntry[] }) {
   if (!risks.length) {
-    return (
-      <Section className="flex items-center gap-2 text-sm text-slate-400">
-        <AlertTriangle className="h-4 w-4 text-slate-500" />
-        <span>暂无风险或阻塞信息</span>
-      </Section>
-    );
+    return null; // 无风险时不显示
   }
 
   const visibleRisks = risks.slice(0, MAX_RISKS_DISPLAY);
@@ -528,7 +520,7 @@ const RiskSection = memo(function RiskSection({ risks }: { risks: ProjectRiskEnt
     <Section className="space-y-2 border border-amber-400/30 bg-amber-500/5">
       <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
         <AlertTriangle className="h-4 w-4" />
-        风险与阻塞
+        风险
       </div>
       <div className="space-y-2">
         {visibleRisks.map((risk, index) => (
@@ -547,6 +539,69 @@ const RiskSection = memo(function RiskSection({ risks }: { risks: ProjectRiskEnt
   );
 });
 
+const DocumentsSection = memo(function DocumentsSection({
+  documents,
+}: {
+  documents: ProjectCardSummary["documents"];
+}) {
+  // 定义三个固定坑位
+  const slots = [
+    { id: 'background', label: '背景', icon: '📋' },
+    { id: 'process', label: '进程', icon: '🔄' },
+    { id: 'value', label: '价值', icon: '💎' },
+  ];
+
+  // TODO: 将来根据标签筛选文档，现在暂时使用空数据
+  const getDocForSlot = (slotId: string) => {
+    // 预留：根据 slotId 从 documents 中筛选对应标签的文档
+    return null;
+  };
+
+  return (
+    <Section className="space-y-3 border border-sky-400/30 bg-sky-500/5">
+      <div className="flex items-center gap-2 text-sm font-medium text-sky-300">
+        <BookOpen className="h-4 w-4" />
+        文档
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {slots.map((slot) => {
+          const doc = getDocForSlot(slot.id);
+
+          if (doc) {
+            // 有文档时显示文档卡片
+            return (
+              <Link
+                key={slot.id}
+                href={doc.url || "#"}
+                target={doc.url ? "_blank" : undefined}
+                rel={doc.url ? "noreferrer" : undefined}
+                className="group flex flex-col gap-1.5 rounded-lg border border-white/5 bg-black/20 px-3 py-2.5 text-xs cursor-pointer transition-all duration-200 hover:border-sky-400 hover:scale-[1.02] hover:shadow-lg hover:shadow-sky-500/10"
+              >
+                <div className="flex items-center gap-1.5 text-sky-400">
+                  <span className="text-sm">{slot.icon}</span>
+                  <span className="font-medium">{slot.label}</span>
+                </div>
+                <span className="line-clamp-2 text-slate-300 group-hover:text-slate-100">{doc.title}</span>
+              </Link>
+            );
+          }
+
+          // 空状态：显示坑位占位符
+          return (
+            <div
+              key={slot.id}
+              className="flex items-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-3 py-2.5 text-xs cursor-default"
+            >
+              <span className="text-sm opacity-50">{slot.icon}</span>
+              <span className="font-medium text-slate-500">{slot.label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+});
+
 export const ProjectCardNeo = memo(function ProjectCardNeo({
   data,
   className,
@@ -560,14 +615,14 @@ export const ProjectCardNeo = memo(function ProjectCardNeo({
         "group flex h-full flex-col gap-4 overflow-hidden border border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950/80 p-5 transition hover:border-sky-400",
         className
       )}
-      onClick={onClick}
     >
       <Header data={data} actions={actions} isTogglingFeatured={isTogglingFeatured} onClick={onClick} />
 
-      <div className="space-y-4">
-        <OKRSection objective={data.okrObjective} results={data.okrKeyResults} documents={data.documents} />
-        <ProgressSection progress={data.progress} nextTask={data.nextTask} />
+      <div className="space-y-3">
+        <OKRSection objective={data.okrObjective} results={data.okrKeyResults} />
+        <ProgressSection progress={data.progress} inProgressTasks={data.inProgressTasks} onTaskClick={actions.onTaskClick} />
         <RiskSection risks={data.risks} />
+        <DocumentsSection documents={data.documents} />
       </div>
     </Card>
   );

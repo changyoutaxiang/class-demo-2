@@ -68,7 +68,7 @@ export const GET = withValidation(
 
       console.log(`[Cache MISS] ${cacheKey}`);
 
-      // 优化后的查询：只选择需要的字段，使用数据库计算的统计字段
+      // 优化后的查询：只选择需要的字段，使用数据库计算的统计字段，并关联预算信息
       let dbQuery = supabase
         .from("projects")
         .select(`
@@ -86,7 +86,11 @@ export const GET = withValidation(
           progress_auto,
           created_at,
           updated_at,
-          project_group_id
+          project_group_id,
+          project_budgets (
+            total_budget,
+            actual_cost
+          )
         `, { count: 'exact' });
 
       if (groupId) {
@@ -112,14 +116,25 @@ export const GET = withValidation(
       }
 
       // 映射为前端期望的格式（使用数据库预计算的统计数据）
-      const enrichedProjects = data?.map(project => ({
-        ...project,
-        status: reverseStatusMap[project.status] || project.status,
-        priority: reversePriorityMap[project.priority] || project.priority,
-        taskCount: project.task_count,
-        completedTasks: project.completed_task_count,
-        progress: project.progress_auto || 0
-      }));
+      const enrichedProjects = data?.map(project => {
+        const budgets = Array.isArray(project.project_budgets) && project.project_budgets.length > 0
+          ? project.project_budgets[0]
+          : null;
+
+        return {
+          ...project,
+          status: reverseStatusMap[project.status] || project.status,
+          priority: reversePriorityMap[project.priority] || project.priority,
+          taskCount: project.task_count,
+          completedTasks: project.completed_task_count,
+          progress: project.progress_auto || 0,
+          // 添加预算字段
+          total_budget: budgets?.total_budget || null,
+          actual_cost: budgets?.actual_cost || null,
+          // 移除嵌套的 project_budgets
+          project_budgets: undefined
+        };
+      });
 
       const result = {
         projects: enrichedProjects,
@@ -156,12 +171,15 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       throw createAPIError.missingField('name');
     }
 
+    // 分离预算数据和项目数据
+    const { budget, actual_cost, ...projectBody } = body;
+
     const dbData: any = {
-      name: body.name,
-      description: body.description,
-      project_group_id: body.project_group_id,
-      status: body.status ? statusMap[body.status] || body.status : 'planning',
-      priority: body.priority ? priorityMap[body.priority] || body.priority : 'medium',
+      name: projectBody.name,
+      // description 字段已从前端移除,不再接收此字段
+      project_group_id: projectBody.project_group_id,
+      status: projectBody.status ? statusMap[projectBody.status] || projectBody.status : 'planning',
+      priority: projectBody.priority ? priorityMap[projectBody.priority] || projectBody.priority : 'medium',
       progress_percentage: 0,
       user_id: user?.id,
       created_by: user?.id,
@@ -170,9 +188,9 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       progress_auto: 0
     };
 
-    if (body.owner) dbData.owner = body.owner;
-    if (body.start_date) dbData.start_date = body.start_date;
-    if (body.estimated_end_date) dbData.estimated_end_date = body.estimated_end_date;
+    if (projectBody.owner) dbData.owner = projectBody.owner;
+    if (projectBody.start_date) dbData.start_date = projectBody.start_date;
+    if (projectBody.estimated_end_date) dbData.estimated_end_date = projectBody.estimated_end_date;
 
     const { data, error } = await supabase
       .from("projects")
@@ -183,6 +201,17 @@ export const POST = withAuth(async (req, { user, supabase }) => {
     if (error) {
       console.error('Supabase error:', error);
       throw createAPIError.database(error.message, { code: (error as any).code });
+    }
+
+    // 如果有预算数据，创建 project_budgets 记录
+    if (budget !== undefined || actual_cost !== undefined) {
+      await supabase
+        .from("project_budgets")
+        .insert({
+          project_id: data.id,
+          total_budget: parseFloat(budget) || 0,
+          actual_cost: parseFloat(actual_cost) || 0
+        });
     }
 
     const enrichedData = {

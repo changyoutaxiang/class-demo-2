@@ -20,7 +20,7 @@ import {
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import { ProjectCard } from "@/components/projects/project-card";
-import { ProjectCardNeo } from "@/components/projects/project-card-neo";
+import ProjectCardNeo from "@/components/projects/project-card-neo";
 import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
 import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -67,6 +67,7 @@ import { useMembersStore } from "@/lib/stores/members-store";
 import { MemberRole } from "@/types/user";
 import { UserFilter } from "@/components/common/UserFilter";
 import { useFilterStore } from "@/lib/stores/filter-store";
+import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
@@ -127,6 +128,21 @@ function ProjectsContent() {
   const { addProjectMember, getUserById } = useMembersStore();
   // 获取过滤状态
   const { showOnlyMyProjects } = useFilterStore();
+
+  // 任务详情对话框状态
+  const [taskDetailOpen, setTaskDetailOpen] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  // 处理任务点击
+  const handleTaskClick = useCallback((taskId: string) => {
+    if (!taskId || typeof taskId !== 'string') {
+      toast.error('无效的任务ID');
+      return;
+    }
+    setSelectedTaskId(taskId);
+    setTaskDetailOpen(true);
+  }, []);
+
   // ✅ 加载展开状态
   const loadExpandedState = useCallback(() => {
     const saved = localStorage.getItem("project-groups-expanded");
@@ -185,6 +201,17 @@ function ProjectsContent() {
     });
     return grouped;
   }, [projects, projectGroups, searchQuery]);
+
+  // 处理任务更新
+  const handleTaskUpdate = useCallback(async () => {
+    try {
+      await loadData();
+    } catch (error) {
+      console.error('刷新失败:', error);
+      toast.error('刷新失败，请手动刷新页面');
+    }
+  }, [loadData]);
+
   // ✅ 切换项目组展开状态 - 使用useCallback缓存
   const toggleGroup = useCallback((groupId: string) => {
     const newExpanded = new Set(expandedGroups);
@@ -730,6 +757,7 @@ function ProjectsContent() {
                                 onEdit={() => {
                                   void openEditDialog(project);
                                 }}
+                                onTaskClick={handleTaskClick}
                               />
                             );
                           }
@@ -794,15 +822,6 @@ function ProjectsContent() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description">项目描述</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-              />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -1074,15 +1093,6 @@ function ProjectsContent() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-description">项目描述</Label>
-              <Textarea
-                id="edit-description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-              />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -1367,6 +1377,20 @@ function ProjectsContent() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* 任务详情对话框 */}
+      <TaskDetailDialog
+        open={taskDetailOpen}
+        onOpenChange={(open) => {
+          setTaskDetailOpen(open);
+          if (!open) {
+            // 延迟清理，等待对话框关闭动画完成
+            setTimeout(() => setSelectedTaskId(null), 300);
+          }
+        }}
+        taskId={selectedTaskId || ''}
+        onUpdate={handleTaskUpdate}
+      />
     </div>
   );
 }

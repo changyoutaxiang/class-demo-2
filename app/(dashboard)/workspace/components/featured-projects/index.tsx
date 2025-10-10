@@ -24,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
 import { toggleFeaturedProject, updateProject, getProjectGroups } from '@/lib/services/projects';
 import { ProjectCard } from './project-card';
-import { ProjectCardNeo } from '@/components/projects/project-card-neo';
+import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { FeaturedProject } from '@/types/workspace';
 import {
@@ -51,6 +51,7 @@ import { MemberRole } from "@/types/user";
 import { ProjectStatus as DBProjectStatus } from "@/types";
 import { Priority as ProjectPriority } from "@/types";
 import { Loader2, Plus, X, Users } from "lucide-react";
+import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 
 interface FeaturedProjectsProps {
   initialData: FeaturedProject[];
@@ -103,8 +104,22 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
 
+  // 任务详情对话框状态
+  const [taskDetailOpen, setTaskDetailOpen] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
   // 获取store方法
   const { addProjectMember, getUserById } = useMembersStore();
+
+  // 处理任务点击
+  const handleTaskClick = useCallback((taskId: string) => {
+    if (!taskId || typeof taskId !== 'string') {
+      toast.error('无效的任务ID');
+      return;
+    }
+    setSelectedTaskId(taskId);
+    setTaskDetailOpen(true);
+  }, []);
 
   // 加载项目组数据
   const loadProjectGroups = useCallback(async () => {
@@ -482,6 +497,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                     onEdit={() => {
                       void openEditDialog(project.id);
                     }}
+                    onTaskClick={handleTaskClick}
                     isTogglingFeatured={togglingFeaturedId === project.id}
                   />
                 );
@@ -546,15 +562,6 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="edit-description">项目描述</Label>
-            <Textarea
-              id="edit-description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-            />
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
@@ -815,6 +822,23 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 任务详情对话框 */}
+      <TaskDetailDialog
+        open={taskDetailOpen}
+        onOpenChange={(open) => {
+          setTaskDetailOpen(open);
+          if (!open) {
+            // 延迟清理，等待对话框关闭动画完成
+            setTimeout(() => setSelectedTaskId(null), 300);
+          }
+        }}
+        taskId={selectedTaskId || ''}
+        onUpdate={() => {
+          // 刷新项目数据
+          refreshProjects();
+        }}
+      />
     </>
   );
 }

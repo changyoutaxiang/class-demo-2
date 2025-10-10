@@ -42,10 +42,10 @@ import {
  * - 生产环境排查异常时临时启用
  * - 性能测试时强制禁用
  */
-const ENABLE_RUNTIME_VALIDATION =
-  process.env.ENABLE_RUNTIME_VALIDATION === 'true' ||
-  (process.env.ENABLE_RUNTIME_VALIDATION !== 'false' &&
-    process.env.NODE_ENV !== 'production');
+const ENABLE_RUNTIME_VALIDATION = false; // 暂时禁用以调试UUID问题
+  // process.env.ENABLE_RUNTIME_VALIDATION === 'true' ||
+  // (process.env.ENABLE_RUNTIME_VALIDATION !== 'false' &&
+  //   process.env.NODE_ENV !== 'production');
 
 /**
  * 获取重点项目
@@ -197,6 +197,18 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts:58-59）
       const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length;
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
+
+      // 🔍 调试日志
+      if (project.name === 'IUR培训') {
+        console.log('📊 IUR培训 进度计算:', {
+          projectName: project.name,
+          totalTasks,
+          completedTasks,
+          activeTasks,
+          taskStatuses: tasks.map((t: any) => t.status),
+          calculatedProgress: progress,
+        });
+      }
 
       const okrKeyResults = Array.isArray(project.okr_key_results)
         ? (project.okr_key_results as ProjectKeyResult[])

@@ -173,23 +173,36 @@ export const ProjectCard = memo(function ProjectCard({ project, onToggleFeatured
 
       {/* 卡片内容 */}
       <div className="px-4 pb-4 space-y-3">
-        {/* 项目描述 */}
-        <p className="text-gray-400 text-sm line-clamp-2">
-          {project.description || '暂无描述'}
-        </p>
-
         {/* 进度条 */}
         <div className="space-y-1">
           <div className="flex justify-between text-sm">
-            <span className="text-gray-400">进度</span>
-            <span className="text-white">{project.progress}%</span>
+            <span className="text-gray-400" id={`progress-label-${project.id}`}>进度</span>
+            <span className="text-white" id={`progress-value-${project.id}`}>{project.progress ?? 0}%</span>
           </div>
-          <div className="h-2 bg-[#1e293b] rounded-full overflow-hidden">
+          <div
+            className="h-2 bg-slate-600 rounded-full overflow-hidden border border-slate-500"
+            role="progressbar"
+            aria-labelledby={`progress-label-${project.id}`}
+            aria-valuenow={project.progress ?? 0}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-describedby={`progress-value-${project.id}`}
+          >
             <div
-              className="h-full bg-emerald-500 transition-all"
-              style={{ width: `${project.progress}%` }}
+              className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-300 shadow-sm"
+              style={{
+                width: `${project.progress ?? 0}%`,
+              }}
+              data-progress={project.progress}
+              data-project={project.name}
             />
           </div>
+          {/* 🔍 调试信息 */}
+          {project.name === 'IUR培训' && (
+            <div className="text-xs text-yellow-400 mt-1">
+              DEBUG: progress={project.progress}, completed={project.taskStats.completed}, active={project.taskStats.active}, total={project.taskStats.total}
+            </div>
+          )}
         </div>
 
         {/* 其他信息区域 */}

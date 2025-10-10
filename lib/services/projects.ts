@@ -21,6 +21,36 @@ function parseJsonArray<T>(value: unknown, fallback: T[] = []): T[] {
   return fallback
 }
 
+/**
+ * 解析预算值，统一处理字符串/数字/undefined 类型
+ * @param value - 预算值（可能是字符串、数字或 undefined）
+ * @returns 解析后的数字或 null
+ * @throws 不抛出异常，解析失败返回 null 并记录警告
+ */
+function parseBudgetValue(value: unknown): number | null {
+  // 处理 undefined 或空字符串
+  if (value === undefined || value === '') {
+    return null
+  }
+
+  // 转换为数字
+  const parsed = parseFloat(String(value))
+
+  // 验证是否为有效数字
+  if (isNaN(parsed)) {
+    console.warn(`[parseBudgetValue] 无效的预算值: ${value}`)
+    return null
+  }
+
+  // 验证是否为非负数
+  if (parsed < 0) {
+    console.warn(`[parseBudgetValue] 负数预算值: ${parsed}`)
+    return null
+  }
+
+  return parsed
+}
+
 // 获取所有项目组
 export async function getProjectGroups() {
 
@@ -187,19 +217,29 @@ export async function createProject(project: {
     }
 
     // 如果有预算信息，创建项目预算记录
-    if ((project.budget && project.budget !== "" && parseFloat(project.budget) > 0) ||
-        (project.actual_cost && project.actual_cost !== "" && parseFloat(project.actual_cost) > 0)) {
+    const budgetValue = parseBudgetValue(project.budget)
+    const actualCostValue = parseBudgetValue(project.actual_cost)
+
+    // 验证：如果用户输入了值但解析失败，抛出错误
+    if (project.budget && project.budget !== '' && budgetValue === null) {
+      throw new Error('项目预算格式无效，请输入有效的非负数')
+    }
+    if (project.actual_cost && project.actual_cost !== '' && actualCostValue === null) {
+      throw new Error('实际成本格式无效，请输入有效的非负数')
+    }
+
+    if (budgetValue !== null || actualCostValue !== null) {
       const budgetData: any = {
         project_id: projectData.id,
         currency: 'CNY'
       }
 
-      if (project.budget && project.budget !== "" && parseFloat(project.budget) > 0) {
-        budgetData.total_budget = parseFloat(project.budget)
+      if (budgetValue !== null) {
+        budgetData.total_budget = budgetValue
       }
 
-      if (project.actual_cost && project.actual_cost !== "" && parseFloat(project.actual_cost) > 0) {
-        budgetData.actual_cost = parseFloat(project.actual_cost)
+      if (actualCostValue !== null) {
+        budgetData.actual_cost = actualCostValue
       }
 
       const { error: budgetError } = await supabase
@@ -272,11 +312,18 @@ export async function updateProject(id: string, updates: unknown) {
 
   // 如果有预算或实际成本更新，处理项目预算
   if (updatesObj.budget !== undefined || updatesObj.actual_cost !== undefined) {
-    // budget 和 actual_cost 现在可能是 number | undefined
-    const budgetValue = typeof updatesObj.budget === 'number' ? updatesObj.budget : null
-    const actualCostValue = typeof updatesObj.actual_cost === 'number' ? updatesObj.actual_cost : null
+    const budgetValue = parseBudgetValue(updatesObj.budget)
+    const actualCostValue = parseBudgetValue(updatesObj.actual_cost)
 
-    if ((budgetValue && budgetValue > 0) || (actualCostValue && actualCostValue > 0)) {
+    // 验证：如果用户输入了值但解析失败，抛出错误
+    if (updatesObj.budget && updatesObj.budget !== '' && budgetValue === null) {
+      throw new Error('项目预算格式无效，请输入有效的非负数')
+    }
+    if (updatesObj.actual_cost && updatesObj.actual_cost !== '' && actualCostValue === null) {
+      throw new Error('实际成本格式无效，请输入有效的非负数')
+    }
+
+    if (budgetValue !== null || actualCostValue !== null) {
       // 检查是否已存在预算记录
       const { data: existingBudget, error: checkError } = await supabase
         .from('project_budgets')

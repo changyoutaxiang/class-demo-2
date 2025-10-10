@@ -67,24 +67,27 @@ const ensureKeyResults = (krs?: ProjectKeyResult[] | null) => (Array.isArray(krs
 
 const ensureRisks = (risks?: ProjectRiskEntry[] | null) => (Array.isArray(risks) ? risks : []);
 
-const selectNextTask = (tasks?: Task[] | null): ProjectCardSummary["nextTask"] => {
-  if (!tasks || tasks.length === 0) return undefined;
-  const candidates = tasks
-    .filter((task) => task.status === "in_progress")
-    .filter((task) => Boolean(task.due_date))
-    .sort((a, b) => new Date(a.due_date || 0).getTime() - new Date(b.due_date || 0).getTime());
+const selectInProgressTasks = (tasks?: Task[] | null): ProjectCardSummary["inProgressTasks"] => {
+  if (!tasks || tasks.length === 0) return [];
 
-  if (candidates.length === 0) {
-    return undefined;
-  }
+  // 筛选出所有"进行中"的任务
+  const inProgressTasks = tasks.filter((task) => task.status === "in_progress");
 
-  const first = candidates[0];
-  return {
-    id: first.id,
-    title: first.name,
-    status: first.status ?? "in_progress",
-    deadline: first.due_date ?? null,
-  };
+  // 按截止日期排序（有截止日期的排在前面）
+  const sorted = inProgressTasks.sort((a, b) => {
+    if (!a.due_date && !b.due_date) return 0;
+    if (!a.due_date) return 1;
+    if (!b.due_date) return -1;
+    return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
+  });
+
+  // 返回所有进行中的任务
+  return sorted.map((task) => ({
+    id: task.id,
+    title: task.name,
+    status: task.status ?? "in_progress",
+    deadline: task.due_date ?? null,
+  }));
 };
 
 const deriveOwner = (
@@ -155,7 +158,7 @@ export const projectToCardSummary = (
       budgetTotal,
       budgetUsed,
     },
-    nextTask: selectNextTask(project.tasks),
+    inProgressTasks: selectInProgressTasks(project.tasks),
     risks: ensureRisks(project.risk_register),
     updatedAt: project.updated_at ?? null,
     href,
@@ -193,7 +196,7 @@ export const featuredProjectToCardSummary = (
       budgetTotal: null,
       budgetUsed: null,
     },
-    nextTask: undefined,
+    inProgressTasks: [],
     risks: ensureRisks(project.riskRegister),
     updatedAt: project.updatedAt,
     href,
