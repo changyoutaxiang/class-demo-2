@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import { useNotebookStore } from '@/store/notebookStore';
+import { cn } from '@/lib/utils';
 import type { Editor } from '@tiptap/react';
 import { toast } from 'sonner';
 import {
@@ -23,9 +24,11 @@ interface NotebookEditorProps {
   notebookId: string | null;
   onNotebookDeleted?: () => void;
   onNotebookArchived?: () => void;
+  /** 是否处于专注模式 */
+  isFocusMode?: boolean;
 }
 
-export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived }: NotebookEditorProps) {
+export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived, isFocusMode = false }: NotebookEditorProps) {
   const { notebooks, currentNotebook: storeCurrentNotebook, updateNotebook, deleteNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
@@ -148,8 +151,11 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
   return (
     <div className="h-full flex flex-col bg-background">
-      {/* 顶部工具栏 */}
-      <div className="border-b border-border px-6 py-3 flex items-center justify-between">
+      {/* 顶部工具栏 - 专注模式下简化显示 */}
+      <div className={cn(
+        'border-b border-border flex items-center justify-between transition-all duration-300',
+        isFocusMode ? 'px-8 py-2' : 'px-6 py-3'
+      )}>
         <div className="flex-1">
           <input
             ref={titleInputRef}
@@ -158,67 +164,73 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
             onChange={(e) =>
               updateNotebook(currentNotebook.id, { title: e.target.value })
             }
-            className="text-lg font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground"
+            className={cn(
+              'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground',
+              isFocusMode ? 'text-2xl' : 'text-lg'
+            )}
             placeholder="无标题笔记"
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          {isSaving && (
-            <span className="text-xs text-muted-foreground">保存中...</span>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleToggleFavorite}
-            disabled={isTogglingFavorite}
-            className={currentNotebook.is_favorite ? 'text-yellow-500' : ''}
-            title={currentNotebook.is_favorite ? '取消收藏' : '添加收藏'}
-          >
-            <Star
-              className={`h-4 w-4 ${isTogglingFavorite ? 'animate-pulse' : ''}`}
-              fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
-            />
-          </Button>
-          {/* 分享和版本历史功能暂未实现，隐藏按钮 */}
-          {currentNotebook.is_archived ? (
-            <>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={handleRestore}
-                disabled={isArchiving}
-                title="恢复笔记"
-              >
-                <ArchiveRestore className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setShowDeleteDialog(true)}
-                className="text-red-500 hover:text-red-600"
-                title="永久删除"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </>
-          ) : (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={handleArchive}
-              disabled={isArchiving}
-              title="移至回收站"
+        {/* 专注模式下隐藏部分按钮 */}
+        {!isFocusMode && (
+          <div className="flex items-center gap-2">
+            {isSaving && (
+              <span className="text-xs text-muted-foreground">保存中...</span>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleToggleFavorite}
+              disabled={isTogglingFavorite}
+              className={currentNotebook.is_favorite ? 'text-yellow-500' : ''}
+              title={currentNotebook.is_favorite ? '取消收藏' : '添加收藏'}
             >
-              <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
+              <Star
+                className={`h-4 w-4 ${isTogglingFavorite ? 'animate-pulse' : ''}`}
+                fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
+              />
             </Button>
-          )}
-          {/* 更多选项按钮暂未实现，隐藏 */}
-        </div>
+            {/* 分享和版本历史功能暂未实现，隐藏按钮 */}
+            {currentNotebook.is_archived ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRestore}
+                  disabled={isArchiving}
+                  title="恢复笔记"
+                >
+                  <ArchiveRestore className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowDeleteDialog(true)}
+                  className="text-red-500 hover:text-red-600"
+                  title="永久删除"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleArchive}
+                disabled={isArchiving}
+                title="移至回收站"
+              >
+                <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
+              </Button>
+            )}
+            {/* 更多选项按钮暂未实现，隐藏 */}
+          </div>
+        )}
       </div>
 
-      {/* 编辑器工具栏 */}
-      {editorInstance && (
+      {/* 编辑器工具栏 - 专注模式下可选显示 */}
+      {editorInstance && !isFocusMode && (
         <div className="border-b border-border px-6 py-2">
           <EditorToolbar editor={editorInstance} />
         </div>
@@ -232,7 +244,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           placeholder="开始编写你的笔记..."
           onChange={handleContentChange}
           onEditorReady={setEditorInstance}
-          className="px-8 py-6"
+          className={cn(
+            'py-6 transition-all duration-300',
+            isFocusMode ? 'px-12' : 'px-8'
+          )}
           editable={!currentNotebook.is_archived}
         />
       </div>

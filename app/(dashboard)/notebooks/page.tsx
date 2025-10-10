@@ -6,7 +6,16 @@ import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookList } from '@/components/notebook/three-column/NotebookList';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
+import { ViewModeSwitcher } from '@/components/notebook/ViewModeSwitcher';
+import {
+  ProjectTreeSidebar,
+  NotebookListSidebar,
+  AIAssistantSidebar,
+} from '@/components/notebook/CollapsibleSidebar';
 import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
+import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
+import { cn } from '@/lib/utils';
 
 // 三栏布局内容组件
 interface NotebooksContentProps {
@@ -16,6 +25,10 @@ interface NotebooksContentProps {
 
 function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const { fetchNotebooks, fetchNotebook } = useNotebookStore();
+  const { viewMode, sidebarState } = useNotebookLayoutStore();
+
+  // 启用键盘快捷键
+  useNotebookKeyboardShortcuts();
 
   // 状态管理
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -146,19 +159,26 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   };
 
   return (
-    <>
-      {/* 四栏布局容器 */}
-      <div className="h-[calc(100vh-4rem)] flex">
-        {/* 左侧：项目树 */}
-        <div className="w-64 border-r border-border">
+    <div className="h-[calc(100vh-4rem)] flex flex-col">
+      {/* 顶部工具栏 */}
+      <div className="flex-shrink-0 h-12 border-b border-border flex items-center justify-between px-4">
+        <h1 className="text-lg font-semibold">笔记本</h1>
+        <ViewModeSwitcher />
+      </div>
+
+      {/* 自适应布局容器 */}
+      <div className="flex-1 flex min-h-0">
+        {/* 左侧：项目树 (支持展开/折叠/隐藏) */}
+        <ProjectTreeSidebar state={sidebarState.projectTree}>
           <ProjectTree
             selectedId={selectedProjectId}
             onSelect={handleProjectSelect}
+            isCollapsed={sidebarState.projectTree === 'collapsed'}
           />
-        </div>
+        </ProjectTreeSidebar>
 
-        {/* 中左：笔记列表 */}
-        <div className="w-80 border-r border-border">
+        {/* 中左：笔记列表 (可隐藏) */}
+        <NotebookListSidebar isVisible={sidebarState.notebookList === 'visible'}>
           <NotebookList
             selectedNotebookId={selectedNotebookId}
             selectedProjectOrGroupId={selectedProjectId}
@@ -166,19 +186,32 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
             onSelectNotebook={handleNotebookSelect}
             onCreateNotebook={handleCreateNotebook}
           />
+        </NotebookListSidebar>
+
+        {/* 中右：编辑器 (响应式宽度) */}
+        <div
+          className={cn(
+            'flex-1 min-w-0 transition-all duration-300 ease-in-out',
+            viewMode === 'focus' && 'flex items-center justify-center'
+          )}
+        >
+          <div
+            className={cn(
+              'h-full w-full',
+              viewMode === 'focus' && 'max-w-[900px]'
+            )}
+          >
+            <NotebookEditor
+              notebookId={selectedNotebookId}
+              onNotebookDeleted={handleNotebookDeleted}
+              onNotebookArchived={handleNotebookArchived}
+              isFocusMode={viewMode === 'focus'}
+            />
+          </div>
         </div>
 
-        {/* 中右：编辑器 */}
-        <div className="flex-1 min-w-0">
-          <NotebookEditor 
-            notebookId={selectedNotebookId}
-            onNotebookDeleted={handleNotebookDeleted}
-            onNotebookArchived={handleNotebookArchived}
-          />
-        </div>
-
-        {/* 右侧：AI 助手 */}
-        <div className="w-80 border-l border-border">
+        {/* 右侧：AI 助手 (可隐藏) */}
+        <AIAssistantSidebar isVisible={sidebarState.aiAssistant === 'visible'}>
           {selectedNotebookId && notebook ? (
             <AIAssistant
               notebookId={selectedNotebookId}
@@ -194,10 +227,9 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
               <p className="text-sm">选择一个笔记查看 AI 分析</p>
             </div>
           )}
-        </div>
+        </AIAssistantSidebar>
       </div>
-
-    </>
+    </div>
   );
 }
 
