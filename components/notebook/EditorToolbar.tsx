@@ -181,7 +181,10 @@ export function EditorToolbar({
           name: 'ai-title',
           icon: Wand2,
           label: 'AI 生成标题',
-          onClick: () => onAIAction?.('title'),
+          onClick: () => {
+            console.log('[EditorToolbar] AI 按钮点击: title');
+            onAIAction?.('title');
+          },
           isActive: () => false,
           variant: 'ai' as const,
         },
@@ -189,7 +192,10 @@ export function EditorToolbar({
           name: 'ai-tags',
           icon: Tags,
           label: 'AI 生成标签',
-          onClick: () => onAIAction?.('tags'),
+          onClick: () => {
+            console.log('[EditorToolbar] AI 按钮点击: tags');
+            onAIAction?.('tags');
+          },
           isActive: () => false,
           variant: 'ai' as const,
         },
@@ -197,7 +203,10 @@ export function EditorToolbar({
           name: 'ai-polish',
           icon: Sparkles,
           label: 'AI 文本润色',
-          onClick: () => onAIAction?.('polish'),
+          onClick: () => {
+            console.log('[EditorToolbar] AI 按钮点击: polish');
+            onAIAction?.('polish');
+          },
           isActive: () => false,
           variant: 'ai' as const,
         },
