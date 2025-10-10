@@ -3,7 +3,7 @@ export { RelatedNotebooks } from './related-notebooks';
 export { AIAssistant } from './AIAssistant';
 export { CreateNotebookDialog } from './CreateNotebookDialog';
 export { EditorToolbar } from './EditorToolbar';
-export { MarkdownPreview } from './MarkdownPreview';
+export { default as MarkdownPreview } from './MarkdownPreview';
 export { NotebookButton } from './NotebookButton';
 export { PolishDialog } from './PolishDialog';
 export { SearchAndFilter } from './SearchAndFilter';

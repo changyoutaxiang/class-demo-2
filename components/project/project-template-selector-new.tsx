@@ -301,7 +301,7 @@ export function ProjectTemplateSelectorNew({
     try {
       let projectData;
 
-      if (selectedTemplate.isBuiltIn) {
+      if (selectedTemplate!.isBuiltIn) {
         // 使用内置模板创建逻辑
         projectData = createProjectFromTemplate(
           selectedTemplate as any,
@@ -315,12 +315,12 @@ export function ProjectTemplateSelectorNew({
             name: createForm.name,
             description: createForm.description,
             project_group_id: createForm.projectGroupId,
-            goals: selectedTemplate.structure.goals || '',
-            priority: selectedTemplate.structure.defaultSettings?.priority || 'medium',
+            goals: selectedTemplate!.structure.goals || '',
+            priority: selectedTemplate!.structure.defaultSettings?.priority || 'medium',
             status: 'planning',
             progress_percentage: 0
           },
-          tasks: selectedTemplate.structure.tasks?.map((task: any, index: number) => ({
+          tasks: selectedTemplate!.structure.tasks?.map((task: any, index: number) => ({
             name: task.name,
             description: task.description || '',
             priority: task.priority || 'medium',

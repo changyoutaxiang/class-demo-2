@@ -36,7 +36,7 @@ interface RecommendationResponse {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  props: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient();
@@ -51,6 +51,7 @@ export async function GET(
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
+    const params = await props.params;
     const notebookId = params.id;
 
     // 获取查询参数
@@ -185,10 +186,10 @@ export async function GET(
           tags: note.tags || [],
           project_id: note.project_id,
           created_at: note.created_at,
-        };
+        } as RecommendedNotebook;
       })
-      .filter((n): n is RecommendedNotebook => n !== null)
-      .slice(0, limit); // 应用最终的 limit
+      .filter((n: any): n is RecommendedNotebook => n !== null)
+      .slice(0, limit);
 
     // 计算元数据
     const avgSimilarity =
