@@ -119,7 +119,7 @@ print(fibonacci(10))
     console.log('💾 保存的内容:', markdown);
   };
 
-  const handleAIAction = (action: 'title' | 'summary' | 'keywords' | 'polish') => {
+  const handleAIAction = (action: 'title' | 'summary' | 'keywords' | 'polish' | 'tags') => {
     toast.info(`AI 功能: ${action}（当前为演示模式）`);
     console.log('🤖 触发 AI 功能:', action);
   };

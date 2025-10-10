@@ -146,4 +146,93 @@ ${content}
       return content.substring(0, maxLength) + '...';
     }
   }
+
+  /**
+   * 生成智能标签
+   */
+  static async generateTags(
+    content: string,
+    title?: string,
+    notebookType?: string
+  ): Promise<string[]> {
+    if (!content || content.trim().length < 20) {
+      throw new Error('内容太短，无法生成标签');
+    }
+
+    const typeContext = notebookType ? `文档类型：${notebookType}\n` : '';
+    const titleContext = title ? `标题：${title}\n` : '';
+
+    const prompt = `请为以下笔记内容生成3-5个相关标签：
+
+${titleContext}${typeContext}
+内容：
+${content.substring(0, 2000)}
+
+## 标签生成原则
+1. **精准性**: 标签应准确反映内容主题
+2. **简洁性**: 每个标签2-6个字，避免过长
+3. **实用性**: 选择有助于分类和检索的标签
+4. **多样性**: 覆盖不同维度（技术、领域、阶段等）
+5. **专业性**: 使用常见的专业术语
+
+## 示例
+- 技术文档 → ["React", "前端架构", "组件化", "性能优化"]
+- 会议纪要 → ["需求评审", "产品设计", "进度同步"]
+- 问题解决 → ["数据库", "SQL优化", "性能问题"]
+
+**直接返回标签列表，用逗号分隔，不要其他说明。**
+格式示例：标签1,标签2,标签3`;
+
+    try {
+      const messages = [
+        {
+          role: 'user',
+          content: prompt
+        }
+      ];
+
+      const response = await client.chat(messages, 'fast');
+
+      // 解析返回的标签
+      const tagsText = response.trim();
+      if (!tagsText) {
+        throw new Error('生成标签失败');
+      }
+
+      // 处理各种可能的格式：逗号、顿号、换行等
+      let tags: string[] = [];
+      
+      // 尝试不同的分隔符
+      if (tagsText.includes(',')) {
+        tags = tagsText.split(',');
+      } else if (tagsText.includes('、')) {
+        tags = tagsText.split('、');
+      } else if (tagsText.includes('\n')) {
+        tags = tagsText.split('\n');
+      } else {
+        // 如果没有明确的分隔符，尝试按空格分割
+        tags = tagsText.split(/\s+/);
+      }
+
+      // 清理标签：去除空格、特殊字符、限制长度
+      tags = tags
+        .map(tag => tag.trim())
+        .map(tag => tag.replace(/^[\[\]"'\-•*]|[\[\]"'\-•*]$/g, '')) // 移除开头和结尾的特殊字符
+        .filter(tag => tag.length >= 2 && tag.length <= 15) // 长度2-15字符
+        .filter(tag => !/^\d+$/.test(tag)) // 排除纯数字
+        .slice(0, 8); // 最多8个标签
+
+      // 去重
+      tags = Array.from(new Set(tags));
+
+      if (tags.length === 0) {
+        throw new Error('未能生成有效标签');
+      }
+
+      return tags;
+    } catch (error) {
+      console.error('生成标签错误:', error);
+      throw new Error('AI生成标签失败，请稍后重试');
+    }
+  }
 }

@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/server';
 import { ProjectTemplate } from '@/types/template';
 
+/**
+ * 项目模板 API
+ *
+ * 注意: 虽然独立的"项目模板"页面已移除,但此API仍在使用中
+ * 用于项目页面的"从模板创建项目"功能
+ *
+ * 相关组件:
+ * - components/project/project-template-selector-new.tsx
+ * - app/(dashboard)/projects/page.tsx
+ */
+
 export async function GET() {
   try {
     const supabase = await createRouteHandlerClient();

@@ -27,6 +27,8 @@ import {
 import { NotebookType } from '@/types/notebook';
 import { cn } from '@/lib/utils';
 import { gradientSaveButtonStyles } from '@/lib/styles/button-styles';
+import { RelatedNotebooks } from '@/components/notebook/RelatedNotebooks';
+import { TagsManager } from '@/components/notebook/TagsManager';
 
 // 懒加载 PolishDialog 组件以提升初始加载性能
 const PolishDialog = lazy(() =>
@@ -48,6 +50,7 @@ export default function NotebookEditPage() {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
   const [polishDialogOpen, setPolishDialogOpen] = useState(false);
+  const [showTagsManager, setShowTagsManager] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const titleGenerateTimeoutRef = useRef<NodeJS.Timeout>();
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
@@ -163,6 +166,17 @@ export default function NotebookEditPage() {
     setContent(polishedText);
     handleAutoSave(polishedText);
     toast.success('文本润色完成');
+  };
+
+  // 处理标签更改
+  const handleTagsChange = async (newTags: string[]) => {
+    try {
+      await updateNotebook(id, { tags: newTags });
+      toast.success('标签已更新');
+    } catch (error) {
+      console.error('Update tags error:', error);
+      toast.error('标签更新失败');
+    }
   };
 
   const typeOptions: { value: NotebookType; label: string }[] = [
@@ -325,6 +339,8 @@ export default function NotebookEditPage() {
                 handleGenerateTitle();
               } else if (action === 'polish') {
                 setPolishDialogOpen(true);
+              } else if (action === 'tags') {
+                setShowTagsManager(true);
               }
             }}
             showAIButtons={true}
@@ -341,8 +357,31 @@ export default function NotebookEditPage() {
           autoSaveDelay={3000}
         />
 
+        {/* 标签管理 */}
+        {showTagsManager && (
+          <div className="mt-8">
+            <TagsManager
+              notebookId={id}
+              currentTags={currentNotebook.tags || []}
+              content={content}
+              title={title}
+              notebookType={type}
+              onTagsChange={handleTagsChange}
+            />
+          </div>
+        )}
+
+        {/* 相关笔记推荐 */}
+        <div className="mt-12">
+          <RelatedNotebooks 
+            notebookId={id} 
+            limit={5}
+            similarityThreshold={0.7}
+          />
+        </div>
+
         {/* 底部提示 */}
-        <div className="mt-12 pt-6 border-t text-sm text-muted-foreground">
+        <div className="mt-8 pt-6 border-t text-sm text-muted-foreground">
           <p>提示：支持 Markdown 格式，自动保存每2秒触发一次</p>
           <p className="mt-1">AI功能：输入内容后会自动生成标题，也可以点击工具栏的AI按钮手动生成标题或润色文本</p>
         </div>

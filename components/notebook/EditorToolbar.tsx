@@ -19,6 +19,7 @@ import {
   Redo,
   Wand2,
   Sparkles,
+  Tags,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -30,7 +31,7 @@ import { cn } from '@/lib/utils';
 
 export interface EditorToolbarProps {
   editor: Editor | null;
-  onAIAction?: (action: 'title' | 'summary' | 'keywords' | 'polish') => void;
+  onAIAction?: (action: 'title' | 'summary' | 'keywords' | 'polish' | 'tags') => void;
   showAIButtons?: boolean;
 }
 
@@ -181,6 +182,14 @@ export function EditorToolbar({
           icon: Wand2,
           label: 'AI 生成标题',
           onClick: () => onAIAction?.('title'),
+          isActive: () => false,
+          variant: 'ai' as const,
+        },
+        {
+          name: 'ai-tags',
+          icon: Tags,
+          label: 'AI 生成标签',
+          onClick: () => onAIAction?.('tags'),
           isActive: () => false,
           variant: 'ai' as const,
         },
