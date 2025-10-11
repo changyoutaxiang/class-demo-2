@@ -65,7 +65,7 @@ import {
 import { UserSelector } from "@/components/members/UserSelector";
 import { useMembersStore } from "@/lib/stores/members-store";
 import { MemberRole } from "@/types/user";
-import { UserFilter } from "@/components/common/UserFilter";
+// 已移除：项目过滤按钮组件
 import { useFilterStore } from "@/lib/stores/filter-store";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 // 内部组件
@@ -597,8 +597,7 @@ function ProjectsContent() {
         </div>
         {/* 操作按钮区域 - 桌面端显示 */}
         <div className="hidden sm:flex gap-2 flex-wrap">
-          {/* 用户过滤按钮 */}
-          <UserFilter size="sm" />
+          {/* 已移除：用户过滤按钮 */}
           <Button
             variant="outline"
             onClick={() => setShowArchived(!showArchived)}
@@ -698,7 +697,6 @@ function ProjectsContent() {
                     {!hasProjects ? (
                       <div className="text-center py-8">
                         <FolderOpen className="h-10 w-10 text-gray-500 mx-auto mb-3" />
-                        <p className="text-gray-400 mb-3">该项目组暂无项目</p>
                         <Button
                           size="sm"
                           onClick={(e) => {
