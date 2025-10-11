@@ -116,10 +116,13 @@ export async function GET(
 
     // 调用数据库函数获取相关笔记
     const { data: similarNotebooks, error: similarError } = await supabase
-      .rpc('get_related_notebooks_v4', {
-        notebook_id: notebookId,
-        p_limit: limit * 2, // 获取更多结果以便过滤
-        similarity_threshold: threshold,
+      .rpc('search_related_notebooks_v4', {
+        query_embedding: notebook.content_embedding_v4,
+        user_id: user.id,
+        match_threshold: threshold,
+        match_count: limit * 2, // 获取更多结果以便过滤
+        exclude_notebook_id: notebookId,
+        filter_category: projectId || null,
       });
 
     if (similarError) {
@@ -143,49 +146,17 @@ export async function GET(
       });
     }
 
-    // 获取相关笔记的详细信息
-    const noteIds = similarNotebooks.map((n: any) => n.id);
-    let query = supabase
-      .from('notebooks')
-      .select('id, title, content, tags, project_id, created_at, created_by')
-      .in('id', noteIds);
-
-    // 应用过滤条件
-    if (excludeArchived) {
-      query = query.eq('is_archived', false);
-    }
-
-    if (projectId) {
-      query = query.eq('project_id', projectId);
-    }
-
-    // 确保只返回当前用户的笔记
-    query = query.eq('created_by', user.id);
-
-    const { data: notebooksDetails, error: detailsError } = await query;
-
-    if (detailsError) {
-      console.error('获取笔记详情失败:', detailsError);
-      return NextResponse.json(
-        { error: '获取笔记详情失败' },
-        { status: 500 }
-      );
-    }
-
-    // 合并相似度分数和详细信息
-    const recommendations: RecommendedNotebook[] = notebooksDetails
-      .map((note: any) => {
-        const similarNote = similarNotebooks.find((s: any) => s.id === note.id);
-        if (!similarNote) return null;
-
+    // 函数已经返回了所有需要的信息，直接处理
+    const recommendations: RecommendedNotebook[] = similarNotebooks
+      .map((similarNote: any) => {
         return {
-          id: note.id,
-          title: note.title,
-          similarity: parseFloat(similarNote.similarity_score),
-          snippet: generateSnippet(note.content),
-          tags: note.tags || [],
-          project_id: note.project_id,
-          created_at: note.created_at,
+          id: similarNote.id,
+          title: similarNote.title,
+          similarity: parseFloat(similarNote.similarity),
+          snippet: generateSnippet(similarNote.content),
+          tags: similarNote.tags || [],
+          project_id: similarNote.project_id,
+          created_at: similarNote.created_at,
         } as RecommendedNotebook;
       })
       .filter((n: any): n is RecommendedNotebook => n !== null)
