@@ -15,6 +15,11 @@ import {
   Archive,
   X,
   Users,
+  TrendingUp,
+  CheckCircle2,
+  AlertCircle,
+  Calendar,
+  Target,
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
@@ -257,6 +262,38 @@ function ProjectsContent() {
     };
     // ✅ 处理 null 值
     return (priority && colors[priority]) || "text-gray-500";
+  }, []);
+
+  // ✅ 获取优先级标签文本 - 使用useCallback缓存
+  const getPriorityLabel = useCallback((priority: string | null) => {
+    const labels: Record<string, string> = {
+      urgent: "紧急",
+      high: "高",
+      medium: "中",
+      low: "低",
+    };
+    return (priority && labels[priority]) || "中";
+  }, []);
+
+  // ✅ 获取状态图标 - 使用useCallback缓存
+  const getStatusIcon = useCallback((status: string | null) => {
+    switch (status) {
+      case 'in_progress':
+        return <Target className="h-3 w-3" />;
+      case 'completed':
+        return <CheckCircle2 className="h-3 w-3" />;
+      case 'planning':
+        return <Calendar className="h-3 w-3" />;
+      default:
+        return <AlertCircle className="h-3 w-3" />;
+    }
+  }, []);
+
+  // ✅ 计算项目完成进度 - 使用useCallback缓存
+  const calculateProgress = useCallback((project: any) => {
+    // 这里可以根据实际的任务数据来计算进度
+    // 暂时返回模拟数据或0
+    return project.progress || 0;
   }, []);
   // 处理创建项目
   const handleCreateProject = async () => {
@@ -669,6 +706,87 @@ function ProjectsContent() {
                     {groupProjects.length} 个项目
                   </Badge>
                 </div>
+
+                {/* 折叠状态的项目预览 - 综合优化方案 */}
+                {!isExpanded && hasProjects && (
+                  <div className="px-4 pb-4 space-y-3">
+                    {/* 项目预览卡片 */}
+                    <div className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
+                      {groupProjects.slice(0, 2).map((project) => (
+                        <div
+                          key={project.id}
+                          className="flex-shrink-0 w-52 p-3 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
+                          onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-white truncate flex-1 mr-2">
+                              {project.name}
+                            </span>
+                            <div className={`w-2 h-2 rounded-full ${getStatusColor(project.status)}`} />
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-1 text-gray-400">
+                              {getStatusIcon(project.status)}
+                              <span className={getStatusColor(project.status).split(' ')[0]}>
+                                {project.status === 'in_progress' ? '进行中' :
+                                 project.status === 'completed' ? '已完成' :
+                                 project.status === 'planning' ? '规划中' : '其他'}
+                              </span>
+                            </div>
+                            <span className="text-gray-500">
+                              {calculateProgress(project)}% 完成
+                            </span>
+                          </div>
+                          <div className="mt-2 flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className={`text-xs px-1 py-0 border-current ${getPriorityColor(project.priority)}`}
+                            >
+                              {getPriorityLabel(project.priority)}
+                            </Badge>
+                            {project.priority === 'urgent' && (
+                              <AlertCircle className="h-3 w-3 text-red-400" />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      {groupProjects.length > 2 && (
+                        <div
+                          className="flex-shrink-0 w-14 h-20 bg-[#1e293b] rounded-lg border border-[#475569]/50 flex flex-col items-center justify-center text-gray-400 hover:text-white hover:border-[#64748b]/50 transition-all cursor-pointer"
+                          onClick={() => toggleGroup(group.id)}
+                        >
+                          <Plus className="h-4 w-4 mb-1" />
+                          <span className="text-xs">+{groupProjects.length - 2}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 迷你统计 */}
+                    <div className="flex items-center justify-between px-2 py-2 bg-[#1e293b]/30 rounded-lg border border-[#475569]/30">
+                      <div className="flex items-center gap-4 text-xs text-gray-400">
+                        <span className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full" />
+                          {groupProjects.filter(p => p.status === 'in_progress').length} 进行中
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-green-500 rounded-full" />
+                          {groupProjects.filter(p => p.status === 'completed').length} 已完成
+                        </span>
+                        {groupProjects.some(p => p.priority === 'urgent') && (
+                          <span className="flex items-center gap-1">
+                            <div className="w-2 h-2 bg-red-500 rounded-full" />
+                            {groupProjects.filter(p => p.priority === 'urgent').length} 紧急
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500 flex items-center gap-1">
+                        <TrendingUp className="h-3 w-3" />
+                        点击展开全部 {groupProjects.length} 个项目
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* 项目卡片区域 - 添加动画效果 */}
                 <div
                   className={`overflow-hidden transition-all duration-300 ease-in-out ${
