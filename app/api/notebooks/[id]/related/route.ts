@@ -30,7 +30,7 @@ export async function GET(
     // 检查笔记是否存在且有嵌入
     const { data: sourceNotebook, error: fetchError } = await supabase
       .from('notebooks')
-      .select('id, title, content_embedding, content_embedding_v2')
+      .select('id, title, content_embedding, content_embedding_v2, content_embedding_v4')
       .eq('id', id)
       .single();
 
@@ -41,15 +41,18 @@ export async function GET(
       );
     }
 
-    // 确定使用哪个向量字段
-    const useV2 = process.env.USE_HIGH_PERFORMANCE_EMBEDDINGS === 'true';
+    // 确定使用哪个向量字段 (优先级: V4 > V2 > V1)
+    const hasV4Embedding = !!sourceNotebook.content_embedding_v4;
     const hasV2Embedding = !!sourceNotebook.content_embedding_v2;
     const hasV1Embedding = !!sourceNotebook.content_embedding;
-    
+
     let dimension = 0;
     let hasEmbedding = false;
 
-    if (useV2 && hasV2Embedding) {
+    if (hasV4Embedding) {
+      dimension = 1024;
+      hasEmbedding = true;
+    } else if (hasV2Embedding) {
       dimension = 3072;
       hasEmbedding = true;
     } else if (hasV1Embedding) {
@@ -71,13 +74,39 @@ export async function GET(
 
     console.log(`[Related API] Searching using ${dimension}D vectors`);
 
-    // 调用增强的数据库函数获取相关记事本
-    const { data, error } = await supabase.rpc('get_related_notebooks_v2', {
-      notebook_id: id,
-      p_limit: limit,
-      similarity_threshold: threshold,
-      use_v2_embedding: useV2 && hasV2Embedding,
-    });
+    // 调用数据库函数获取相关记事本 (优先使用 V4)
+    let data, error;
+
+    if (hasV4Embedding) {
+      // 使用 V4 函数 (1024 维)
+      const result = await supabase.rpc('get_related_notebooks_v4', {
+        notebook_id: id,
+        p_limit: limit,
+        similarity_threshold: threshold,
+      });
+      data = result.data;
+      error = result.error;
+    } else if (hasV2Embedding) {
+      // 使用 V2 函数 (3072 维)
+      const result = await supabase.rpc('get_related_notebooks_v2', {
+        notebook_id: id,
+        p_limit: limit,
+        similarity_threshold: threshold,
+        use_v2_embedding: true,
+      });
+      data = result.data;
+      error = result.error;
+    } else {
+      // 使用 V1 函数 (1536 维)
+      const result = await supabase.rpc('get_related_notebooks_v2', {
+        notebook_id: id,
+        p_limit: limit,
+        similarity_threshold: threshold,
+        use_v2_embedding: false,
+      });
+      data = result.data;
+      error = result.error;
+    }
 
     if (error) {
       console.error('[Related API] Search error:', error);

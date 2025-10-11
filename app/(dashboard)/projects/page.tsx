@@ -20,6 +20,9 @@ import {
   AlertCircle,
   Calendar,
   Target,
+  Zap,
+  Flame,
+  Crown,
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
@@ -147,22 +150,32 @@ function ProjectsContent() {
     setTaskDetailOpen(true);
   }, []);
 
-  // ✅ 加载展开状态
+  // ✅ 加载展开状态 - SSR安全
   const loadExpandedState = useCallback(() => {
-    const saved = localStorage.getItem("project-groups-expanded");
-    if (saved) {
-      try {
+    if (typeof window === 'undefined') return; // SSR 安全检查
+
+    try {
+      const saved = localStorage.getItem("project-groups-expanded");
+      if (saved) {
         const parsed = JSON.parse(saved);
-        setExpandedGroups(new Set(parsed));
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      } catch (e) {
-        // 默认展开有项目的组
+        if (Array.isArray(parsed)) {
+          setExpandedGroups(new Set(parsed));
+        }
       }
+    } catch (error) {
+      console.warn('Failed to load expanded state:', error);
+      // 设置默认状态
+      setExpandedGroups(new Set());
     }
   }, []);
-  // ✅ 保存展开状态
+  // ✅ 保存展开状态 - SSR安全
   const saveExpandedState = useCallback((groups: Set<string>) => {
-    localStorage.setItem("project-groups-expanded", JSON.stringify(Array.from(groups)));
+    if (typeof window === 'undefined') return; // SSR 安全检查
+    try {
+      localStorage.setItem("project-groups-expanded", JSON.stringify(Array.from(groups)));
+    } catch (error) {
+      console.warn('Failed to save expanded state:', error);
+    }
   }, []);
   // ✅ 使用useCallback包裹loadData，避免无限循环
   const loadData = useCallback(async () => {
@@ -176,7 +189,28 @@ function ProjectsContent() {
           : getProjects({ filterByCreatedBy: showOnlyMyProjects }),
       ]);
       setProjectGroups(groups);
-      setProjects(projectList as unknown as Project[]);  // ✅ 双重类型断言：处理API返回的扩展字段
+      // 类型安全的数据转换
+      setProjects(projectList.map(item => ({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        project_group_id: item.project_group_id,
+        status: item.status,
+        priority: item.priority,
+        start_date: item.start_date,
+        estimated_end_date: item.estimated_end_date,
+        owner: item.owner,
+        budget: item.budget,
+        okr_objective: item.okr_objective,
+        okr_key_results: item.okr_key_results,
+        risk_register: item.risk_register,
+        is_featured: item.is_featured,
+        is_archived: item.is_archived,
+        progress: item.progress,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        created_by: item.created_by
+      } as Project)));
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化
     } catch (error) {
@@ -207,6 +241,15 @@ function ProjectsContent() {
     });
     return grouped;
   }, [projects, projectGroups, searchQuery]);
+
+  // ✅ 使用useMemo缓存预览项目计算 - 性能优化
+  const previewProjectsByGroup = useMemo(() => {
+    const preview: Record<string, Project[]> = {};
+    Object.keys(projectsByGroup).forEach(groupId => {
+      preview[groupId] = projectsByGroup[groupId].slice(0, 5);
+    });
+    return preview;
+  }, [projectsByGroup]);
 
   // 处理任务更新
   const handleTaskUpdate = useCallback(async () => {
@@ -295,6 +338,36 @@ function ProjectsContent() {
     // 暂时返回模拟数据或0
     return project.progress || 0;
   }, []);
+
+  // 重要项目组关键词常量
+  const IMPORTANT_GROUP_KEYWORDS = [
+    '正面战场', '核心', '重点', '战略', 'FSD', '关键', '紧急'
+  ] as const;
+
+  // ✅ 判断是否是重要项目组 - 使用useCallback缓存
+  const isImportantGroup = useCallback((groupName: string) => {
+    return IMPORTANT_GROUP_KEYWORDS.some(keyword =>
+      groupName.toLowerCase().includes(keyword.toLowerCase())
+    );
+  }, []);
+
+  // ✅ 获取项目组样式类 - 使用useCallback缓存
+  const getGroupTitleStyles = useCallback((groupName: string) => {
+    if (isImportantGroup(groupName)) {
+      return {
+        container: "relative overflow-hidden bg-gradient-to-r from-purple-600/20 via-blue-600/20 to-cyan-600/20 p-[2px] rounded-lg",
+        text: "text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-cyan-400 font-bold",
+        badge: "bg-gradient-to-r from-purple-500/20 to-blue-500/20 border-purple-400/30 text-purple-300",
+        icon: "text-purple-400"
+      };
+    }
+    return {
+      container: "",
+      text: "text-white font-semibold",
+      badge: "bg-[#475569] text-gray-300",
+      icon: "text-gray-400"
+    };
+  }, [isImportantGroup]);
   // 处理创建项目
   const handleCreateProject = async () => {
     if (!formData.name || !formData.group_id) {
@@ -689,20 +762,55 @@ function ProjectsContent() {
             const groupProjects = projectsByGroup[group.id] || [];
             const isExpanded = expandedGroups.has(group.id);
             const hasProjects = groupProjects.length > 0;
+            const groupStyles = getGroupTitleStyles(group.name);
             return (
               <Fragment key={group.id}>
-                {/* 项目组标题栏 - 简化版（外层盒子已移除）*/}
+                {/* 项目组标题栏 - 带拉风背景效果 */}
                 <div
-                  className="flex items-center gap-3 p-4 cursor-pointer hover:bg-[#2a3649] transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isExpanded}
+                  aria-controls={`projects-${group.id}`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroup(group.id);
+                    }
+                  }}
+                  className={`flex items-center gap-3 p-4 cursor-pointer hover:bg-[#2a3649] transition-colors ${groupStyles.container}`}
                   onClick={() => toggleGroup(group.id)}
                 >
                   <ChevronRight
-                    className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
+                    className={`h-5 w-5 transition-transform duration-200 ${
                       isExpanded ? 'rotate-90' : ''
-                    }`}
+                    } ${groupStyles.icon}`}
                   />
-                  <h3 className="text-lg font-semibold text-white">{group.name}</h3>
-                  <Badge variant="secondary" className="bg-[#475569] text-gray-300">
+                  <div className="flex-1 min-w-0">
+                    <h3 className={`text-lg ${groupStyles.text} flex items-center gap-2`}>
+                      {group.name}
+                      {isImportantGroup(group.name) && (
+                        <span className="flex items-center gap-1">
+                          <Flame className="h-4 w-4" />
+                          <span className="text-xs text-purple-300">重点项目</span>
+                        </span>
+                      )}
+                    </h3>
+                    {isImportantGroup(group.name) && (
+                      <div className="text-xs text-purple-300 opacity-80">
+                        {groupProjects.filter(p => p.priority === 'urgent').length > 0 && (
+                          <span className="flex items-center gap-1 mr-2">
+                            <AlertCircle className="h-3 w-3" />
+                            {groupProjects.filter(p => p.priority === 'urgent').length} 个紧急项目
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <Target className="h-3 w-3" />
+                          战略优先级
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <Badge variant="secondary" className={groupStyles.badge}>
                     {groupProjects.length} 个项目
                   </Badge>
                 </div>
@@ -712,7 +820,7 @@ function ProjectsContent() {
                   <div className="px-4 pb-4 space-y-3">
                     {/* 项目预览卡片 */}
                     <div className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
-                      {groupProjects.slice(0, 2).map((project) => (
+                      {previewProjectsByGroup[group.id]?.map((project) => (
                         <div
                           key={project.id}
                           className="flex-shrink-0 w-52 p-3 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
@@ -750,15 +858,6 @@ function ProjectsContent() {
                           </div>
                         </div>
                       ))}
-                      {groupProjects.length > 2 && (
-                        <div
-                          className="flex-shrink-0 w-14 h-20 bg-[#1e293b] rounded-lg border border-[#475569]/50 flex flex-col items-center justify-center text-gray-400 hover:text-white hover:border-[#64748b]/50 transition-all cursor-pointer"
-                          onClick={() => toggleGroup(group.id)}
-                        >
-                          <Plus className="h-4 w-4 mb-1" />
-                          <span className="text-xs">+{groupProjects.length - 2}</span>
-                        </div>
-                      )}
                     </div>
 
                     {/* 迷你统计 */}

@@ -115,28 +115,30 @@ export async function POST(
       }
     }
 
-    // 估算成本
+    // 估算成本 (使用 V4 模型)
     const estimatedTokens = estimateTokenCount(text);
-    const estimatedCost = estimateEmbeddingCost(estimatedTokens, 'large');
+    const estimatedCost = estimateEmbeddingCost(estimatedTokens, 'v4');
 
     console.log(`[Embedding API] Generating for notebook ${id}`);
     console.log(`[Embedding API] Text length: ${text.length} chars`);
     console.log(`[Embedding API] Estimated tokens: ${estimatedTokens}`);
-    console.log(`[Embedding API] Estimated cost: $${estimatedCost.toFixed(4)}`);
+    console.log(`[Embedding API] Estimated cost: $${estimatedCost.toFixed(6)}`);
 
-    // 生成嵌入
+    // 生成嵌入 (自动使用 DashScope V4 模型)
     const embeddingResult = await generateEmbedding(text, {
-      model: 'large', // 使用高性能模型
+      model: 'v4', // 使用阿里云 V4 模型 (1024 维)
     });
 
-    // 确定更新哪个字段
-    const useV2 = process.env.USE_HIGH_PERFORMANCE_EMBEDDINGS === 'true';
+    // 更新数据库 - 统一使用 V4 字段
     const updateData: any = {
       content_hash: currentHash,
       embedding_generated_at: new Date().toISOString(),
     };
 
-    if (useV2 && embeddingResult.dimensions === 3072) {
+    // 根据返回的维度决定存储字段
+    if (embeddingResult.dimensions === 1024) {
+      updateData.content_embedding_v4 = embeddingResult.embedding;
+    } else if (embeddingResult.dimensions === 3072) {
       updateData.content_embedding_v2 = embeddingResult.embedding;
     } else {
       updateData.content_embedding = embeddingResult.embedding;
@@ -160,14 +162,14 @@ export async function POST(
       );
     }
 
-    // 记录到迁移日志（如果是 3072D）
-    if (embeddingResult.dimensions === 3072) {
+    // 记录到迁移日志
+    if (embeddingResult.dimensions === 1024 || embeddingResult.dimensions === 3072) {
       await supabase
         .from('embedding_migration_log')
         .upsert({
           notebook_id: id,
           old_dimension: 1536,
-          new_dimension: 3072,
+          new_dimension: embeddingResult.dimensions,
           migration_time_ms: Date.now() - startTime,
           token_usage: embeddingResult.token_usage,
           success: true,
@@ -188,9 +190,9 @@ export async function POST(
       dimensions: embeddingResult.dimensions,
       model: embeddingResult.model,
       token_usage: embeddingResult.token_usage,
-      cost_usd: estimateEmbeddingCost(embeddingResult.token_usage, 'large'),
+      cost_usd: estimateEmbeddingCost(embeddingResult.token_usage, 'v4'),
       execution_time_ms: executionTime,
-      using_v2: useV2 && embeddingResult.dimensions === 3072,
+      using_v4: embeddingResult.dimensions === 1024,
     });
 
   } catch (error: any) {
