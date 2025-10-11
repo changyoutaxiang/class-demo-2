@@ -1,11 +1,10 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, Suspense, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Plus,
-  Search,
   ChevronRight,
   FolderOpen,
   Loader2,
@@ -577,12 +576,7 @@ function ProjectsContent() {
         {/* 标题区域 */}
         <div className="flex justify-between items-start gap-4">
           <div className="flex-1 min-w-0">
-            <h2 className="text-2xl md:text-3xl font-bold text-white truncate">
-              {showArchived ? "归档项目" : "项目管理"}
-            </h2>
-            <p className="text-sm md:text-base text-gray-400 mt-1 hidden sm:block">
-              {showArchived ? "查看和管理已归档的项目" : "管理所有项目和任务"}
-            </p>
+            {/* 已移除：页面主标题 h2 与副标题 p */}
           </div>
           {/* 移动端：只显示新建按钮 */}
           <div className="flex gap-2 sm:hidden shrink-0">
@@ -646,17 +640,7 @@ function ProjectsContent() {
           </Button>
         </div>
       </div>
-      {/* 搜索栏 */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-        <Input
-          type="search"
-          placeholder="搜索所有项目..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 bg-[#1e293b] border-[#475569] text-white placeholder-gray-400"
-        />
-      </div>
+      {/* 已移除：项目列表搜索输入框 */}
       {/* 加载状态 */}
       {isLoading && (
         <div className="flex items-center justify-center py-12">
@@ -671,8 +655,8 @@ function ProjectsContent() {
             const isExpanded = expandedGroups.has(group.id);
             const hasProjects = groupProjects.length > 0;
             return (
-              <div key={group.id} className="bg-[#1e293b] rounded-lg border border-[#475569]">
-                {/* 项目组标题栏 - 简化版 */}
+              <Fragment key={group.id}>
+                {/* 项目组标题栏 - 简化版（外层盒子已移除）*/}
                 <div
                   className="flex items-center gap-3 p-4 cursor-pointer hover:bg-[#2a3649] transition-colors"
                   onClick={() => toggleGroup(group.id)}
@@ -764,7 +748,7 @@ function ProjectsContent() {
                     )}
                   </div>
                 </div>
-              </div>
+              </Fragment>
             );
           })}
         </div>

@@ -172,12 +172,15 @@ export const useNotebookStore = create<NotebookState>()(
         createNotebook: async (input: CreateNotebookInput) => {
           set({ isLoading: true, error: null });
           try {
+            console.log('📝 创建笔记请求参数:', input);
             const response = await fetch('/api/notebooks', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(input),
             });
             if (!response.ok) {
+              const errorText = await response.text();
+              console.error('❌ API 错误响应:', errorText);
               throw new Error('Failed to create notebook');
             }
             const responseData = await response.json();

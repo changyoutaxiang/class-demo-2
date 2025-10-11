@@ -33,10 +33,22 @@ interface ChatMessage {
   content: string;
 }
 
+interface TokenUsage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+}
+
 interface ChatOptions {
   temperature?: number;
   max_tokens?: number;
   modelType?: ModelType;
+}
+
+interface AIResponse {
+  content: string;
+  model: string;
+  usage?: TokenUsage;
 }
 
 /**
@@ -45,7 +57,7 @@ interface ChatOptions {
 export async function callAIModel(
   messages: ChatMessage[],
   options: ChatOptions = {}
-): Promise<string> {
+): Promise<AIResponse> {
   const {
     temperature = 0.3,
     max_tokens = 2000,
@@ -106,13 +118,31 @@ export async function callAIModel(
 
       const result = await response.json();
       const content = result.choices?.[0]?.message?.content;
+      const usage = result.usage;
 
       if (!content) {
         throw new Error('No content received from AI');
       }
 
-      logger.info('AI模型调用成功', { model, contentLength: content.length });
-      return content;
+      logger.info('AI模型调用成功', {
+        model,
+        contentLength: content.length,
+        usage: usage ? {
+          prompt_tokens: usage.prompt_tokens,
+          completion_tokens: usage.completion_tokens,
+          total_tokens: usage.total_tokens
+        } : 'no usage data'
+      });
+
+      return {
+        content,
+        model,
+        usage: usage ? {
+          prompt_tokens: usage.prompt_tokens,
+          completion_tokens: usage.completion_tokens,
+          total_tokens: usage.total_tokens
+        } : undefined
+      };
 
     } catch (error) {
       logger.error('AI模型异常', { model, error });
@@ -130,6 +160,17 @@ export async function callAIModel(
 
   // 如果所有模型都失败了
   throw lastError || new Error('All AI models failed');
+}
+
+/**
+ * 向后兼容的函数 - 只返回内容字符串
+ */
+export async function callAIModelString(
+  messages: ChatMessage[],
+  options: ChatOptions = {}
+): Promise<string> {
+  const response = await callAIModel(messages, options);
+  return response.content;
 }
 
 /**

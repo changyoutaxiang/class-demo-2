@@ -60,37 +60,24 @@ export const useMembersStore = create<MembersState>()(
       // 获取所有用户
       getUsers: () => {
         const state = get()
-        // 懒加载初始化
-        if (!state.initialized) {
-          state.initialize()
-        }
         return state.users
       },
 
       // 根据ID获取用户
       getUserById: (userId: string) => {
         const state = get()
-        if (!state.initialized) {
-          state.initialize()
-        }
         return state.users.find((user) => user.id === userId)
       },
 
       // 获取活跃用户
       getActiveUsers: () => {
         const state = get()
-        if (!state.initialized) {
-          state.initialize()
-        }
         return state.users.filter((user: any) => user.status === 'active')
       },
 
       // 获取项目成员
       getProjectMembers: (projectId: string) => {
         const state = get()
-        if (!state.initialized) {
-          state.initialize()
-        }
         return state.projectMembers
           .filter((member: any) => member.project_id === projectId)
           .map((member: any) => ({

@@ -241,11 +241,8 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
         className="bg-[#1e293b] border border-[#475569] rounded-lg p-6"
         aria-labelledby="task-matrix-title"
       >
-        {/* 模块标题和筛选 */}
+        {/* 筛选 */}
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-
-          </div>
 
           {/* 筛选栏 */}
           <div className="flex flex-wrap items-center gap-3">

@@ -34,12 +34,7 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
         className="bg-[#1e293b] border border-[#475569] rounded-lg p-8"
         aria-labelledby="task-matrix-title"
       >
-        <h2
-          id="task-matrix-title"
-          className="text-xl font-semibold text-white mb-4 flex items-center gap-2"
-        >
-          📊 本周任务矩阵
-        </h2>
+
 
         <div className="text-center py-12">
           <div className="text-6xl mb-4">🎯</div>

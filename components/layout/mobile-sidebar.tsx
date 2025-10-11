@@ -104,22 +104,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
               );
             })}
 
-            {/* AI助手按钮 */}
-            <button
-              onClick={aiAssistantItem.onClick}
-              className="
-                w-full flex items-center gap-3 px-4 py-3 rounded-lg
-                text-gray-300 hover:bg-white/5 hover:text-white
-                transition-all duration-200
-                relative
-              "
-            >
-              <aiAssistantItem.icon className="h-5 w-5 shrink-0" />
-              <span className="font-medium">{aiAssistantItem.name}</span>
-              {aiAssistantItem.showBadge && (
-                <div className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full" />
-              )}
-            </button>
+            {/* 已移除：AI助手按钮（仅移除前端入口，保留功能逻辑） */}
           </nav>
 
           <Separator className="bg-white/10" />
