@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
-import { ProjectCard } from "@/components/projects/project-card";
 import ProjectCardNeo from "@/components/projects/project-card-neo";
 import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
 import {
@@ -78,7 +77,6 @@ import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();
-  const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -689,6 +687,11 @@ function ProjectsContent() {
     // 跳转到新创建的项目看板
     router.push(`/kanban?projectId=${projectId}`);
   }, [router, loadData]); // ✅ 添加loadData依赖
+  // ✅ 处理新建任务 - 使用useCallback缓存
+  const handleCreateTask = useCallback((projectId: string) => {
+    router.push(`/kanban?projectId=${projectId}&createTask=true`);
+  }, [router]);
+
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const openEditDialog = useCallback(async (project: Project) => {
     setSelectedProject(project);
@@ -982,50 +985,36 @@ function ProjectsContent() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                         {groupProjects.map((project: any) => {
-                          if (useNeoCard) {
-                            const ownerUser = project.owner ? getUserById(project.owner) : null;
-                            const summary = projectToCardSummary(project as Project, {
-                              href: `/kanban?projectId=${project.id}`,
-                              ownerOverride: ownerUser
-                                ? {
-                                    id: ownerUser.id,
-                                    name: ownerUser.name || ownerUser.email || project.owner,
-                                    avatar: ownerUser.avatar || null,
-                                  }
-                                : undefined,
-                            });
-
-                            return (
-                              <ProjectCardNeo
-                                key={project.id}
-                                data={summary}
-                                onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                                onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                                onToggleFeatured={() =>
-                                  void handleToggleFeatured(project.id, !project.is_featured)
+                          const ownerUser = project.owner ? getUserById(project.owner) : null;
+                          const summary = projectToCardSummary(project as Project, {
+                            href: `/kanban?projectId=${project.id}`,
+                            ownerOverride: ownerUser
+                              ? {
+                                  id: ownerUser.id,
+                                  name: ownerUser.name || ownerUser.email || project.owner,
+                                  avatar: ownerUser.avatar || null,
                                 }
-                                onArchive={() =>
-                                  void handleArchive(project.id, !project.is_archived)
-                                }
-                                onDelete={() => void handleDeleteProject(project.id)}
-                                onEdit={() => {
-                                  void openEditDialog(project);
-                                }}
-                                onTaskClick={handleTaskClick}
-                              />
-                            );
-                          }
+                              : undefined,
+                          });
 
                           return (
-                            <ProjectCard
+                            <ProjectCardNeo
                               key={project.id}
-                              project={project}
-                              getPriorityColor={getPriorityColor}
-                              getStatusColor={getStatusColor}
-                              onEdit={openEditDialog}
-                              onDelete={handleDeleteProject}
-                              onToggleFeatured={handleToggleFeatured}
-                              onArchive={handleArchive}
+                              data={summary}
+                              onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                              onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                              onToggleFeatured={() =>
+                                void handleToggleFeatured(project.id, !project.is_featured)
+                              }
+                              onArchive={() =>
+                                void handleArchive(project.id, !project.is_archived)
+                              }
+                              onDelete={() => void handleDeleteProject(project.id)}
+                              onEdit={() => {
+                                void openEditDialog(project);
+                              }}
+                              onTaskClick={handleTaskClick}
+                              onAddTask={() => handleCreateTask(project.id)}
                             />
                           );
                         })}

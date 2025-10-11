@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext,
   DragEndEvent,
@@ -40,9 +40,10 @@ import { usePageContext } from "@/contexts/page-context";
 
 interface KanbanBoardProps {
   projectId: string | null;
+  searchParams?: URLSearchParams | null;
 }
 
-export function KanbanBoard({ projectId }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
   const router = useRouter();
   const { setCurrentProject, clearContext } = usePageContext();
 
@@ -206,6 +207,22 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
       loadProjects();
     }
   }, [selectedGroup, projectGroups]);
+
+  // 处理createTask URL参数 - 自动打开创建任务对话框
+  useEffect(() => {
+    if (searchParams && projectId) {
+      const createTask = searchParams.get('createTask') === 'true';
+      if (createTask) {
+        setIsCreateDialogOpen(true);
+        // 清理URL参数，避免重复打开
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('createTask');
+          window.history.replaceState({}, '', url.toString());
+        }
+      }
+    }
+  }, [searchParams, projectId]);
 
   // 处理拖拽开始
   const handleDragStart = (event: DragStartEvent) => {

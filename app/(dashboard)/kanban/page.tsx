@@ -19,7 +19,7 @@ function KanbanPageWrapper() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('projectId');
 
-  return <DynamicKanbanBoard projectId={projectId} />;
+  return <DynamicKanbanBoard projectId={projectId} searchParams={searchParams} />;
 }
 
 

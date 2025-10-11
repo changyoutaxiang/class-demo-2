@@ -23,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
 import { toggleFeaturedProject, updateProject, getProjectGroups, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
-import { ProjectCard } from '@/components/projects/project-card';
 import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { FeaturedProject } from '@/types/workspace';
@@ -103,7 +102,6 @@ const getStatusColor = (status: string | null) => {
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();
-  const useNeoCard = process.env.NEXT_PUBLIC_USE_PROJECT_CARD_NEO === "true";
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isPending, startTransition] = useTransition();
   const [allProjects, setAllProjects] = useState(initialData);
@@ -503,6 +501,12 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
   }, [refreshProjects]);
 
+  // 处理新建任务
+  const handleCreateTask = useCallback((projectId: string) => {
+    // 跳转到看板页面并传递项目ID，看板页面会自动打开新建任务对话框
+    router.push(`/kanban?projectId=${projectId}&createTask=true`);
+  }, [router]);
+
   // 空状态处理 - 使用本地状态
   if (!projects || projects.length === 0) {
     // 检查是否是过滤导致的空状态
@@ -555,61 +559,25 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         <CardContent className="pt-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project: any) => {
-              if (useNeoCard) {
-                const summary = featuredProjectToCardSummary(project, {
-                  href: `/kanban?projectId=${project.id}`,
-                });
-
-                return (
-                  <ProjectCardNeo
-                    key={project.id}
-                    data={summary}
-                    onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                    onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                    onToggleFeatured={() => {
-                      void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
-                    }}
-                    onEdit={() => {
-                      void openEditDialog(project.id);
-                    }}
-                    onTaskClick={handleTaskClick}
-                    isTogglingFeatured={togglingFeaturedId === project.id}
-                  />
-                );
-              }
-
-              // 转换 FeaturedProject 数据格式为 ProjectCard 所需的格式
-              const projectData = {
-                id: project.id,
-                name: project.name,
-                description: project.description,
-                priority: project.priority,
-                status: project.status,
-                progress: project.progress,
-                completed_tasks: project.taskStats.completed,
-                task_count: project.taskStats.total,
-                active_task_count: project.taskStats.active,
-                budget: project.budget,
-                budget_utilization: project.budgetUtilization,
-                allocated_budget: project.allocatedBudget,
-                unallocated_budget: project.unallocatedBudget,
-                owner: project.owner?.id,
-                start_date: project.startDate,
-                estimated_end_date: project.endDate,
-                is_featured: true, // 工作台显示的都是重点项目
-                is_archived: false,
-              };
+              const summary = featuredProjectToCardSummary(project, {
+                href: `/kanban?projectId=${project.id}`,
+              });
 
               return (
-                <ProjectCard
+                <ProjectCardNeo
                   key={project.id}
-                  project={projectData}
-                  getPriorityColor={getPriorityColor}
-                  getStatusColor={getStatusColor}
-                  onEdit={() => openEditDialog(project.id)}
-                  onDelete={handleDelete}
-                  onToggleFeatured={handleToggleFeatured}
-                  onArchive={handleArchive}
+                  data={summary}
+                  onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                  onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                  onAddTask={() => handleCreateTask(project.id)}
+                  onToggleFeatured={() => {
+                    void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
+                  }}
+                  onEdit={() => {
+                    void openEditDialog(project.id);
+                  }}
+                  onTaskClick={handleTaskClick}
+                  isTogglingFeatured={togglingFeaturedId === project.id}
                 />
               );
             })}
