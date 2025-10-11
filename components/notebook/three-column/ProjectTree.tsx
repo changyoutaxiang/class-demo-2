@@ -255,19 +255,20 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
     // 折叠模式下的渲染
     if (isCollapsed) {
       return (
-        <button
-          key={node.id}
-          onClick={() => onSelect(node.id, node.type)}
-          className={cn(
-            'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
-            'hover:bg-accent',
-            isSelected && 'bg-accent text-accent-foreground',
-            !isSelected && 'text-gray-300'
-          )}
-          title={node.name}
-        >
-          <span className="shrink-0">{getIcon(node)}</span>
-        </button>
+        <div key={node.id}>
+          <button
+            onClick={() => onSelect(node.id, node.type)}
+            className={cn(
+              'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
+              'hover:bg-accent',
+              isSelected && 'bg-accent text-accent-foreground',
+              !isSelected && 'text-gray-300'
+            )}
+            title={node.name}
+          >
+            <span className="shrink-0">{getIcon(node)}</span>
+          </button>
+        </div>
       );
     }
 
