@@ -5,16 +5,25 @@ import { useNotebookStore } from '@/store/notebookStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Search,
   Plus,
-  Clock,
   Star,
   Tag,
   FileText,
+  Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 interface GalleryViewProps {
   selectedProjectOrGroupId: string | null;
@@ -29,8 +38,10 @@ export function GalleryView({
   onSelectNotebook,
   onCreateNotebook,
 }: GalleryViewProps) {
-  const { notebooks } = useNotebookStore();
+  const { notebooks, deleteNotebook, toggleFavorite } = useNotebookStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [notebookToDelete, setNotebookToDelete] = useState<string | null>(null);
 
   // 过滤和排序笔记
   const filteredNotebooks = useMemo(() => {
@@ -85,6 +96,41 @@ export function GalleryView({
     return plain.length > maxLength ? plain.slice(0, maxLength) + '...' : plain;
   };
 
+  // 处理删除笔记
+  const handleDeleteClick = (e: React.MouseEvent, notebookId: string) => {
+    e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
+    setNotebookToDelete(notebookId);
+    setDeleteDialogOpen(true);
+  };
+
+  // 确认删除笔记
+  const handleConfirmDelete = async () => {
+    if (!notebookToDelete) return;
+    
+    try {
+      await deleteNotebook(notebookToDelete);
+      toast.success('笔记删除成功');
+      setDeleteDialogOpen(false);
+      setNotebookToDelete(null);
+    } catch (error) {
+      toast.error('删除失败，请重试');
+    }
+  };
+
+  // 处理收藏切换
+  const handleToggleFavorite = async (e: React.MouseEvent, notebookId: string) => {
+    e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
+    
+    try {
+      await toggleFavorite(notebookId);
+      const notebook = notebooks.find(n => n.id === notebookId);
+      const newStatus = !notebook?.is_favorite;
+      toast.success(newStatus ? '已添加到收藏' : '已取消收藏');
+    } catch (error) {
+      toast.error('操作失败，请重试');
+    }
+  };
+
   return (
     <div className="h-full flex flex-col bg-background">
       {/* 顶部工具栏 */}
@@ -136,8 +182,40 @@ export function GalleryView({
                     'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1'
                   )}
                 >
+                  {/* 右上角操作按钮 */}
+                  <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {/* 收藏按钮 */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 hover:bg-background/80"
+                      onClick={(e) => handleToggleFavorite(e, notebook.id)}
+                      title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
+                    >
+                      <Star 
+                        className={cn(
+                          'h-4 w-4 transition-colors',
+                          notebook.is_favorite 
+                            ? 'text-yellow-500 fill-yellow-500' 
+                            : 'text-muted-foreground hover:text-yellow-500'
+                        )} 
+                      />
+                    </Button>
+                    
+                    {/* 删除按钮 */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                      onClick={(e) => handleDeleteClick(e, notebook.id)}
+                      title="删除笔记"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+
                   {/* 标题 */}
-                  <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors">
+                  <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">
                     {notebook.title}
                   </h3>
 
@@ -162,54 +240,41 @@ export function GalleryView({
                   )}
 
                   {/* 内容预览 */}
-                  <p className="text-sm text-muted-foreground line-clamp-4 mb-4">
+                  <p className="text-sm text-muted-foreground line-clamp-4">
                     {getPreview(notebook.content || '')}
                   </p>
-
-                  {/* 底部信息 */}
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-3 border-t border-border">
-                    <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {formatDistanceToNow(new Date(notebook.updated_at), {
-                          addSuffix: true,
-                          locale: zhCN,
-                        })}
-                      </span>
-                      {notebook.is_favorite && (
-                        <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-500" />
-                      )}
-                    </div>
-
-                    {/* 类型标签 */}
-                    {notebook.type && (
-                      <span className="text-xs bg-muted px-2 py-0.5 rounded">
-                        {getTypeLabel(notebook.type)}
-                      </span>
-                    )}
-                  </div>
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      {/* 删除确认对话框 */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除笔记</AlertDialogTitle>
+            <AlertDialogDescription>
+              此操作将永久删除该笔记，删除后无法恢复。确定要继续吗？
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setDeleteDialogOpen(false);
+              setNotebookToDelete(null);
+            }}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmDelete}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
-}
-
-// 类型标签映射
-function getTypeLabel(type: string): string {
-  const labels: Record<string, string> = {
-    project_overview: '项目概览',
-    meeting: '会议',
-    decision: '决策',
-    risk: '风险',
-    lesson: '经验',
-    task_detail: '任务',
-    problem_solving: '问题',
-    technical_spec: '技术',
-    progress_report: '进度',
-  };
-  return labels[type] || type;
 }
