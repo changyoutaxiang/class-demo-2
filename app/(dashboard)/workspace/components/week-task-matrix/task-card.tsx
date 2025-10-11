@@ -70,7 +70,7 @@ export function TaskCard({ task }: TaskCardProps) {
 
       {/* 底部信息栏 */}
       <div className="flex items-center justify-between text-xs">
-        {/* 截止时间 */}
+        {/* 完成日期 */}
         <div className="flex items-center gap-1">
           <Clock className="w-3 h-3 text-gray-500" />
           <span className={urgencyLabel.color}>

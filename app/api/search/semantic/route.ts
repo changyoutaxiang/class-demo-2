@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { EmbeddingService } from '@/lib/ai/embedding-service';
+import { generateQueryEmbedding } from '@/lib/ai/embeddings';
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,13 +33,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 生成查询的 embedding
-    console.log('生成搜索查询 embedding...');
+    // 生成查询的 embedding（使用重构后的函数）
+    console.log('[Semantic Search] 生成搜索查询 embedding...');
     const startTime = Date.now();
-    const embeddingResult = await EmbeddingService.generateQueryEmbedding(query);
+    const embeddingResult = await generateQueryEmbedding(query);
     const embeddingTime = Date.now() - startTime;
 
-    console.log(`Embedding 生成完成，耗时: ${embeddingTime}ms, tokens: ${embeddingResult.tokensUsed}`);
+    console.log(`[Semantic Search] Embedding 生成完成，耗时: ${embeddingTime}ms, tokens: ${embeddingResult.token_usage}, provider: ${embeddingResult.provider}`);
 
     let results;
     let searchType: 'semantic' | 'hybrid' = searchMode;
@@ -111,7 +111,9 @@ export async function POST(request: NextRequest) {
         threshold,
         limit,
         embeddingDimensions: embeddingResult.dimensions,
-        tokensUsed: embeddingResult.tokensUsed,
+        embeddingModel: embeddingResult.model,
+        embeddingProvider: embeddingResult.provider,
+        tokensUsed: embeddingResult.token_usage,
         searchTime: totalTime,
         embeddingTime,
       },

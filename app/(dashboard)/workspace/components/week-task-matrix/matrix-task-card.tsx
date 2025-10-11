@@ -154,7 +154,7 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
 
         {/* 底部信息栏: 紧急度 + 状态 + 工时 */}
         <div className="flex items-center justify-between text-xs">
-          {/* 截止时间 - 紧急程度 */}
+          {/* 完成日期 - 紧急程度 */}
           <div className="flex items-center gap-1">
             <Clock className="w-3 h-3 text-gray-500" aria-hidden="true" />
             <span className={urgencyLabel.color}>{urgencyLabel.text}</span>

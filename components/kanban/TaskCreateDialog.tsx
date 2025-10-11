@@ -151,7 +151,7 @@ export function TaskCreateDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="due_date">截止日期</Label>
+              <Label htmlFor="due_date">完成日期</Label>
               <Input
                 id="due_date"
                 type="date"

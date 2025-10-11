@@ -583,7 +583,7 @@ export function TaskDetailDialog({
                 />
               </div>
               <div>
-                <Label className="text-sm text-gray-300">截止日期</Label>
+                <Label className="text-sm text-gray-300">完成日期</Label>
                 <Input
                   type="date"
                   value={taskForm.due_date}
@@ -622,7 +622,7 @@ export function TaskDetailDialog({
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Calendar className="h-4 w-4 text-gray-400" />
-                <span className="text-gray-400">截止日期:</span>
+                <span className="text-gray-400">完成日期:</span>
                 <span>{task.due_date || "未设置"}</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
@@ -800,7 +800,7 @@ export function TaskDetailDialog({
                                   <span>负责人: {subtask.owner}</span>
                                 )}
                                 {subtask.due_date && (
-                                  <span>截止: {subtask.due_date}</span>
+                                  <span>完成: {subtask.due_date}</span>
                                 )}
                               </div>
                             </div>

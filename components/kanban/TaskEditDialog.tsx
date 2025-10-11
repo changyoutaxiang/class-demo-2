@@ -148,7 +148,7 @@ export function TaskEditDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-due_date">截止日期</Label>
+              <Label htmlFor="edit-due_date">完成日期</Label>
               <Input
                 id="edit-due_date"
                 type="date"

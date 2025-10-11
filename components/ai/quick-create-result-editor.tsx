@@ -585,7 +585,7 @@ export function QuickCreateResultEditor({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="task-due-date">截止日期（可选）</Label>
+          <Label htmlFor="task-due-date">完成日期（可选）</Label>
           <Input
             id="task-due-date"
             type="date"

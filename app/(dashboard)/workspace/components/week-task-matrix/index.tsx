@@ -40,7 +40,7 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
           <div className="text-6xl mb-4">🎯</div>
           <p className="text-gray-400 mb-2">未来7天没有待办任务</p>
           <p className="text-sm text-gray-500">
-            设置任务的截止时间后,它们会自动出现在这里
+            设置任务的完成日期后,它们会自动出现在这里
           </p>
         </div>
       </section>
