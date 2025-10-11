@@ -146,8 +146,16 @@ export const useNotebookStore = create<NotebookState>()(
           const current = get().currentNotebook;
           if (current?.id === id) {
             console.log('📝 Using current notebook:', id);
-            // 更新缓存
-            get().notebookCache.set(id, { data: current, timestamp: Date.now() });
+            // 使用不可变更新来同时更新缓存和状态
+            set(state => {
+              const newCache = new Map(state.notebookCache);
+              newCache.set(id, { data: current, timestamp: Date.now() });
+              return {
+                notebookCache: newCache,
+                currentNotebook: current,
+                isLoadingNotebook: false
+              };
+            });
             return;
           }
 
@@ -159,10 +167,16 @@ export const useNotebookStore = create<NotebookState>()(
             }
             const data = await response.json();
 
-            // 更新缓存
-            get().notebookCache.set(id, { data, timestamp: Date.now() });
-
-            set({ currentNotebook: data, isLoadingNotebook: false });
+            // 使用不可变更新来同时更新缓存和状态
+            set(state => {
+              const newCache = new Map(state.notebookCache);
+              newCache.set(id, { data, timestamp: Date.now() });
+              return {
+                notebookCache: newCache,
+                currentNotebook: data,
+                isLoadingNotebook: false
+              };
+            });
           } catch (error) {
             set({ error: (error as Error).message, isLoadingNotebook: false });
           }
@@ -197,8 +211,8 @@ export const useNotebookStore = create<NotebookState>()(
               isLoading: false,
             }));
 
-            // 后台异步刷新列表（不阻塞返回）
-            get().fetchNotebooks().catch(console.error);
+            // 移除后台刷新，避免无限循环状态更新
+            // 注释：乐观更新已经足够，无需额外调用 fetchNotebooks
 
             return notebook;
           } catch (error) {
@@ -217,22 +231,27 @@ export const useNotebookStore = create<NotebookState>()(
             notebooks: get().notebooks,
           };
 
-          // 立即更新本地状态
+          // 立即更新本地状态 - 使用单次set调用
           const updateData = (notebook: NotebookWithRelations) => ({
             ...notebook,
             ...input,
             updated_at: new Date().toISOString(),
           });
 
-          if (get().currentNotebook?.id === id) {
-            set({ currentNotebook: updateData(get().currentNotebook!) });
-          }
+          set(state => {
+            const updatedCurrent = state.currentNotebook?.id === id
+              ? updateData(state.currentNotebook)
+              : state.currentNotebook;
 
-          set(state => ({
-            notebooks: state.notebooks.map(n => 
+            const updatedNotebooks = state.notebooks.map(n =>
               n.id === id ? updateData(n) : n
-            ),
-          }));
+            );
+
+            return {
+              currentNotebook: updatedCurrent,
+              notebooks: updatedNotebooks
+            };
+          });
 
           // 异步发送请求到服务器
           try {
@@ -246,17 +265,25 @@ export const useNotebookStore = create<NotebookState>()(
             }
             const data = await response.json();
 
-            // 更新缓存
-            get().notebookCache.set(id, { data, timestamp: Date.now() });
+            // 使用不可变更新来同时更新缓存和状态
+            set(state => {
+              const newCache = new Map(state.notebookCache);
+              newCache.set(id, { data, timestamp: Date.now() });
 
-            // 用服务器返回的数据更新状态
-            if (get().currentNotebook?.id === id) {
-              set({ currentNotebook: data });
-            }
+              const updatedCurrent = state.currentNotebook?.id === id
+                ? data
+                : state.currentNotebook;
 
-            set(state => ({
-              notebooks: state.notebooks.map(n => n.id === id ? data : n),
-            }));
+              const updatedNotebooks = state.notebooks.map(n =>
+                n.id === id ? data : n
+              );
+
+              return {
+                notebookCache: newCache,
+                currentNotebook: updatedCurrent,
+                notebooks: updatedNotebooks
+              };
+            });
           } catch (error) {
             // 请求失败，回滚到之前的状态
             console.error('更新笔记失败，回滚更改:', error);
