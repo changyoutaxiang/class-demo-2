@@ -41,7 +41,7 @@ ${content.substring(0, 1000)}
       const response = await client.chat(messages, 'fast');
 
       // response is already the content string
-      const title = response.trim();
+      const title = response.content.trim();
       if (!title) {
         throw new Error('生成标题失败');
       }
@@ -99,7 +99,7 @@ ${text}
       const response = await client.chat(messages, 'fast');
 
       // response is already the content string
-      const polishedText = response.trim();
+      const polishedText = response.content.trim();
       if (!polishedText) {
         throw new Error('润色文本失败');
       }
@@ -140,7 +140,7 @@ ${content}
       const response = await client.chat(messages, 'fast');
 
       // response is already the content string
-      return response.trim() || content.substring(0, maxLength);
+      return response.content.trim() || content.substring(0, maxLength);
     } catch (error) {
       console.error('生成摘要错误:', error);
       return content.substring(0, maxLength) + '...';
@@ -194,7 +194,7 @@ ${content.substring(0, 2000)}
       const response = await client.chat(messages, 'fast');
 
       // 解析返回的标签
-      const tagsText = response.trim();
+      const tagsText = response.content.trim();
       if (!tagsText) {
         throw new Error('生成标签失败');
       }

@@ -243,13 +243,13 @@ ${projects.slice(0, 10).map(project => {
   ];
 
   try {
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.6,
       max_tokens: 3000,
       modelType: 'reasoning'
     });
 
-    const parsed = parseAIResponse(content);
+    const parsed = parseAIResponse(response.content);
     if (parsed && parsed.reportTitle) {
       return parsed as WeeklyReport;
     }

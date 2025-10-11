@@ -45,7 +45,7 @@ export class OpenRouterClient {
 
     try {
       const response = await this.chat(messages, 'reasoning');
-      const decomposition = parseAIResponse(response);
+      const decomposition = parseAIResponse(response.content);
 
       if (!decomposition) {
         throw new Error("Failed to parse AI response");
@@ -93,7 +93,7 @@ ${JSON.stringify(projectData, null, 2)}
 
     try {
       const response = await this.chat(messages, 'reasoning');
-      const parsedData = parseAIResponse(response);
+      const parsedData = parseAIResponse(response.content);
 
       if (!parsedData) {
         throw new Error("Failed to parse AI response");
@@ -159,5 +159,6 @@ export async function callOpenRouter(options: {
   const client = new OpenRouterClient();
   const modelType = options.model?.includes('reasoning') ? 'reasoning' : 
                    options.model?.includes('fast') ? 'fast' : 'flagship';
-  return await client.chat(options.messages, modelType);
+  const response = await client.chat(options.messages, modelType);
+  return response.content;
 }

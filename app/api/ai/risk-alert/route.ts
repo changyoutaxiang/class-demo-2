@@ -156,13 +156,13 @@ ${project.tasks?.map((task: any) =>
   ];
 
   try {
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.3,
       max_tokens: 3000,
       modelType: 'reasoning'
     });
 
-    const parsed = parseAIResponse(content);
+    const parsed = parseAIResponse(response.content);
     if (parsed && parsed.overallRiskLevel) {
       return parsed as RiskAnalysis;
     }

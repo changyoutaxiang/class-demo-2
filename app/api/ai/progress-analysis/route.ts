@@ -291,14 +291,14 @@ ${data.tasks.slice(0, 15).map(task =>
       }
     ];
 
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.3,
       max_tokens: 2000,
       modelType: 'reasoning'
     });
 
     // 尝试解析JSON响应
-    const parsedAnalysis = parseAIResponse(content);
+    const parsedAnalysis = parseAIResponse(response.content);
     if (parsedAnalysis) {
       return parsedAnalysis;
     }

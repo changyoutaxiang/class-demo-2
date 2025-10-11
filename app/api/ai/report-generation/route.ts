@@ -285,14 +285,14 @@ ${group.projects.map(project => `
       }
     ];
 
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.3,
       max_tokens: 3000,
       modelType: 'flagship'
     });
 
     // 尝试解析JSON响应
-    const parsedReport = parseAIResponse(content);
+    const parsedReport = parseAIResponse(response.content);
     if (parsedReport) {
       return parsedReport;
     }

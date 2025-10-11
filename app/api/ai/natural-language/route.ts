@@ -212,14 +212,14 @@ ${contextInfo}
       }
     ];
 
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.1,
       max_tokens: 1000,
       modelType: 'flagship'
     });
 
     // 尝试解析JSON响应
-    const parsedCommand = parseAIResponse(content);
+    const parsedCommand = parseAIResponse(response.content);
     if (parsedCommand) {
       return parsedCommand;
     }

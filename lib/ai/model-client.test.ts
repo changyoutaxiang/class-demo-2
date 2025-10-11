@@ -512,7 +512,7 @@ describe('AI Model Client', () => {
         { role: 'user', content: '分解项目' }
       ]);
 
-      const parsed = parseAIResponse(result);
+      const parsed = parseAIResponse(result.content);
 
       expect(parsed).toEqual({
         tasks: [
@@ -539,7 +539,7 @@ describe('AI Model Client', () => {
         { role: 'user', content: '测试' }
       ]);
 
-      const parsed = parseAIResponse(result);
+      const parsed = parseAIResponse(result.content);
 
       expect(parsed).toBeNull();
     });

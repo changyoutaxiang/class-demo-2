@@ -114,13 +114,13 @@ ${project.tasks?.map((task: any) => `- ${task.name} (${task.status})`).join('\n'
   ];
 
   try {
-    const content = await callAIModel(messages, {
+    const response = await callAIModel(messages, {
       temperature: 0.7,
       max_tokens: 2000,
       modelType: 'reasoning'
     });
 
-    const parsed = parseAIResponse(content);
+    const parsed = parseAIResponse(response.content);
     if (parsed && parsed.recommendations) {
       return parsed.recommendations;
     }
