@@ -183,11 +183,22 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const handleContentChange = async (markdown: string) => {
     if (!notebookId || !isMountedRef.current) return;
 
-    latestContentRef.current = markdown;
+    const notebook = activeNotebookRef.current;
+    const normalizedContent = markdown ?? '';
+
+    if (notebook) {
+      const originalContent = notebook.content || '';
+      if (normalizedContent === originalContent) {
+        latestContentRef.current = normalizedContent;
+        return;
+      }
+    }
+
+    latestContentRef.current = normalizedContent;
     setIsSaving(true);
     try {
       await updateNotebook(notebookId, {
-        content: markdown,
+        content: normalizedContent,
       });
     } catch (error) {
       if (isMountedRef.current) {
@@ -206,8 +217,14 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     debounce(async (newTitle: string) => {
       if (!activeNotebookRef.current?.id || !newTitle.trim() || !isMountedRef.current) return;
 
+      const notebook = activeNotebookRef.current;
+      const trimmed = newTitle.trim();
+      if ((notebook.title || '').trim() === trimmed) {
+        return;
+      }
+
       try {
-        await updateNotebook(activeNotebookRef.current.id, { title: newTitle.trim() });
+        await updateNotebook(activeNotebookRef.current.id, { title: trimmed });
       } catch (error) {
         if (isMountedRef.current) {
           console.error('保存标题失败:', error);
