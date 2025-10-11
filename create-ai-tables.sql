@@ -153,33 +153,81 @@ CREATE TABLE IF NOT EXISTS ai_available_models (
 );
 
 -- ============================================================================
--- 6. 创建索引
+-- 6. 创建索引 (安全创建，先检查表和列是否存在)
 -- ============================================================================
 
--- ai_conversations 索引
-CREATE INDEX IF NOT EXISTS idx_ai_conversations_user ON ai_conversations(user_id, updated_at DESC);
-CREATE INDEX IF NOT EXISTS idx_ai_conversations_last_message ON ai_conversations(last_message_at DESC NULLS LAST);
-CREATE INDEX IF NOT EXISTS idx_ai_conversations_created_at ON ai_conversations(created_at DESC);
+-- 使用 DO 块安全地创建索引
+DO $$
+BEGIN
+    -- ai_conversations 索引
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'ai_conversations' AND table_schema = 'public') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_conversations' AND column_name = 'user_id' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_conversations_user ON ai_conversations(user_id, updated_at DESC)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_conversations' AND column_name = 'last_message_at' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_conversations_last_message ON ai_conversations(last_message_at DESC NULLS LAST)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_conversations' AND column_name = 'created_at' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_conversations_created_at ON ai_conversations(created_at DESC)';
+        END IF;
+    END IF;
 
--- ai_messages 索引
-CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation ON ai_messages(conversation_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_ai_messages_role ON ai_messages(conversation_id, role);
-CREATE INDEX IF NOT EXISTS idx_ai_messages_model ON ai_messages(model_used);
-CREATE INDEX IF NOT EXISTS idx_ai_messages_created_at ON ai_messages(created_at DESC);
+    -- ai_messages 索引
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'ai_messages' AND table_schema = 'public') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_messages' AND column_name = 'conversation_id' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation ON ai_messages(conversation_id, created_at)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_messages' AND column_name = 'role' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_messages_role ON ai_messages(conversation_id, role)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_messages' AND column_name = 'model_used' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_messages_model ON ai_messages(model_used)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_messages' AND column_name = 'created_at' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_messages_created_at ON ai_messages(created_at DESC)';
+        END IF;
+    END IF;
 
--- ai_generation_logs 索引
-CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_user ON ai_generation_logs(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_conversation ON ai_generation_logs(conversation_id);
-CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_status ON ai_generation_logs(execution_status);
-CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_model ON ai_generation_logs(model_used);
+    -- ai_generation_logs 索引
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'ai_generation_logs' AND table_schema = 'public') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_generation_logs' AND column_name = 'user_id' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_user ON ai_generation_logs(user_id, created_at DESC)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_generation_logs' AND column_name = 'conversation_id' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_conversation ON ai_generation_logs(conversation_id)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_generation_logs' AND column_name = 'execution_status' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_status ON ai_generation_logs(execution_status)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_generation_logs' AND column_name = 'model_used' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_generation_logs_model ON ai_generation_logs(model_used)';
+        END IF;
+    END IF;
 
--- ai_feature_configs 索引
-CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_user ON ai_feature_configs(user_id, category);
-CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_enabled ON ai_feature_configs(enabled, is_active);
-CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_usage ON ai_feature_configs(usage_count DESC);
+    -- ai_feature_configs 索引
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'ai_feature_configs' AND table_schema = 'public') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_feature_configs' AND column_name = 'user_id' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_user ON ai_feature_configs(user_id, category)';
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_feature_configs' AND column_name = 'enabled' AND table_schema = 'public') THEN
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_feature_configs' AND column_name = 'is_active' AND table_schema = 'public') THEN
+                EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_enabled ON ai_feature_configs(enabled, is_active)';
+            END IF;
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_feature_configs' AND column_name = 'usage_count' AND table_schema = 'public') THEN
+            EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_feature_configs_usage ON ai_feature_configs(usage_count DESC)';
+        END IF;
+    END IF;
 
--- ai_available_models 索引
-CREATE INDEX IF NOT EXISTS idx_ai_available_models_active ON ai_available_models(is_active, model_type);
+    -- ai_available_models 索引
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'ai_available_models' AND table_schema = 'public') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_available_models' AND column_name = 'is_active' AND table_schema = 'public') THEN
+            IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ai_available_models' AND column_name = 'model_type' AND table_schema = 'public') THEN
+                EXECUTE 'CREATE INDEX IF NOT EXISTS idx_ai_available_models_active ON ai_available_models(is_active, model_type)';
+            END IF;
+        END IF;
+    END IF;
+END $$;
 
 -- ============================================================================
 -- 7. 启用行级安全 (RLS)
@@ -323,26 +371,87 @@ INSERT INTO ai_available_models (model_name, display_name, provider, model_type,
 ON CONFLICT (model_name) DO NOTHING;
 
 -- ============================================================================
--- 12. 插入默认的AI功能配置
+-- 12. 插入默认的AI功能配置 (安全插入，避免用户ID冲突)
 -- ============================================================================
 
-INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template) VALUES
-('project_generation', '项目生成', '从用户描述生成完整的项目结构和任务分解', 'project', true, 'deepseek/deepseek-chat-v3.1', 0.7, 2000,
-'你是一个专业的项目管理助手，帮助用户从零开始创建项目。请根据用户的输入，生成详细的项目结构、任务分解和实施计划。',
-'请帮助我创建一个项目。项目描述：{user_input}'),
-('task_decomposition', '任务分解', '将大型任务分解为可执行的子任务', 'task', true, 'deepseek/deepseek-chat-v3.1', 0.5, 2000,
-'你是一个专业的任务分解专家，擅长将复杂的大型任务分解为清晰、可执行的子任务。',
-'请帮我分解以下任务：{task_description}'),
-('markdown_generation', 'Markdown生成', '生成结构化的Markdown文档', 'content', true, 'google/gemini-2.5-flash-preview-09-2025', 0.3, 2000,
-'你是一个专业的技术文档写手，擅长生成清晰、结构化的Markdown文档。',
-'请为以下内容生成Markdown文档：{content}'),
-('data_analysis', '数据分析', '分析数据并提供洞察和建议', 'analysis', true, 'anthropic/claude-3.5-sonnet', 0.5, 3000,
-'你是一个专业的数据分析师，擅长从数据中发现模式和洞察，并提供可行的建议。',
-'请分析以下数据：{data}'),
-('brainstorming', '创意头脑风暴', '帮助用户进行创意思考和头脑风暴', 'creative', true, 'anthropic/claude-sonnet-4', 0.8, 2000,
-'你是一个创意顾问，擅长帮助用户进行头脑风暴，生成创新的想法和解决方案。',
-'让我们来头脑风暴关于：{topic}')
-ON CONFLICT (feature_key, user_id) DO NOTHING;
+-- 由于ai_feature_configs表有user_id和feature_key的复合约束，
+-- 我们需要为特定用户插入默认配置，或者创建不带user_id的模板
+-- 这里我们创建一个不带user_id的模板配置
+
+INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template, user_id)
+SELECT
+    'project_generation',
+    '项目生成',
+    '从用户描述生成完整的项目结构和任务分解',
+    'project',
+    true,
+    'deepseek/deepseek-chat-v3.1',
+    0.7,
+    2000,
+    '你是一个专业的项目管理助手，帮助用户从零开始创建项目。请根据用户的输入，生成详细的项目结构、任务分解和实施计划。',
+    '请帮助我创建一个项目。项目描述：{user_input}',
+    '00000000-0000-0000-0000-000000000000'  -- 临时占位符
+WHERE NOT EXISTS (SELECT 1 FROM ai_feature_configs WHERE feature_key = 'project_generation');
+
+INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template, user_id)
+SELECT
+    'task_decomposition',
+    '任务分解',
+    '将大型任务分解为可执行的子任务',
+    'task',
+    true,
+    'deepseek/deepseek-chat-v3.1',
+    0.5,
+    2000,
+    '你是一个专业的任务分解专家，擅长将复杂的大型任务分解为清晰、可执行的子任务。',
+    '请帮我分解以下任务：{task_description}',
+    '00000000-0000-0000-0000-000000000000'  -- 临时占位符
+WHERE NOT EXISTS (SELECT 1 FROM ai_feature_configs WHERE feature_key = 'task_decomposition');
+
+INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template, user_id)
+SELECT
+    'markdown_generation',
+    'Markdown生成',
+    '生成结构化的Markdown文档',
+    'content',
+    true,
+    'google/gemini-2.5-flash-preview-09-2025',
+    0.3,
+    2000,
+    '你是一个专业的技术文档写手，擅长生成清晰、结构化的Markdown文档。',
+    '请为以下内容生成Markdown文档：{content}',
+    '00000000-0000-0000-0000-000000000000'  -- 临时占位符
+WHERE NOT EXISTS (SELECT 1 FROM ai_feature_configs WHERE feature_key = 'markdown_generation');
+
+INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template, user_id)
+SELECT
+    'data_analysis',
+    '数据分析',
+    '分析数据并提供洞察和建议',
+    'analysis',
+    true,
+    'anthropic/claude-3.5-sonnet',
+    0.5,
+    3000,
+    '你是一个专业的数据分析师，擅长从数据中发现模式和洞察，并提供可行的建议。',
+    '请分析以下数据：{data}',
+    '00000000-0000-0000-0000-000000000000'  -- 临时占位符
+WHERE NOT EXISTS (SELECT 1 FROM ai_feature_configs WHERE feature_key = 'data_analysis');
+
+INSERT INTO ai_feature_configs (feature_key, feature_name, description, category, enabled, model_name, temperature, max_tokens, system_prompt, user_prompt_template, user_id)
+SELECT
+    'brainstorming',
+    '创意头脑风暴',
+    '帮助用户进行创意思考和头脑风暴',
+    'creative',
+    true,
+    'anthropic/claude-sonnet-4',
+    0.8,
+    2000,
+    '你是一个创意顾问，擅长帮助用户进行头脑风暴，生成创新的想法和解决方案。',
+    '让我们来头脑风暴关于：{topic}',
+    '00000000-0000-0000-0000-000000000000'  -- 临时占位符
+WHERE NOT EXISTS (SELECT 1 FROM ai_feature_configs WHERE feature_key = 'brainstorming');
 
 -- ============================================================================
 -- 完成
