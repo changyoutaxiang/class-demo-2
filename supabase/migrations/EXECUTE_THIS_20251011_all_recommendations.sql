@@ -684,7 +684,6 @@ END $$;
  * - match_threshold: 相似度阈值 (默认 0.60)
  * - match_count: 返回数量限制 (默认 10)
  * - exclude_notebook_id: 排除的笔记本ID (通常是当前笔记本，默认 NULL)
- * - filter_project_group_id: 按项目组过滤 (默认 NULL，不过滤)
  *
  * 返回：相关笔记本列表，按相似度降序排列
  */
@@ -693,8 +692,7 @@ CREATE OR REPLACE FUNCTION search_related_notebooks_v4(
     user_id UUID,
     match_threshold NUMERIC DEFAULT 0.60,
     match_count INTEGER DEFAULT 10,
-    exclude_notebook_id UUID DEFAULT NULL,
-    filter_project_group_id UUID DEFAULT NULL
+    exclude_notebook_id UUID DEFAULT NULL
 )
 RETURNS TABLE (
     id UUID,
@@ -706,12 +704,8 @@ RETURNS TABLE (
     created_at TIMESTAMP WITH TIME ZONE,
     updated_at TIMESTAMP WITH TIME ZONE,
     is_template BOOLEAN,
-    is_favorite BOOLEAN,
     project_id UUID,
-    task_id UUID,
-    project_group_id UUID,
-    ai_summary TEXT,
-    ai_keywords TEXT[]
+    task_id UUID
 )
 LANGUAGE plpgsql
 STABLE
@@ -729,12 +723,8 @@ BEGIN
         n.created_at,
         n.updated_at,
         n.is_template,
-        n.is_favorite,
         n.project_id,
-        n.task_id,
-        n.project_group_id,
-        n.ai_summary,
-        n.ai_keywords
+        n.task_id
     FROM notebooks n
     WHERE
         -- 用户数据隔离
@@ -747,8 +737,6 @@ BEGIN
         AND n.content_embedding_v4 IS NOT NULL
         -- 排除指定笔记本
         AND (exclude_notebook_id IS NULL OR n.id != exclude_notebook_id)
-        -- 项目组过滤
-        AND (filter_project_group_id IS NULL OR n.project_group_id = filter_project_group_id)
         -- 相似度阈值
         AND (1 - (n.content_embedding_v4 <=> query_embedding)) >= match_threshold
     ORDER BY
@@ -888,7 +876,7 @@ BEGIN
         t.project_id,
         p.name AS project_name,
         t.user_id AS assignee_id,
-        u.display_name AS assignee_name,
+        u.email AS assignee_name,
         t.created_at,
         t.due_date,
         t.tags
@@ -930,9 +918,9 @@ CREATE INDEX IF NOT EXISTS idx_notebooks_created_by_archived
 ON notebooks (created_by, is_archived)
 WHERE is_template = FALSE;
 
--- 复合索引：优化项目组过滤
-CREATE INDEX IF NOT EXISTS idx_notebooks_project_group
-ON notebooks (project_group_id, created_by)
+-- 复合索引：优化项目过滤
+CREATE INDEX IF NOT EXISTS idx_notebooks_project_id
+ON notebooks (project_id, created_by)
 WHERE is_archived = FALSE AND is_template = FALSE;
 
 -- 统计视图支持索引
