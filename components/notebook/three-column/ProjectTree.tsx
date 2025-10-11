@@ -336,11 +336,21 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
         ) : isCollapsed ? (
           // 折叠模式：只显示顶层节点的图标
           <div className="flex flex-col gap-1">
-            {treeData.map((node) => renderNode(node))}
+            {treeData.map((node) => (
+              <React.Fragment key={node.id}>
+                {renderNode(node)}
+              </React.Fragment>
+            ))}
           </div>
         ) : (
           // 展开模式：显示完整树形结构
-          treeData.map((node) => renderNode(node))
+          <>
+            {treeData.map((node) => (
+              <React.Fragment key={node.id}>
+                {renderNode(node)}
+              </React.Fragment>
+            ))}
+          </>
         )}
       </div>
     </div>
