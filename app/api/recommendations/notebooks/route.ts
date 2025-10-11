@@ -232,7 +232,8 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        queryEmbedding = await generateEmbedding(queryText);
+        const result = await generateEmbedding(queryText);
+        queryEmbedding = result.embedding;
       } else {
         queryEmbedding = notebook.content_embedding_v4;
       }
@@ -245,7 +246,8 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      queryEmbedding = await generateEmbedding(queryText);
+      const result = await generateEmbedding(queryText);
+      queryEmbedding = result.embedding;
     }
 
     // 5. 并行执行推荐查询（使用 Promise.allSettled 实现错误隔离）
@@ -260,57 +262,63 @@ export async function POST(req: NextRequest) {
     // 推荐相关笔记本
     if (recommendation_type === 'all' || recommendation_type === 'notebooks') {
       promises.push(
-        supabase
-          .rpc('search_related_notebooks_v4', {
-            query_embedding: queryEmbedding, // 直接传递数组，让 Supabase 处理向量类型转换
-            user_id: user.id,
-            match_threshold:
-              similarity_threshold ?? CONFIG.DEFAULT_NOTEBOOK_THRESHOLD,
-            match_count: limit,
-            exclude_notebook_id: notebook_id || null,
-            filter_project_group_id: project_group_id || null,
-          })
-          .then(({ data, error }) => {
-            if (error) throw error;
-            return { type: 'notebooks' as const, data };
-          })
+        Promise.resolve(
+          supabase
+            .rpc('search_related_notebooks_v4', {
+              query_embedding: queryEmbedding, // 直接传递数组，让 Supabase 处理向量类型转换
+              user_id: user.id,
+              match_threshold:
+                similarity_threshold ?? CONFIG.DEFAULT_NOTEBOOK_THRESHOLD,
+              match_count: limit,
+              exclude_notebook_id: notebook_id || null,
+              filter_project_group_id: project_group_id || null,
+            })
+            .then(({ data, error }) => {
+              if (error) throw error;
+              return { type: 'notebooks' as const, data };
+            })
+        )
       );
     }
 
     // 推荐关联项目
     if (recommendation_type === 'all' || recommendation_type === 'projects') {
       promises.push(
-        supabase
-          .rpc('find_related_projects_for_notebook_v4', {
-            query_embedding: queryEmbedding, // 直接传递数组
-            user_id: user.id,
-            match_threshold:
-              similarity_threshold ?? CONFIG.DEFAULT_PROJECT_THRESHOLD,
-            match_count: limit,
-          })
-          .then(({ data, error }) => {
-            if (error) throw error;
-            return { type: 'projects' as const, data };
-          })
+        Promise.resolve(
+          supabase
+            .rpc('find_related_projects_for_notebook_v4', {
+              query_embedding: queryEmbedding, // 直接传递数组
+              user_id: user.id,
+              match_threshold:
+                similarity_threshold ?? CONFIG.DEFAULT_PROJECT_THRESHOLD,
+              match_count: limit,
+            })
+            .then(({ data, error }) => {
+              if (error) throw error;
+              return { type: 'projects' as const, data };
+            })
+        )
       );
     }
 
     // 推荐关联任务
     if (recommendation_type === 'all' || recommendation_type === 'tasks') {
       promises.push(
-        supabase
-          .rpc('find_related_tasks_for_notebook_v4', {
-            query_embedding: queryEmbedding, // 直接传递数组
-            user_id: user.id,
-            match_threshold:
-              similarity_threshold ?? CONFIG.DEFAULT_TASK_THRESHOLD,
-            match_count: limit,
-            include_completed,
-          })
-          .then(({ data, error }) => {
-            if (error) throw error;
-            return { type: 'tasks' as const, data };
-          })
+        Promise.resolve(
+          supabase
+            .rpc('find_related_tasks_for_notebook_v4', {
+              query_embedding: queryEmbedding, // 直接传递数组
+              user_id: user.id,
+              match_threshold:
+                similarity_threshold ?? CONFIG.DEFAULT_TASK_THRESHOLD,
+              match_count: limit,
+              include_completed,
+            })
+            .then(({ data, error }) => {
+              if (error) throw error;
+              return { type: 'tasks' as const, data };
+            })
+        )
       );
     }
 
