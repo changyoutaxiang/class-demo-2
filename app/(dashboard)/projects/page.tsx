@@ -17,7 +17,7 @@ import {
   X,
   Users,
 } from "lucide-react";
-import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
+// 已移除：智能项目创建对话框组件
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import { ProjectCard } from "@/components/projects/project-card";
 import ProjectCardNeo from "@/components/projects/project-card-neo";
@@ -76,7 +76,7 @@ function ProjectsContent() {
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isSmartCreateDialogOpen, setIsSmartCreateDialogOpen] = useState(false);
+  // 已移除：智能创建对话框状态
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -125,7 +125,7 @@ function ProjectsContent() {
   const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   // 获取store方法
-  const { addProjectMember, getUserById } = useMembersStore();
+  const { addProjectMember, getUserById, initialize } = useMembersStore();
   // 获取过滤状态
   const { showOnlyMyProjects } = useFilterStore();
 
@@ -184,9 +184,11 @@ function ProjectsContent() {
   }, [showArchived, showOnlyMyProjects]); // ✅ 依赖showArchived和showOnlyMyProjects
   // ✅ 合并useEffect，避免重复调用
   useEffect(() => {
+    // 初始化 members store
+    initialize();
     loadExpandedState();
     loadData();
-  }, [loadData, loadExpandedState]); // ✅ 依赖稳定的函数引用
+  }, [loadData, loadExpandedState, initialize]); // ✅ 依赖稳定的函数引用
   // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
   const projectsByGroup = useMemo(() => {
     const grouped: Record<string, Project[]> = {};
@@ -505,14 +507,7 @@ function ProjectsContent() {
     setTempUserId('');
     setTempUserRole('member');
   }, []);
-  // ✅ 处理智能项目创建成功 - 使用useCallback缓存
-  const handleSmartProjectCreated = useCallback(async (projectId: string) => {
-    toast.success("AI项目创建成功");
-    setIsSmartCreateDialogOpen(false);
-    await loadData();
-    // 跳转到新创建的项目看板
-    router.push(`/kanban?projectId=${projectId}`);
-  }, [router, loadData]); // ✅ 添加loadData依赖
+  // 已移除：智能项目创建成功回调
   // ✅ 处理模板项目创建成功 - 使用useCallback缓存
   const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
     toast.success("模板项目创建成功");
@@ -641,15 +636,7 @@ function ProjectsContent() {
             <BookTemplate className="h-4 w-4 mr-2" />
             <span className="hidden lg:inline">从</span>模板<span className="hidden lg:inline">创建</span>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsSmartCreateDialogOpen(true)}
-            className="border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-white"
-          >
-            <Sparkles className="h-4 w-4 mr-2" />
-            智能创建
-          </Button>
+          {/* 已移除：智能创建按钮 */}
           <Button
             onClick={() => setIsCreateDialogOpen(true)}
             size="sm"
@@ -1348,13 +1335,7 @@ function ProjectsContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* 智能项目创建对话框 */}
-      {isSmartCreateDialogOpen && (
-        <SmartProjectCreator
-          onProjectCreated={handleSmartProjectCreated}
-          onClose={() => setIsSmartCreateDialogOpen(false)}
-        />
-      )}
+      {/* 已移除：智能项目创建对话框 */}
       {/* 模板项目创建对话框 */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
         <DialogContent className="bg-[#0f172a] border-[#475569] text-white !w-[95vw] !max-w-none !h-[95vh] !max-h-none overflow-hidden p-0">
