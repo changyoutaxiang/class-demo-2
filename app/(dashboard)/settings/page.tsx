@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BackupManagerUI } from '@/components/backup/backup-manager-ui';
 import { ProjectGroupManager } from '@/components/project-group/ProjectGroupManager';
+import { AIUsageStats } from './components/ai-usage-stats';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
 import { useUser, useAuthStore } from '@/store/auth-store';
@@ -34,6 +35,7 @@ import {
   RotateCcw,
   Save,
   RefreshCw,
+  Brain,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Download,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -223,6 +225,11 @@ export default function SettingsPage() {
               <Database className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">数据</span>
               <span className="hidden sm:inline">数据</span>
+            </TabsTrigger>
+            <TabsTrigger value="ai-stats" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
+              <Brain className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="sm:hidden">AI统计</span>
+              <span className="hidden sm:inline">AI使用统计</span>
             </TabsTrigger>
             <TabsTrigger value="about" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Info className="h-4 w-4 mr-1 sm:mr-2" />
@@ -577,6 +584,11 @@ export default function SettingsPage() {
             </p>
           </div>
           <BackupManagerUI />
+        </TabsContent>
+
+        {/* AI使用统计 */}
+        <TabsContent value="ai-stats">
+          <AIUsageStats />
         </TabsContent>
 
         {/* 关于 */}

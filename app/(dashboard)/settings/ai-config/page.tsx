@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { FeatureList } from './components/feature-list';
 import { ConfigEditor } from './components/config-editor';
-import { StatsPanel } from './components/stats-panel';
+import { EnhancedStatsPanel } from './components/stats-panel';
 import type { AIFeatureConfigWithModels, AIConfigStats } from '@/types/ai-config';
 import { Loader2 } from 'lucide-react';
 
@@ -101,7 +101,7 @@ export default function AIConfigPage() {
 
       {stats && (
         <div className="flex-shrink-0">
-          <StatsPanel stats={stats} />
+          <EnhancedStatsPanel stats={stats} onStatsUpdate={loadStats} />
         </div>
       )}
 
