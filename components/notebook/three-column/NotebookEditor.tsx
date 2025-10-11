@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
 
 interface NotebookEditorProps {
   notebookId: string | null;
@@ -36,14 +37,20 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [titleValue, setTitleValue] = useState('');
   const titleInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
+  const editorRef = useRef<Editor | null>(null);
+  const activeNotebookRef = useRef<NotebookWithRelations | null>(null);
+  const titleValueRef = useRef('');
+  const latestContentRef = useRef('');
+  const updateNotebookRef = useRef(updateNotebook);
 
-  // 优化 currentNotebook 计算，避免每次渲染都重新计算
+  // 当前笔记
   const currentNotebook = useMemo(() => {
     return (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
       ? storeCurrentNotebook
-      : notebooks.find((nb) => nb.id === notebookId);
+      : notebooks.find((nb) => nb.id === notebookId) || null;
   }, [storeCurrentNotebook, notebookId, notebooks]);
 
   // 组件卸载时标记
@@ -53,6 +60,41 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     };
   }, []);
 
+  useEffect(() => {
+    editorRef.current = editorInstance;
+  }, [editorInstance]);
+
+  useEffect(() => {
+    updateNotebookRef.current = updateNotebook;
+  }, [updateNotebook]);
+
+  // 同步标题和内容缓存，必要时在切换笔记前保存
+  useEffect(() => {
+    const previousNotebook = activeNotebookRef.current;
+    const nextNotebook = currentNotebook ?? null;
+
+    if (previousNotebook && previousNotebook.id !== nextNotebook?.id) {
+      flushNotebook(previousNotebook);
+    }
+
+    activeNotebookRef.current = nextNotebook;
+
+    if (nextNotebook) {
+      const nextTitle = nextNotebook.title || '';
+      setTitleValue((prev) => (prev === nextTitle ? prev : nextTitle));
+      titleValueRef.current = nextTitle;
+      latestContentRef.current = nextNotebook.content || '';
+    } else {
+      setTitleValue('');
+      titleValueRef.current = '';
+      latestContentRef.current = '';
+    }
+  }, [currentNotebook]);
+
+  useEffect(() => {
+    titleValueRef.current = titleValue;
+  }, [titleValue]);
+
   // 当笔记标题为"未命名笔记"时自动聚焦并选中文字
   useEffect(() => {
     if (currentNotebook?.title === '未命名笔记' && titleInputRef.current) {
@@ -61,94 +103,87 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   }, [currentNotebook?.id, currentNotebook?.title]);
 
-  // 页面卸载时强制保存
+  // 页面卸载或切出时处理保存与提示
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!editorInstance || !currentNotebook) return;
+      const notebook = activeNotebookRef.current;
+      if (!notebook) return;
 
-      try {
-        const storage = editorInstance.storage as Record<string, any>;
-        const markdownHelper = storage.markdown;
-        const currentContent = markdownHelper?.getMarkdown?.() || editorInstance.getText();
-        const originalContent = currentNotebook.content || '';
-
-        if (currentContent !== originalContent) {
-          e.preventDefault();
-          e.returnValue = '您有未保存的更改，确定要离开吗？';
-          return e.returnValue;
-        }
-      } catch (error) {
-        console.warn('检查未保存内容时出错:', error);
+      const hasPendingChanges = checkHasPendingChanges(notebook);
+      if (hasPendingChanges) {
+        e.preventDefault();
+        e.returnValue = '您有未保存的更改，确定要离开吗？';
+        return e.returnValue;
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && editorInstance && currentNotebook && isMountedRef.current) {
-        try {
-          const storage = editorInstance.storage as Record<string, any>;
-          const markdownHelper = storage.markdown;
-          const markdown = markdownHelper?.getMarkdown?.() || editorInstance.getText();
-
-          // 检查组件是否仍然挂载
-          if (isMountedRef.current) {
-            updateNotebook(currentNotebook.id, { content: markdown }).catch((error) => {
-              if (isMountedRef.current) {
-                console.error('页面隐藏时保存失败:', error);
-              }
-            });
-          }
-        } catch (error) {
-          console.error('页面隐藏时保存失败:', error);
-        }
-      }
+      if (document.visibilityState !== 'hidden' || !isMountedRef.current) return;
+      flushNotebook(activeNotebookRef.current, { silent: true });
     };
 
-    // 添加事件监听器
     window.addEventListener('beforeunload', handleBeforeUnload);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // 清理函数
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-
-      // 组件卸载时，同步保存所有内容（避免异步操作）
-      if (editorInstance && currentNotebook && titleInputRef.current) {
-        try {
-          const storage = editorInstance.storage as Record<string, any>;
-          const markdownHelper = storage.markdown;
-          const markdown = markdownHelper?.getMarkdown?.() || editorInstance.getText();
-
-          // 同步保存标题（如果输入框存在）
-          const title = titleInputRef.current.value.trim();
-          const hasChanges = markdown !== currentNotebook.content ||
-                           (title && title !== currentNotebook.title);
-
-          if (hasChanges && isMountedRef.current) {
-            // 使用同步的方式保存，避免组件卸载后的异步操作
-            const updates: Partial<typeof currentNotebook> = {};
-            if (markdown !== currentNotebook.content) {
-              updates.content = markdown;
-            }
-            if (title && title !== currentNotebook.title) {
-              updates.title = title;
-            }
-
-            // 这里我们不等待异步操作完成，只是触发保存
-            updateNotebook(currentNotebook.id, updates as any).catch(() => {
-              // 静默失败，因为组件即将卸载
-            });
-          }
-        } catch (error) {
-          console.error('组件卸载时保存失败:', error);
-        }
-      }
     };
-  }, [editorInstance, currentNotebook, updateNotebook]);
+  }, []);
+
+  // 组件卸载时兜底保存当前笔记
+  useEffect(() => {
+    return () => {
+      flushNotebook(activeNotebookRef.current, { silent: true });
+    };
+  }, []);
+
+  const checkHasPendingChanges = (notebook: NotebookWithRelations) => {
+    const pendingContent = latestContentRef.current;
+    const pendingTitle = titleValueRef.current.trim();
+    const originalContent = notebook.content || '';
+    const originalTitle = notebook.title || '';
+
+    const hasContentChange = pendingContent !== originalContent;
+    const hasTitleChange = pendingTitle.length > 0 && pendingTitle !== originalTitle;
+
+    return hasContentChange || hasTitleChange;
+  };
+
+  const flushNotebook = (notebook: NotebookWithRelations | null, options: { silent?: boolean } = {}) => {
+    if (!notebook) return;
+
+    const pendingContent = latestContentRef.current;
+    const pendingTitle = titleValueRef.current.trim();
+    const originalContent = notebook.content || '';
+    const originalTitle = notebook.title || '';
+
+    const hasContentChange = pendingContent !== originalContent;
+    const hasTitleChange = pendingTitle.length > 0 && pendingTitle !== originalTitle;
+
+    if (!hasContentChange && !hasTitleChange) {
+      return;
+    }
+
+    const updates: UpdateNotebookInput = {};
+    if (hasContentChange) {
+      updates.content = pendingContent;
+    }
+    if (hasTitleChange) {
+      updates.title = pendingTitle;
+    }
+
+    updateNotebookRef.current(notebook.id, updates).catch((error) => {
+      if (!options.silent) {
+        console.error('保存笔记失败:', error);
+      }
+    });
+  };
 
   const handleContentChange = async (markdown: string) => {
     if (!notebookId || !isMountedRef.current) return;
 
+    latestContentRef.current = markdown;
     setIsSaving(true);
     try {
       await updateNotebook(notebookId, {
@@ -169,17 +204,17 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   // 处理标题变化，添加防抖避免频繁保存
   const handleTitleChange = useMemo(() =>
     debounce(async (newTitle: string) => {
-      if (!currentNotebook?.id || !newTitle.trim() || !isMountedRef.current) return;
+      if (!activeNotebookRef.current?.id || !newTitle.trim() || !isMountedRef.current) return;
 
       try {
-        await updateNotebook(currentNotebook.id, { title: newTitle.trim() });
+        await updateNotebook(activeNotebookRef.current.id, { title: newTitle.trim() });
       } catch (error) {
         if (isMountedRef.current) {
           console.error('保存标题失败:', error);
         }
       }
-    }, 500), // 500ms 防抖，避免频繁保存
-    [currentNotebook?.id, updateNotebook]
+    }, 500),
+    [updateNotebook]
   );
 
   // 组件卸载时清理防抖函数
@@ -190,16 +225,17 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   }, [handleTitleChange]);
 
   const handleToggleFavorite = async () => {
-    if (!currentNotebook || isTogglingFavorite || !isMountedRef.current) return;
+    const notebook = activeNotebookRef.current;
+    if (!notebook || isTogglingFavorite || !isMountedRef.current) return;
 
     setIsTogglingFavorite(true);
     try {
-      await updateNotebook(currentNotebook.id, {
-        is_favorite: !currentNotebook.is_favorite,
+      await updateNotebook(notebook.id, {
+        is_favorite: !notebook.is_favorite,
       });
       if (isMountedRef.current) {
         toast.success(
-          currentNotebook.is_favorite ? '已取消收藏' : '已添加到收藏'
+          notebook.is_favorite ? '已取消收藏' : '已添加到收藏'
         );
       }
     } catch (error) {
@@ -216,16 +252,16 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
   // 归档（软删除）
   const handleArchive = async () => {
-    if (!currentNotebook || isArchiving || !isMountedRef.current) return;
+    const notebook = activeNotebookRef.current;
+    if (!notebook || isArchiving || !isMountedRef.current) return;
 
     setIsArchiving(true);
     try {
-      await updateNotebook(currentNotebook.id, {
+      await updateNotebook(notebook.id, {
         is_archived: true,
       });
       if (isMountedRef.current) {
         toast.success('笔记已移至回收站');
-        // 调用回调清空选中状态，但不刷新列表
         onNotebookArchived?.();
       }
     } catch (error) {
@@ -242,11 +278,12 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
   // 恢复笔记
   const handleRestore = async () => {
-    if (!currentNotebook || isArchiving || !isMountedRef.current) return;
+    const notebook = activeNotebookRef.current;
+    if (!notebook || isArchiving || !isMountedRef.current) return;
 
     setIsArchiving(true);
     try {
-      await updateNotebook(currentNotebook.id, {
+      await updateNotebook(notebook.id, {
         is_archived: false,
       });
       if (isMountedRef.current) {
@@ -266,10 +303,11 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
   // 永久删除
   const handlePermanentDelete = async () => {
-    if (!currentNotebook || !isMountedRef.current) return;
+    const notebook = activeNotebookRef.current;
+    if (!notebook || !isMountedRef.current) return;
 
     try {
-      await deleteNotebook(currentNotebook.id);
+      await deleteNotebook(notebook.id);
       if (isMountedRef.current) {
         toast.success('笔记已删除');
         setShowDeleteDialog(false);
@@ -306,14 +344,13 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           <input
             ref={titleInputRef}
             type="text"
-            defaultValue={currentNotebook?.title || ''}
+            value={titleValue}
             onChange={(e) => {
               const newTitle = e.target.value;
-              // 实时保存标题变化，使用防抖
+              setTitleValue(newTitle);
               handleTitleChange(newTitle);
             }}
             onKeyDown={(e) => {
-              // 防止Enter键触发表单提交或其他意外行为
               if (e.key === 'Enter') {
                 e.preventDefault();
                 e.currentTarget.blur();
@@ -327,7 +364,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           />
         </div>
 
-        {/* 专注模式下隐藏部分按钮 */}
         {!isFocusMode && (
           <div className="flex items-center gap-2">
             {isSaving && (
@@ -346,7 +382,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
                 fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
               />
             </Button>
-            {/* 分享和版本历史功能暂未实现，隐藏按钮 */}
             {currentNotebook.is_archived ? (
               <>
                 <Button
@@ -379,22 +414,19 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
                 <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
               </Button>
             )}
-            {/* 更多选项按钮暂未实现，隐藏 */}
           </div>
         )}
       </div>
 
-      {/* 编辑器工具栏 - 专注模式下也显示 */}
       {editorInstance && (
         <div className={cn(
-          "border-b border-border py-2 transition-all duration-300",
+          'border-b border-border py-2 transition-all duration-300',
           isFocusMode ? 'px-12' : 'px-6'
         )}>
           <EditorToolbar editor={editorInstance} />
         </div>
       )}
 
-      {/* 编辑器主体 */}
       <div className="flex-1 overflow-y-auto">
         <TiptapEditor
           key={currentNotebook.id}
@@ -410,7 +442,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
         />
       </div>
 
-      {/* 删除确认对话框 */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -424,7 +455,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handlePermanentDelete}
               className="bg-red-500 hover:bg-red-600"
             >
