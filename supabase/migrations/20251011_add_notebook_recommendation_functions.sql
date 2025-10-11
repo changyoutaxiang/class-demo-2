@@ -322,11 +322,12 @@ ON notebooks (embedding_generated_at)
 WHERE embedding_generated_at IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_notebooks_needs_embedding
-ON notebooks (created_by, content)
+ON notebooks (created_by)
 WHERE content_embedding_v4 IS NULL
   AND is_archived = FALSE
   AND is_template = FALSE
-  AND content IS NOT NULL;
+  AND content IS NOT NULL
+  AND LENGTH(content) >= 10;
 
 -- ============================================================================
 -- 触发器：自动失效过期的 embedding
