@@ -44,6 +44,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const activeNotebookRef = useRef<NotebookWithRelations | null>(null);
   const titleValueRef = useRef('');
   const latestContentRef = useRef('');
+  const lastSyncedTitleRef = useRef('');
   const updateNotebookRef = useRef(updateNotebook);
 
   // 当前笔记
@@ -81,12 +82,25 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
     if (nextNotebook) {
       const nextTitle = nextNotebook.title || '';
-      setTitleValue((prev) => (prev === nextTitle ? prev : nextTitle));
-      titleValueRef.current = nextTitle;
+      const lastSyncedTitle = lastSyncedTitleRef.current;
+
+      if (!previousNotebook || previousNotebook.id !== nextNotebook.id) {
+        setTitleValue(nextTitle);
+        titleValueRef.current = nextTitle;
+        lastSyncedTitleRef.current = nextTitle;
+      } else if (nextTitle !== lastSyncedTitle) {
+        if (titleValueRef.current === lastSyncedTitle) {
+          setTitleValue(nextTitle);
+          titleValueRef.current = nextTitle;
+        }
+        lastSyncedTitleRef.current = nextTitle;
+      }
+
       latestContentRef.current = nextNotebook.content || '';
     } else {
       setTitleValue('');
       titleValueRef.current = '';
+      lastSyncedTitleRef.current = '';
       latestContentRef.current = '';
     }
   }, [currentNotebook]);
