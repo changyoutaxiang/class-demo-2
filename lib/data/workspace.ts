@@ -343,8 +343,8 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
  * - eliminate（不重要不紧急）：低优先级 + 3天后截止
  *
  * 任务排序规则（每个象限内）：
- * 1. 优先按截止日期排序：截止日期近的排在前面
- * 2. 截止日期相同时，按创建日期排序：创建早的排在前面
+ * 1. 优先按完成日期排序：完成日期近的排在前面
+ * 2. 完成日期相同时，按创建日期排序：创建早的排在前面
  * 3. 创建日期也相同时，保持稳定排序（顺序随机但稳定）
  *
  * 性能优化：
@@ -464,7 +464,7 @@ export async function getWeekTasksForMatrix(
  *
  * @param tasks 原始任务数据
  * @param userToday 用户时区的"今天"日期（用于过期判断）
- * @returns 按象限分组的任务（每个象限内按截止日期 → 创建日期排序）
+ * @returns 按象限分组的任务（每个象限内按完成日期 → 创建日期排序）
  */
 function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks {
   // 使用传入的用户时区日期
@@ -474,7 +474,7 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
   const quadrants = tasks.reduce(
     (acc, task) => {
       const dueDate = parseISO(task.due_date);
-      const isOverdue = dueDate < now; // 截止日期早于今天 = 已过期
+      const isOverdue = dueDate < now; // 完成日期早于今天 = 已过期
 
       // 判断紧急性
       let isUrgent: boolean;
@@ -485,7 +485,7 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
         // 用户手动设置了紧急性，优先使用
         isUrgent = task.manual_urgency;
       } else {
-        // 自动判断：距离截止日期 ≤ 3天 = 紧急
+        // 自动判断：距离完成日期 ≤ 3天 = 紧急
         const daysUntilDue = differenceInDays(dueDate, now);
         isUrgent = daysUntilDue <= 3;
       }
@@ -547,11 +547,11 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
   const sortTasks = (tasks: any[]): TaskWithQuadrant[] => {
     return tasks
       .sort((a, b) => {
-        // 1. 首先按截止日期排序（升序：近的在前）
+        // 1. 首先按完成日期排序（升序：近的在前）
         const dueDateCompare = new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
         if (dueDateCompare !== 0) return dueDateCompare;
 
-        // 2. 如果截止日期相同，按创建日期排序（升序：早创建的在前）
+        // 2. 如果完成日期相同，按创建日期排序（升序：早创建的在前）
         const createdAtCompare = new Date(a._createdAt).getTime() - new Date(b._createdAt).getTime();
         if (createdAtCompare !== 0) return createdAtCompare;
 

@@ -26,7 +26,7 @@ export const createTaskSchema = z.object({
   priority: z.enum(['紧急', '高', '中', '低']).optional().default('中'),
   assigned_to: z.string().max(50, '负责人名称不能超过50个字符').optional(),
   start_date: z.string().datetime('无效的开始日期').optional(),
-  due_date: z.string().datetime('无效的截止日期').optional(),
+  due_date: z.string().datetime('无效的完成日期').optional(),
   estimated_hours: z.number().min(0, '预估工时不能为负数').optional(),
   actual_hours: z.number().min(0, '实际工时不能为负数').optional(),
   tags: z.array(z.string().uuid('无效的标签ID')).optional().default([])

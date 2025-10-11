@@ -177,7 +177,7 @@ function identifyRisks(project: any, tasks: any[], timeStats: any): any[] {
       risks.push({
         level: "high",
         type: "deadline",
-        message: "项目截止日期临近，但仍有大量未完成任务",
+        message: "项目完成日期临近，但仍有大量未完成任务",
         suggestion: "考虑调整优先级或延期部分任务"
       });
     }

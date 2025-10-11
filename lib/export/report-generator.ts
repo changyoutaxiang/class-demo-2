@@ -490,7 +490,7 @@ export class ReportGenerator {
       "优先级",
       "负责人",
       "开始日期",
-      "截止日期",
+      "完成日期",
       "进度",
     ]);
     tasksHeaderRow.font = { bold: true };

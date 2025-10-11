@@ -227,7 +227,7 @@ ${this.formatTimeEntries(timeEntries)}
 - **状态**: ${this.getStatusDisplay(task.status)}
 - **优先级**: ${this.getPriorityDisplay(task.priority)}
 - **开始时间**: ${task.start_date || '未设置'}
-- **截止时间**: ${task.due_date || '未设置'}
+- **完成日期**: ${task.due_date || '未设置'}
 - **预估工时**: ${task.estimated_hours || '未设置'} 小时
 - **实际工时**: ${task.actual_hours || 0} 小时
 
@@ -260,7 +260,7 @@ ${notebooks.length > 0 ? notebooks.map(nb => this.formatNotebook(nb)).join('\n\n
 - **状态**: ${this.getStatusDisplay(task.status)}
 - **优先级**: ${this.getPriorityDisplay(task.priority)}
 - **开始时间**: ${task.start_date || '未设置'}
-- **截止时间**: ${task.due_date || '未设置'}
+- **完成日期**: ${task.due_date || '未设置'}
 
 ${task.description ? `**描述**: ${task.description}` : ''}
 

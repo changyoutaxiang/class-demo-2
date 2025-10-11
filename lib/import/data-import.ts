@@ -367,7 +367,7 @@ export async function importTasksFromCSV(
             estimated_hours: parseInt(task["预估工时"]) || 0,
             actual_hours: parseInt(task["实际工时"]) || 0,
             start_date: task["开始日期"] || null,
-            due_date: task["截止日期"] || null,
+            due_date: task["完成日期"] || null,
           });
         }
 

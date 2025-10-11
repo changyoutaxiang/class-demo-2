@@ -194,7 +194,7 @@ export function exportTasksToCSV(tasks: any[]): string {
     "预估工时",
     "实际工时",
     "开始日期",
-    "截止日期",
+    "完成日期",
     "描述",
   ];
 

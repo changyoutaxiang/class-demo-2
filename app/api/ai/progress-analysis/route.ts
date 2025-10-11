@@ -244,7 +244,7 @@ async function analyzeProjectProgress(data: ProjectProgressData): Promise<Progre
 
 **任务详情**:
 ${data.tasks.slice(0, 15).map(task =>
-  `${task.name}[${task.status}] 优先级:${task.priority} 预估:${task.estimated_hours}h 实际:${task.actual_hours}h 截止:${task.due_date || '无'}`
+  `${task.name}[${task.status}] 优先级:${task.priority} 预估:${task.estimated_hours}h 实际:${task.actual_hours}h 完成:${task.due_date || '无'}`
 ).join('\n')}
 
 ## JSON Schema

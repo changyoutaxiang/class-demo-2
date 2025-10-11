@@ -101,7 +101,7 @@ async function parseNaturalLanguage(message: string, context: any, supabase: Sup
 
 现有任务：
 ${context.tasks.map((task: any, index: number) =>
-  `${index + 1}. ${task.name} - 状态：${task.status} - 负责人：${task.owner || '未分配'} - 截止：${task.due_date || '未设置'}`
+  `${index + 1}. ${task.name} - 状态：${task.status} - 负责人：${task.owner || '未分配'} - 完成日期：${task.due_date || '未设置'}`
 ).join('\n')}
 ` : '当前没有项目上下文信息。';
 

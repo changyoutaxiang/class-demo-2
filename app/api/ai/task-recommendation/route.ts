@@ -93,7 +93,7 @@ ${project.tasks?.map((task: any) => `- ${task.name} (${task.status})`).join('\n'
       "estimatedHours": 预估工时(数字),
       "reason": "推荐理由",
       "suggestedOwner": "建议负责人（可选）",
-      "suggestedDueDate": "建议截止日期（可选，ISO格式）",
+      "suggestedDueDate": "建议完成日期（可选，ISO格式）",
       "dependencies": ["依赖的现有任务名称（可选）"]
     }
   ]

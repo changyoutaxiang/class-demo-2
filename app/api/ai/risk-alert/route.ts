@@ -106,7 +106,7 @@ ${project.tasks?.map((task: any) =>
   `- ${task.name}
     状态：${task.status}
     优先级：${task.priority}
-    截止日期：${task.due_date || '无'}
+    完成日期：${task.due_date || '无'}
     预估工时：${task.estimated_hours || 0}小时
     实际工时：${task.actual_hours || 0}小时`
 ).join('\n\n') || '无任务'}
@@ -218,8 +218,8 @@ function generateRuleBasedRiskAnalysis(
       alerts.push({
         riskType: 'timeline',
         severity: 'high',
-        title: '项目临近截止日期',
-        description: `距离项目截止日期仅剩${daysUntilDeadline}天`,
+        title: '项目临近完成日期',
+        description: `距离项目完成日期仅剩${daysUntilDeadline}天`,
         impact: '可能无法按时完成所有任务',
         likelihood: 80,
         mitigation: ['优先处理关键任务', '推迟非关键功能', '加班赶工'],
@@ -266,7 +266,7 @@ function generateRuleBasedRiskAnalysis(
       riskType: 'timeline',
       severity: stats.overdueTasks > 3 ? 'high' : 'medium',
       title: '存在逾期任务',
-      description: `${stats.overdueTasks}个任务已超过截止日期`,
+      description: `${stats.overdueTasks}个任务已超过完成日期`,
       impact: '影响项目整体进度',
       likelihood: 100,
       mitigation: ['立即处理逾期任务', '重新安排任务时间', '增加支持'],
