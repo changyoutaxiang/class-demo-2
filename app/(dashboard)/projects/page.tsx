@@ -603,8 +603,7 @@ function ProjectsContent() {
             }`}
             title={showArchived ? "查看活跃项目" : "查看归档项目"}
           >
-            <Archive className="h-4 w-4 mr-2" />
-            {showArchived ? "活跃项目" : "归档项目"}
+            <Archive className="h-4 w-4" />
           </Button>
           <Button
             variant="outline"
@@ -614,29 +613,28 @@ function ProjectsContent() {
             title={allExpanded ? "全部折叠" : "全部展开"}
           >
             {allExpanded ? (
-              <Minimize2 className="h-4 w-4 mr-2" />
+              <Minimize2 className="h-4 w-4" />
             ) : (
-              <Maximize2 className="h-4 w-4 mr-2" />
+              <Maximize2 className="h-4 w-4" />
             )}
-            <span className="hidden md:inline">{allExpanded ? "全部折叠" : "全部展开"}</span>
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsTemplateDialogOpen(true)}
             className="border-[#10b981] text-[#10b981] hover:bg-[#10b981] hover:text-white"
+            title="从模板创建"
           >
-            <BookTemplate className="h-4 w-4 mr-2" />
-            <span className="hidden lg:inline">从</span>模板<span className="hidden lg:inline">创建</span>
+            <BookTemplate className="h-4 w-4" />
           </Button>
           {/* 已移除：智能创建按钮 */}
           <Button
             onClick={() => setIsCreateDialogOpen(true)}
             size="sm"
             className="bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+            title="新建项目"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            新建项目
+            <Plus className="h-4 w-4" />
           </Button>
         </div>
       </div>
