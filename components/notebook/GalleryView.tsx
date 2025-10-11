@@ -220,11 +220,11 @@ export function GalleryView({
                   </h3>
 
                   {/* 标签 */}
-                  {notebook.tags && notebook.tags.length > 0 && (
+                  {Array.isArray(notebook.tags) && notebook.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-3">
-                      {notebook.tags.slice(0, 3).map((tag, idx) => (
+                      {notebook.tags.slice(0, 3).filter(tag => tag != null).map((tag, idx) => (
                         <span
-                          key={idx}
+                          key={`${notebook.id}-tag-${idx}-${tag}`}
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
                         >
                           <Tag className="h-3 w-3" />
