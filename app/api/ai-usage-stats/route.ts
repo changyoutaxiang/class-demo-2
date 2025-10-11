@@ -54,11 +54,14 @@ export async function GET(request: NextRequest) {
         startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
 
+    // 添加调试日志
+    console.log(`🔍 调试信息: userId=${userId}, period=${period}, startDate=${startDate.toISOString()}`);
+
     // 从多个数据源获取统计信息
     const [
-      { data: conversations },
-      { data: generationLogs },
-      { data: featureConfigs }
+      { data: conversations, error: convError },
+      { data: generationLogs, error: genError },
+      { data: featureConfigs, error: featureError }
     ] = await Promise.all([
       // AI对话表 - 获取对话级别的token统计
       supabase
@@ -83,18 +86,51 @@ export async function GET(request: NextRequest) {
         .order('usage_count', { ascending: false })
     ]);
 
+    // 调试日志
+    console.log(`📊 调试数据: conversations=${conversations?.length || 0}, generationLogs=${generationLogs?.length || 0}, featureConfigs=${featureConfigs?.length || 0}`);
+    console.log(`🔍 错误信息: convError=${convError?.message || 'none'}, genError=${genError?.message || 'none'}, featureError=${featureError?.message || 'none'}`);
+
+    // 如果有错误，抛出异常以便调试
+    if (convError) {
+      console.error('❌ conversations 查询错误:', convError);
+    }
+    if (genError) {
+      console.error('❌ generationLogs 查询错误:', genError);
+    }
+    if (featureError) {
+      console.error('❌ featureConfigs 查询错误:', featureError);
+    }
+
     // 获取消息级别的token统计（需要通过conversation关联）
     let messages = [];
     if (conversations && conversations.length > 0) {
       const conversationIds = conversations.map(c => c.id);
-      const { data: messageData } = await supabase
+      console.log(`🔍 查询消息: conversationIds=${conversationIds.length}个`);
+
+      const { data: messageData, error: msgError } = await supabase
         .from('ai_messages')
         .select('*')
         .in('conversation_id', conversationIds)
         .gte('created_at', startDate.toISOString())
         .order('created_at', { ascending: false });
 
+      if (msgError) {
+        console.error('❌ messages 查询错误:', msgError);
+      } else {
+        console.log(`📊 找到 ${messageData?.length || 0} 条消息记录`);
+        if (messageData && messageData.length > 0) {
+          console.log('📝 示例消息:', {
+            id: messageData[0].id,
+            role: messageData[0].role,
+            token_count: messageData[0].token_count,
+            model_used: messageData[0].model_used
+          });
+        }
+      }
+
       messages = messageData || [];
+    } else {
+      console.log('🔍 没有对话记录，跳过消息查询');
     }
 
     // 模型使用统计
@@ -191,6 +227,16 @@ export async function GET(request: NextRequest) {
     const sortedModelStats = Array.from(modelStats.values())
       .sort((a, b) => b.tokens - a.tokens);
 
+    console.log(`📊 最终统计结果:`);
+    console.log(`  - 总Token数: ${totalTokens}`);
+    console.log(`  - 总成本: $${totalCost.toFixed(4)}`);
+    console.log(`  - 模型统计数量: ${sortedModelStats.length}`);
+    console.log(`  - 总调用次数: ${sortedModelStats.reduce((sum, stat) => sum + stat.calls, 0)}`);
+
+    sortedModelStats.forEach((stat, index) => {
+      console.log(`  模型 ${index + 1}: ${stat.model} - ${stat.tokens} tokens, ${stat.calls} 次调用, $${stat.cost.toFixed(4)}`);
+    });
+
     // 功能使用统计
     const featureStats = featureConfigs?.map(feature => ({
       feature_key: feature.feature_key,
@@ -198,6 +244,8 @@ export async function GET(request: NextRequest) {
       usage_count: feature.usage_count || 0,
       category: feature.category
     })).filter(f => f.usage_count > 0) || [];
+
+    console.log(`  - 功能统计数量: ${featureStats.length}`);
 
     // 返回统计数据
     const stats = {
