@@ -82,7 +82,7 @@ export function TiptapEditor({
   onEditorReady,
   editable = true,
   className = '',
-  autoSaveDelay = 3000,
+  autoSaveDelay = 1000, // 减少到1秒，提供更好的实时体验
 }: TiptapEditorProps) {
   // 创建防抖的 onChange 回调
   const debouncedOnChange = useCallback(
@@ -171,12 +171,22 @@ export function TiptapEditor({
     }
   }, [editor, editable]);
 
-  // 组件卸载时清理
+  // 组件卸载时清理并立即保存
   useEffect(() => {
     return () => {
+      // 立即触发一次保存，确保内容不会丢失
+      if (editor && onChange) {
+        try {
+          const storage = editor.storage as any;
+          const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
+          onChange(markdown);
+        } catch (error) {
+          // 静默失败，避免报错
+        }
+      }
       debouncedOnChange.cancel();
     };
-  }, [debouncedOnChange]);
+  }, [editor, onChange, debouncedOnChange]);
 
   if (!editor) {
     return (

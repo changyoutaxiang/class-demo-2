@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
+import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
@@ -50,6 +51,74 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   }, [currentNotebook?.id, currentNotebook?.title]);
 
+  // 页面卸载时强制保存
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      // 检查是否有未保存的内容
+      if (editorInstance && currentNotebook) {
+        try {
+          const storage = editorInstance.storage as any;
+          const currentContent = storage.markdown?.getMarkdown?.() || editorInstance.getText();
+          const originalContent = currentNotebook.content || '';
+
+          // 如果内容有变化，提醒用户
+          if (currentContent !== originalContent) {
+            e.preventDefault();
+            e.returnValue = '您有未保存的更改，确定要离开吗？';
+            return e.returnValue;
+          }
+        } catch (error) {
+          // 静默失败
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      // 当页面变为隐藏时，立即保存内容
+      if (document.visibilityState === 'hidden' && editorInstance && currentNotebook) {
+        try {
+          const storage = editorInstance.storage as any;
+          const markdown = storage.markdown?.getMarkdown?.() || editorInstance.getText();
+          updateNotebook(currentNotebook.id, { content: markdown }).catch(console.error);
+        } catch (error) {
+          console.error('页面隐藏时保存失败:', error);
+        }
+      }
+    };
+
+    // 添加事件监听器
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // 清理函数
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+
+      // 组件卸载时，立即保存所有内容
+      if (editorInstance && currentNotebook) {
+        try {
+          const storage = editorInstance.storage as any;
+          const markdown = storage.markdown?.getMarkdown?.() || editorInstance.getText();
+          updateNotebook(currentNotebook.id, { content: markdown }).catch(console.error);
+
+          // 保存标题（如果输入框存在）
+          if (titleInputRef.current) {
+            const title = titleInputRef.current.value.trim();
+            if (title && title !== currentNotebook.title) {
+              updateNotebook(currentNotebook.id, { title }).catch(console.error);
+            }
+          }
+        } catch (error) {
+          console.error('组件卸载时保存失败:', error);
+        }
+      }
+
+      // 清理防抖函数
+      handleTitleChange.cancel?.();
+    };
+  }, [editorInstance, currentNotebook, updateNotebook]);
+
   const handleContentChange = async (markdown: string) => {
     if (!notebookId) return;
 
@@ -60,10 +129,25 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       });
     } catch (error) {
       console.error('保存笔记失败:', error);
+      toast.error('保存失败，请检查网络连接');
     } finally {
       setIsSaving(false);
     }
   };
+
+  // 处理标题变化，添加防抖避免频繁保存
+  const handleTitleChange = useCallback(
+    debounce(async (newTitle: string) => {
+      if (!currentNotebook?.id || !newTitle.trim()) return;
+
+      try {
+        await updateNotebook(currentNotebook.id, { title: newTitle.trim() });
+      } catch (error) {
+        console.error('保存标题失败:', error);
+      }
+    }, 500), // 500ms 防抖，避免频繁保存
+    [currentNotebook?.id, updateNotebook]
+  );
 
   const handleToggleFavorite = async () => {
     if (!currentNotebook || isTogglingFavorite) return;
@@ -161,11 +245,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
             ref={titleInputRef}
             type="text"
             defaultValue={currentNotebook?.title || ''}
-            onBlur={(e) => {
-              const newTitle = e.target.value.trim();
-              if (newTitle && newTitle !== currentNotebook?.title) {
-                updateNotebook(currentNotebook!.id, { title: newTitle }).catch(console.error);
-              }
+            onChange={(e) => {
+              const newTitle = e.target.value;
+              // 实时保存标题变化，使用防抖
+              handleTitleChange(newTitle);
             }}
             onKeyDown={(e) => {
               // 防止Enter键触发表单提交或其他意外行为
