@@ -98,6 +98,7 @@
     "tiktoken": "^1.0.22",
     "tiptap-markdown": "^0.9.0",
     "turndown": "^7.2.1",
+    "use-debounce": "^10.0.6",
     "uuid": "^13.0.0",
     "zod": "^4.1.9",
     "zustand": "^5.0.8"

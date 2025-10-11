@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
@@ -9,6 +9,7 @@ import { useNotebookStore } from '@/store/notebookStore';
 import { cn } from '@/lib/utils';
 import type { Editor } from '@tiptap/react';
 import { toast } from 'sonner';
+import { useDebouncedCallback } from 'use-debounce';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,19 +37,51 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  
+
+  // 本地title状态，避免输入闪烁
+  const [localTitle, setLocalTitle] = useState('');
+
   const currentNotebook =
     (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
       ? storeCurrentNotebook
       : notebooks.find((nb) => nb.id === notebookId);
 
-  // 当笔记标题为“未命名笔记”时自动聚焦并选中文字
+  // 同步本地标题状态
   useEffect(() => {
-    if (currentNotebook?.title === '未命名笔记' && titleInputRef.current) {
+    if (currentNotebook?.title && currentNotebook.title !== localTitle) {
+      setLocalTitle(currentNotebook.title);
+    }
+  }, [currentNotebook?.title, localTitle]);
+
+  // 当笔记标题为"未命名笔记"时自动聚焦并选中文字
+  useEffect(() => {
+    if (currentNotebook?.title === '未命名笔记' && titleInputRef.current && localTitle === '未命名笔记') {
       titleInputRef.current.focus();
       titleInputRef.current.select();
     }
-  }, [currentNotebook?.id, currentNotebook?.title]);
+  }, [currentNotebook?.title, localTitle]);
+
+  // 防抖更新标题到服务器
+  const debouncedUpdateTitle = useDebouncedCallback(
+    async (notebookId: string, title: string) => {
+      if (!notebookId || !title || title.trim() === '') return;
+
+      try {
+        await updateNotebook(notebookId, { title: title.trim() });
+      } catch (error) {
+        console.error('更新标题失败:', error);
+        toast.error('保存标题失败');
+      }
+    },
+    800 // 800ms防抖延迟
+  );
+
+  // 处理标题输入变化
+  const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTitle = e.target.value;
+    setLocalTitle(newTitle);
+    debouncedUpdateTitle(currentNotebook?.id || '', newTitle);
+  }, [currentNotebook?.id, debouncedUpdateTitle]);
 
   const handleContentChange = async (markdown: string) => {
     if (!notebookId) return;
@@ -160,12 +193,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           <input
             ref={titleInputRef}
             type="text"
-            value={currentNotebook.title}
-            onChange={(e) =>
-              updateNotebook(currentNotebook.id, { title: e.target.value })
-            }
+            value={localTitle}
+            onChange={handleTitleChange}
             className={cn(
-              'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground',
+              'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground transition-colors',
               isFocusMode ? 'text-2xl' : 'text-lg'
             )}
             placeholder="无标题笔记"
