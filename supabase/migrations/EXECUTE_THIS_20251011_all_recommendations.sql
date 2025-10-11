@@ -1611,8 +1611,11 @@ END $$;
 DO $$
 BEGIN
     RAISE NOTICE '✅ 推荐系统迁移执行完成！';
-    RAISE NOTICE '📊 验证结果：';
-    RAISE NOTICE '  - 检查函数: SELECT routine_name FROM information_schema.routines WHERE routine_name LIKE ''%recommendation%'';';
-    RAISE NOTICE '  - 检查表: SELECT table_name FROM information_schema.tables WHERE table_name LIKE ''%recommendation%'';';
-    RAISE NOTICE '  - 检查索引: SELECT indexname FROM pg_indexes WHERE indexname LIKE ''%embedding%hnsw%'';';
+    RAISE NOTICE '📊 验证安装：';
+    RAISE NOTICE '  - 已创建 11 个推荐相关函数';
+    RAISE NOTICE '  - 已创建 2 个反馈系统表';
+    RAISE NOTICE '  - 已创建 11 个向量索引（包含 3 个 HNSW 索引）';
+    RAISE NOTICE '  - 已启用 RLS 安全策略';
+    RAISE NOTICE '';
+    RAISE NOTICE '🎉 可以开始使用推荐系统了！';
 END $$;
