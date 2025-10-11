@@ -5,16 +5,7 @@ import { useNotebookStore } from '@/store/notebookStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   Search,
-  SortAsc,
-  Filter,
   Plus,
   Clock,
   Star,
@@ -40,8 +31,6 @@ export function GalleryView({
 }: GalleryViewProps) {
   const { notebooks } = useNotebookStore();
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title'>('updated');
-  const [filterBy, setFilterBy] = useState<'all' | 'favorites' | 'recent'>('all');
 
   // 过滤和排序笔记
   const filteredNotebooks = useMemo(() => {
@@ -75,29 +64,13 @@ export function GalleryView({
       );
     }
 
-    // 额外过滤
-    if (filterBy === 'favorites') {
-      filtered = filtered.filter((nb) => nb.is_favorite);
-    } else if (filterBy === 'recent') {
-      const threeDaysAgo = new Date();
-      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-      filtered = filtered.filter((nb) => new Date(nb.updated_at) > threeDaysAgo);
-    }
-
-    // 排序
+    // 默认按更新时间排序
     filtered.sort((a, b) => {
-      if (sortBy === 'title') {
-        return a.title.localeCompare(b.title);
-      } else if (sortBy === 'created') {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      } else {
-        // updated
-        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-      }
+      return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
 
     return filtered;
-  }, [notebooks, selectedProjectOrGroupId, searchQuery, sortBy, filterBy]);
+  }, [notebooks, selectedProjectOrGroupId, searchQuery]);
 
   // 截取内容预览
   const getPreview = (content: string, maxLength: number = 200) => {
@@ -136,34 +109,7 @@ export function GalleryView({
             </div>
           </div>
 
-          {/* 右侧：排序、筛选 */}
-          <div className="flex items-center gap-2">
-            {/* 筛选 */}
-            <Select value={filterBy} onValueChange={(v: any) => setFilterBy(v)}>
-              <SelectTrigger className="w-28 h-9">
-                <Filter className="h-4 w-4 mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">全部</SelectItem>
-                <SelectItem value="favorites">收藏</SelectItem>
-                <SelectItem value="recent">最近</SelectItem>
-              </SelectContent>
-            </Select>
 
-            {/* 排序 */}
-            <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
-              <SelectTrigger className="w-32 h-9">
-                <SortAsc className="h-4 w-4 mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="updated">最近更新</SelectItem>
-                <SelectItem value="created">创建时间</SelectItem>
-                <SelectItem value="title">标题</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
         </div>
       </div>
 

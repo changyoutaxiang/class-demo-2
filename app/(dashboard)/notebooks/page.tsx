@@ -162,17 +162,7 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col relative">
-      {/* 顶部工具栏 */}
-      <div className="flex-shrink-0 h-12 border-b border-border flex items-center justify-between px-4">
-        <div className="flex items-center gap-4">
-          <h1 className="text-lg font-semibold">笔记本</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <AIToggleButton hasSelectedNotebook={!!selectedNotebookId} />
-        </div>
-      </div>
-
+    <div className="h-[calc(100vh-4rem)] flex relative">
       {/* 主布局容器 */}
       <div className="flex-1 flex min-h-0">
         {/* 左侧：项目树（两个视图共用） */}
