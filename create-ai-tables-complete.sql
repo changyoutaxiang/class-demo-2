@@ -7,7 +7,7 @@ CREATE INDEX IF NOT EXISTS idx_ai_conversations_created_at ON ai_conversations(c
 CREATE INDEX IF NOT EXISTS idx_ai_conversations_last_message_at ON ai_conversations(last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_created ON ai_conversations(user_id, created_at DESC);
 
--- 2. ai_messages 表的索引
+-- 2. ai_messages 表的索引（注意：ai_messages表没有user_id字段，通过conversation_id关联）
 CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation_id ON ai_messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_ai_messages_created_at ON ai_messages(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_messages_role ON ai_messages(role);
