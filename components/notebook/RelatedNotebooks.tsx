@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ExternalLink } from 'lucide-react';
+import { Loader2, FileText, ExternalLink, ThumbsUp, BookOpen, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { NotebookType } from '@/types/notebook';
+import { toast } from 'sonner';
 
 interface RelatedNotebook {
   id: string;
@@ -46,6 +47,7 @@ export function RelatedNotebooks({
   const [relatedNotebooks, setRelatedNotebooks] = useState<RelatedNotebook[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [feedbackStates, setFeedbackStates] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
     async function fetchRelatedNotebooks() {
@@ -82,6 +84,59 @@ export function RelatedNotebooks({
       fetchRelatedNotebooks();
     }
   }, [notebookId, limit, similarityThreshold]);
+
+  // 处理反馈
+  const handleFeedback = async (
+    recommendedId: string,
+    feedbackType: 'accepted' | 'referenced' | 'rejected',
+    similarityScore: number
+  ) => {
+    try {
+      const response = await fetch('/api/recommendations/feedback', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recommendation_type: 'notebook',
+          source_entity_type: 'notebook',
+          source_entity_id: notebookId,
+          recommended_entity_id: recommendedId,
+          similarity_score: similarityScore,
+          feedback_type: feedbackType,
+          feedback_context: {
+            position: relatedNotebooks.findIndex((n) => n.id === recommendedId) + 1,
+            page: 'notebook_detail',
+            action: 'feedback_button',
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || '反馈提交失败');
+      }
+
+      const data = await response.json();
+
+      // 更新反馈状态
+      setFeedbackStates((prev) => ({
+        ...prev,
+        [recommendedId]: feedbackType,
+      }));
+
+      // 显示反馈消息
+      const messages = {
+        accepted: '已标记为采纳 👍',
+        referenced: '已标记为参考 📖',
+        rejected: '已标记为无关 ❌',
+      };
+      toast.success(messages[feedbackType]);
+    } catch (err) {
+      console.error('Failed to submit feedback:', err);
+      toast.error(err instanceof Error ? err.message : '反馈提交失败');
+    }
+  };
 
   if (isLoading) {
     return (
@@ -150,37 +205,97 @@ export function RelatedNotebooks({
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
-          {relatedNotebooks.map((notebook) => (
-            <Link
-              key={notebook.id}
-              href={`/notebooks/${notebook.id}`}
-              className="block group"
-            >
-              <div className="p-3 rounded-lg border hover:border-primary hover:bg-accent/50 transition-all">
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <h3 className="font-medium text-sm group-hover:text-primary transition-colors line-clamp-1">
-                    {notebook.title}
-                  </h3>
-                  <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                </div>
-                
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                    {typeLabels[notebook.type] || notebook.type}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    相似度: {(notebook.similarity_score * 100).toFixed(0)}%
-                  </span>
-                </div>
+          {relatedNotebooks.map((notebook) => {
+            const currentFeedback = feedbackStates[notebook.id];
+            return (
+              <div
+                key={notebook.id}
+                className="p-3 rounded-lg border hover:border-primary hover:bg-accent/50 transition-all"
+              >
+                <Link
+                  href={`/notebooks/${notebook.id}`}
+                  className="block group"
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <h3 className="font-medium text-sm group-hover:text-primary transition-colors line-clamp-1">
+                      {notebook.title}
+                    </h3>
+                    <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                  </div>
 
-                {notebook.snippet && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">
-                    {notebook.snippet}
-                  </p>
-                )}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                      {typeLabels[notebook.type] || notebook.type}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      相似度: {(notebook.similarity_score * 100).toFixed(0)}%
+                    </span>
+                  </div>
+
+                  {notebook.snippet && (
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      {notebook.snippet}
+                    </p>
+                  )}
+                </Link>
+
+                {/* 反馈按钮 */}
+                <div className="flex items-center gap-1 mt-3 pt-3 border-t">
+                  <span className="text-xs text-muted-foreground mr-2">
+                    这个推荐对你有帮助吗？
+                  </span>
+                  <Button
+                    variant={currentFeedback === 'accepted' ? 'default' : 'ghost'}
+                    size="sm"
+                    className={cn(
+                      'h-7 px-2 text-xs',
+                      currentFeedback === 'accepted' && 'bg-green-600 hover:bg-green-700'
+                    )}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleFeedback(notebook.id, 'accepted', notebook.similarity_score);
+                    }}
+                    disabled={!!currentFeedback}
+                  >
+                    <ThumbsUp className="h-3 w-3 mr-1" />
+                    采纳
+                  </Button>
+                  <Button
+                    variant={currentFeedback === 'referenced' ? 'default' : 'ghost'}
+                    size="sm"
+                    className={cn(
+                      'h-7 px-2 text-xs',
+                      currentFeedback === 'referenced' && 'bg-blue-600 hover:bg-blue-700'
+                    )}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleFeedback(notebook.id, 'referenced', notebook.similarity_score);
+                    }}
+                    disabled={!!currentFeedback}
+                  >
+                    <BookOpen className="h-3 w-3 mr-1" />
+                    参考
+                  </Button>
+                  <Button
+                    variant={currentFeedback === 'rejected' ? 'default' : 'ghost'}
+                    size="sm"
+                    className={cn(
+                      'h-7 px-2 text-xs',
+                      currentFeedback === 'rejected' && 'bg-red-600 hover:bg-red-700'
+                    )}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleFeedback(notebook.id, 'rejected', notebook.similarity_score);
+                    }}
+                    disabled={!!currentFeedback}
+                  >
+                    <X className="h-3 w-3 mr-1" />
+                    无关
+                  </Button>
+                </div>
               </div>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>
