@@ -77,7 +77,7 @@ BEGIN
       3
     ) AS similarity,
     t.solution,
-    t.assigned_to AS assignee_id,
+    t.user_id AS assignee_id,
     u.full_name AS assignee_name,
     u.avatar_url AS assignee_avatar,
     t.project_id,
@@ -92,7 +92,7 @@ BEGIN
     COUNT(DISTINCT st.id) AS subtask_count,
     ARRAY_AGG(DISTINCT tt.name) FILTER (WHERE tt.name IS NOT NULL) AS tags
   FROM tasks t
-  LEFT JOIN users u ON u.id = t.assigned_to
+  LEFT JOIN users u ON u.id = t.user_id
   LEFT JOIN projects p ON p.id = t.project_id
   LEFT JOIN subtasks st ON st.task_id = t.id AND st.status != 'deleted'
   LEFT JOIN task_tags tt ON tt.task_id = t.id
@@ -104,7 +104,7 @@ BEGIN
     AND (filter_project_id IS NULL OR t.project_id = filter_project_id)
     AND (1 - (t.description_embedding_v4 <=> query_embedding)) >= match_threshold
   GROUP BY t.id, t.name, t.description, t.status, t.priority, t.solution,
-           t.assigned_to, u.full_name, u.avatar_url, t.project_id, p.name,
+           t.user_id, u.full_name, u.avatar_url, t.project_id, p.name,
            t.created_at, t.completed_at, t.description_embedding_v4
   ORDER BY t.description_embedding_v4 <=> query_embedding ASC
   LIMIT match_count;
@@ -137,7 +137,7 @@ BEGIN
     -- 查找相似的历史任务
     SELECT
       t.id AS task_id,
-      t.assigned_to AS assignee_id,
+      t.user_id AS assignee_id,
       ROUND((1 - (t.description_embedding_v4 <=> query_embedding))::DECIMAL, 3) AS similarity,
       CASE
         WHEN t.completed_at IS NOT NULL AND t.created_at IS NOT NULL
@@ -153,7 +153,7 @@ BEGIN
       t.created_by = recommend_task_assignees_v4.user_id
       AND t.description_embedding_v4 IS NOT NULL
       AND t.status != 'deleted'
-      AND t.assigned_to IS NOT NULL
+      AND t.user_id IS NOT NULL
       AND (filter_project_id IS NULL OR t.project_id = filter_project_id)
       AND (1 - (t.description_embedding_v4 <=> query_embedding)) >= 0.65  -- 最低相似度要求
     ORDER BY t.description_embedding_v4 <=> query_embedding ASC
@@ -264,9 +264,9 @@ CREATE INDEX IF NOT EXISTS idx_tasks_created_by_status
 ON tasks (created_by, status)
 WHERE status != 'deleted';
 
-CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to
-ON tasks (assigned_to)
-WHERE assigned_to IS NOT NULL AND status != 'deleted';
+CREATE INDEX IF NOT EXISTS idx_tasks_user_id_status
+ON tasks (user_id, status)
+WHERE user_id IS NOT NULL AND status != 'deleted';
 
 CREATE INDEX IF NOT EXISTS idx_tasks_project_id_status
 ON tasks (project_id, status)
@@ -369,7 +369,7 @@ BEGIN
   RAISE NOTICE '⚡ 索引：';
   RAISE NOTICE '  ✓ idx_tasks_embedding_v4_hnsw - HNSW 向量索引';
   RAISE NOTICE '  ✓ idx_tasks_created_by_status - 用户状态复合索引';
-  RAISE NOTICE '  ✓ idx_tasks_assigned_to - 负责人索引';
+  RAISE NOTICE '  ✓ idx_tasks_user_id_status - 负责人状态组合索引';
   RAISE NOTICE '  ✓ idx_tasks_project_id_status - 项目状态复合索引';
   RAISE NOTICE '';
   RAISE NOTICE '📊 查看统计: SELECT * FROM task_embedding_stats;';
