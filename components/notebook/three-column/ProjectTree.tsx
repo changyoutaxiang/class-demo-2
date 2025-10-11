@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNotebookStore } from '@/store/notebookStore';
@@ -310,7 +310,11 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
 
         {hasChildren && isExpanded && (
           <div className="ml-2">
-            {node.children!.map((child) => renderNode(child, level + 1))}
+            {node.children!.map((child) => (
+              <React.Fragment key={child.id}>
+                {renderNode(child, level + 1)}
+              </React.Fragment>
+            ))}
           </div>
         )}
       </div>
