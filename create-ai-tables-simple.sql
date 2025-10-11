@@ -102,44 +102,29 @@ FROM information_schema.tables
 WHERE table_name LIKE 'ai_%' AND table_schema = 'public';
 
 -- 验证列是否存在
-SELECT
-    'ai_conversations columns' as table_name,
-    COUNT(*) as column_count,
-    STRING_AGG(column_name, ', ') as columns
+SELECT 'ai_conversations' as table_name, COUNT(*) as column_count,
+       STRING_AGG(column_name, ', ' ORDER BY ordinal_position) as columns
 FROM information_schema.columns
 WHERE table_name = 'ai_conversations' AND table_schema = 'public'
-GROUP BY 'ai_conversations columns'
 UNION ALL
-SELECT
-    'ai_messages columns' as table_name,
-    COUNT(*) as column_count,
-    STRING_AGG(column_name, ', ') as columns
+SELECT 'ai_messages' as table_name, COUNT(*) as column_count,
+       STRING_AGG(column_name, ', ' ORDER BY ordinal_position) as columns
 FROM information_schema.columns
 WHERE table_name = 'ai_messages' AND table_schema = 'public'
-GROUP BY 'ai_messages columns'
 UNION ALL
-SELECT
-    'ai_generation_logs columns' as table_name,
-    COUNT(*) as column_count,
-    STRING_AGG(column_name, ', ') as columns
+SELECT 'ai_generation_logs' as table_name, COUNT(*) as column_count,
+       STRING_AGG(column_name, ', ' ORDER BY ordinal_position) as columns
 FROM information_schema.columns
 WHERE table_name = 'ai_generation_logs' AND table_schema = 'public'
-GROUP BY 'ai_generation_logs columns'
 UNION ALL
-SELECT
-    'ai_feature_configs columns' as table_name,
-    COUNT(*) as column_count,
-    STRING_AGG(column_name, ', ') as columns
+SELECT 'ai_feature_configs' as table_name, COUNT(*) as column_count,
+       STRING_AGG(column_name, ', ' ORDER BY ordinal_position) as columns
 FROM information_schema.columns
 WHERE table_name = 'ai_feature_configs' AND table_schema = 'public'
-GROUP BY 'ai_feature_configs columns'
 UNION ALL
-SELECT
-    'ai_available_models columns' as table_name,
-    COUNT(*) as column_count,
-    STRING_AGG(column_name, ', ') as columns
+SELECT 'ai_available_models' as table_name, COUNT(*) as column_count,
+       STRING_AGG(column_name, ', ' ORDER BY ordinal_position) as columns
 FROM information_schema.columns
-WHERE table_name = 'ai_available_models' AND table_schema = 'public'
-GROUP BY 'ai_available_models columns';
+WHERE table_name = 'ai_available_models' AND table_schema = 'public';
 
 -- 如果这一步成功，请告诉我，然后我们继续创建索引和策略。

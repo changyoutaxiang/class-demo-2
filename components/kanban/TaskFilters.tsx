@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -10,11 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Filter, Plus, X } from "lucide-react";
+import { Filter, Plus } from "lucide-react";
 
 interface TaskFiltersProps {
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
   selectedGroup: string;
   onGroupChange: (group: string) => void;
   projectGroups: any[];
@@ -26,8 +23,6 @@ interface TaskFiltersProps {
 }
 
 export function TaskFilters({
-  searchQuery,
-  onSearchChange,
   selectedGroup,
   onGroupChange,
   projectGroups,
@@ -41,29 +36,9 @@ export function TaskFilters({
 
   return (
     <div className="space-y-3">
-      {/* 第一行：搜索框 + 新建按钮 */}
-      <div className="flex gap-3 items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 pointer-events-none" />
-          <Input
-            type="search"
-            placeholder="搜索任务..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-10 bg-[#1e293b] border-[#475569] text-white placeholder-gray-400 transition-colors focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6]"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => onSearchChange('')}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-              aria-label="清除搜索"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {projectId && (
+      {/* 新建按钮 */}
+      {projectId && (
+        <div className="flex justify-end">
           <Button
             onClick={onCreateTask}
             className="bg-[#3b82f6] hover:bg-[#2563eb] text-white min-h-[44px] min-w-[44px] sm:min-w-auto whitespace-nowrap shrink-0"
@@ -72,10 +47,10 @@ export function TaskFilters({
             <Plus className="h-5 w-5 sm:h-4 sm:w-4 sm:mr-2" />
             <span className="hidden sm:inline">新建任务</span>
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* 第二行：筛选器 */}
+      {/* 筛选器 */}
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
         <Select value={selectedGroup} onValueChange={onGroupChange}>
           <SelectTrigger className="w-full sm:w-auto sm:min-w-[180px] bg-[#1e293b] border-[#475569] text-white">

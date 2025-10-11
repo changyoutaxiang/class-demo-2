@@ -52,7 +52,6 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   // 状态管理
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
   const [projectGroups, setProjectGroups] = useState<any[]>([]);
   const [selectedProject, setSelectedProject] = useState<string>(projectId || '');
   const [projectDetails, setProjectDetails] = useState<any>(null);
@@ -290,14 +289,8 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
 
   // ✅ 过滤任务 - 使用useCallback缓存
   const filterTasks = useCallback((columnTasks: any[]) => {
-    return columnTasks.filter((task: any) => {
-      const matchesSearch =
-        task.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.description?.toLowerCase().includes(searchQuery.toLowerCase());
-
-      return matchesSearch;
-    });
-  }, [searchQuery]);
+    return columnTasks;
+  }, []);
 
   // 处理创建任务
   const handleCreateTask = async () => {
@@ -475,18 +468,8 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   return (
     <ContextMenuProvider>
       <div className="space-y-6">
-        {/* 页面标题 */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex-1">
-            <h2 className="text-3xl font-bold text-white">看板视图</h2>
-            <p className="text-gray-400 mt-1">拖拽任务卡片更新状态</p>
-          </div>
-        </div>
-
         {/* 筛选栏和操作按钮 */}
         <TaskFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           selectedGroup={selectedGroup}
           onGroupChange={setSelectedGroup}
           projectGroups={projectGroups}
