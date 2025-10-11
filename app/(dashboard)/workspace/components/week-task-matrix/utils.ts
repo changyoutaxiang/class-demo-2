@@ -103,9 +103,9 @@ export interface UrgencyLabel {
 /**
  * 获取紧急程度标签
  *
- * 根据距离截止日期的天数,返回相应的紧急程度标签和颜色
+ * 根据距离完成日期的天数,返回相应的紧急程度标签和颜色
  *
- * @param dueDate 截止日期字符串
+ * @param dueDate 完成日期字符串
  * @returns 紧急程度标签配置
  */
 export function getUrgencyLabel(dueDate: string): UrgencyLabel {

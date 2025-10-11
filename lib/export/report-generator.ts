@@ -526,7 +526,7 @@ export class ReportGenerator {
       { width: 10 }, // 优先级
       { width: 15 }, // 负责人
       { width: 15 }, // 开始日期
-      { width: 15 }, // 截止日期
+      { width: 15 }, // 完成日期
       { width: 10 }, // 进度
     ];
 
@@ -683,7 +683,7 @@ export class ReportGenerator {
           }
 
           if (task.due_date) {
-            markdown += `   - 截止日期: ${format(
+            markdown += `   - 完成日期: ${format(
               parseISO(task.due_date),
               "yyyy-MM-dd",
               { locale: zhCN }

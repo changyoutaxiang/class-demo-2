@@ -17,7 +17,7 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task }: TaskCardProps) {
-  // 计算距离截止日期的天数
+  // 计算距离完成日期的天数
   const daysUntilDue = differenceInDays(new Date(task.dueDate), new Date());
 
   // 获取状态颜色和图标

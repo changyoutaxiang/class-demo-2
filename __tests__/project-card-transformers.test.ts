@@ -166,7 +166,7 @@ describe('projectToCardSummary', () => {
 
     const result = projectToCardSummary(project as Project);
 
-    // 应该包含所有进行中的任务，按截止日期排序
+    // 应该包含所有进行中的任务，按完成日期排序
     expect(result.inProgressTasks).toHaveLength(2);
     expect(result.inProgressTasks[0].id).toBe('task-2'); // 最近的在前
     expect(result.inProgressTasks[0].title).toBe('任务2');

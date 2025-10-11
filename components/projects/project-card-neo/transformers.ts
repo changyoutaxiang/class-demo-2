@@ -73,7 +73,7 @@ const selectInProgressTasks = (tasks?: Task[] | null): ProjectCardSummary["inPro
   // 筛选出所有"进行中"的任务
   const inProgressTasks = tasks.filter((task) => task.status === "in_progress");
 
-  // 按截止日期排序（有截止日期的排在前面）
+  // 按完成日期排序（有完成日期的排在前面）
   const sorted = inProgressTasks.sort((a, b) => {
     if (!a.due_date && !b.due_date) return 0;
     if (!a.due_date) return 1;

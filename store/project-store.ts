@@ -8,7 +8,7 @@ import { Tables, TablesInsert, TablesUpdate, Json } from '@/lib/supabase/databas
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type DbProject = Tables<'projects'>;
 type DbProjectInsert = TablesInsert<'projects'>;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 type DbProjectUpdate = TablesUpdate<'projects'>;
 
 // 辅助函数：标准化项目数据（处理字段兼容性）
@@ -237,9 +237,9 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         cost_performance,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         budget_detail,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         okr_key_results,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         risk_register,
         ...dbFields
       } = updates;
