@@ -240,64 +240,87 @@ ALTER TABLE ai_feature_configs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_available_models ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================================
--- 8. 创建RLS策略
+-- 8. 创建RLS策略 (安全创建，先删除再创建)
 -- ============================================================================
 
--- ai_conversations 策略
-CREATE POLICY "用户可以查看自己的对话" ON ai_conversations
-    FOR SELECT USING (auth.uid() = user_id);
+-- 使用 DO 块安全地创建RLS策略
+DO $$
+BEGIN
+    -- 删除可能存在的策略，然后重新创建
 
-CREATE POLICY "用户可以创建自己的对话" ON ai_conversations
-    FOR INSERT WITH CHECK (auth.uid() = user_id);
+    -- ai_conversations 策略
+    DROP POLICY IF EXISTS "用户可以查看自己的对话" ON ai_conversations;
+    DROP POLICY IF EXISTS "用户可以创建自己的对话" ON ai_conversations;
+    DROP POLICY IF EXISTS "用户可以更新自己的对话" ON ai_conversations;
+    DROP POLICY IF EXISTS "用户可以删除自己的对话" ON ai_conversations;
 
-CREATE POLICY "用户可以更新自己的对话" ON ai_conversations
-    FOR UPDATE USING (auth.uid() = user_id);
+    CREATE POLICY "用户可以查看自己的对话" ON ai_conversations
+        FOR SELECT USING (auth.uid() = user_id);
 
-CREATE POLICY "用户可以删除自己的对话" ON ai_conversations
-    FOR DELETE USING (auth.uid() = user_id);
+    CREATE POLICY "用户可以创建自己的对话" ON ai_conversations
+        FOR INSERT WITH CHECK (auth.uid() = user_id);
 
--- ai_messages 策略
-CREATE POLICY "用户可以查看自己对话的消息" ON ai_messages
-    FOR SELECT USING (
-        EXISTS (
-            SELECT 1 FROM ai_conversations
-            WHERE id = ai_messages.conversation_id
-            AND user_id = auth.uid()
-        )
-    );
+    CREATE POLICY "用户可以更新自己的对话" ON ai_conversations
+        FOR UPDATE USING (auth.uid() = user_id);
 
-CREATE POLICY "用户可以在自己的对话中添加消息" ON ai_messages
-    FOR INSERT WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM ai_conversations
-            WHERE id = conversation_id
-            AND user_id = auth.uid()
-        )
-    );
+    CREATE POLICY "用户可以删除自己的对话" ON ai_conversations
+        FOR DELETE USING (auth.uid() = user_id);
 
--- ai_generation_logs 策略
-CREATE POLICY "用户可以查看自己的生成日志" ON ai_generation_logs
-    FOR SELECT USING (auth.uid() = user_id);
+    -- ai_messages 策略
+    DROP POLICY IF EXISTS "用户可以查看自己对话的消息" ON ai_messages;
+    DROP POLICY IF EXISTS "用户可以在自己的对话中添加消息" ON ai_messages;
 
-CREATE POLICY "用户可以创建自己的生成日志" ON ai_generation_logs
-    FOR INSERT WITH CHECK (auth.uid() = user_id);
+    CREATE POLICY "用户可以查看自己对话的消息" ON ai_messages
+        FOR SELECT USING (
+            EXISTS (
+                SELECT 1 FROM ai_conversations
+                WHERE id = ai_messages.conversation_id
+                AND user_id = auth.uid()
+            )
+        );
 
--- ai_feature_configs 策略
-CREATE POLICY "用户可以查看自己的功能配置" ON ai_feature_configs
-    FOR SELECT USING (auth.uid() = user_id);
+    CREATE POLICY "用户可以在自己的对话中添加消息" ON ai_messages
+        FOR INSERT WITH CHECK (
+            EXISTS (
+                SELECT 1 FROM ai_conversations
+                WHERE id = conversation_id
+                AND user_id = auth.uid()
+            )
+        );
 
-CREATE POLICY "用户可以创建自己的功能配置" ON ai_feature_configs
-    FOR INSERT WITH CHECK (auth.uid() = user_id);
+    -- ai_generation_logs 策略
+    DROP POLICY IF EXISTS "用户可以查看自己的生成日志" ON ai_generation_logs;
+    DROP POLICY IF EXISTS "用户可以创建自己的生成日志" ON ai_generation_logs;
 
-CREATE POLICY "用户可以更新自己的功能配置" ON ai_feature_configs
-    FOR UPDATE USING (auth.uid() = user_id);
+    CREATE POLICY "用户可以查看自己的生成日志" ON ai_generation_logs
+        FOR SELECT USING (auth.uid() = user_id);
 
--- ai_available_models 策略 (所有人都可以查看)
-CREATE POLICY "所有人都可以查看可用模型" ON ai_available_models
-    FOR SELECT USING (true);
+    CREATE POLICY "用户可以创建自己的生成日志" ON ai_generation_logs
+        FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+    -- ai_feature_configs 策略
+    DROP POLICY IF EXISTS "用户可以查看自己的功能配置" ON ai_feature_configs;
+    DROP POLICY IF EXISTS "用户可以创建自己的功能配置" ON ai_feature_configs;
+    DROP POLICY IF EXISTS "用户可以更新自己的功能配置" ON ai_feature_configs;
+
+    CREATE POLICY "用户可以查看自己的功能配置" ON ai_feature_configs
+        FOR SELECT USING (auth.uid() = user_id);
+
+    CREATE POLICY "用户可以创建自己的功能配置" ON ai_feature_configs
+        FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+    CREATE POLICY "用户可以更新自己的功能配置" ON ai_feature_configs
+        FOR UPDATE USING (auth.uid() = user_id);
+
+    -- ai_available_models 策略 (所有人都可以查看)
+    DROP POLICY IF EXISTS "所有人都可以查看可用模型" ON ai_available_models;
+
+    CREATE POLICY "所有人都可以查看可用模型" ON ai_available_models
+        FOR SELECT USING (true);
+END $$;
 
 -- ============================================================================
--- 9. 创建触发器：自动更新 updated_at
+-- 9. 创建触发器：自动更新 updated_at (安全创建)
 -- ============================================================================
 
 -- 更新触发器函数
@@ -309,29 +332,42 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- 为所有需要的表添加触发器
-CREATE TRIGGER trigger_ai_conversations_updated_at
-    BEFORE UPDATE ON ai_conversations
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+-- 使用 DO 块安全地创建触发器
+DO $$
+BEGIN
+    -- 删除可能存在的触发器，然后重新创建
 
-CREATE TRIGGER trigger_ai_generation_logs_updated_at
-    BEFORE UPDATE ON ai_generation_logs
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    -- ai_conversations 触发器
+    DROP TRIGGER IF EXISTS trigger_ai_conversations_updated_at ON ai_conversations;
+    CREATE TRIGGER trigger_ai_conversations_updated_at
+        BEFORE UPDATE ON ai_conversations
+        FOR EACH ROW
+        EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER trigger_ai_feature_configs_updated_at
-    BEFORE UPDATE ON ai_feature_configs
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    -- ai_generation_logs 触发器
+    DROP TRIGGER IF EXISTS trigger_ai_generation_logs_updated_at ON ai_generation_logs;
+    CREATE TRIGGER trigger_ai_generation_logs_updated_at
+        BEFORE UPDATE ON ai_generation_logs
+        FOR EACH ROW
+        EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER trigger_ai_available_models_updated_at
-    BEFORE UPDATE ON ai_available_models
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
+    -- ai_feature_configs 触发器
+    DROP TRIGGER IF EXISTS trigger_ai_feature_configs_updated_at ON ai_feature_configs;
+    CREATE TRIGGER trigger_ai_feature_configs_updated_at
+        BEFORE UPDATE ON ai_feature_configs
+        FOR EACH ROW
+        EXECUTE FUNCTION update_updated_at_column();
+
+    -- ai_available_models 触发器
+    DROP TRIGGER IF EXISTS trigger_ai_available_models_updated_at ON ai_available_models;
+    CREATE TRIGGER trigger_ai_available_models_updated_at
+        BEFORE UPDATE ON ai_available_models
+        FOR EACH ROW
+        EXECUTE FUNCTION update_updated_at_column();
+END $$;
 
 -- ============================================================================
--- 10. 创建触发器：自动更新对话统计信息
+-- 10. 创建触发器：自动更新对话统计信息 (安全创建)
 -- ============================================================================
 
 -- 更新对话统计的触发器函数
@@ -349,11 +385,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- 创建触发器
-CREATE TRIGGER trigger_update_conversation_stats
-    AFTER INSERT ON ai_messages
-    FOR EACH ROW
-    EXECUTE FUNCTION update_conversation_stats_on_message_insert();
+-- 使用 DO 块安全地创建触发器
+DO $$
+BEGIN
+    -- 删除可能存在的触发器，然后重新创建
+    DROP TRIGGER IF EXISTS trigger_update_conversation_stats ON ai_messages;
+
+    CREATE TRIGGER trigger_update_conversation_stats
+        AFTER INSERT ON ai_messages
+        FOR EACH ROW
+        EXECUTE FUNCTION update_conversation_stats_on_message_insert();
+END $$;
 
 -- ============================================================================
 -- 11. 插入默认的可用模型
