@@ -10,7 +10,6 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
-  Sparkles,
   BookTemplate,
   Archive,
   X,
@@ -853,35 +852,9 @@ function ProjectsContent() {
                     } ${groupStyles.icon}`}
                   />
                   <div className="flex-1 min-w-0">
-                    <h3 className={`text-lg ${groupStyles.text} flex items-center gap-2`}>
+                    <h3 className={`text-lg ${groupStyles.text}`}>
                       {group.name}
-                      {isImportantGroup(group.name) && (
-                        <span className="flex items-center gap-1">
-                          <groupStyles.bgIcon className="h-4 w-4" />
-                          <span className="text-xs text-purple-300">重点项目</span>
-                        </span>
-                      )}
-                      {!isImportantGroup(group.name) && (
-                        <span className="flex items-center gap-1 opacity-70">
-                          <groupStyles.bgIcon className="h-3 w-3" />
-                          <span className="text-xs opacity-80">{groupStyles.badgeText}</span>
-                        </span>
-                      )}
                     </h3>
-                    {isImportantGroup(group.name) && (
-                      <div className="text-xs text-purple-300 opacity-80">
-                        {groupProjects.filter(p => p.priority === 'urgent').length > 0 && (
-                          <span className="flex items-center gap-1 mr-2">
-                            <AlertCircle className="h-3 w-3" />
-                            {groupProjects.filter(p => p.priority === 'urgent').length} 个紧急项目
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1">
-                          <Target className="h-3 w-3" />
-                          战略优先级
-                        </span>
-                      </div>
-                    )}
                   </div>
                   <Badge variant="secondary" className={groupStyles.badge}>
                     {groupProjects.length} 个项目
