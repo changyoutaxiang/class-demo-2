@@ -558,6 +558,43 @@ function ProjectsContent() {
         okr_key_results: parseKeyResults(formData.okr_key_results_text),
         risk_register: parseRisks(formData.risk_register_text),
       };
+
+      // ✅ 乐观更新：立即更新本地状态，避免整页重新加载
+      setProjects(prev => prev.map(p => {
+        if (p.id === selectedProject.id) {
+          // 类型安全的预算值转换
+          const budgetValue = typeof projectData.budget === 'string'
+            ? parseFloat(projectData.budget)
+            : typeof projectData.budget === 'number'
+            ? projectData.budget
+            : null;
+          const actualCostValue = typeof projectData.actual_cost === 'string'
+            ? parseFloat(projectData.actual_cost)
+            : typeof projectData.actual_cost === 'number'
+            ? projectData.actual_cost
+            : null;
+
+          return {
+            ...p,
+            ...projectData,
+            // 更新预算相关字段
+            budget: budgetValue,
+            total_budget: budgetValue,
+            actual_cost: actualCostValue,
+            // 完整同步 budget_detail 对象（保留所有必要字段）
+            budget_detail: p.budget_detail ? {
+              id: p.budget_detail.id,
+              project_id: p.budget_detail.project_id,
+              total_budget: budgetValue,
+              actual_cost: actualCostValue,
+              created_at: p.budget_detail.created_at,
+              updated_at: new Date().toISOString(),
+            } : undefined,
+          } as Project; // ✅ 明确的类型断言
+        }
+        return p;
+      }));
+
       await updateProject(selectedProject.id, projectData);
       // 同步成员列表 - 添加详细的错误处理和统计
       const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
@@ -639,10 +676,13 @@ function ProjectsContent() {
       setIsEditDialogOpen(false);
       setSelectedProject(null);
       resetForm();
-      await loadData();
+      // ✅ 移除 loadData()：已使用乐观更新，无需重新加载
     } catch (error) {
       console.error("更新项目失败:", error);
       toast.error("更新项目失败，请重试");
+
+      // ❌ 更新失败，回滚乐观更新
+      await loadData();
     } finally {
       setIsSubmitting(false);
     }

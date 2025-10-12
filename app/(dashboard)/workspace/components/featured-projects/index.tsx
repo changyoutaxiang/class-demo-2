@@ -343,6 +343,38 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         risk_register: parseRisks(formData.risk_register_text),
       };
 
+      // ✅ 乐观更新：立即更新本地状态，避免整页刷新
+      setAllProjects(prev => prev.map(p => {
+        if (p.id === selectedProject.id) {
+          // 类型安全的预算值转换
+          const budgetValue = typeof projectData.budget === 'string'
+            ? parseFloat(projectData.budget)
+            : projectData.budget;
+          const actualCostValue = typeof projectData.actual_cost === 'string'
+            ? parseFloat(projectData.actual_cost)
+            : projectData.actual_cost;
+
+          return {
+            ...p,
+            ...projectData,
+            // 更新预算相关字段
+            budget: budgetValue,
+            total_budget: budgetValue,
+            actual_cost: actualCostValue,
+            // 完整同步 budget_detail 对象（保留所有必要字段）
+            budget_detail: p.budget_detail ? {
+              id: p.budget_detail.id,
+              project_id: p.budget_detail.project_id,
+              total_budget: budgetValue,
+              actual_cost: actualCostValue,
+              created_at: p.budget_detail.created_at,
+              updated_at: new Date().toISOString(),
+            } : undefined,
+          } as FeaturedProject;
+        }
+        return p;
+      }));
+
       await updateProject(selectedProject.id, projectData);
 
       // 同步成员列表
@@ -431,10 +463,13 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       setIsEditDialogOpen(false);
       setSelectedProject(null);
       resetForm();
-      refreshProjects();
+      // ✅ 移除 refreshProjects()：已使用乐观更新，无需整页刷新
     } catch (error) {
       console.error("更新项目失败:", error);
       toast.error("更新项目失败，请重试");
+
+      // ❌ 更新失败，回滚乐观更新
+      refreshProjects();
     } finally {
       setIsSubmitting(false);
     }
