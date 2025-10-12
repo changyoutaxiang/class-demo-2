@@ -70,7 +70,7 @@ export async function PUT(
     projectData.updated_at = new Date().toISOString();
 
     // 更新项目基本信息
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("projects")
       .update(projectData)
       .eq("id", id)
@@ -114,7 +114,33 @@ export async function PUT(
       }
     }
 
-    return NextResponse.json(data);
+    // ✅ 修复：重新查询项目数据，包含更新后的预算信息
+    const { data: updatedProject } = await supabase
+      .from("projects")
+      .select(`
+        *,
+        project_budgets(
+          id,
+          total_budget,
+          currency,
+          actual_cost
+        )
+      `)
+      .eq("id", id)
+      .single();
+
+    // 合并预算数据到项目数据
+    const budgetDetail = updatedProject?.project_budgets?.[0];
+    const projectWithBudget = {
+      ...updatedProject,
+      ...(budgetDetail && {
+        budget: budgetDetail.total_budget,
+        actual_cost: budgetDetail.actual_cost,
+        budget_detail: budgetDetail
+      })
+    };
+
+    return NextResponse.json(projectWithBudget);
   } catch (error) {
     console.error("Error updating project:", error);
     return NextResponse.json(
