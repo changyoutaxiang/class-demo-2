@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -13,12 +12,9 @@ import {
   DollarSign,
   Brain,
   Cog,
-  Sparkles,
   Briefcase,
   type LucideIcon,
 } from "lucide-react";
-import { QuickCreatePanel } from "@/components/ai/quick-create-panel";
-import { usePageContext } from "@/contexts/page-context";
 
 // 导航项类型定义
 interface NavItem {
@@ -52,23 +48,9 @@ interface MobileSidebarProps {
 
 export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
   const pathname = usePathname();
-  const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
-  const { currentProjectId, currentProjectName } = usePageContext();
-
-  // AI助手导航项
-  const aiAssistantItem: NavItem = {
-    name: "AI助手",
-    icon: Sparkles,
-    onClick: () => {
-      setIsAIPanelOpen(true);
-      onOpenChange(false); // 关闭侧边栏
-    },
-    showBadge: true
-  };
 
   return (
-    <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="left"
           className="w-[280px] p-0 bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748]"
@@ -103,8 +85,6 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
                 </Link>
               );
             })}
-
-            {/* 已移除：AI助手按钮（仅移除前端入口，保留功能逻辑） */}
           </nav>
 
           <Separator className="bg-white/10" />
@@ -144,15 +124,5 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
           </div>
         </SheetContent>
       </Sheet>
-
-      {/* AI快速创建面板 */}
-      <QuickCreatePanel
-        type="auto"
-        isOpen={isAIPanelOpen}
-        onClose={() => setIsAIPanelOpen(false)}
-        contextProjectId={currentProjectId}
-        contextProjectName={currentProjectName}
-      />
-    </>
   );
 }

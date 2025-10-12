@@ -214,9 +214,9 @@ export const featuredProjectToCardSummary = (
   const taskProgress = taskTotal > 0 ? clamp((taskCompleted / taskTotal) * 100) : 0;
   const timeProgress = calculateTimeProgress(project.startDate ?? undefined, project.endDate ?? undefined);
 
-  // 使用 FeaturedProject 中的预算数据
-  const budgetTotal = project.budget ?? null;
-  const budgetUsed = project.allocatedBudget ?? null;
+  // ✅ 修复：使用 pickBudget 函数统一处理预算数据（与 projectToCardSummary 保持一致）
+  // 将 FeaturedProject 转换为符合 pickBudget 预期的格式
+  const { budgetTotal, budgetUsed } = pickBudget(project as any);
 
   // 提取进行中的任务（与 projectToCardSummary 保持一致）
   const inProgressTasks = project.tasks
