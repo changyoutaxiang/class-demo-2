@@ -548,7 +548,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   }, [router]);
 
   // 空状态处理 - 使用本地状态
-  if (!projects || projects.length === 0) {
+  if (projects.length === 0) {
     // 检查是否是过滤导致的空状态
     const isFilteredEmpty = showOnlyMyProjects && allProjects.length > 0;
 
@@ -597,7 +597,11 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     <>
       <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div
+            className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]"
+            role="list"
+            aria-label="重点项目列表"
+          >
             {projects.map((project: any) => {
               // 获取负责人信息（与项目管理页面保持一致）
               const ownerUser = project.owner ? getUserById(project.owner) : null;
@@ -615,8 +619,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
               });
 
               return (
-                <ProjectCardNeo
-                  key={project.id}
+                <div key={project.id} role="listitem">
+                  <ProjectCardNeo
                   data={summary}
                   onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                   onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
@@ -629,7 +633,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                   }}
                   onTaskClick={handleTaskClick}
                   isTogglingFeatured={togglingFeaturedId === project.id}
-                />
+                  />
+                </div>
               );
             })}
           </div>
