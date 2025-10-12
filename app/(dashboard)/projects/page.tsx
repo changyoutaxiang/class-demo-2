@@ -647,42 +647,74 @@ function ProjectsContent() {
       setIsSubmitting(false);
     }
   };
-  // ✅ 处理删除项目 - 使用useCallback缓存
+  // ✅ 处理删除项目 - 使用乐观更新
   const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!confirm("确定要删除这个项目吗？")) {
       return;
     }
+
+    // 保存旧状态用于回滚
+    const prevProjects = projects;
+
+    // 乐观更新：立即从列表中移除
+    setProjects(prevProjects => prevProjects.filter(p => p.id !== projectId));
+    toast.success("项目删除成功");
+
     try {
       await deleteProject(projectId);
-      toast.success("项目删除成功");
-      await loadData();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("删除项目失败:", error);
-      toast.error("删除项目失败，请重试");
+      // 回滚到之前的状态
+      setProjects(prevProjects);
+      toast.error((error as Error)?.message || "删除项目失败，请重试");
     }
-  }, [loadData]); // ✅ 添加loadData依赖
-  // ✅ 处理切换重点项目状态 - 使用useCallback缓存
+  }, [projects]);
+  // ✅ 处理切换重点项目状态 - 使用乐观更新
   const handleToggleFeatured = useCallback(async (projectId: string, isFeatured: boolean) => {
+    // 乐观更新：立即更新本地状态
+    setProjects(prevProjects =>
+      prevProjects.map(p =>
+        p.id === projectId ? { ...p, is_featured: isFeatured } as Project : p
+      )
+    );
+    toast.success(isFeatured ? "已标记为重点项目" : "已取消重点项目");
+
     try {
       await toggleFeaturedProject(projectId, isFeatured);
-      toast.success(isFeatured ? "已标记为重点项目" : "已取消重点项目");
-      await loadData();
       // 刷新所有路由数据，确保仪表盘立即显示最新的重点项目
       router.refresh();
     } catch (error: unknown) {
       console.error("切换重点项目状态失败:", error);
+      // 回滚：恢复原状态
+      setProjects(prevProjects =>
+        prevProjects.map(p =>
+          p.id === projectId ? { ...p, is_featured: !isFeatured } as Project : p
+        )
+      );
       toast.error((error as Error)?.message || "操作失败，请重试");
     }
-  }, [router, loadData]); // ✅ 添加loadData依赖
+  }, [router]);
 
-  // ✅ 处理切换Category固定状态 - 使用useCallback缓存
+  // ✅ 处理切换Category固定状态 - 使用乐观更新
   const handleToggleCategoryPinned = useCallback(async (projectId: string, isPinned: boolean, groupId: string) => {
+    // 乐观更新：立即更新本地状态
+    setProjects(prevProjects =>
+      prevProjects.map(p =>
+        p.id === projectId ? { ...p, is_category_pinned: isPinned } as Project : p
+      )
+    );
+    toast.success(isPinned ? "已固定到迷你卡片" : "已取消固定");
+
     try {
       await toggleCategoryPinned(projectId, isPinned, groupId);
-      toast.success(isPinned ? "已固定到迷你卡片" : "已取消固定");
-      await loadData();
     } catch (error: unknown) {
       console.error("切换固定状态失败:", error);
+      // 回滚：恢复原状态
+      setProjects(prevProjects =>
+        prevProjects.map(p =>
+          p.id === projectId ? { ...p, is_category_pinned: !isPinned } as Project : p
+        )
+      );
       const errorMessage = (error as Error)?.message || "操作失败，请重试";
       if (errorMessage.includes('最多只能固定4个')) {
         toast.error("此项目组最多只能固定4个项目，请先取消其他固定项目");
@@ -690,21 +722,33 @@ function ProjectsContent() {
         toast.error(errorMessage);
       }
     }
-  }, [loadData]); // ✅ 添加loadData依赖
+  }, []);
 
-  // ✅ 处理归档/恢复项目 - 使用useCallback缓存
+  // ✅ 处理归档/恢复项目 - 使用乐观更新
   const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
+    // 乐观更新：立即更新本地状态
+    setProjects(prevProjects =>
+      prevProjects.map(p =>
+        p.id === projectId ? { ...p, status: isArchived ? 'archived' : 'planning' } as Project : p
+      )
+    );
+    toast.success(isArchived ? "项目已归档" : "项目已恢复");
+
     try {
       await toggleArchiveProject(projectId, isArchived);
-      toast.success(isArchived ? "项目已归档" : "项目已恢复");
-      await loadData();
       // 刷新所有路由数据
       router.refresh();
     } catch (error: unknown) {
       console.error("归档项目失败:", error);
+      // 回滚：恢复原状态
+      setProjects(prevProjects =>
+        prevProjects.map(p =>
+          p.id === projectId ? { ...p, status: isArchived ? 'planning' : 'archived' } as Project : p
+        )
+      );
       toast.error((error as Error)?.message || "操作失败，请重试");
     }
-  }, [router, loadData]); // ✅ 添加loadData依赖
+  }, [router]);
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
     setFormData({
