@@ -301,6 +301,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         is_archived: project.is_archived || false,
         created_by: project.created_by,
         project_group_id: projectGroup?.id || null,
+        group_name: projectGroup?.name || null,  // ✅ 添加：ProjectCardNeo 组件需要此字段
         owner: project.owner,
         okr_objective: project.okr_objective ?? null,
         okr_key_results: okrKeyResults,
