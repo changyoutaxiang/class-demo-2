@@ -22,6 +22,7 @@ import {
   Zap,
   Flame,
   Crown,
+  Pin,
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
@@ -998,11 +999,29 @@ function ProjectsContent() {
                         return (
                           <div
                             key={project.id}
-                            className="flex-shrink-0 w-80 p-2.5 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
+                            className="relative flex-shrink-0 w-80 p-2.5 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
                             onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                           >
+                            {/* 图钉按钮 - 右上角 */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="absolute top-1 right-1 h-6 w-6 text-red-500 hover:text-red-400 hover:bg-red-500/10 z-10"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleToggleCategoryPinned(
+                                  project.id,
+                                  false, // 取消固定
+                                  project.project_group_id
+                                );
+                              }}
+                              title="取消固定"
+                            >
+                              <Pin className="h-3.5 w-3.5 fill-current" />
+                            </Button>
+
                             {/* 1. 项目名称 + 进度 */}
-                            <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center justify-between gap-2 mb-2 pr-6">
                               <h4 className="text-sm font-semibold text-white truncate flex-1">
                                 {project.name}
                               </h4>
