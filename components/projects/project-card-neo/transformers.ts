@@ -66,22 +66,29 @@ const pickBudget = (project: Project) => {
     (detail && hasValue(detail.actual_cost)) ? detail.actual_cost :
     project.actual_cost ?? 0;
 
-  // 开发环境日志
+  // 开发环境日志 - 详细追踪
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-    console.debug(`[Budget] Project ${project.id}:`, {
-      '预算来源': {
-        'budget_detail?.total_budget': detail?.total_budget,
-        'project.budget': project.budget,
-        'project.total_budget': project.total_budget,
-        '最终budgetTotal': budgetTotal,
-      },
-      '成本来源': {
-        'project.tasks_actual_cost': project.tasks_actual_cost,
-        'budget_detail?.actual_cost': detail?.actual_cost,
-        'project.actual_cost': project.actual_cost,
-        '最终budgetUsed': budgetUsed,
-      },
+    console.group(`[Budget Debug] Project: ${project.name} (${project.id})`);
+    console.log('📦 原始数据:', {
+      'project.tasks_actual_cost': project.tasks_actual_cost,
+      'project.budget_detail': project.budget_detail,
+      'project.actual_cost': project.actual_cost,
+      'project.budget': project.budget,
+      'project.total_budget': project.total_budget,
     });
+    console.log('🔍 hasValue检查:', {
+      'hasValue(tasks_actual_cost)': hasValue(project.tasks_actual_cost),
+      'hasValue(detail?.actual_cost)': detail && hasValue(detail.actual_cost),
+      'hasValue(actual_cost)': hasValue(project.actual_cost),
+    });
+    console.log('✅ 最终结果:', {
+      budgetTotal,
+      budgetUsed,
+      '使用的数据源': hasValue(project.tasks_actual_cost) ? 'tasks_actual_cost' :
+                      (detail && hasValue(detail.actual_cost)) ? 'budget_detail.actual_cost' :
+                      'actual_cost或0'
+    });
+    console.groupEnd();
   }
 
   return {
