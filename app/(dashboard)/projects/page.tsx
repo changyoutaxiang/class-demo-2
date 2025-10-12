@@ -191,9 +191,9 @@ function ProjectsContent() {
       if (process.env.NODE_ENV === 'development' && projectList.length > 0) {
         console.log('[LoadData] 第一个项目的原始数据:', {
           name: projectList[0].name,
-          tasks_actual_cost: projectList[0].tasks_actual_cost,
           budget_detail: projectList[0].budget_detail,
           actual_cost: projectList[0].actual_cost,
+          total_budget: projectList[0].total_budget,
         });
       }
 
