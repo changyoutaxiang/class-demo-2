@@ -248,7 +248,7 @@ function ProjectsContent() {
   const previewProjectsByGroup = useMemo(() => {
     const preview: Record<string, Project[]> = {};
     Object.keys(projectsByGroup).forEach(groupId => {
-      preview[groupId] = projectsByGroup[groupId].slice(0, 3);
+      preview[groupId] = projectsByGroup[groupId].slice(0, 4);
     });
     return preview;
   }, [projectsByGroup]);
