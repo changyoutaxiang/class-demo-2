@@ -598,7 +598,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
         <CardContent className="pt-6">
           <div
-            className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]"
+            className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             role="list"
             aria-label="重点项目列表"
           >
