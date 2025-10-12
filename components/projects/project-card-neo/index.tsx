@@ -149,6 +149,41 @@ const formatBudget = (value?: number | null) => {
   return value.toFixed(0);
 };
 
+/**
+ * 判断预算数据是否有效且值得显示
+ *
+ * 显示规则：
+ * 1. 预算总额必须是有效的正数
+ * 2. 已使用预算必须是有效数字（可以为0）
+ *
+ * @param budgetTotal - 预算总额
+ * @param budgetUsed - 已使用预算
+ * @returns 是否应该显示预算信息
+ */
+const shouldDisplayBudget = (
+  budgetTotal?: number | null,
+  budgetUsed?: number | null
+): boolean => {
+  // 预算总额必须是有效的正数
+  if (
+    typeof budgetTotal !== 'number' ||
+    budgetTotal <= 0 ||
+    Number.isNaN(budgetTotal)
+  ) {
+    return false;
+  }
+
+  // 已使用预算必须是有效数字（允许为0，表示尚未使用）
+  if (
+    typeof budgetUsed !== 'number' ||
+    Number.isNaN(budgetUsed)
+  ) {
+    return false;
+  }
+
+  return true;
+};
+
 interface SectionProps {
   children: React.ReactNode;
   className?: string;
@@ -469,6 +504,9 @@ const ProgressSection = memo(function ProgressSection({ progress, inProgressTask
     ? 'drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]'
     : 'drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]';
 
+  // ✅ 判断是否显示预算信息：使用更严谨的判断逻辑
+  const hasBudget = shouldDisplayBudget(progress.budgetTotal, progress.budgetUsed);
+
   return (
     <Section className="space-y-4 border border-emerald-400/30 bg-emerald-500/5">
       <div className="flex items-center gap-2 mb-3 text-emerald-300">
@@ -497,15 +535,18 @@ const ProgressSection = memo(function ProgressSection({ progress, inProgressTask
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-lg bg-slate-900/40 px-3 py-2 text-xs text-slate-300">
-          <span className="flex items-center gap-1.5">
-            <span>💰</span>
-            <span>预算消耗</span>
-          </span>
-          <span className="text-sm text-slate-100">
-            {formatBudget(progress.budgetUsed)} / {formatBudget(progress.budgetTotal)}
-          </span>
-        </div>
+        {/* 💰 条件渲染预算信息：只有当项目设置了预算（budgetTotal > 0）时才显示 */}
+        {hasBudget && (
+          <div className="flex items-center justify-between rounded-lg bg-slate-900/40 px-3 py-2 text-xs text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <span>💰</span>
+              <span>预算消耗</span>
+            </span>
+            <span className="text-sm text-slate-100">
+              {formatBudget(progress.budgetUsed)} / {formatBudget(progress.budgetTotal)}
+            </span>
+          </div>
+        )}
       </div>
 
       {inProgressTasks.length > 0 && (
