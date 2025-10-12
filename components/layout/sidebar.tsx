@@ -11,6 +11,7 @@ import {
   DollarSign,
   Brain,
   Cog,
+  Sparkles,
   Briefcase,
   Network,
   type LucideIcon,
@@ -39,7 +40,8 @@ const MAIN_NAVIGATION: NavItem[] = [
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
   { name: "看板视图", href: "/kanban", icon: Kanban },
   { name: "成本管理", href: "/budgets", icon: DollarSign },
-  { name: "AI中心", href: "/ai", icon: Brain, showBadge: true },
+  { name: "AI中心", href: "/ai", icon: Brain },
+  { name: "AI助手", href: "/ai/assistant", icon: Sparkles, showBadge: true },
 ];
 
 // 设置导航配置
