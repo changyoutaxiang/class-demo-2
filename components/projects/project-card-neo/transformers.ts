@@ -53,47 +53,40 @@ const hasValue = (val: number | null | undefined): val is number =>
 const pickBudget = (project: Project) => {
   const detail = project.budget_detail;
 
-  // 同一数据源优先策略: 优先使用budget_detail(保证total_budget和actual_cost来自同一表)
-  if (detail && hasValue(detail.total_budget)) {
-    // 开发环境日志
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-      console.debug(`[Budget] Project ${project.id}: 使用 budget_detail`, {
-        total: detail.total_budget,
-        actual: detail.actual_cost ?? 0,
-      });
-    }
-    return {
-      budgetTotal: detail.total_budget,
-      budgetUsed: detail.actual_cost ?? 0,
-    };
-  }
+  // 预算总额优先级: budget_detail > budget > total_budget
+  const budgetTotal =
+    (detail && hasValue(detail.total_budget)) ? detail.total_budget :
+    hasValue(project.budget) ? project.budget :
+    project.total_budget ?? null;
 
-  // 降级: 使用项目基础字段
-  if (hasValue(project.budget)) {
-    // 开发环境日志
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-      console.debug(`[Budget] Project ${project.id}: 使用 project.budget`, {
-        budget: project.budget,
-        tasks_actual: project.tasks_actual_cost,
-        actual: project.actual_cost,
-      });
-    }
-    return {
-      budgetTotal: project.budget,
-      budgetUsed: project.tasks_actual_cost ?? project.actual_cost ?? 0,
-    };
-  }
+  // 实际成本优先级: tasks_actual_cost(任务汇总) > budget_detail.actual_cost > actual_cost
+  // 注意: tasks_actual_cost是从所有任务的actual_cost汇总计算的,最准确
+  const budgetUsed =
+    hasValue(project.tasks_actual_cost) ? project.tasks_actual_cost :
+    (detail && hasValue(detail.actual_cost)) ? detail.actual_cost :
+    project.actual_cost ?? 0;
 
-  // 最后降级: 使用计算字段
+  // 开发环境日志
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-    console.debug(`[Budget] Project ${project.id}: 使用计算字段`, {
-      total: project.total_budget,
-      actual: project.actual_cost,
+    console.debug(`[Budget] Project ${project.id}:`, {
+      '预算来源': {
+        'budget_detail?.total_budget': detail?.total_budget,
+        'project.budget': project.budget,
+        'project.total_budget': project.total_budget,
+        '最终budgetTotal': budgetTotal,
+      },
+      '成本来源': {
+        'project.tasks_actual_cost': project.tasks_actual_cost,
+        'budget_detail?.actual_cost': detail?.actual_cost,
+        'project.actual_cost': project.actual_cost,
+        '最终budgetUsed': budgetUsed,
+      },
     });
   }
+
   return {
-    budgetTotal: project.total_budget ?? null,
-    budgetUsed: project.actual_cost ?? 0,
+    budgetTotal,
+    budgetUsed,
   };
 };
 
