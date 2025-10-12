@@ -863,7 +863,7 @@ function ProjectsContent() {
                 {!isExpanded && hasProjects && (
                   <div className="px-4 pb-4 space-y-3">
                     {/* 项目预览卡片 */}
-                    <div className="flex gap-3 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
+                    <div className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
                       {previewProjectsByGroup[group.id]?.map((project) => {
                         // 计算项目进度：已完成任务 / (总任务数 - 规划中 - 已搁置)
                         const tasks = (project as any).tasks || [];
@@ -879,7 +879,7 @@ function ProjectsContent() {
                         return (
                           <div
                             key={project.id}
-                            className="flex-shrink-0 w-80 p-4 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
+                            className="flex-shrink-0 w-52 p-3 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
                             onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                           >
                             {/* 1. 项目名称 */}
