@@ -124,14 +124,14 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       return allProjects;
     }
 
-    // 过滤出当前用户创建的项目(通过 owner.id 字段)
+    // 过滤出当前用户创建的项目(通过 created_by 字段)
     const userId = user.id;
-    return allProjects.filter(project => project.owner?.id === userId);
+    return allProjects.filter(project => project.created_by === userId);
   }, [allProjects, showOnlyMyProjects, user?.id]); // 只依赖 user.id,避免不必要的重新计算
 
   // 编辑对话框相关状态
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(null);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
 
@@ -370,7 +370,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
               created_at: p.budget_detail.created_at,
               updated_at: new Date().toISOString(),
             } : undefined,
-          } as FeaturedProject;
+          } as Project;
         }
         return p;
       }));
@@ -482,7 +482,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     setTogglingFeaturedId(projectId);
 
     // 如果是取消重点项目，使用乐观更新
-    let previousProjects: FeaturedProject[] = [];
+    let previousProjects: Project[] = [];
     if (isFeatured) {
       // 取消重点项目 - 乐观更新
       setAllProjects(prev => {
