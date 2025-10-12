@@ -851,11 +851,9 @@ function ProjectsContent() {
                       isExpanded ? 'rotate-90' : ''
                     } ${groupStyles.icon}`}
                   />
-                  <div className="flex-1 min-w-0">
-                    <h3 className={`text-lg ${groupStyles.text}`}>
-                      {group.name}
-                    </h3>
-                  </div>
+                  <h3 className={`text-lg ${groupStyles.text}`}>
+                    {group.name}
+                  </h3>
                   <Badge variant="secondary" className={groupStyles.badge}>
                     {groupProjects.length} 个项目
                   </Badge>
