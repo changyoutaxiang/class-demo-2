@@ -14,6 +14,7 @@ import {
   Archive,
   Trash2,
   Zap,
+  Pin,
   Clock,
   AlertTriangle,
   MoreVertical,
@@ -42,6 +43,7 @@ export interface ProjectCardQuickActions {
   onViewNotebook?: () => void;
   onGenerateReport?: () => void;
   onToggleFeatured?: () => void;
+  onToggleCategoryPinned?: () => void;  // 新增：切换Category固定状态
   onEdit?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
@@ -61,6 +63,7 @@ export interface ProjectCardSummary {
     avatar?: string | null;
   } | null;
   isFeatured?: boolean;
+  isCategoryPinned?: boolean;  // 新增：是否固定在Category迷你卡片中
   okrObjective?: string | null;
   okrKeyResults: ProjectKeyResult[];
   documents: Array<{
@@ -180,6 +183,7 @@ const Header = memo(function Header({
     onViewNotebook,
     onGenerateReport,
     onToggleFeatured,
+    onToggleCategoryPinned,
     onEdit,
     onArchive,
     onDelete,
@@ -290,6 +294,29 @@ const Header = memo(function Header({
             </Button>
           ))}
 
+          {/* 图钉按钮：固定到Category迷你卡片（每个组最多4个） */}
+          {onToggleCategoryPinned && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-8 w-8 transition",
+                data.isCategoryPinned
+                  ? "text-blue-400 hover:text-blue-300"
+                  : "text-slate-400 hover:text-blue-300"
+              )}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleCategoryPinned();
+              }}
+              title={data.isCategoryPinned ? "取消固定到迷你卡片" : "固定到迷你卡片（此组最多4个）"}
+            >
+              <Pin className={cn("h-4 w-4", data.isCategoryPinned ? "fill-current" : undefined)} />
+            </Button>
+          )}
+
+          {/* 闪电按钮：标记为工作台重点项目（全局最多10个） */}
           <Button
             type="button"
             variant="ghost"
@@ -305,7 +332,7 @@ const Header = memo(function Header({
               event.stopPropagation();
               onToggleFeatured?.();
             }}
-            title={data.isFeatured ? "取消重点项目" : "标记为重点项目"}
+            title={data.isFeatured ? "取消工作台重点项目" : "标记为工作台重点项目"}
           >
             {isTogglingFeatured ? (
               <div className="h-4 w-4 animate-spin rounded-full border border-slate-400 border-t-transparent" />

@@ -550,6 +550,79 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
 }
 
 /**
+ * 切换项目在Category迷你卡片中的固定状态
+ *
+ * @param projectId - 项目 ID
+ * @param isPinned - 是否固定在迷你卡片中
+ * @param groupId - 项目所属的组ID（用于检查限制）
+ * @throws {Error} 当超出4个固定项目限制时抛出错误
+ * @returns {Promise<Project>} 更新后的项目数据
+ *
+ * @description
+ * - 每个项目组最多可以固定4个项目到迷你卡片
+ * - 这与 is_featured（工作台重点项目）是独立的功能
+ * - 数据库层有触发器确保限制，这里提前检查提供更好的用户体验
+ *
+ * @example
+ * ```typescript
+ * try {
+ *   await toggleCategoryPinned('project-id', true, 'group-id');
+ *   toast.success('已固定到迷你卡片');
+ * } catch (error) {
+ *   if (error.message.includes('最多只能固定4个')) {
+ *     toast.error('此项目组最多只能固定4个项目，请先取消其他固定项目');
+ *   }
+ * }
+ * ```
+ */
+export async function toggleCategoryPinned(
+  projectId: string,
+  isPinned: boolean,
+  groupId: string
+) {
+  // 如果要固定项目，先检查该项目组的固定项目数量限制
+  if (isPinned) {
+    const { data: pinnedProjects, error: countError } = await supabase
+      .from('projects')
+      .select('id')
+      .eq('project_group_id', groupId)
+      .eq('is_category_pinned', true)
+      .eq('is_archived', false)
+
+    if (countError) {
+      console.error('查询固定项目数量失败:', countError)
+      throw countError
+    }
+
+    // 检查是否已达到4个上限（排除当前项目）
+    const currentPinnedCount = pinnedProjects?.filter(p => p.id !== projectId).length || 0
+    if (currentPinnedCount >= 4) {
+      throw new Error('每个项目组最多只能固定4个项目到迷你卡片，请先取消其他固定项目')
+    }
+  }
+
+  // 更新项目的 is_category_pinned 状态
+  const { data, error } = await supabase
+    .from('projects')
+    .update({ is_category_pinned: isPinned })
+    .eq('id', projectId)
+    .select()
+    .single()
+
+  if (error) {
+    console.error('更新Category固定状态失败:', error)
+    throw error
+  }
+
+  return {
+    ...data,
+    okr_objective: data?.okr_objective ?? null,
+    okr_key_results: parseJsonArray<ProjectKeyResult>(data?.okr_key_results),
+    risk_register: parseJsonArray<ProjectRiskEntry>(data?.risk_register),
+  }
+}
+
+/**
  * 获取所有重点项目（最多3个）
  *
  * @returns {Promise<Project[]>} 重点项目列表，按更新时间倒序排列

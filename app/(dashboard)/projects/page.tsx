@@ -58,6 +58,7 @@ import {
   updateProject,
   deleteProject,
   toggleFeaturedProject,
+  toggleCategoryPinned,
   toggleArchiveProject,
 } from "@/lib/services/projects";
 import {
@@ -264,11 +265,16 @@ function ProjectsContent() {
     return grouped;
   }, [projects, projectGroups, searchQuery]);
 
-  // ✅ 使用useMemo缓存预览项目计算 - 性能优化
+  // ✅ 使用useMemo缓存预览项目计算 - 优先显示已固定的项目
   const previewProjectsByGroup = useMemo(() => {
     const preview: Record<string, Project[]> = {};
     Object.keys(projectsByGroup).forEach(groupId => {
-      preview[groupId] = projectsByGroup[groupId].slice(0, 4);
+      const groupProjects = projectsByGroup[groupId];
+      // 优先显示已固定的项目，然后按更新时间排序
+      const pinnedProjects = groupProjects.filter(p => (p as any).is_category_pinned);
+      const unpinnedProjects = groupProjects.filter(p => !(p as any).is_category_pinned);
+      // 合并：固定的在前，未固定的在后，总共最多4个
+      preview[groupId] = [...pinnedProjects, ...unpinnedProjects].slice(0, 4);
     });
     return preview;
   }, [projectsByGroup]);
@@ -668,6 +674,24 @@ function ProjectsContent() {
       toast.error((error as Error)?.message || "操作失败，请重试");
     }
   }, [router, loadData]); // ✅ 添加loadData依赖
+
+  // ✅ 处理切换Category固定状态 - 使用useCallback缓存
+  const handleToggleCategoryPinned = useCallback(async (projectId: string, isPinned: boolean, groupId: string) => {
+    try {
+      await toggleCategoryPinned(projectId, isPinned, groupId);
+      toast.success(isPinned ? "已固定到迷你卡片" : "已取消固定");
+      await loadData();
+    } catch (error: unknown) {
+      console.error("切换固定状态失败:", error);
+      const errorMessage = (error as Error)?.message || "操作失败，请重试";
+      if (errorMessage.includes('最多只能固定4个')) {
+        toast.error("此项目组最多只能固定4个项目，请先取消其他固定项目");
+      } else {
+        toast.error(errorMessage);
+      }
+    }
+  }, [loadData]); // ✅ 添加loadData依赖
+
   // ✅ 处理归档/恢复项目 - 使用useCallback缓存
   const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
     try {
@@ -1002,6 +1026,13 @@ function ProjectsContent() {
                               onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
                               onToggleFeatured={() =>
                                 void handleToggleFeatured(project.id, !project.is_featured)
+                              }
+                              onToggleCategoryPinned={() =>
+                                void handleToggleCategoryPinned(
+                                  project.id,
+                                  !(project as any).is_category_pinned,
+                                  project.project_group_id
+                                )
                               }
                               onArchive={() =>
                                 void handleArchive(project.id, !project.is_archived)

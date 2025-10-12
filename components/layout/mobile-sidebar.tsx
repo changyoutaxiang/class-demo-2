@@ -10,7 +10,6 @@ import {
   Settings,
   BookOpen,
   DollarSign,
-  Brain,
   Cog,
   Sparkles,
   Briefcase,
@@ -35,7 +34,6 @@ const MAIN_NAVIGATION: NavItem[] = [
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
   { name: "看板视图", href: "/kanban", icon: Kanban },
   { name: "成本管理", href: "/budgets", icon: DollarSign },
-  { name: "AI中心", href: "/ai", icon: Brain },
   { name: "AI助手", href: "/ai/assistant", icon: Sparkles, showBadge: true },
 ];
 
@@ -68,7 +66,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
           {/* 主导航 */}
           <nav className="px-4 py-4 space-y-1">
-            {MAIN_NAVIGATION.map((item: any) => {
+            {MAIN_NAVIGATION.map((item: NavItem) => {
               const isActive = pathname === item.href;
               return (
                 <Link
@@ -95,7 +93,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
           {/* 设置导航 */}
           <nav className="px-4 py-4 space-y-1">
-            {SETTINGS_NAVIGATION.map((item: any) => {
+            {SETTINGS_NAVIGATION.map((item: NavItem) => {
               const isActive = pathname === item.href;
               return (
                 <Link

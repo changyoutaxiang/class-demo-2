@@ -859,12 +859,14 @@ export type Database = {
           content: string | null
           content_embedding: string | null
           content_embedding_v2: string | null
+          content_embedding_v4: string | null
           content_hash: string | null
           content_preview: string | null
           content_type: string | null
           created_at: string | null
           created_by: string | null
           embedding_generated_at: string | null
+          embedding_hash: string | null
           id: string
           is_archived: boolean | null
           is_favorite: boolean | null
@@ -891,12 +893,14 @@ export type Database = {
           content?: string | null
           content_embedding?: string | null
           content_embedding_v2?: string | null
+          content_embedding_v4?: string | null
           content_hash?: string | null
           content_preview?: string | null
           content_type?: string | null
           created_at?: string | null
           created_by?: string | null
           embedding_generated_at?: string | null
+          embedding_hash?: string | null
           id?: string
           is_archived?: boolean | null
           is_favorite?: boolean | null
@@ -923,12 +927,14 @@ export type Database = {
           content?: string | null
           content_embedding?: string | null
           content_embedding_v2?: string | null
+          content_embedding_v4?: string | null
           content_hash?: string | null
           content_preview?: string | null
           content_type?: string | null
           created_at?: string | null
           created_by?: string | null
           embedding_generated_at?: string | null
+          embedding_hash?: string | null
           id?: string
           is_archived?: boolean | null
           is_favorite?: boolean | null
@@ -1523,12 +1529,16 @@ export type Database = {
           created_by: string | null
           currency: string | null
           description: string | null
+          description_embedding_v4: string | null
           doc_url: string | null
+          embedding_generated_at: string | null
+          embedding_hash: string | null
           end_date: string | null
           estimated_end_date: string | null
           goals: string | null
           id: string
           is_archived: boolean
+          is_category_pinned: boolean | null
           is_featured: boolean
           name: string
           okr_key_results: Json
@@ -1555,12 +1565,16 @@ export type Database = {
           created_by?: string | null
           currency?: string | null
           description?: string | null
+          description_embedding_v4?: string | null
           doc_url?: string | null
+          embedding_generated_at?: string | null
+          embedding_hash?: string | null
           end_date?: string | null
           estimated_end_date?: string | null
           goals?: string | null
           id?: string
           is_archived?: boolean
+          is_category_pinned?: boolean | null
           is_featured?: boolean
           name: string
           okr_key_results?: Json
@@ -1587,12 +1601,16 @@ export type Database = {
           created_by?: string | null
           currency?: string | null
           description?: string | null
+          description_embedding_v4?: string | null
           doc_url?: string | null
+          embedding_generated_at?: string | null
+          embedding_hash?: string | null
           end_date?: string | null
           estimated_end_date?: string | null
           goals?: string | null
           id?: string
           is_archived?: boolean
+          is_category_pinned?: boolean | null
           is_featured?: boolean
           name?: string
           okr_key_results?: Json
@@ -1683,6 +1701,93 @@ export type Database = {
           created_at?: string | null
           id?: string
           session_title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      recommendation_feedbacks: {
+        Row: {
+          created_at: string | null
+          feedback_context: Json | null
+          feedback_type: string
+          id: string
+          recommendation_type: string
+          recommended_entity_id: string
+          similarity_score: number
+          source_entity_id: string
+          source_entity_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          feedback_context?: Json | null
+          feedback_type: string
+          id?: string
+          recommendation_type: string
+          recommended_entity_id: string
+          similarity_score: number
+          source_entity_id: string
+          source_entity_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          feedback_context?: Json | null
+          feedback_type?: string
+          id?: string
+          recommendation_type?: string
+          recommended_entity_id?: string
+          similarity_score?: number
+          source_entity_id?: string
+          source_entity_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recommendation_quality_metrics: {
+        Row: {
+          acceptance_rate: number | null
+          accepted_count: number | null
+          avg_similarity_score: number | null
+          id: string
+          recommendation_type: string
+          reference_rate: number | null
+          referenced_count: number | null
+          rejected_count: number | null
+          rejection_rate: number | null
+          time_bucket: string
+          total_feedbacks: number | null
+          total_recommendations: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          acceptance_rate?: number | null
+          accepted_count?: number | null
+          avg_similarity_score?: number | null
+          id?: string
+          recommendation_type: string
+          reference_rate?: number | null
+          referenced_count?: number | null
+          rejected_count?: number | null
+          rejection_rate?: number | null
+          time_bucket: string
+          total_feedbacks?: number | null
+          total_recommendations?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          acceptance_rate?: number | null
+          accepted_count?: number | null
+          avg_similarity_score?: number | null
+          id?: string
+          recommendation_type?: string
+          reference_rate?: number | null
+          referenced_count?: number | null
+          rejected_count?: number | null
+          rejection_rate?: number | null
+          time_bucket?: string
+          total_feedbacks?: number | null
+          total_recommendations?: number | null
           updated_at?: string | null
         }
         Relationships: []
@@ -2089,8 +2194,11 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           description: string | null
+          description_embedding_v4: string | null
           doc_url: string | null
           due_date: string | null
+          embedding_generated_at: string | null
+          embedding_hash: string | null
           end_date: string | null
           estimated_cost: number | null
           estimated_hours: number | null
@@ -2116,8 +2224,11 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          description_embedding_v4?: string | null
           doc_url?: string | null
           due_date?: string | null
+          embedding_generated_at?: string | null
+          embedding_hash?: string | null
           end_date?: string | null
           estimated_cost?: number | null
           estimated_hours?: number | null
@@ -2143,8 +2254,11 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
+          description_embedding_v4?: string | null
           doc_url?: string | null
           due_date?: string | null
+          embedding_generated_at?: string | null
+          embedding_hash?: string | null
           end_date?: string | null
           estimated_cost?: number | null
           estimated_hours?: number | null
@@ -2183,76 +2297,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-        ]
-      }
-      three_point_estimates: {
-        Row: {
-          confidence_level: number | null
-          created_at: string | null
-          expected: number
-          id: string
-          most_likely: number
-          optimistic: number
-          pessimistic: number
-          standard_deviation: number
-          subtask_id: string | null
-          task_id: string | null
-          unit: string | null
-          updated_at: string | null
-          variance: number
-        }
-        Insert: {
-          confidence_level?: number | null
-          created_at?: string | null
-          expected: number
-          id?: string
-          most_likely: number
-          optimistic: number
-          pessimistic: number
-          standard_deviation: number
-          subtask_id?: string | null
-          task_id?: string | null
-          unit?: string | null
-          updated_at?: string | null
-          variance: number
-        }
-        Update: {
-          confidence_level?: number | null
-          created_at?: string | null
-          expected?: number
-          id?: string
-          most_likely?: number
-          optimistic?: number
-          pessimistic?: number
-          standard_deviation?: number
-          subtask_id?: string | null
-          task_id?: string | null
-          unit?: string | null
-          updated_at?: string | null
-          variance?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "three_point_estimates_subtask_id_fkey"
-            columns: ["subtask_id"]
-            isOneToOne: false
-            referencedRelation: "subtasks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "three_point_estimates_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "three_point_estimates_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -2389,6 +2433,7 @@ export type Database = {
     Views: {
       notebook_embedding_stats: {
         Row: {
+          active_with_embedding: number | null
           embedding_coverage_percent: number | null
           needs_embedding: number | null
           notebooks_with_embedding: number | null
@@ -2400,11 +2445,12 @@ export type Database = {
       notebook_embedding_stats_v2: {
         Row: {
           needs_embedding: number | null
+          notebooks_with_1024d: number | null
           notebooks_with_1536d: number | null
           notebooks_with_3072d: number | null
           recently_generated: number | null
           total_notebooks: number | null
-          v2_coverage_percent: number | null
+          v4_coverage_percent: number | null
         }
         Relationships: []
       }
@@ -2560,6 +2606,16 @@ export type Database = {
         }
         Relationships: []
       }
+      project_embedding_stats: {
+        Row: {
+          embedding_coverage_percent: number | null
+          needs_embedding: number | null
+          projects_with_embedding: number | null
+          recently_generated: number | null
+          total_projects: number | null
+        }
+        Relationships: []
+      }
       projects_with_creator: {
         Row: {
           actual_end_date: string | null
@@ -2593,6 +2649,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      recommendation_quality_dashboard: {
+        Row: {
+          acceptance_rate_24h_percent: number | null
+          acceptance_rate_percent: number | null
+          accepted_count: number | null
+          avg_similarity_score: number | null
+          feedbacks_24h: number | null
+          recommendation_type: string | null
+          reference_rate_percent: number | null
+          referenced_count: number | null
+          rejected_count: number | null
+          rejection_rate_percent: number | null
+          total_feedbacks: number | null
+        }
+        Relationships: []
+      }
+      task_embedding_stats: {
+        Row: {
+          completed_with_embedding: number | null
+          embedding_coverage_percent: number | null
+          needs_embedding: number | null
+          recently_generated: number | null
+          tasks_with_embedding: number | null
+          total_tasks: number | null
+        }
+        Relationships: []
       }
       tasks_with_creator: {
         Row: {
@@ -2684,6 +2767,70 @@ export type Database = {
         Args: { days_threshold?: number }
         Returns: number
       }
+      find_related_projects_for_notebook_v4: {
+        Args: {
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          created_at: string
+          description: string
+          end_date: string
+          id: string
+          name: string
+          priority: string
+          progress: number
+          similarity: number
+          start_date: string
+          status: string
+          tags: string[]
+          task_count: number
+          updated_at: string
+        }[]
+      }
+      find_related_tasks_for_notebook_v4: {
+        Args: {
+          include_completed?: boolean
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          assignee_id: string
+          assignee_name: string
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          name: string
+          priority: string
+          project_id: string
+          project_name: string
+          similarity: number
+          status: string
+          tags: string[]
+        }[]
+      }
+      get_co_occurring_tags: {
+        Args: { p_existing_tags: string[]; p_limit?: number; p_user_id: string }
+        Returns: {
+          co_occurrence_count: number
+          confidence: number
+          tag: string
+        }[]
+      }
+      get_knowledge_graph_data: {
+        Args: {
+          p_max_nodes?: number
+          p_min_similarity?: number
+          p_project_id?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       get_migration_progress: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2705,6 +2852,42 @@ export type Database = {
           last_used_at: string
           tag: string
           usage_count: number
+        }[]
+      }
+      get_popular_tags_for_user: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          last_used: string
+          project_count: number
+          tag: string
+          usage_count: number
+        }[]
+      }
+      get_popular_tags_in_project: {
+        Args: { p_limit?: number; p_project_id: string; p_user_id: string }
+        Returns: {
+          last_used: string
+          tag: string
+          usage_count: number
+        }[]
+      }
+      get_recommendation_quality_report: {
+        Args: {
+          p_end_time: string
+          p_recommendation_type?: string
+          p_start_time: string
+        }
+        Returns: {
+          acceptance_rate: number
+          accepted_count: number
+          avg_similarity_score: number
+          recommendation_type: string
+          reference_rate: number
+          referenced_count: number
+          rejected_count: number
+          rejection_rate: number
+          total_feedbacks: number
+          total_recommendations: number
         }[]
       }
       get_related_notebooks: {
@@ -2734,12 +2917,38 @@ export type Database = {
           title: string
         }[]
       }
+      get_related_notebooks_v4: {
+        Args: {
+          notebook_id: string
+          p_limit?: number
+          similarity_threshold?: number
+        }
+        Returns: {
+          id: string
+          relation_type: string
+          similarity_score: number
+          title: string
+        }[]
+      }
       get_search_suggestions: {
         Args: { p_limit?: number; partial_query: string }
         Returns: {
           suggestion: string
           suggestion_type: string
           usage_count: number
+        }[]
+      }
+      get_user_feedback_history: {
+        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Returns: {
+          created_at: string
+          feedback_type: string
+          id: string
+          recommendation_type: string
+          recommended_entity_id: string
+          similarity_score: number
+          source_entity_id: string
+          source_entity_type: string
         }[]
       }
       gtrgm_compress: {
@@ -2794,6 +3003,33 @@ export type Database = {
         Args: { "": unknown }
         Returns: unknown
       }
+      hybrid_search_notebooks_v4: {
+        Args: {
+          exclude_archived?: boolean
+          filter_project_id?: string
+          filter_type?: string
+          filter_user_id?: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          search_query: string
+        }
+        Returns: {
+          combined_score: number
+          content: string
+          content_preview: string
+          created_at: string
+          id: string
+          keyword_score: number
+          match_type: string
+          project_id: string
+          similarity_score: number
+          tags: string[]
+          title: string
+          type: string
+          updated_at: string
+        }[]
+      }
       ivfflat_bit_support: {
         Args: { "": unknown }
         Returns: unknown
@@ -2813,6 +3049,38 @@ export type Database = {
       l2_normalize: {
         Args: { "": string } | { "": unknown } | { "": unknown }
         Returns: unknown
+      }
+      recommend_task_assignees_v4: {
+        Args: {
+          analysis_pool_size?: number
+          filter_project_id?: string
+          match_count?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          assignee_id: string
+          avatar_url: string
+          avg_completion_time_days: number
+          email: string
+          name: string
+          relevance_score: number
+          similar_tasks_completed: number
+          success_rate: number
+        }[]
+      }
+      record_recommendation_feedback: {
+        Args: {
+          p_feedback_context?: Json
+          p_feedback_type: string
+          p_recommendation_type: string
+          p_recommended_entity_id: string
+          p_similarity_score: number
+          p_source_entity_id: string
+          p_source_entity_type: string
+          p_user_id: string
+        }
+        Returns: string
       }
       search_notebooks: {
         Args: {
@@ -2838,6 +3106,108 @@ export type Database = {
           type: string
           updated_at: string
           version: number
+        }[]
+      }
+      search_related_notebooks_v4: {
+        Args: {
+          exclude_notebook_id?: string
+          filter_category?: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          ai_keywords: string[]
+          ai_summary: string
+          category: string
+          content: string
+          created_at: string
+          id: string
+          is_favorite: boolean
+          is_template: boolean
+          project_id: string
+          similarity: number
+          tags: string[]
+          task_id: string
+          title: string
+          type: string
+          updated_at: string
+        }[]
+      }
+      search_similar_projects_v4: {
+        Args: {
+          include_archived?: boolean
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          created_at: string
+          description: string
+          id: string
+          member_count: number
+          name: string
+          priority: string
+          progress: number
+          similarity: number
+          status: string
+          tags: string[]
+          task_count: number
+          updated_at: string
+        }[]
+      }
+      search_similar_tasks_v4: {
+        Args: {
+          filter_project_id?: string
+          include_completed?: boolean
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+          user_id: string
+        }
+        Returns: {
+          assignee_avatar: string
+          assignee_id: string
+          assignee_name: string
+          completed_at: string
+          created_at: string
+          description: string
+          id: string
+          priority: string
+          project_id: string
+          project_name: string
+          similarity: number
+          solution: string
+          status: string
+          subtask_count: number
+          tags: string[]
+          time_spent: number
+          title: string
+        }[]
+      }
+      semantic_search_notebooks_v4: {
+        Args: {
+          exclude_archived?: boolean
+          filter_project_id?: string
+          filter_type?: string
+          filter_user_id?: string
+          match_count?: number
+          match_threshold?: number
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          content_preview: string
+          created_at: string
+          id: string
+          project_id: string
+          similarity_score: number
+          tags: string[]
+          title: string
+          type: string
+          updated_at: string
         }[]
       }
       set_limit: {
@@ -2868,6 +3238,21 @@ export type Database = {
         Args: { "": unknown[] }
         Returns: number
       }
+      suggest_tags_from_similar_notebooks: {
+        Args: {
+          p_max_similar_notebooks?: number
+          p_max_suggestions?: number
+          p_notebook_id: string
+          p_similarity_threshold?: number
+        }
+        Returns: {
+          avg_similarity: number
+          confidence_score: number
+          frequency: number
+          source_count: number
+          tag: string
+        }[]
+      }
       unaccent: {
         Args: { "": string }
         Returns: string
@@ -2875,6 +3260,10 @@ export type Database = {
       unaccent_init: {
         Args: { "": unknown }
         Returns: unknown
+      }
+      update_recommendation_quality_metrics: {
+        Args: { p_recommendation_type: string; p_time_bucket: string }
+        Returns: undefined
       }
       upsert_tag_stat: {
         Args: { p_project_id: string; p_tag: string; p_user_id: string }
