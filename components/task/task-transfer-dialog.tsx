@@ -67,14 +67,17 @@ export function TaskTransferDialog({
     setIsLoadingProjects(true);
     try {
       // 获取所有项目（包含项目组信息）
-      const response = await fetch('/api/projects');
+      const response = await fetch('/api/projects?page=1&limit=1000');
       if (!response.ok) {
         throw new Error('获取项目列表失败');
       }
-      const data = await response.json();
+      const result = await response.json();
+
+      // API 返回格式: { projects: [], pagination: {} }
+      const projectList = result.data?.projects || result.projects || [];
 
       // 过滤掉当前任务所在的项目
-      const availableProjects = data.filter(
+      const availableProjects = projectList.filter(
         (p: ProjectWithGroup) => p.id !== task.project_id
       );
 
@@ -84,7 +87,9 @@ export function TaskTransferDialog({
       const groupsResponse = await fetch('/api/project-groups');
       if (groupsResponse.ok) {
         const groupsData = await groupsResponse.json();
-        setProjectGroups(groupsData);
+        // 项目组 API 可能也返回包装对象
+        const groupList = groupsData.data || groupsData;
+        setProjectGroups(Array.isArray(groupList) ? groupList : []);
       }
     } catch (error) {
       console.error('加载项目列表失败:', error);
