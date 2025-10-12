@@ -903,30 +903,6 @@ function ProjectsContent() {
                         </div>
                       ))}
                     </div>
-
-                    {/* 迷你统计 */}
-                    <div className="flex items-center justify-between px-2 py-2 bg-[#1e293b]/30 rounded-lg border border-[#475569]/30">
-                      <div className="flex items-center gap-4 text-xs text-gray-400">
-                        <span className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                          {groupProjects.filter(p => p.status === 'in_progress').length} 进行中
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-green-500 rounded-full" />
-                          {groupProjects.filter(p => p.status === 'completed').length} 已完成
-                        </span>
-                        {groupProjects.some(p => p.priority === 'urgent') && (
-                          <span className="flex items-center gap-1">
-                            <div className="w-2 h-2 bg-red-500 rounded-full" />
-                            {groupProjects.filter(p => p.priority === 'urgent').length} 紧急
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-gray-500 flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3" />
-                        点击展开全部 {groupProjects.length} 个项目
-                      </div>
-                    </div>
                   </div>
                 )}
 
