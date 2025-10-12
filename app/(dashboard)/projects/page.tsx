@@ -1009,11 +1009,13 @@ function ProjectsContent() {
                               className="absolute top-1 right-1 h-6 w-6 text-red-500 hover:text-red-400 hover:bg-red-500/10 z-10"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleToggleCategoryPinned(
-                                  project.id,
-                                  false, // 取消固定
-                                  project.project_group_id
-                                );
+                                if (project.project_group_id) {
+                                  void handleToggleCategoryPinned(
+                                    project.id,
+                                    false, // 取消固定
+                                    project.project_group_id
+                                  );
+                                }
                               }}
                               title="取消固定"
                             >
