@@ -234,7 +234,9 @@ function ProjectsContent() {
         allocated_budget: item.allocated_budget,
         unallocated_budget: item.unallocated_budget,
         budget_utilization: item.budget_utilization,
-        cost_performance: item.cost_performance
+        cost_performance: item.cost_performance,
+        // ✅ 关键：保留项目文档数据（用于卡片文档区域显示）
+        project_documents: item.project_documents || []
       } as Project)));
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化

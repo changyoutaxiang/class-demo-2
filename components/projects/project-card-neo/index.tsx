@@ -597,31 +597,29 @@ const DocumentsSection = memo(function DocumentsSection({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {slots.map((slot) => {
           const doc = getDocForSlot(slot.id);
+          const hasDoc = !!doc;
 
-          if (doc) {
-            // 有文档时显示文档卡片
+          if (hasDoc) {
+            // 有文档时：亮起状态，可点击跳转
             return (
               <Link
                 key={slot.id}
                 href={doc.url || "#"}
-                className="group flex flex-col gap-1.5 rounded-lg border border-white/5 bg-black/20 px-2 py-2 text-xs cursor-pointer transition-all duration-200 hover:border-sky-400 hover:scale-[1.02] hover:shadow-lg hover:shadow-sky-500/10"
+                className="group flex items-center justify-center gap-1.5 rounded-lg border border-sky-400/60 bg-sky-500/10 px-2 py-2.5 text-xs cursor-pointer transition-all duration-200 hover:border-sky-400 hover:bg-sky-500/20 hover:scale-[1.02] hover:shadow-lg hover:shadow-sky-500/10"
               >
-                <div className="flex items-center gap-1.5 text-sky-400">
-                  <span className="text-sm">{slot.icon}</span>
-                  <span className="font-medium">{slot.label}</span>
-                </div>
-                <span className="line-clamp-2 text-slate-300 group-hover:text-slate-100">{doc.title}</span>
+                <span className="text-sm">{slot.icon}</span>
+                <span className="font-medium text-sky-300 group-hover:text-sky-200">{slot.label}</span>
               </Link>
             );
           }
 
-          // 空状态：显示坑位占位符
+          // 无文档时：暗淡状态，不可点击
           return (
             <div
               key={slot.id}
-              className="flex items-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-2 py-2 text-xs cursor-default"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-2 py-2.5 text-xs cursor-default opacity-50"
             >
-              <span className="text-sm opacity-50">{slot.icon}</span>
+              <span className="text-sm">{slot.icon}</span>
               <span className="font-medium text-slate-500">{slot.label}</span>
             </div>
           );

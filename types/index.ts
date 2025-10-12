@@ -112,6 +112,13 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   // OKR 与风险
   okr_key_results?: ProjectKeyResult[]
   risk_register?: ProjectRiskEntry[]
+  // 项目文档（用于卡片文档区域显示）
+  project_documents?: Array<{
+    id: string
+    title: string
+    document_type: 'background' | 'process' | 'decision' | 'value'
+    url: string
+  }>
 }
 
 // ✅ 子任务：直接使用数据库类型，扩展额外字段

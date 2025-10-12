@@ -20,9 +20,10 @@ import { cn } from '@/lib/utils';
 interface NotebooksContentProps {
   projectId?: string;
   taskId?: string;
+  notebookId?: string;
 }
 
-function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
+function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentProps) {
   const { fetchNotebooks, fetchNotebook, createNotebook } = useNotebookStore();
   const { viewMode, sidebarState, setViewMode, toggleAIAssistant } = useNotebookLayoutStore();
 
@@ -47,6 +48,31 @@ function NotebooksContent({ projectId, taskId }: NotebooksContentProps) {
   const refreshNotebooks = () => {
     fetchNotebooks(isRealProjectId(selectedProjectId) ? { project_id: selectedProjectId! } : {});
   };
+
+  // 处理 URL 中的 notebookId 参数，自动打开对应笔记
+  useEffect(() => {
+    // 关键条件：
+    // 1. URL 有 notebookId
+    // 2. notebookId 与当前选中的不同（避免重复触发）
+    if (notebookId && notebookId !== selectedNotebookId) {
+      console.log('[NotebooksPage] Opening notebook from URL:', notebookId);
+
+      // 设置选中状态
+      setSelectedNotebookId(notebookId);
+
+      // 切换到专注视图（直接调用，不依赖函数引用）
+      if (viewMode === 'browse') {
+        setViewMode('focus');
+      }
+
+      // 直接加载笔记（不依赖 notebooks 数组，通过 API 直接加载）
+      fetchNotebook(notebookId).catch(error => {
+        console.error('[NotebooksPage] Failed to load notebook:', error);
+        // 加载失败时清空选中状态
+        setSelectedNotebookId(null);
+      });
+    }
+  }, [notebookId, selectedNotebookId, viewMode]); // 移除函数依赖，避免无限循环
 
   // 加载项目数据
   useEffect(() => {
@@ -227,8 +253,9 @@ function NotebooksPageWrapper() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get('project_id') || undefined;
   const taskId = searchParams.get('task_id') || undefined;
+  const notebookId = searchParams.get('notebookId') || undefined;
 
-  return <NotebooksContent projectId={projectId} taskId={taskId} />;
+  return <NotebooksContent projectId={projectId} taskId={taskId} notebookId={notebookId} />;
 }
 
 // 主页面组件
