@@ -864,44 +864,48 @@ function ProjectsContent() {
                   <div className="px-4 pb-4 space-y-3">
                     {/* 项目预览卡片 */}
                     <div className="flex gap-3 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
-                      {previewProjectsByGroup[group.id]?.map((project) => (
-                        <div
-                          key={project.id}
-                          className="flex-shrink-0 w-80 p-4 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
-                          onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium text-white truncate flex-1 mr-2">
-                              {project.name}
-                            </span>
-                            <div className={`w-2 h-2 rounded-full ${getStatusColor(project.status)}`} />
-                          </div>
-                          <div className="flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-1 text-gray-400">
-                              {getStatusIcon(project.status)}
-                              <span className={getStatusColor(project.status).split(' ')[0]}>
-                                {project.status === 'in_progress' ? '进行中' :
-                                 project.status === 'completed' ? '已完成' :
-                                 project.status === 'planning' ? '规划中' : '其他'}
+                      {previewProjectsByGroup[group.id]?.map((project) => {
+                        // 计算项目进度：已完成任务 / (总任务数 - 规划中 - 已搁置)
+                        const summary = projectToCardSummary(project as Project, {});
+                        const totalTasks = summary.stats.total;
+                        const completedTasks = summary.stats.completed;
+                        const planningTasks = summary.stats.planning;
+                        const onHoldTasks = summary.stats.onHold;
+                        const effectiveTasks = totalTasks - planningTasks - onHoldTasks;
+                        const progressText = effectiveTasks > 0
+                          ? `${completedTasks} / ${effectiveTasks}`
+                          : '0 / 0';
+
+                        return (
+                          <div
+                            key={project.id}
+                            className="flex-shrink-0 w-80 p-4 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
+                            onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                          >
+                            {/* 1. 项目名称 */}
+                            <div className="mb-3">
+                              <h4 className="text-sm font-semibold text-white truncate">
+                                {project.name}
+                              </h4>
+                            </div>
+
+                            {/* 2. 项目目标 (OKR的O) */}
+                            <div className="mb-3">
+                              <p className="text-xs text-gray-400 line-clamp-2 min-h-[2.5rem]">
+                                {project.okr_objective || '暂无目标描述'}
+                              </p>
+                            </div>
+
+                            {/* 3. 项目进度 */}
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-gray-500">进度</span>
+                              <span className="text-sm font-medium text-blue-400">
+                                {progressText}
                               </span>
                             </div>
-                            <span className="text-gray-500">
-                              {calculateProgress(project)}% 完成
-                            </span>
                           </div>
-                          <div className="mt-2 flex items-center gap-2">
-                            <Badge
-                              variant="outline"
-                              className={`text-xs px-1 py-0 border-current ${getPriorityColor(project.priority)}`}
-                            >
-                              {getPriorityLabel(project.priority)}
-                            </Badge>
-                            {project.priority === 'urgent' && (
-                              <AlertCircle className="h-3 w-3 text-red-400" />
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
