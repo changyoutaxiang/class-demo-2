@@ -186,7 +186,7 @@ function ProjectsContent() {
           : getProjects({ filterByCreatedBy: showOnlyMyProjects }),
       ]);
       setProjectGroups(groups);
-      // 类型安全的数据转换
+      // 类型安全的数据转换 - 保留 tasks 和统计字段
       setProjects(projectList.map(item => ({
         id: item.id,
         name: item.name,
@@ -206,7 +206,12 @@ function ProjectsContent() {
         progress: item.progress,
         created_at: item.created_at,
         updated_at: item.updated_at,
-        created_by: item.created_by
+        created_by: item.created_by,
+        // 保留 tasks 数组和统计字段（用于任务进度计算）
+        tasks: item.tasks || [],
+        task_count: item.task_count || 0,
+        active_task_count: item.active_task_count || 0,
+        completed_tasks: item.completed_tasks || 0
       } as Project)));
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化
