@@ -72,7 +72,10 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
         setSelectedNotebookId(null);
       });
     }
-  }, [notebookId, selectedNotebookId, viewMode]); // 移除函数依赖，避免无限循环
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // 注意：故意不包含 fetchNotebook 和 setViewMode 依赖，因为它们来自 Zustand store
+    // 每次 store 更新都会创建新引用，导致无限循环。这里直接调用函数是安全的。
+  }, [notebookId, selectedNotebookId, viewMode]);
 
   // 加载项目数据
   useEffect(() => {

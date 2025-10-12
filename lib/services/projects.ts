@@ -86,7 +86,7 @@ export async function getProjectGroups() {
 }
 
 // 获取所有项目
-export async function getProjects(options?: { filterByCreatedBy?: boolean }) {
+export async function getProjects(options?: { filterByCreatedBy?: boolean }): Promise<any[]> {
   // 获取当前用户（如果需要过滤）
   let currentUserId: string | undefined;
   if (options?.filterByCreatedBy) {
