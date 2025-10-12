@@ -866,11 +866,11 @@ function ProjectsContent() {
                     <div className="flex gap-3 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
                       {previewProjectsByGroup[group.id]?.map((project) => {
                         // 计算项目进度：已完成任务 / (总任务数 - 规划中 - 已搁置)
-                        const summary = projectToCardSummary(project as Project, {});
-                        const totalTasks = summary.stats.total;
-                        const completedTasks = summary.stats.completed;
-                        const planningTasks = summary.stats.planning;
-                        const onHoldTasks = summary.stats.onHold;
+                        const tasks = (project as any).tasks || [];
+                        const totalTasks = tasks.length;
+                        const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
+                        const planningTasks = tasks.filter((t: any) => t.status === 'planning').length;
+                        const onHoldTasks = tasks.filter((t: any) => t.status === 'on_hold').length;
                         const effectiveTasks = totalTasks - planningTasks - onHoldTasks;
                         const progressText = effectiveTasks > 0
                           ? `${completedTasks} / ${effectiveTasks}`
