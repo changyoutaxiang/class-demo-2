@@ -212,7 +212,8 @@ function ProjectsContent() {
         task_count: item.task_count || 0,
         active_task_count: item.active_task_count || 0,
         completed_tasks: item.completed_tasks || 0,
-        // 保留预算相关字段（用于卡片显示）
+        // 保留预算相关字段（用于卡片显示和编辑回显）
+        budget_detail: item.budget_detail,  // ✅ 关键: 保留budget_detail对象(来自project_budgets表)
         total_budget: item.total_budget,
         actual_cost: item.actual_cost,
         tasks_actual_cost: item.tasks_actual_cost,
@@ -707,8 +708,6 @@ function ProjectsContent() {
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const openEditDialog = useCallback(async (project: Project) => {
     setSelectedProject(project);
-    // ✅ 使用类型断言访问额外的 API 字段
-    const projectWithExtras = project as Project & { actual_cost?: number };
     // ✅ 将 OKR 和风险数组转换回文本格式
     const keyResultsText = Array.isArray(project.okr_key_results)
       ? project.okr_key_results.map(kr => kr.title).join("\n")
@@ -716,6 +715,34 @@ function ProjectsContent() {
     const risksText = Array.isArray(project.risk_register)
       ? project.risk_register.map(r => r.title).join("\n")
       : "";
+
+    // ✅ 修复预算字段回显逻辑: 与pickBudget函数保持一致的优先级
+    // 1. 优先: budget_detail(来自project_budgets表,数据一致性最高)
+    // 2. 降级: budget字段(项目基础字段)
+    // 3. 最后: 计算字段(total_budget/actual_cost)
+    const budgetValue =
+      project.budget_detail?.total_budget ??
+      project.budget ??
+      project.total_budget ??
+      null;
+
+    const actualCostValue =
+      project.budget_detail?.actual_cost ??
+      project.actual_cost ??
+      null;
+
+    // ✅ 开发环境调试日志
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.debug(`[编辑对话框] 项目 ${project.id} 预算数据:`, {
+        'budget_detail?.total_budget': project.budget_detail?.total_budget,
+        'project.budget': project.budget,
+        'project.total_budget': project.total_budget,
+        '最终budgetValue': budgetValue,
+        'budget_detail?.actual_cost': project.budget_detail?.actual_cost,
+        'project.actual_cost': project.actual_cost,
+        '最终actualCostValue': actualCostValue,
+      });
+    }
 
     setFormData({
       name: project.name,
@@ -726,8 +753,8 @@ function ProjectsContent() {
       start_date: project.start_date || "",
       end_date: project.estimated_end_date || "",
       owner: project.owner || "",
-      budget: project.budget ? project.budget.toString() : "",
-      actual_cost: projectWithExtras.actual_cost ? projectWithExtras.actual_cost.toString() : "",
+      budget: budgetValue !== null && budgetValue !== undefined ? budgetValue.toString() : "",
+      actual_cost: actualCostValue !== null && actualCostValue !== undefined ? actualCostValue.toString() : "",
       okr_objective: project.okr_objective || "",
       okr_key_results_text: keyResultsText,
       risk_register_text: risksText,
