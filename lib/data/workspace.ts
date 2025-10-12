@@ -288,35 +288,72 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         : project.project_group;
 
       return {
+        // 基础字段
         id: project.id,
         name: project.name,
         description: project.description,
         status: project.status,
         priority: project.priority,
-        progress: progress,
-        start_date: project.start_date,
-        estimated_end_date: project.estimated_end_date,
+
+        // 时间字段
+        created_at: project.created_at,
         updated_at: project.updated_at,
-        is_featured: project.is_featured,
-        is_archived: project.is_archived || false,
+        start_date: project.start_date,
+        end_date: project.end_date,
+        estimated_end_date: project.estimated_end_date,
+        actual_end_date: project.actual_end_date,
+
+        // 用户关联字段
+        user_id: project.user_id,
         created_by: project.created_by,
+        owner: project.owner,
+
+        // 项目组字段
         project_group_id: projectGroup?.id || null,
         group_name: projectGroup?.name || null,  // ✅ 添加：ProjectCardNeo 组件需要此字段
-        owner: project.owner,
+
+        // 状态标记
+        is_featured: project.is_featured,
+        is_archived: project.is_archived || false,
+        is_category_pinned: project.is_category_pinned,
+
+        // 进度和任务统计
+        progress: progress,
+        progress_auto: project.progress_auto,
+        progress_percentage: project.progress_percentage,
+        task_count: totalTasks,
+        completed_task_count: project.completed_task_count,
+        active_task_count: activeTasks,
+        completed_tasks: completedTasks,
+
+        // OKR 和风险
         okr_objective: project.okr_objective ?? null,
         okr_key_results: okrKeyResults,
         risk_register: riskRegister,
-        task_count: totalTasks,
-        active_task_count: activeTasks,
-        completed_tasks: completedTasks,
-        // 预算相关字段（完全与项目管理页面保持一致，确保ProjectCardNeo组件正常工作）
-        budget: totalBudget,  // 兼容旧字段
+
+        // 预算相关字段
+        budget: totalBudget,
+        currency: project.currency,
         total_budget: totalBudget,
         actual_cost: budgetInfo?.actual_cost ?? null,
         budget_detail: budgetInfo || null,
         budget_utilization: budgetUtilization,
         allocated_budget: allocatedBudget,
         unallocated_budget: unallocatedBudget,
+
+        // AI 相关字段
+        ai_generated: project.ai_generated,
+        ai_conversation_id: project.ai_conversation_id,
+
+        // Embedding 相关字段
+        description_embedding_v4: project.description_embedding_v4,
+        embedding_generated_at: project.embedding_generated_at,
+        embedding_hash: project.embedding_hash,
+
+        // 其他字段
+        goals: project.goals,
+        doc_url: project.doc_url,
+
         // 任务列表（用于 ProjectCardNeo 显示进行中的任务）
         tasks: tasks.map((t: any) => ({
           id: t.id,
@@ -324,6 +361,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           status: t.status,
           due_date: t.due_date,
         })),
+
         // 项目文档（用于卡片文档区域显示）
         project_documents: parseProjectDocuments(project.notebooks || []),
       } as Project;
