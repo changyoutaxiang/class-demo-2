@@ -231,6 +231,11 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
 
     setSelectedProject(project);
+
+    // ✅ 从 budget_detail 或直接字段获取预算数据（与项目管理页面保持一致）
+    const budgetValue = project.budget_detail?.total_budget ?? project.total_budget ?? project.budget ?? null;
+    const actualCostValue = project.budget_detail?.actual_cost ?? project.actual_cost ?? null;
+
     setFormData({
       name: (project as any).name,
       description: (project as any).description || "",
@@ -240,8 +245,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       start_date: (project as any).startDate || "",
       end_date: (project as any).endDate || "",
       owner: (project as any).owner?.id || "",
-      budget: "",  // FeaturedProject 类型中没有 budget 字段
-      actual_cost: "",  // FeaturedProject 类型中没有 actual_cost 字段
+      budget: budgetValue !== null ? String(budgetValue) : "",
+      actual_cost: actualCostValue !== null ? String(actualCostValue) : "",
       okr_objective: (project as any).okrObjective || "",
       okr_key_results_text: Array.isArray((project as any).okrKeyResults)
         ? (project as any).okrKeyResults.map((kr: any) => kr?.title || "").filter(Boolean).join("\n")
