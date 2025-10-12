@@ -125,11 +125,12 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }) {
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    const totalBudget = budget?.total_budget || 0
-    const projectActualCost = budget?.actual_cost || 0
+    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    const totalBudget = budget?.total_budget ?? null
+    const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息
-    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
@@ -359,10 +360,11 @@ export async function updateProject(id: string, updates: unknown) {
           project_id: id,
           currency: 'CNY'
         }
-        if (budgetValue && budgetValue > 0) {
+        // ✅ 修复：允许插入 0 值，只要不是 null
+        if (budgetValue !== null) {
           insertData.total_budget = budgetValue
         }
-        if (actualCostValue && actualCostValue > 0) {
+        if (actualCostValue !== null) {
           insertData.actual_cost = actualCostValue
         }
 
@@ -617,11 +619,12 @@ export async function getFeaturedProjects() {
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    const totalBudget = budget?.total_budget || 0
-    const projectActualCost = budget?.actual_cost || 0
+    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    const totalBudget = budget?.total_budget ?? null
+    const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息
-    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
@@ -768,11 +771,12 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    const totalBudget = budget?.total_budget || 0
-    const projectActualCost = budget?.actual_cost || 0
+    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    const totalBudget = budget?.total_budget ?? null
+    const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息
-    const budgetSummary = calculateBudgetSummary(totalBudget, tasks)
+    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
 
