@@ -46,20 +46,54 @@ const calculateTimeProgress = (start?: string | null, end?: string | null) => {
   return clamp((elapsedDays / totalDays) * 100);
 };
 
+// 辅助函数: 精确检查数值是否存在(区分null/undefined和0)
+const hasValue = (val: number | null | undefined): val is number =>
+  val !== null && val !== undefined;
+
 const pickBudget = (project: Project) => {
   const detail = project.budget_detail;
-  const budgetTotal =
-    (typeof project.total_budget === "number" ? project.total_budget : null) ??
-    (detail && typeof detail.total_budget === "number" ? detail.total_budget : null) ??
-    (typeof project.budget === "number" ? project.budget : null);
 
-  const budgetUsed =
-    (typeof project.actual_cost === "number" ? project.actual_cost : null) ??
-    (detail && typeof detail.actual_cost === "number" ? detail.actual_cost : null) ??
-    (typeof project.tasks_actual_cost === "number" ? project.tasks_actual_cost : null);
+  // 同一数据源优先策略: 优先使用budget_detail(保证total_budget和actual_cost来自同一表)
+  if (detail && hasValue(detail.total_budget)) {
+    // 开发环境日志
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.debug(`[Budget] Project ${project.id}: 使用 budget_detail`, {
+        total: detail.total_budget,
+        actual: detail.actual_cost ?? 0,
+      });
+    }
+    return {
+      budgetTotal: detail.total_budget,
+      budgetUsed: detail.actual_cost ?? 0,
+    };
+  }
+
+  // 降级: 使用项目基础字段
+  if (hasValue(project.budget)) {
+    // 开发环境日志
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.debug(`[Budget] Project ${project.id}: 使用 project.budget`, {
+        budget: project.budget,
+        tasks_actual: project.tasks_actual_cost,
+        actual: project.actual_cost,
+      });
+    }
+    return {
+      budgetTotal: project.budget,
+      budgetUsed: project.tasks_actual_cost ?? project.actual_cost ?? 0,
+    };
+  }
+
+  // 最后降级: 使用计算字段
+  if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    console.debug(`[Budget] Project ${project.id}: 使用计算字段`, {
+      total: project.total_budget,
+      actual: project.actual_cost,
+    });
+  }
   return {
-    budgetTotal,
-    budgetUsed,
+    budgetTotal: project.total_budget ?? null,
+    budgetUsed: project.actual_cost ?? 0,
   };
 };
 

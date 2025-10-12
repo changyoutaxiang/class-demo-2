@@ -211,7 +211,15 @@ function ProjectsContent() {
         tasks: item.tasks || [],
         task_count: item.task_count || 0,
         active_task_count: item.active_task_count || 0,
-        completed_tasks: item.completed_tasks || 0
+        completed_tasks: item.completed_tasks || 0,
+        // 保留预算相关字段（用于卡片显示）
+        total_budget: item.total_budget,
+        actual_cost: item.actual_cost,
+        tasks_actual_cost: item.tasks_actual_cost,
+        allocated_budget: item.allocated_budget,
+        unallocated_budget: item.unallocated_budget,
+        budget_utilization: item.budget_utilization,
+        cost_performance: item.cost_performance
       } as Project)));
       // 默认状态：所有项目组都折叠
       // 用户手动展开的状态会通过localStorage持久化
