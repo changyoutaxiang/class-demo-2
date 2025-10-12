@@ -12,7 +12,7 @@ import { differenceInDays, parseISO } from 'date-fns';
 import { mapSupabaseError, logError } from '@/lib/error/error-handler';
 import { getUserTimezoneDate, getUserDateRange } from '@/lib/utils/date';
 import { z } from 'zod';
-import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
+import type { ProjectKeyResult, ProjectRiskEntry, Project } from '@/types';
 import type {
   FeaturedProject,
   FeaturedDocument,
@@ -78,7 +78,7 @@ function parseProjectDocuments(notebooks: any[]) {
  * @returns { data, error } - 数据和错误信息
  */
 export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolean }): Promise<{
-  data: FeaturedProject[];
+  data: Project[];
   error: Error | null;
 }> {
   try {
@@ -293,34 +293,29 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         description: project.description,
         status: project.status,
         priority: project.priority,
-        progress,
-        okrObjective: project.okr_objective ?? null,
-        okrKeyResults: okrKeyResults,
-        riskRegister: riskRegister,
-        startDate: project.start_date,
-        endDate: project.estimated_end_date,
-        updatedAt: project.updated_at,
-        is_featured: project.is_featured,  // 是否为重点项目
-        projectGroup: {
-          id: projectGroup?.id || '',
-          name: projectGroup?.name || '',
-          color: '#3B82F6', // 默认蓝色,因为project_groups表没有color字段
-        },
-        taskStats: {
-          total: totalTasks,
-          completed: completedTasks,
-          inProgress: inProgressTasks,
-          active: activeTasks,  // 添加活动任务数（排除planning和pending）
-        },
-        owner,
+        progress: progress,
+        start_date: project.start_date,
+        estimated_end_date: project.estimated_end_date,
+        updated_at: project.updated_at,
+        is_featured: project.is_featured,
+        is_archived: project.is_archived || false,
+        created_by: project.created_by,
+        project_group_id: projectGroup?.id || null,
+        owner: project.owner,
+        okr_objective: project.okr_objective ?? null,
+        okr_key_results: okrKeyResults,
+        risk_register: riskRegister,
+        task_count: totalTasks,
+        active_task_count: activeTasks,
+        completed_tasks: completedTasks,
         // 预算相关字段（完全与项目管理页面保持一致，确保ProjectCardNeo组件正常工作）
         budget: totalBudget,  // 兼容旧字段
-        total_budget: totalBudget,  // ✅ 添加：pickBudget需要的字段
-        actual_cost: budgetInfo?.actual_cost ?? null,  // ✅ 添加：项目级别的实际成本（pickBudget优先使用）
-        budget_detail: budgetInfo || null,  // ✅ 添加：完整的预算详情对象（用于编辑对话框和pickBudget）
-        budgetUtilization,
-        allocatedBudget,
-        unallocatedBudget,
+        total_budget: totalBudget,
+        actual_cost: budgetInfo?.actual_cost ?? null,
+        budget_detail: budgetInfo || null,
+        budget_utilization: budgetUtilization,
+        allocated_budget: allocatedBudget,
+        unallocated_budget: unallocatedBudget,
         // 任务列表（用于 ProjectCardNeo 显示进行中的任务）
         tasks: tasks.map((t: any) => ({
           id: t.id,
@@ -330,23 +325,11 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         })),
         // 项目文档（用于卡片文档区域显示）
         project_documents: parseProjectDocuments(project.notebooks || []),
-      };
+      } as Project;
     });
 
-    // 运行时类型验证（可配置）
-    if (ENABLE_RUNTIME_VALIDATION) {
-      const validation = z.array(FeaturedProjectSchema).safeParse(result);
-      if (!validation.success) {
-        const validationError = new Error('重点项目数据验证失败');
-        logError(validationError, 'getFeaturedProjects:validation', {
-          errors: validation.error.issues,  // ✅ Zod 错误使用 issues 而不是 errors
-        });
-        return { data: [], error: validationError };
-      }
-      return { data: validation.data, error: null };
-    }
-
-    return { data: result as FeaturedProject[], error: null };
+    // 返回标准的 Project 类型数据
+    return { data: result as Project[], error: null };
   } catch (error) {
     logError(error as Error, 'getFeaturedProjects');
     return { data: [], error: error as Error };

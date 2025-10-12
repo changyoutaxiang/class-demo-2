@@ -85,7 +85,12 @@ export interface QuadrantConfig {
 }
 
 /**
- * 重点项目
+ * @deprecated 使用 Project 类型代替（从 @/types 导入）
+ *
+ * 重点项目（已废弃）
+ *
+ * 为了统一项目管理页面和工作台页面的数据流，现在工作台直接使用标准的 Project 类型。
+ * getFeaturedProjects() 函数已改为返回 Project[] 而不是 FeaturedProject[]。
  *
  * 工作台展示的重点项目信息
  */

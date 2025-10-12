@@ -1,6 +1,5 @@
 import { differenceInCalendarDays, isAfter, isBefore } from "date-fns";
 import type { Project, ProjectKeyResult, ProjectRiskEntry, Task } from "@/types";
-import type { FeaturedProject } from "@/types/workspace";
 import type { ProjectCardSummary } from "./index";
 
 interface BaseTransformOptions {
@@ -11,10 +10,6 @@ interface BaseTransformOptions {
 
 export interface ProjectTransformOptions extends BaseTransformOptions {
   hrefBuilder?: (project: Project) => string;
-}
-
-export interface FeaturedProjectTransformOptions extends BaseTransformOptions {
-  hrefBuilder?: (project: FeaturedProject) => string;
 }
 
 const clamp = (value: number, min = 0, max = 100) => Math.min(Math.max(value, min), max);
@@ -200,67 +195,6 @@ export const projectToCardSummary = (
     inProgressTasks: selectInProgressTasks(project.tasks),
     risks: ensureRisks(project.risk_register),
     updatedAt: project.updated_at ?? null,
-    href,
-  };
-};
-
-export const featuredProjectToCardSummary = (
-  project: FeaturedProject,
-  options: FeaturedProjectTransformOptions = {}
-): ProjectCardSummary => {
-  const href = options.href ?? options.hrefBuilder?.(project);
-
-  const taskTotal = project.taskStats?.active ?? project.taskStats?.total ?? 0;
-  const taskCompleted = project.taskStats?.completed ?? 0;
-  const taskProgress = taskTotal > 0 ? clamp((taskCompleted / taskTotal) * 100) : 0;
-  const timeProgress = calculateTimeProgress(project.startDate ?? undefined, project.endDate ?? undefined);
-
-  // ✅ 修复：使用 pickBudget 函数统一处理预算数据（与 projectToCardSummary 保持一致）
-  // 将 FeaturedProject 转换为符合 pickBudget 预期的格式
-  const { budgetTotal, budgetUsed } = pickBudget(project as any);
-
-  // 提取进行中的任务（与 projectToCardSummary 保持一致）
-  const inProgressTasks = project.tasks
-    ? project.tasks
-        .filter((task) => task.status === "in_progress")
-        .sort((a, b) => {
-          if (!a.due_date && !b.due_date) return 0;
-          if (!a.due_date) return 1;
-          if (!b.due_date) return -1;
-          return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
-        })
-        .map((task) => ({
-          id: task.id,
-          title: task.name,
-          status: task.status ?? "in_progress",
-          deadline: task.due_date ?? null,
-        }))
-    : [];
-
-  return {
-    id: project.id,
-    name: project.name,
-    description: project.description ?? null,
-    priority: project.priority,
-    status: project.status,
-    projectGroupName: project.projectGroup?.name ?? null,
-    owner: options.ownerOverride ?? project.owner ?? null,
-    isFeatured: true,
-    isCategoryPinned: Boolean((project as any).is_category_pinned),
-    okrObjective: project.okrObjective ?? null,
-    okrKeyResults: ensureKeyResults(project.okrKeyResults),
-    documents: options.documents ?? [],
-    progress: {
-      timeProgress,
-      taskProgress,
-      taskCompleted,
-      taskTotal,
-      budgetTotal,
-      budgetUsed,
-    },
-    inProgressTasks,
-    risks: ensureRisks(project.riskRegister),
-    updatedAt: project.updatedAt,
     href,
   };
 };

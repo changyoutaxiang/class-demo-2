@@ -24,8 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
 import { toggleFeaturedProject, updateProject, getProjectGroups, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
 import ProjectCardNeo from '@/components/projects/project-card-neo';
-import { featuredProjectToCardSummary } from '@/components/projects/project-card-neo/transformers';
-import type { FeaturedProject } from '@/types/workspace';
+import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
+import type { Project } from '@/types';
 import { useUser } from '@/store/auth-store';
 import { useFilterStore } from '@/lib/stores/filter-store';
 import {
@@ -599,7 +599,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         <CardContent className="pt-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project: any) => {
-              const summary = featuredProjectToCardSummary(project, {
+              const summary = projectToCardSummary(project as Project, {
                 href: `/kanban?projectId=${project.id}`,
                 documents: (project as any).project_documents || [],
               });
