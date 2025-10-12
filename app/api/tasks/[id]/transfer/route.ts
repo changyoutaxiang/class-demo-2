@@ -61,7 +61,7 @@ export async function PUT(
         id,
         name,
         project_group_id,
-        project_group:project_groups(id, name)
+        project_group:project_groups!inner(id, name)
       `)
       .eq("id", target_project_id)
       .single();
@@ -72,6 +72,9 @@ export async function PUT(
         { status: 404 }
       );
     }
+
+    // 类型断言：project_group 是单个对象而非数组
+    const targetProjectGroup = targetProject.project_group as unknown as { id: string; name: string } | null;
 
     // 3. 检查是否转移到同一个项目
     if (sourceProjectId === target_project_id) {
@@ -107,6 +110,8 @@ export async function PUT(
     await updateProjectProgress(supabase, target_project_id);
 
     // 7. 返回转移结果
+    const sourceProjectGroup = task.project.project_group as unknown as { id: string; name: string } | null;
+
     return NextResponse.json({
       success: true,
       task: updatedTask,
@@ -114,12 +119,12 @@ export async function PUT(
       source_project: {
         id: task.project.id,
         name: task.project.name,
-        group_name: task.project.project_group?.name || '未分组'
+        group_name: sourceProjectGroup?.name || '未分组'
       },
       target_project: {
         id: targetProject.id,
         name: targetProject.name,
-        group_name: targetProject.project_group?.name || '未分组'
+        group_name: targetProjectGroup?.name || '未分组'
       }
     });
 
