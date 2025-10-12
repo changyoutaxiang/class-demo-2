@@ -48,6 +48,24 @@ const ENABLE_RUNTIME_VALIDATION = false; // 暂时禁用以调试UUID问题
   //   process.env.NODE_ENV !== 'production');
 
 /**
+ * 解析项目文档数据（用于卡片展示）
+ * @param notebooks - 笔记本列表
+ * @returns 文档信息数组
+ */
+function parseProjectDocuments(notebooks: any[]) {
+  if (!notebooks || notebooks.length === 0) return []
+
+  return notebooks
+    .filter((nb: any) => nb.document_type)
+    .map((nb: any) => ({
+      id: nb.id,
+      title: nb.title,
+      document_type: nb.document_type,
+      url: `/notebooks?notebookId=${nb.id}`,
+    }))
+}
+
+/**
  * 获取重点项目
  *
  * 逻辑：
@@ -109,6 +127,11 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           total_budget,
           currency,
           actual_cost
+        ),
+        notebooks(
+          id,
+          title,
+          document_type
         )
       `
       )
@@ -305,6 +328,8 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           status: t.status,
           due_date: t.due_date,
         })),
+        // 项目文档（用于卡片文档区域显示）
+        project_documents: parseProjectDocuments(project.notebooks || []),
       };
     });
 
