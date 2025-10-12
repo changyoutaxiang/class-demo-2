@@ -20,6 +20,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
 
 interface NotebookEditorProps {
@@ -281,6 +288,38 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   };
 
+  // 处理文档类型变更
+  const handleDocumentTypeChange = async (value: string) => {
+    const notebook = activeNotebookRef.current;
+    if (!notebook || !isMountedRef.current) return;
+
+    // 空值表示清除文档类型标记
+    const documentType = value === 'none' ? null : (value as 'background' | 'process' | 'decision' | 'value');
+
+    try {
+      await updateNotebook(notebook.id, {
+        document_type: documentType,
+      });
+      if (isMountedRef.current) {
+        const labels: Record<string, string> = {
+          background: '背景',
+          process: '进程',
+          decision: '决策',
+          value: '价值',
+        };
+        const message = documentType
+          ? `已标记为项目${labels[documentType] || ''}文档`
+          : '已取消文档类型标记';
+        toast.success(message);
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        console.error('更新文档类型失败:', error);
+        toast.error('更新失败，请重试');
+      }
+    }
+  };
+
   // 归档（软删除）
   const handleArchive = async () => {
     const notebook = activeNotebookRef.current;
@@ -368,61 +407,62 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     <div className="h-full flex flex-col bg-background">
       {/* 顶部工具栏 - 专注模式下简化显示 */}
       <div className={cn(
-        'border-b border-border flex items-center justify-between transition-all duration-300',
+        'border-b border-border transition-all duration-300',
         isFocusMode ? 'px-8 py-2' : 'px-6 py-3'
       )}>
-        <div className="flex-1">
-          <input
-            ref={titleInputRef}
-            type="text"
-            value={titleValue}
-            onChange={(e) => {
-              const newTitle = e.target.value;
-              setTitleValue(newTitle);
-              handleTitleChange(newTitle);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                e.currentTarget.blur();
-              }
-            }}
-            className={cn(
-              'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground',
-              isFocusMode ? 'text-2xl' : 'text-lg'
-            )}
-            placeholder="无标题笔记"
-          />
-        </div>
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex-1">
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={titleValue}
+              onChange={(e) => {
+                const newTitle = e.target.value;
+                setTitleValue(newTitle);
+                handleTitleChange(newTitle);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              className={cn(
+                'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground',
+                isFocusMode ? 'text-2xl' : 'text-lg'
+              )}
+              placeholder="无标题笔记"
+            />
+          </div>
 
-        {!isFocusMode && (
-          <div className="flex items-center gap-2">
-            {isSaving && (
-              <span className="text-xs text-muted-foreground">保存中...</span>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleToggleFavorite}
-              disabled={isTogglingFavorite}
-              className={currentNotebook.is_favorite ? 'text-yellow-500' : ''}
-              title={currentNotebook.is_favorite ? '取消收藏' : '添加收藏'}
-            >
-              <Star
-                className={`h-4 w-4 ${isTogglingFavorite ? 'animate-pulse' : ''}`}
-                fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
-              />
-            </Button>
-            {currentNotebook.is_archived ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRestore}
-                  disabled={isArchiving}
-                  title="恢复笔记"
-                >
-                  <ArchiveRestore className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
+          {!isFocusMode && (
+            <div className="flex items-center gap-2">
+              {isSaving && (
+                <span className="text-xs text-muted-foreground">保存中...</span>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleToggleFavorite}
+                disabled={isTogglingFavorite}
+                className={currentNotebook.is_favorite ? 'text-yellow-500' : ''}
+                title={currentNotebook.is_favorite ? '取消收藏' : '添加收藏'}
+              >
+                <Star
+                  className={`h-4 w-4 ${isTogglingFavorite ? 'animate-pulse' : ''}`}
+                  fill={currentNotebook.is_favorite ? 'currentColor' : 'none'}
+                />
+              </Button>
+              {currentNotebook.is_archived ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRestore}
+                    disabled={isArchiving}
+                    title="恢复笔记"
+                  >
+                    <ArchiveRestore className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
                 </Button>
                 <Button
                   variant="ghost"
@@ -445,6 +485,33 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
                 <Archive className={`h-4 w-4 ${isArchiving ? 'animate-pulse' : ''}`} />
               </Button>
             )}
+          </div>
+        )}
+        </div>
+
+        {/* 文档类型选择器 - 仅在笔记关联项目时显示 */}
+        {!isFocusMode && currentNotebook.project_id && (
+          <div className="flex items-center gap-2 text-sm mt-2">
+            <span className="text-muted-foreground">项目文档类型:</span>
+            <Select
+              value={(currentNotebook as any).document_type || 'none'}
+              onValueChange={handleDocumentTypeChange}
+              disabled={currentNotebook.is_archived}
+            >
+              <SelectTrigger className="w-[140px] h-7 text-xs">
+                <SelectValue placeholder="未标记" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">未标记</SelectItem>
+                <SelectItem value="background">📋 背景</SelectItem>
+                <SelectItem value="process">🔄 进程</SelectItem>
+                <SelectItem value="decision">🎯 决策</SelectItem>
+                <SelectItem value="value">💎 价值</SelectItem>
+              </SelectContent>
+            </Select>
+            <span className="text-xs text-muted-foreground">
+              标记后将显示在项目卡片的文档区域
+            </span>
           </div>
         )}
       </div>

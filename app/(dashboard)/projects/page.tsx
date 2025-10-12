@@ -1113,6 +1113,7 @@ function ProjectsContent() {
                           const ownerUser = project.owner ? getUserById(project.owner) : null;
                           const summary = projectToCardSummary(project as Project, {
                             href: `/kanban?projectId=${project.id}`,
+                            documents: (project as any).project_documents || [],
                             ownerOverride: ownerUser
                               ? {
                                   id: ownerUser.id,

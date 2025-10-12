@@ -54,9 +54,10 @@ export interface Notebook {
   is_archived?: boolean;
   is_favorite?: boolean;  // 是否收藏
   is_featured?: boolean;  // 是否标记为重点文档（工作台显示）
+  document_type?: 'background' | 'process' | 'decision' | 'value' | null;  // 项目文档类型
   created_at: string;
   updated_at: string;
-  
+
   // AI 相关字段
   ai_metadata?: NotebookAIMetadata | null;
   ai_summary?: string | null;
@@ -121,6 +122,7 @@ export interface UpdateNotebookInput {
   is_archived?: boolean;
   is_favorite?: boolean;  // 是否收藏
   is_featured?: boolean;  // 是否标记为重点文档
+  document_type?: 'background' | 'process' | 'decision' | 'value' | null;  // 项目文档类型
 }
 
 export interface NotebookFilters {

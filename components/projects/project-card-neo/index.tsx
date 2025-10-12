@@ -571,17 +571,21 @@ const DocumentsSection = memo(function DocumentsSection({
 }: {
   documents: ProjectCardSummary["documents"];
 }) {
-  // 定义三个固定坑位
+  // 定义四个固定坑位
   const slots = [
     { id: 'background', label: '背景', icon: '📋' },
     { id: 'process', label: '进程', icon: '🔄' },
+    { id: 'decision', label: '决策', icon: '🎯' },
     { id: 'value', label: '价值', icon: '💎' },
   ];
 
-  // TODO: 将来根据标签筛选文档，现在暂时使用空数据
+  // 根据文档类型筛选对应的文档
   const getDocForSlot = (slotId: string): { id?: string; title: string; url?: string; icon?: ReactNode } | null => {
-    // 预留：根据 slotId 从 documents 中筛选对应标签的文档
-    return null;
+    if (!documents || documents.length === 0) return null;
+
+    // 从 documents 数组中找到 document_type 匹配的第一个文档
+    const doc = documents.find((d: any) => d.document_type === slotId);
+    return doc || null;
   };
 
   return (
@@ -590,7 +594,7 @@ const DocumentsSection = memo(function DocumentsSection({
         <BookOpen className="h-4 w-4" />
         文档
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {slots.map((slot) => {
           const doc = getDocForSlot(slot.id);
 
@@ -600,9 +604,7 @@ const DocumentsSection = memo(function DocumentsSection({
               <Link
                 key={slot.id}
                 href={doc.url || "#"}
-                target={doc.url ? "_blank" : undefined}
-                rel={doc.url ? "noreferrer" : undefined}
-                className="group flex flex-col gap-1.5 rounded-lg border border-white/5 bg-black/20 px-3 py-2.5 text-xs cursor-pointer transition-all duration-200 hover:border-sky-400 hover:scale-[1.02] hover:shadow-lg hover:shadow-sky-500/10"
+                className="group flex flex-col gap-1.5 rounded-lg border border-white/5 bg-black/20 px-2 py-2 text-xs cursor-pointer transition-all duration-200 hover:border-sky-400 hover:scale-[1.02] hover:shadow-lg hover:shadow-sky-500/10"
               >
                 <div className="flex items-center gap-1.5 text-sky-400">
                   <span className="text-sm">{slot.icon}</span>
@@ -617,7 +619,7 @@ const DocumentsSection = memo(function DocumentsSection({
           return (
             <div
               key={slot.id}
-              className="flex items-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-3 py-2.5 text-xs cursor-default"
+              className="flex items-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-2 py-2 text-xs cursor-default"
             >
               <span className="text-sm opacity-50">{slot.icon}</span>
               <span className="font-medium text-slate-500">{slot.label}</span>

@@ -601,6 +601,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
             {projects.map((project: any) => {
               const summary = featuredProjectToCardSummary(project, {
                 href: `/kanban?projectId=${project.id}`,
+                documents: (project as any).project_documents || [],
               });
 
               return (
