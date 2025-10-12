@@ -59,10 +59,11 @@ const pickBudget = (project: Project) => {
     hasValue(project.budget) ? project.budget :
     project.total_budget ?? null;
 
-  // 实际成本优先级: tasks_actual_cost(任务汇总) > budget_detail.actual_cost > actual_cost
-  // 注意: tasks_actual_cost是从所有任务的actual_cost汇总计算的,最准确
+  // 实际成本优先级策略 (只考虑项目级别，不考虑任务级别):
+  // 1. 优先使用 budget_detail.actual_cost (来自project_budgets表，最准确)
+  // 2. 其次使用 projects.actual_cost (项目级别的字段)
+  // 注意: 任务没有预算概念，tasks_actual_cost不使用
   const budgetUsed =
-    hasValue(project.tasks_actual_cost) ? project.tasks_actual_cost :
     (detail && hasValue(detail.actual_cost)) ? detail.actual_cost :
     project.actual_cost ?? 0;
 
@@ -70,23 +71,26 @@ const pickBudget = (project: Project) => {
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
     console.group(`[Budget Debug] Project: ${project.name} (${project.id})`);
     console.log('📦 原始数据:', {
-      'project.tasks_actual_cost': project.tasks_actual_cost,
-      'project.budget_detail': project.budget_detail,
+      'budget_detail?.actual_cost': detail?.actual_cost,
       'project.actual_cost': project.actual_cost,
+      'budget_detail?.total_budget': detail?.total_budget,
       'project.budget': project.budget,
       'project.total_budget': project.total_budget,
     });
     console.log('🔍 hasValue检查:', {
-      'hasValue(tasks_actual_cost)': hasValue(project.tasks_actual_cost),
       'hasValue(detail?.actual_cost)': detail && hasValue(detail.actual_cost),
       'hasValue(actual_cost)': hasValue(project.actual_cost),
+      'hasValue(detail?.total_budget)': detail && hasValue(detail.total_budget),
+      'hasValue(budget)': hasValue(project.budget),
     });
     console.log('✅ 最终结果:', {
       budgetTotal,
       budgetUsed,
-      '使用的数据源': hasValue(project.tasks_actual_cost) ? 'tasks_actual_cost' :
-                      (detail && hasValue(detail.actual_cost)) ? 'budget_detail.actual_cost' :
-                      'actual_cost或0'
+      '预算数据源': (detail && hasValue(detail.total_budget)) ? 'budget_detail.total_budget' :
+                    hasValue(project.budget) ? 'project.budget' :
+                    'total_budget',
+      '成本数据源': (detail && hasValue(detail.actual_cost)) ? 'budget_detail.actual_cost' :
+                    'project.actual_cost或0'
     });
     console.groupEnd();
   }
