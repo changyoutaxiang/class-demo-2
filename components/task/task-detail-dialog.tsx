@@ -23,6 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Plus,
   Edit,
   Trash2,
@@ -35,13 +41,12 @@ import {
   Calendar,
   User,
   Target,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Link2,
   Play,
   History,
   FileText,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Layout,
+  MoreVertical,
 } from "lucide-react";
 import { TaskStatus, Priority, Task } from "@/types";
 import { subtaskService } from "@/lib/services/subtasks";
@@ -59,6 +64,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { useRouter } from "next/navigation";
+import { TaskTransferDialog } from "@/components/task/task-transfer-dialog";
 
 interface TaskDetailDialogProps {
   open: boolean;
@@ -100,6 +106,7 @@ export function TaskDetailDialog({
   const [activeTab, setActiveTab] = useState("subtasks");
   const [notebooks, setNotebooks] = useState<Record<string, unknown>[]>([]);
   const [templateSelectorOpen, setTemplateSelectorOpen] = useState(false);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
 
   // 任务编辑表单状态
   const [taskForm, setTaskForm] = useState({
@@ -487,15 +494,37 @@ export function TaskDetailDialog({
                   </Button>
                 </>
               ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsEditingTask(true)}
-                  className="border-gray-400 text-gray-300 hover:bg-[#475569]"
-                >
-                  <Edit className="h-4 w-4 mr-1" />
-                  编辑
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditingTask(true)}
+                    className="border-gray-400 text-gray-300 hover:bg-[#475569]"
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    编辑
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-gray-400 text-gray-300 hover:bg-[#475569]"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
+                      <DropdownMenuItem
+                        onClick={() => setTransferDialogOpen(true)}
+                        className="text-white hover:bg-[#475569]"
+                      >
+                        <Layout className="h-4 w-4 mr-2" />
+                        转移任务
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
               )}
             </div>
           </div>
@@ -1011,6 +1040,19 @@ export function TaskDetailDialog({
           </TabsContent>
         </Tabs>
       </DialogContent>
+
+      {/* 任务转移对话框 */}
+      {task && (
+        <TaskTransferDialog
+          open={transferDialogOpen}
+          onOpenChange={setTransferDialogOpen}
+          task={task}
+          onTransferSuccess={() => {
+            loadTaskDetails();
+            onUpdate?.();
+          }}
+        />
+      )}
     </Dialog>
   );
 }
