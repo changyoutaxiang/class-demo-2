@@ -271,11 +271,9 @@ function ProjectsContent() {
     const preview: Record<string, Project[]> = {};
     Object.keys(projectsByGroup).forEach(groupId => {
       const groupProjects = projectsByGroup[groupId];
-      // 优先显示已固定的项目，然后按更新时间排序
+      // 只显示已固定的项目（最多4个）
       const pinnedProjects = groupProjects.filter(p => (p as any).is_category_pinned);
-      const unpinnedProjects = groupProjects.filter(p => !(p as any).is_category_pinned);
-      // 合并：固定的在前，未固定的在后，总共最多4个
-      preview[groupId] = [...pinnedProjects, ...unpinnedProjects].slice(0, 4);
+      preview[groupId] = pinnedProjects.slice(0, 4);
     });
     return preview;
   }, [projectsByGroup]);
