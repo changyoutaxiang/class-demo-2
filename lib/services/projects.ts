@@ -144,6 +144,8 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }) {
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
+      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
       unallocated_budget: budgetSummary.unallocatedBudget,
@@ -638,6 +640,8 @@ export async function getFeaturedProjects() {
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
+      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
       unallocated_budget: budgetSummary.unallocatedBudget,
@@ -790,6 +794,8 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
+      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
       unallocated_budget: budgetSummary.unallocatedBudget,
