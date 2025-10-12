@@ -290,8 +290,11 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           active: activeTasks,  // 添加活动任务数（排除planning和pending）
         },
         owner,
-        // 预算相关字段（与项目管理页面保持一致）
-        budget: totalBudget,
+        // 预算相关字段（完全与项目管理页面保持一致，确保ProjectCardNeo组件正常工作）
+        budget: totalBudget,  // 兼容旧字段
+        total_budget: totalBudget,  // ✅ 添加：pickBudget需要的字段
+        actual_cost: budgetInfo?.actual_cost ?? null,  // ✅ 添加：项目级别的实际成本（pickBudget优先使用）
+        budget_detail: budgetInfo || null,  // ✅ 添加：完整的预算详情对象（用于编辑对话框和pickBudget）
         budgetUtilization,
         allocatedBudget,
         unallocatedBudget,

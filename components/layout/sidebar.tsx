@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,7 +11,6 @@ import {
   DollarSign,
   Brain,
   Cog,
-  Sparkles,
   Briefcase,
   Network,
   type LucideIcon,
@@ -23,8 +21,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { QuickCreatePanel } from "@/components/ai/quick-create-panel";
-import { usePageContext } from "@/contexts/page-context";
 
 // 导航项类型定义
 interface NavItem {
@@ -43,7 +39,7 @@ const MAIN_NAVIGATION: NavItem[] = [
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
   { name: "看板视图", href: "/kanban", icon: Kanban },
   { name: "成本管理", href: "/budgets", icon: DollarSign },
-  { name: "AI中心", href: "/ai", icon: Brain },
+  { name: "AI中心", href: "/ai", icon: Brain, showBadge: true },
 ];
 
 // 设置导航配置
@@ -114,62 +110,38 @@ function NavItem({ item, isActive }: NavItemProps) {
 // 响应式侧边栏 - 移动端隐藏，桌面端102px宽度
 export function Sidebar() {
   const pathname = usePathname();
-  const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
-  const { currentProjectId, currentProjectName } = usePageContext();
-
-  // 创建包含AI助手的导航项
-  const navigationItems: NavItem[] = [
-    ...MAIN_NAVIGATION,
-    {
-      name: "AI助手",
-      icon: Sparkles,
-      onClick: () => setIsAIPanelOpen(true),
-      showBadge: true
-    }
-  ];
 
   return (
-    <>
-      <aside className="hidden lg:block fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
-        <TooltipProvider delayDuration={0}>
-          <div className="flex flex-col h-full">
-            <div className="flex-1 py-4 px-4">
-              {/* 主导航 */}
-              <nav className="space-y-2">
-                {navigationItems.map((item: any) => (
-                  <NavItem
-                    key={item.name}
-                    item={item}
-                    isActive={pathname === item.href}
-                  />
-                ))}
-              </nav>
-            </div>
-
-            {/* 底部设置链接 */}
-            <div className="border-t border-white/10 py-4 px-4">
-              <nav className="space-y-2">
-                {SETTINGS_NAVIGATION.map((item: any) => (
-                  <NavItem
-                    key={item.href}
-                    item={item}
-                    isActive={pathname === item.href}
-                  />
-                ))}
-              </nav>
-            </div>
+    <aside className="hidden lg:block fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
+      <TooltipProvider delayDuration={0}>
+        <div className="flex flex-col h-full">
+          <div className="flex-1 py-4 px-4">
+            {/* 主导航 */}
+            <nav className="space-y-2">
+              {MAIN_NAVIGATION.map((item) => (
+                <NavItem
+                  key={item.name}
+                  item={item}
+                  isActive={pathname === item.href}
+                />
+              ))}
+            </nav>
           </div>
-        </TooltipProvider>
-      </aside>
 
-      {/* AI快速创建面板 */}
-      <QuickCreatePanel
-        type="auto"
-        isOpen={isAIPanelOpen}
-        onClose={() => setIsAIPanelOpen(false)}
-        contextProjectId={currentProjectId}
-        contextProjectName={currentProjectName}
-      />
-    </>
+          {/* 底部设置链接 */}
+          <div className="border-t border-white/10 py-4 px-4">
+            <nav className="space-y-2">
+              {SETTINGS_NAVIGATION.map((item) => (
+                <NavItem
+                  key={item.href}
+                  item={item}
+                  isActive={pathname === item.href}
+                />
+              ))}
+            </nav>
+          </div>
+        </div>
+      </TooltipProvider>
+    </aside>
   );
 }

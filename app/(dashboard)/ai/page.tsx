@@ -2,78 +2,108 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Brain,
   MessageSquare,
   Wand2,
   MessagesSquare,
+  Sparkles,
 } from "lucide-react";
 import { ProjectQA } from "@/components/ai/ProjectQA";
 import { SmartProjectCreator } from "@/components/ai/SmartProjectCreator";
 import { AIConversation } from "@/components/ai/AIConversation";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+
+/**
+ * AI中心页面 - 完整页面体验
+ *
+ * 包含三大AI功能模块:
+ * - AI对话助手: 多轮对话,支持上下文
+ * - 智能项目创建: 自然语言生成项目结构
+ * - 知识库问答: 基于项目数据的智能问答
+ */
 export default function AIPage() {
   const [activeTab, setActiveTab] = useState("conversation");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _features = [
-    {
-      id: "conversation",
-      title: "AI对话助手",
-      description: "智能对话，支持项目/任务上下文",
-      icon: MessagesSquare,
-      color: "from-green-500 to-blue-500",
-      badge: "新功能",
-    },
-    {
-      id: "creator",
-      title: "智能项目创建",
-      description: "通过自然对话创建完整项目结构",
-      icon: Wand2,
-      color: "from-purple-500 to-blue-500",
-      badge: "核心功能",
-    },
-    {
-      id: "qa",
-      title: "知识库问答",
-      description: "基于项目数据的智能问答助手",
-      icon: MessageSquare,
-      color: "from-blue-500 to-cyan-500",
-      badge: "已完善",
-    },
-  ];
+
   return (
-    <div className="flex flex-col h-full">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-gray-800 border-gray-700 p-1">
-          <TabsTrigger value="conversation" className="flex items-center gap-2">
-            <MessagesSquare className="h-4 w-4" />
-            AI对话助手
-          </TabsTrigger>
-          <TabsTrigger value="creator" className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4" />
-            智能项目创建
-          </TabsTrigger>
-          <TabsTrigger value="qa" className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4" />
-            知识库问答
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="conversation" className="flex-1 h-full">
-          <ErrorBoundary>
-            <AIConversation />
-          </ErrorBoundary>
-        </TabsContent>
-        <TabsContent value="creator" className="flex-1 h-full">
-          <ErrorBoundary>
-            <SmartProjectCreator />
-          </ErrorBoundary>
-        </TabsContent>
-        <TabsContent value="qa" className="flex-1 h-full">
-          <ErrorBoundary>
-            <ProjectQA className="h-full" />
-          </ErrorBoundary>
-        </TabsContent>
-      </Tabs>
+    <div className="h-full flex flex-col bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]">
+      {/* 页面头部 */}
+      <div className="flex-shrink-0 mb-6">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 shadow-lg">
+            <Sparkles className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">AI 智能中心</h1>
+            <p className="text-sm text-gray-400">让AI成为您的项目管理助手</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs 内容区 - 全屏布局 */}
+      <div className="flex-1 min-h-0">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="h-full flex flex-col"
+        >
+          {/* Tab 切换按钮 */}
+          <TabsList className="flex-shrink-0 bg-[#1e293b]/80 backdrop-blur border border-gray-700 p-1.5 mb-4 shadow-xl">
+            <TabsTrigger
+              value="conversation"
+              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-blue-500"
+            >
+              <MessagesSquare className="h-4 w-4" />
+              <span className="hidden sm:inline">AI对话助手</span>
+              <span className="sm:hidden">对话</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="creator"
+              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-blue-500"
+            >
+              <Wand2 className="h-4 w-4" />
+              <span className="hidden sm:inline">智能项目创建</span>
+              <span className="sm:hidden">创建</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="qa"
+              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span className="hidden sm:inline">知识库问答</span>
+              <span className="sm:hidden">问答</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Tab 内容区 - 占满剩余空间 */}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <TabsContent
+              value="conversation"
+              className="h-full m-0 data-[state=inactive]:hidden"
+            >
+              <ErrorBoundary>
+                <AIConversation />
+              </ErrorBoundary>
+            </TabsContent>
+
+            <TabsContent
+              value="creator"
+              className="h-full m-0 data-[state=inactive]:hidden"
+            >
+              <ErrorBoundary>
+                <SmartProjectCreator />
+              </ErrorBoundary>
+            </TabsContent>
+
+            <TabsContent
+              value="qa"
+              className="h-full m-0 data-[state=inactive]:hidden"
+            >
+              <ErrorBoundary>
+                <ProjectQA className="h-full" />
+              </ErrorBoundary>
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
     </div>
   );
 }

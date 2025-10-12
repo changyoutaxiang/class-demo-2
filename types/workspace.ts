@@ -119,8 +119,16 @@ export interface FeaturedProject {
     name: string;
     avatar?: string | null;
   } | null;
-  // 预算相关字段（与项目管理页面保持一致）
-  budget?: number;
+  // 预算相关字段（完全与项目管理页面保持一致，确保ProjectCardNeo组件正常工作）
+  budget?: number;  // 兼容旧字段
+  total_budget?: number | null;  // pickBudget需要的字段
+  actual_cost?: number | null;  // 项目级别的实际成本（pickBudget优先使用）
+  budget_detail?: {  // 完整的预算详情对象（用于编辑对话框和pickBudget）
+    id?: string;
+    total_budget?: number | null;
+    actual_cost?: number | null;
+    [key: string]: any;
+  } | null;
   budgetUtilization?: number;
   allocatedBudget?: number;
   unallocatedBudget?: number;
@@ -295,8 +303,15 @@ export const FeaturedProjectSchema = z.object({
   projectGroup: ProjectGroupSchema,
   taskStats: TaskStatsSchema,
   owner: OwnerSchema.nullable().optional(),
-  // 预算相关字段
-  budget: z.number().optional(),
+  // 预算相关字段（完全与项目管理页面保持一致）
+  budget: z.number().optional(),  // 兼容旧字段
+  total_budget: z.number().nullable().optional(),  // pickBudget需要的字段
+  actual_cost: z.number().nullable().optional(),  // 项目级别的实际成本
+  budget_detail: z.object({  // 完整的预算详情对象
+    id: z.string().optional(),
+    total_budget: z.number().nullable().optional(),
+    actual_cost: z.number().nullable().optional(),
+  }).catchall(z.any()).nullable().optional(),
   budgetUtilization: z.number().optional(),
   allocatedBudget: z.number().optional(),
   unallocatedBudget: z.number().optional(),
