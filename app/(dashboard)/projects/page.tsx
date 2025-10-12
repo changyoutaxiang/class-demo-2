@@ -884,29 +884,24 @@ function ProjectsContent() {
                         return (
                           <div
                             key={project.id}
-                            className="flex-shrink-0 w-52 p-3 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
+                            className="flex-shrink-0 w-80 p-2.5 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
                             onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                           >
-                            {/* 1. 项目名称 */}
-                            <div className="mb-3">
-                              <h4 className="text-sm font-semibold text-white truncate">
+                            {/* 1. 项目名称 + 进度 */}
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <h4 className="text-sm font-semibold text-white truncate flex-1">
                                 {project.name}
                               </h4>
+                              <span className="text-sm font-medium text-blue-400 shrink-0">
+                                {progressText}
+                              </span>
                             </div>
 
                             {/* 2. 项目目标 (OKR的O) */}
-                            <div className="mb-3">
-                              <p className="text-xs text-gray-400 line-clamp-2 min-h-[2.5rem]">
+                            <div>
+                              <p className="text-xs text-gray-400 line-clamp-2">
                                 {project.okr_objective || '暂无目标描述'}
                               </p>
-                            </div>
-
-                            {/* 3. 项目进度 */}
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs text-gray-500">进度</span>
-                              <span className="text-sm font-medium text-blue-400">
-                                {progressText}
-                              </span>
                             </div>
                           </div>
                         );
