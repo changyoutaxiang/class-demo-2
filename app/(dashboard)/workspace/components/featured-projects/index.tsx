@@ -55,7 +55,7 @@ import { Loader2, Plus, X, Users } from "lucide-react";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
 
 interface FeaturedProjectsProps {
-  initialData: FeaturedProject[];
+  initialData: Project[];
 }
 
 // 项目组类型定义
