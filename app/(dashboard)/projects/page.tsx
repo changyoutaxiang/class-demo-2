@@ -215,6 +215,7 @@ function ProjectsContent() {
         okr_key_results: item.okr_key_results,
         risk_register: item.risk_register,
         is_featured: item.is_featured,
+        is_category_pinned: item.is_category_pinned, // ✅ 关键：保留迷你卡片固定状态
         is_archived: item.is_archived,
         progress: item.progress,
         created_at: item.created_at,
