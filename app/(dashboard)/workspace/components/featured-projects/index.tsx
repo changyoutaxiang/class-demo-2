@@ -599,9 +599,19 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
         <CardContent className="pt-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project: any) => {
+              // 获取负责人信息（与项目管理页面保持一致）
+              const ownerUser = project.owner ? getUserById(project.owner) : null;
+
               const summary = projectToCardSummary(project as Project, {
                 href: `/kanban?projectId=${project.id}`,
                 documents: (project as any).project_documents || [],
+                ownerOverride: ownerUser
+                  ? {
+                      id: ownerUser.id,
+                      name: ownerUser.name || ownerUser.email || project.owner,
+                      avatar: ownerUser.avatar || null,
+                    }
+                  : undefined,
               });
 
               return (
