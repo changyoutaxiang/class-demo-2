@@ -518,7 +518,7 @@ export async function getProject(id: string) {
  *
  * @param projectId - 项目 ID
  * @param isFeatured - 是否设置为重点项目
- * @throws {Error} 当超出3个重点项目限制时抛出错误
+ * @throws {Error} 当超出10个重点项目限制时抛出错误
  * @returns {Promise<Project>} 更新后的项目数据
  *
  * @example
@@ -527,8 +527,8 @@ export async function getProject(id: string) {
  *   await toggleFeaturedProject('project-id', true);
  *   toast.success('已标记为重点项目');
  * } catch (error) {
- *   if (error.message.includes('最多只能标记3个')) {
- *     toast.error('最多只能标记3个重点项目，请先取消其他重点项目');
+ *   if (error.message.includes('最多只能标记10个')) {
+ *     toast.error('最多只能标记10个重点项目，请先取消其他重点项目');
  *   }
  * }
  * ```
@@ -546,10 +546,10 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
       throw countError
     }
 
-    // 检查是否已达到3个上限（排除当前项目）
+    // 检查是否已达到10个上限（排除当前项目）
     const currentFeaturedCount = featuredProjects?.filter(p => p.id !== projectId).length || 0
-    if (currentFeaturedCount >= 3) {
-      throw new Error('最多只能标记3个重点项目，请先取消其他重点项目')
+    if (currentFeaturedCount >= 10) {
+      throw new Error('最多只能标记10个重点项目，请先取消其他重点项目')
     }
   }
 
