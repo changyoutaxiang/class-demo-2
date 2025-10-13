@@ -202,7 +202,6 @@ function ProjectsContent() {
       setProjects(projectList.map(item => ({
         id: item.id,
         name: item.name,
-        description: item.description,
         project_group_id: item.project_group_id,
         status: item.status,
         priority: item.priority,
