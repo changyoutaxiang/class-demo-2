@@ -281,7 +281,6 @@ export function TaskDetailDialog({
       in_progress: "done",
       done: "todo",
       blocked: "todo",
-      pending: "todo",
     };
 
     try {
@@ -407,7 +406,6 @@ export function TaskDetailDialog({
       in_progress: "进行中",
       done: "已完成",
       blocked: "阻塞中",
-      pending: "搁置中",
     };
     return names[status] || status;
   };
@@ -589,7 +587,6 @@ export function TaskDetailDialog({
                       <SelectItem value="in_progress">进行中</SelectItem>
                       <SelectItem value="done">已完成</SelectItem>
                       <SelectItem value="blocked">阻塞中</SelectItem>
-                      <SelectItem value="pending">搁置中</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

@@ -428,8 +428,11 @@ function mapStatus(status: string): string {
     进行中: "in_progress",
     已完成: "done",
     阻塞中: "blocked",
-    搁置中: "pending",
   };
+  // 如果是旧数据中的"搁置中"，映射为"blocked"
+  if (status === "搁置中" || status === "pending") {
+    return "blocked";
+  }
   return statusMap[status] || "todo";
 }
 

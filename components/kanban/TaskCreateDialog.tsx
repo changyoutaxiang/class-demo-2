@@ -91,7 +91,6 @@ export function TaskCreateDialog({
                   <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                   <SelectItem value="done" className="text-white">已完成</SelectItem>
                   <SelectItem value="blocked" className="text-white">阻塞中</SelectItem>
-                  <SelectItem value="pending" className="text-white">搁置中</SelectItem>
                 </SelectContent>
               </Select>
             </div>

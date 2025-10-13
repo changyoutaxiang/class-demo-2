@@ -344,7 +344,6 @@ ${entries.slice(0, 10).map(entry =>
       in_progress: '🔄',
       done: '✅',
       blocked: '🚫',
-      pending: '⏸️',
     };
     return iconMap[status] || '⚪';
   }
@@ -356,7 +355,6 @@ ${entries.slice(0, 10).map(entry =>
       in_progress: '进行中',
       done: '已完成',
       blocked: '阻塞中',
-      pending: '搁置中',
     };
     return displayMap[status] || status;
   }

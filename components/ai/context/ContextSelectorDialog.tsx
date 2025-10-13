@@ -47,7 +47,6 @@ const getStatusDisplay = (status?: string | null, isProject: boolean = false) =>
     done: { label: '已完成', className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
     completed: { label: '已完成', className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
     blocked: { label: '阻塞中', className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
-    pending: { label: '搁置中', className: 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400' },
     archived: { label: '已归档', className: 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400' },
   };
   const defaultStatus = isProject ? 'planning' : 'todo';

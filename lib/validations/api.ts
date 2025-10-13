@@ -22,7 +22,7 @@ export const createTaskSchema = z.object({
   title: z.string().min(1, '任务标题不能为空').max(100, '任务标题不能超过100个字符'),
   description: z.string().max(1000, '任务描述不能超过1000个字符').optional(),
   project_id: z.string().uuid('无效的项目ID'),
-  status: z.enum(['规划中', '待办', '进行中', '已完成', '阻塞中', '搁置中']).optional().default('待办'),
+  status: z.enum(['规划中', '待办', '进行中', '已完成', '阻塞中']).optional().default('待办'),
   priority: z.enum(['紧急', '高', '中', '低']).optional().default('中'),
   assigned_to: z.string().max(50, '负责人名称不能超过50个字符').optional(),
   start_date: z.string().datetime('无效的开始日期').optional(),

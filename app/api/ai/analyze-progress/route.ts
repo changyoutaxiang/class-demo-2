@@ -44,8 +44,8 @@ export async function POST(request: NextRequest) {
     const totalTasks = tasks?.length || 0;
     const completedTasks = tasks?.filter(t => t.status === 'done').length || 0;  // 修正：使用'done'而不是'completed'
     const blockedTasks = tasks?.filter(t => t.status === 'blocked').length || 0;
-    // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
-    const activeTasks = tasks?.filter(t => t.status !== 'planning' && t.status !== 'pending').length || 0;
+    // 正确的进度计算：只排除规划中(planning)的任务
+    const activeTasks = tasks?.filter(t => t.status !== 'planning').length || 0;
     const progressPercentage = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
     // 计算逾期任务

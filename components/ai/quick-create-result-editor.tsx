@@ -243,8 +243,7 @@ export function QuickCreateResultEditor({
           'todo': '待办',
           'in_progress': '进行中',
           'done': '已完成',
-          'blocked': '阻塞中',
-          'pending': '搁置中'
+          'blocked': '阻塞中'
         };
 
         const priorityMapCN: Record<string, string> = {
@@ -560,7 +559,6 @@ export function QuickCreateResultEditor({
                 <SelectItem value="in_progress">进行中</SelectItem>
                 <SelectItem value="done">已完成</SelectItem>
                 <SelectItem value="blocked">阻塞中</SelectItem>
-                <SelectItem value="pending">搁置中</SelectItem>
               </SelectContent>
             </Select>
           </div>

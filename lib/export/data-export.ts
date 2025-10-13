@@ -327,7 +327,6 @@ function getStatusLabel(status: string): string {
     done: "已完成",
     completed: "已完成",
     blocked: "阻塞中",
-    pending: "搁置中",
     archived: "已归档",
   };
   return statusMap[status] || status;

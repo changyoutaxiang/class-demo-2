@@ -12,8 +12,7 @@ const statusMap: Record<string, string> = {
   '待办': 'todo',
   '进行中': 'in_progress',
   '已完成': 'done',
-  '阻塞中': 'blocked',
-  '搁置中': 'pending'
+  '阻塞中': 'blocked'
 };
 
 const priorityMap: Record<string, string> = {

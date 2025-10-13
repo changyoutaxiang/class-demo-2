@@ -154,8 +154,7 @@ export const taskService = {
       todo: [],
       in_progress: [],
       done: [],
-      blocked: [],
-      pending: []
+      blocked: []
     }
 
     data?.forEach(task => {

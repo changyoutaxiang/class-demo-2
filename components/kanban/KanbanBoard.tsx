@@ -18,7 +18,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Pause,
   XCircle,
   Target,
 } from "lucide-react";
@@ -127,12 +126,6 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       title: "阻塞中",
       color: "bg-red-500",
       icon: XCircle,
-    },
-    {
-      id: "pending",
-      title: "搁置中",
-      color: "bg-orange-500",
-      icon: Pause,
     },
   ], []);
 
@@ -260,7 +253,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
     // 判断目标列
     let targetColumn: TaskStatus = sourceColumn;
-    const validStatuses: TaskStatus[] = ["planning", "todo", "in_progress", "done", "blocked", "pending"];
+    const validStatuses: TaskStatus[] = ["planning", "todo", "in_progress", "done", "blocked"];
 
     if (validStatuses.includes(overId as TaskStatus)) {
       targetColumn = overId as TaskStatus;

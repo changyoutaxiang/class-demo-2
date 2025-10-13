@@ -227,9 +227,9 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
       const inProgressTasks = tasks.filter((t: any) => t.status === 'in_progress').length;
 
-      // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
-      // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts:58-59）
-      const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length;
+      // 正确的进度计算：只排除规划中(planning)的任务
+      // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts）
+      const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length;
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
       // 计算预算信息（完全照搬项目管理页面的逻辑）

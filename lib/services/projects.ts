@@ -142,8 +142,8 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
-    const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length
+    // 正确的进度计算：排除规划中(planning)的任务
+    const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息
@@ -718,8 +718,8 @@ export async function getFeaturedProjects() {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
-    const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length
+    // 正确的进度计算：排除规划中(planning)的任务
+    const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息
@@ -874,8 +874,8 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)和搁置中(pending)的任务
-    const activeTasks = tasks.filter((t: any) => t.status !== 'planning' && t.status !== 'pending').length
+    // 正确的进度计算：排除规划中(planning)的任务
+    const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息

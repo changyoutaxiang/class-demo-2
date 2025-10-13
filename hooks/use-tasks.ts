@@ -118,8 +118,7 @@ export function useKanbanTasks(projectId?: string) {
     todo: [],
     in_progress: [],
     done: [],
-    blocked: [],
-    pending: []
+    blocked: []
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

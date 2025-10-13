@@ -41,7 +41,6 @@ export function getStatusColor(status: string | null): string {
     in_progress: "bg-yellow-500",
     done: "bg-green-500",
     blocked: "bg-red-500",
-    pending: "bg-orange-500",
   };
   // ✅ 处理 null 值，返回默认颜色
   return (status && colors[status]) || "bg-gray-500";

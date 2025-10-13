@@ -117,7 +117,7 @@ export interface FeaturedProject {
     total: number;
     completed: number;
     inProgress: number;
-    active: number;  // 活动任务数（排除planning和pending）
+    active: number;  // 活动任务数（排除planning）
   };
   owner?: {
     id: string;
@@ -244,7 +244,7 @@ const TaskStatsSchema = z.object({
   total: z.number().int().min(0),
   completed: z.number().int().min(0),
   inProgress: z.number().int().min(0),
-  active: z.number().int().min(0),  // 活动任务数（排除planning和pending）
+  active: z.number().int().min(0),  // 活动任务数（排除planning）
 });
 
 /**

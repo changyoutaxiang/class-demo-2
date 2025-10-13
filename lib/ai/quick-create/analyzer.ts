@@ -200,7 +200,6 @@ export class QuickAnalyzer {
 - in_progress: 进行中,正在执行
 - done: 已完成
 - blocked: 阻塞中,遇到问题无法继续
-- pending: 搁置中,暂时不做
 
 优先级(priority):
 - low: 低优先级
