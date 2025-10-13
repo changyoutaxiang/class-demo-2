@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import { toggleFeaturedProject, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
 import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
-import type { Project } from '@/types';
+import type { Project, ProjectKeyResult } from '@/types';
 import { useUser } from '@/store/auth-store';
 import { useFilterStore } from '@/lib/stores/filter-store';
 import { ProjectEditDialog } from '@/components/projects/project-edit-dialog';
@@ -217,6 +217,55 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     router.push(`/kanban?projectId=${projectId}&createTask=true`);
   }, [router]);
 
+  // 处理切换关键结果达成状态 - 使用乐观更新
+  const handleToggleKeyResultAchieved = useCallback(async (projectId: string, krId: string, isAchieved: boolean) => {
+    // 乐观更新：立即更新本地状态
+    setAllProjects(prevProjects =>
+      prevProjects.map(p => {
+        if (p.id !== projectId) return p;
+
+        // 更新关键结果的 isAchieved 状态
+        const updatedKeyResults = (p.okr_key_results as ProjectKeyResult[] || []).map(kr =>
+          kr.id === krId ? { ...kr, isAchieved } : kr
+        );
+
+        return { ...p, okr_key_results: updatedKeyResults } as Project;
+      })
+    );
+
+    toast.success(isAchieved ? "🎉 恭喜！关键结果已达成" : "关键结果状态已更新");
+
+    try {
+      // 调用 API 更新数据库
+      const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAchieved })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || '更新失败');
+      }
+    } catch (error: unknown) {
+      console.error("切换关键结果状态失败:", error);
+      // 回滚：恢复原状态
+      setAllProjects(prevProjects =>
+        prevProjects.map(p => {
+          if (p.id !== projectId) return p;
+
+          const updatedKeyResults = (p.okr_key_results as ProjectKeyResult[] || []).map(kr =>
+            kr.id === krId ? { ...kr, isAchieved: !isAchieved } : kr
+          );
+
+          return { ...p, okr_key_results: updatedKeyResults } as Project;
+        })
+      );
+
+      toast.error((error as Error)?.message || "操作失败，请重试");
+    }
+  }, []);
+
   // 空状态处理 - 使用本地状态
   if (projects.length === 0) {
     // 检查是否是过滤导致的空状态
@@ -302,6 +351,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                     void openEditDialog(project.id);
                   }}
                   onTaskClick={handleTaskClick}
+                  onToggleKeyResultAchieved={(krId, isAchieved) =>
+                    void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
+                  }
                   isTogglingFeatured={togglingFeaturedId === project.id}
                   />
                 </div>
