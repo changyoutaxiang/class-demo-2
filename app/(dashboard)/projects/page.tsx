@@ -13,7 +13,6 @@ import {
   BookTemplate,
   Archive,
   X,
-  Users,
   TrendingUp,
   CheckCircle2,
   AlertCircle,
@@ -28,6 +27,7 @@ import {
 import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import ProjectCardNeo from "@/components/projects/project-card-neo";
 import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
+import { ProjectEditDialog } from "@/components/projects/project-edit-dialog";
 import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
@@ -49,14 +49,13 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ProjectPriority, ProjectStatus, Project, ProjectGroup } from "@/types";
+import { ProjectPriority, ProjectStatus, Project, ProjectGroup, ProjectKeyResult, ProjectRiskEntry, MemberRole } from "@/types";
 import { toast } from "sonner";
 import {
   getProjects,
   getArchivedProjects,
   getProjectGroups,
   createProject,
-  updateProject,
   deleteProject,
   toggleFeaturedProject,
   toggleCategoryPinned,
@@ -71,7 +70,6 @@ import {
 } from "@/components/ui/select";
 import { UserSelector } from "@/components/members/UserSelector";
 import { useMembersStore } from "@/lib/stores/members-store";
-import { MemberRole } from "@/types/user";
 // 已移除：项目过滤按钮组件
 import { useFilterStore } from "@/lib/stores/filter-store";
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
@@ -87,13 +85,16 @@ function ProjectsContent() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   // 展开/折叠状态管理
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [allExpanded, setAllExpanded] = useState(false);
   // 归档视图切换
   const [showArchived, setShowArchived] = useState(false);
-  // 表单数据
+  // 获取store方法
+  const { getUserById, initialize, addProjectMember } = useMembersStore();
+
+  // 新建项目表单状态
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     group_id: "",
@@ -102,35 +103,56 @@ function ProjectsContent() {
     start_date: "",
     end_date: "",
     owner: "",
-    budget: "", // 项目预算
-    actual_cost: "", // 项目实际成本
+    budget: "",
+    actual_cost: "",
     okr_objective: "",
     okr_key_results_text: "",
     risk_register_text: "",
   });
-  const parseKeyResults = useCallback((text: string) =>
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((title, index) => ({ id: `kr-${index}`, title })),
-    []
-  );
-  const parseRisks = useCallback((text: string) =>
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((title, index) => ({ id: `risk-${index}`, title })),
-    []
-  );
-  // 成员选择相关状态
   const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
   const [tempUserId, setTempUserId] = useState<string>('');
   const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
-  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
-  // 获取store方法
-  const { addProjectMember, getUserById, initialize } = useMembersStore();
+
+  // 辅助函数：解析关键结果
+  const parseKeyResults = useCallback((text: string): ProjectKeyResult[] => {
+    if (!text) return [];
+    return text
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .map(line => ({ title: line }));
+  }, []);
+
+  // 辅助函数：解析风险
+  const parseRisks = useCallback((text: string): ProjectRiskEntry[] => {
+    if (!text) return [];
+    return text
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .map(line => ({ title: line }));
+  }, []);
+
+  // 重置表单
+  const resetForm = useCallback(() => {
+    setFormData({
+      name: "",
+      group_id: "",
+      status: "planning",
+      priority: "medium",
+      start_date: "",
+      end_date: "",
+      owner: "",
+      budget: "",
+      actual_cost: "",
+      okr_objective: "",
+      okr_key_results_text: "",
+      risk_register_text: "",
+    });
+    setSelectedMembers([]);
+    setTempUserId('');
+    setTempUserRole('member');
+  }, []);
   // 获取过滤状态
   const { showOnlyMyProjects } = useFilterStore();
 
@@ -533,158 +555,6 @@ function ProjectsContent() {
     }
   };
   // 处理编辑项目
-  const handleEditProject = async () => {
-    if (!selectedProject || !formData.name) {
-      toast.error("请填写必填字段");
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      // 准备项目数据
-      // budget和actual_cost保持字符串类型,由服务层处理转换
-      const projectData = {
-        name: formData.name,
-        group_id: formData.group_id,
-        status: formData.status,
-        priority: formData.priority,
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        owner: formData.owner,
-        budget: formData.budget || undefined,
-        actual_cost: formData.actual_cost || undefined,
-        okr_objective: formData.okr_objective || undefined,
-        okr_key_results: parseKeyResults(formData.okr_key_results_text),
-        risk_register: parseRisks(formData.risk_register_text),
-      };
-
-      // ✅ 乐观更新：立即更新本地状态，避免整页重新加载
-      setProjects(prev => prev.map(p => {
-        if (p.id === selectedProject.id) {
-          // 类型安全的预算值转换
-          const budgetValue = typeof projectData.budget === 'string'
-            ? parseFloat(projectData.budget)
-            : typeof projectData.budget === 'number'
-            ? projectData.budget
-            : null;
-          const actualCostValue = typeof projectData.actual_cost === 'string'
-            ? parseFloat(projectData.actual_cost)
-            : typeof projectData.actual_cost === 'number'
-            ? projectData.actual_cost
-            : null;
-
-          return {
-            ...p,
-            ...projectData,
-            // 更新预算相关字段
-            budget: budgetValue,
-            total_budget: budgetValue,
-            actual_cost: actualCostValue,
-            // 完整同步 budget_detail 对象（保留所有必要字段）
-            budget_detail: p.budget_detail ? {
-              id: p.budget_detail.id,
-              project_id: p.budget_detail.project_id,
-              total_budget: budgetValue,
-              actual_cost: actualCostValue,
-              created_at: p.budget_detail.created_at,
-              updated_at: new Date().toISOString(),
-            } : undefined,
-          } as Project; // ✅ 明确的类型断言
-        }
-        return p;
-      }));
-
-      await updateProject(selectedProject.id, projectData);
-      // 同步成员列表 - 添加详细的错误处理和统计
-      const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
-      const existingMembers = getProjectMembers(selectedProject.id);
-      const existingUserIds = existingMembers.map(m => m.user_id);
-      const selectedUserIds = selectedMembers.map(m => m.userId);
-      let removedCount = 0;
-      let addedCount = 0;
-      let updatedCount = 0;
-      const failedOperations: string[] = [];
-      // 删除被移除的成员
-      for (const existingMember of existingMembers) {
-        if (!selectedUserIds.includes(existingMember.user_id)) {
-          try {
-            const success = removeMember(selectedProject.id, existingMember.user_id);
-            if (success) {
-              removedCount++;
-            } else {
-              const user = getUserById(existingMember.user_id);
-              failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
-            }
-          } catch (error) {
-            console.error('删除成员失败:', error);
-            const user = getUserById(existingMember.user_id);
-            failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
-          }
-        }
-      }
-      // 添加新成员和更新角色
-      for (const selectedMember of selectedMembers) {
-        try {
-          if (!existingUserIds.includes(selectedMember.userId)) {
-            // 新成员
-            const result = await addProjectMember(selectedProject.id, selectedMember.userId, selectedMember.role);
-            if (result) {
-              addedCount++;
-            } else {
-              const user = getUserById(selectedMember.userId);
-              failedOperations.push(`添加 ${user?.name || '未知用户'} 失败（可能已存在）`);
-            }
-          } else {
-            // 现有成员，检查角色是否变化
-            const existingMember = existingMembers.find(m => m.user_id === selectedMember.userId);
-            if (existingMember && existingMember.role !== selectedMember.role) {
-              const result = updateMemberRole(selectedProject.id, selectedMember.userId, selectedMember.role);
-              if (result) {
-                updatedCount++;
-              } else {
-                const user = getUserById(selectedMember.userId);
-                failedOperations.push(`更新 ${user?.name || '未知用户'} 角色失败`);
-              }
-            }
-          }
-        } catch (error) {
-          console.error('成员操作失败:', error);
-          const user = getUserById(selectedMember.userId);
-          failedOperations.push(`操作 ${user?.name || '未知用户'} 失败`);
-        }
-      }
-      // 构建详细的反馈消息
-      const operations = [];
-      if (addedCount > 0) operations.push(`添加 ${addedCount} 人`);
-      if (removedCount > 0) operations.push(`移除 ${removedCount} 人`);
-      if (updatedCount > 0) operations.push(`更新 ${updatedCount} 人角色`);
-      if (failedOperations.length === 0) {
-        if (operations.length > 0) {
-          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
-        } else {
-          toast.success("项目信息更新成功");
-        }
-      } else {
-        if (operations.length > 0) {
-          toast.success(`项目更新成功！成员变更: ${operations.join('、')}`);
-        } else {
-          toast.success("项目信息更新成功");
-        }
-        toast.warning(`部分成员操作失败:\n${failedOperations.join('\n')}`);
-      }
-      setIsEditDialogOpen(false);
-      setSelectedProject(null);
-      resetForm();
-      // ✅ 移除 loadData()：已使用乐观更新，无需重新加载
-    } catch (error) {
-      console.error("更新项目失败:", error);
-      toast.error("更新项目失败，请重试");
-
-      // ❌ 更新失败，回滚乐观更新
-      await loadData();
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
   // ✅ 处理删除项目 - 使用乐观更新
   const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!confirm("确定要删除这个项目吗？")) {
@@ -787,26 +657,6 @@ function ProjectsContent() {
       toast.error((error as Error)?.message || "操作失败，请重试");
     }
   }, [router]);
-  // ✅ 重置表单 - 使用useCallback缓存
-  const resetForm = useCallback(() => {
-    setFormData({
-      name: "",
-      group_id: "",
-      status: "planning",
-      priority: "medium",
-      start_date: "",
-      end_date: "",
-      owner: "",
-      budget: "",
-      actual_cost: "",
-      okr_objective: "",
-      okr_key_results_text: "",
-      risk_register_text: "",
-    });
-    setSelectedMembers([]);
-    setTempUserId('');
-    setTempUserRole('member');
-  }, []);
   // 已移除：智能项目创建成功回调
   // ✅ 处理模板项目创建成功 - 使用useCallback缓存
   const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
@@ -822,83 +672,9 @@ function ProjectsContent() {
   }, [router]);
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
-  const openEditDialog = useCallback(async (project: Project) => {
+  const openEditDialog = useCallback((project: Project) => {
     setSelectedProject(project);
-    // ✅ 将 OKR 和风险数组转换回文本格式
-    const keyResultsText = Array.isArray(project.okr_key_results)
-      ? project.okr_key_results.map(kr => kr.title).join("\n")
-      : "";
-    const risksText = Array.isArray(project.risk_register)
-      ? project.risk_register.map(r => r.title).join("\n")
-      : "";
-
-    // ✅ 修复预算字段回显逻辑: 与pickBudget函数保持一致的优先级
-    // 1. 优先: budget_detail(来自project_budgets表,数据一致性最高)
-    // 2. 降级: budget字段(项目基础字段)
-    // 3. 最后: 计算字段(total_budget/actual_cost)
-    const budgetValue =
-      project.budget_detail?.total_budget ??
-      project.budget ??
-      project.total_budget ??
-      null;
-
-    const actualCostValue =
-      project.budget_detail?.actual_cost ??
-      project.actual_cost ??
-      null;
-
-    // ✅ 开发环境调试日志
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
-      console.debug(`[编辑对话框] 项目 ${project.id} 预算数据:`, {
-        'budget_detail?.total_budget': project.budget_detail?.total_budget,
-        'project.budget': project.budget,
-        'project.total_budget': project.total_budget,
-        '最终budgetValue': budgetValue,
-        'budget_detail?.actual_cost': project.budget_detail?.actual_cost,
-        'project.actual_cost': project.actual_cost,
-        '最终actualCostValue': actualCostValue,
-      });
-    }
-
-    setFormData({
-      name: project.name,
-      group_id: project.project_group_id || "",
-      status: (project.status || "planning") as ProjectStatus,  // ✅ 类型断言
-      priority: (project.priority || "medium") as ProjectPriority,  // ✅ 类型断言
-      start_date: project.start_date || "",
-      end_date: project.estimated_end_date || "",
-      owner: project.owner || "",
-      budget: budgetValue !== null && budgetValue !== undefined ? budgetValue.toString() : "",
-      actual_cost: actualCostValue !== null && actualCostValue !== undefined ? actualCostValue.toString() : "",
-      okr_objective: project.okr_objective || "",
-      okr_key_results_text: keyResultsText,
-      risk_register_text: risksText,
-    });
-    // 先打开对话框，显示加载状态
     setIsEditDialogOpen(true);
-    setIsLoadingMembers(true);
-    // 异步加载项目的现有成员 - 确保Store已初始化
-    try {
-      const store = useMembersStore.getState();
-      // 显式触发初始化（如果需要）
-      if (!store.initialized) {
-        store.initialize();
-      }
-      // 使用setTimeout模拟异步加载，确保UI有时间渲染加载状态
-      await new Promise(resolve => setTimeout(resolve, 100));
-      const existingMembers = store.getProjectMembers(project.id);
-      const membersList = existingMembers.map(member => ({
-        userId: member.user_id,
-        role: member.role,
-      }));
-      setSelectedMembers(membersList);
-    } catch (error) {
-      console.error('加载项目成员失败:', error);
-      toast.error('加载项目成员失败');
-      setSelectedMembers([]);
-    } finally {
-      setIsLoadingMembers(false);
-    }
   }, []);
   return (
     <div className="space-y-6">
@@ -1427,299 +1203,13 @@ function ProjectsContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* 编辑项目对话框 */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>编辑项目</DialogTitle>
-            <DialogDescription className="text-gray-400">
-              修改项目信息
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-name">项目名称</Label>
-                <Input
-                  id="edit-name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-group">项目组</Label>
-                <Select
-                  value={formData.group_id}
-                  onValueChange={(value) => setFormData({ ...formData, group_id: value })}
-                >
-                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                    <SelectValue placeholder="选择项目组" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    {projectGroups.map((group: any) => (
-                      <SelectItem key={group.id} value={group.id} className="text-white">
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="edit-okr-objective">OKR 目标</Label>
-                <Textarea
-                  id="edit-okr-objective"
-                  value={formData.okr_objective}
-                  onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
-                  placeholder="描述项目当前的主要目标"
-                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-okr-key-results">关键结果</Label>
-                <Textarea
-                  id="edit-okr-key-results"
-                  value={formData.okr_key_results_text}
-                  onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
-                  placeholder="每行一个关键结果"
-                  className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-risk-register">项目风险</Label>
-              <Textarea
-                id="edit-risk-register"
-                value={formData.risk_register_text}
-                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
-                placeholder="每行一条风险记录"
-                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-status">状态</Label>
-                <Select
-                  value={formData.status}
-                  onValueChange={(value) => setFormData({ ...formData, status: value as ProjectStatus })}
-                >
-                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
-                    <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
-                    <SelectItem value="completed" className="text-white">已完成</SelectItem>
-                    <SelectItem value="on_hold" className="text-white">搁置中</SelectItem>
-                    <SelectItem value="cancelled" className="text-white">已取消</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-priority">优先级</Label>
-                <Select
-                  value={formData.priority}
-                  onValueChange={(value) => setFormData({ ...formData, priority: value as ProjectPriority })}
-                >
-                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    <SelectItem value="urgent" className="text-white">紧急</SelectItem>
-                    <SelectItem value="high" className="text-white">高</SelectItem>
-                    <SelectItem value="medium" className="text-white">中</SelectItem>
-                    <SelectItem value="low" className="text-white">低</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-start_date">开始日期</Label>
-                <Input
-                  id="edit-start_date"
-                  type="date"
-                  value={formData.start_date}
-                  onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-end_date">结束日期</Label>
-                <Input
-                  id="edit-end_date"
-                  type="date"
-                  value={formData.end_date}
-                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-owner">项目负责人</Label>
-                <UserSelector
-                  value={formData.owner}
-                  onValueChange={(value) => setFormData({ ...formData, owner: value })}
-                  placeholder="选择项目负责人"
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-budget">项目预算 (元)</Label>
-                <Input
-                  id="edit-budget"
-                  type="number"
-                  placeholder="0"
-                  value={formData.budget}
-                  onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-            </div>
-            {/* 成员管理区域 */}
-            <div className="space-y-3 pt-2 border-t border-[#475569]">
-              <Label>项目成员</Label>
-              {isLoadingMembers ? (
-                <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
-                  <div className="flex items-center gap-2 text-gray-400">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-sm">加载成员中...</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {/* 添加成员 */}
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      <UserSelector
-                        value={tempUserId}
-                        onValueChange={setTempUserId}
-                        projectId={selectedProject?.id}
-                        excludeMembers={false}
-                        placeholder="选择成员"
-                        className="bg-[#0f172a] border-[#475569]"
-                      />
-                    </div>
-                    <Select value={tempUserRole} onValueChange={(value) => setTempUserRole(value as MemberRole)}>
-                      <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-[#1e293b] border-[#475569]">
-                        <SelectItem value="admin" className="text-white">管理员</SelectItem>
-                        <SelectItem value="member" className="text-white">成员</SelectItem>
-                        <SelectItem value="viewer" className="text-white">观察者</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        if (!tempUserId) {
-                          toast.warning("请先选择用户");
-                          return;
-                        }
-                        if (selectedMembers.some(m => m.userId === tempUserId)) {
-                          toast.warning("该用户已添加");
-                          return;
-                        }
-                        setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
-                        setTempUserId('');
-                        setTempUserRole('member');
-                        toast.success("成员已添加");
-                      }}
-                      disabled={!tempUserId}
-                      className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {/* 已选成员列表 */}
-                  {selectedMembers.length > 0 ? (
-                    <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569] max-h-64 overflow-y-auto">
-                      <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
-                      {selectedMembers.map((member, index) => {
-                        const user = getUserById(member.userId);
-                        if (!user) return null;
-                        return (
-                          <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
-                            <div className="flex items-center gap-2 flex-1 min-w-0">
-                              <span className="text-sm truncate">{user.name}</span>
-                              <Select
-                                value={member.role}
-                                onValueChange={(value) => {
-                                  const updated = [...selectedMembers];
-                                  updated[index] = { ...updated[index], role: value as MemberRole };
-                                  setSelectedMembers(updated);
-                                }}
-                              >
-                                <SelectTrigger className="h-6 w-24 bg-[#0f172a] border-[#475569] text-xs">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent className="bg-[#1e293b] border-[#475569]">
-                                  <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
-                                  <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
-                                  <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
-                              className="h-6 w-6 p-0 text-gray-400 hover:text-white"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-4 bg-[#0f172a] rounded-lg border border-[#475569] text-center">
-                      <Users className="h-8 w-8 text-gray-500 mx-auto mb-2" />
-                      <p className="text-sm text-gray-400">暂无成员，请添加项目成员</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
-                <Input
-                  id="edit-actual-cost"
-                  type="number"
-                  placeholder="0"
-                  value={formData.actual_cost}
-                  onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
-              <div></div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsEditDialogOpen(false)}
-              className="border-[#475569] text-gray-300 hover:bg-[#475569]"
-            >
-              取消
-            </Button>
-            <Button
-              type="submit"
-              onClick={handleEditProject}
-              className="bg-[#3b82f6] hover:bg-[#2563eb]"
-            >
-              保存
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* 编辑项目对话框 - 使用统一组件 */}
+      <ProjectEditDialog
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+        project={selectedProject}
+        onSuccess={loadData}
+      />
       {/* 已移除：智能项目创建对话框 */}
       {/* 模板项目创建对话框 */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
