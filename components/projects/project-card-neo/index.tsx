@@ -21,6 +21,9 @@ import {
   Target,
   TrendingUp,
   BookOpen,
+  Trophy,
+  Circle,
+  CheckCircle2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,6 +51,7 @@ export interface ProjectCardQuickActions {
   onArchive?: () => void;
   onDelete?: () => void;
   onTaskClick?: (taskId: string) => void;
+  onToggleKeyResultAchieved?: (krId: string, isAchieved: boolean) => void; // 切换关键结果达成状态
 }
 
 export interface ProjectCardSummary {
@@ -444,9 +448,11 @@ const Header = memo(function Header({
 const OKRSection = memo(function OKRSection({
   objective,
   results,
+  onToggleAchieved,
 }: {
   objective?: string | null;
   results: ProjectKeyResult[];
+  onToggleAchieved?: (krId: string, isAchieved: boolean) => void;
 }) {
   // 判断目标是否有效
   const hasObjective = Boolean(objective && objective.trim());
@@ -461,6 +467,22 @@ const OKRSection = memo(function OKRSection({
   if (!hasAnyOKRContent) {
     return null;
   }
+
+  // 键盘和鼠标事件处理函数
+  const handleKeyResultToggle = (
+    e: React.MouseEvent | React.KeyboardEvent,
+    krId: string,
+    currentAchieved: boolean
+  ) => {
+    if (!onToggleAchieved) return;
+
+    // 如果是键盘事件，只响应 Enter 和 Space
+    if ('key' in e && !['Enter', ' '].includes(e.key)) return;
+
+    e.stopPropagation();
+    e.preventDefault(); // 防止 Space 触发页面滚动
+    onToggleAchieved(krId, !currentAchieved);
+  };
 
   return (
     <Section className="space-y-2 border border-red-400/30 bg-red-500/5">
@@ -478,22 +500,65 @@ const OKRSection = memo(function OKRSection({
       {/* 关键结果列表 */}
       <div className="space-y-1.5 pl-6">
         {hasKeyResults ? (
-          results.slice(0, 3).map((kr, index) => (
-            <div key={kr.id || index} className="flex items-center gap-2 text-sm text-slate-300">
-              <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-slate-500" />
-              <span className="leading-relaxed">
-                {kr.title}
-                {kr.metric && kr.target !== undefined && (
-                  <span className="ml-2 text-xs text-slate-400">
-                    {kr.current ?? 0}/{kr.target}
-                  </span>
+          results.slice(0, 3).map((kr, index) => {
+            const isAchieved = kr.isAchieved || false;
+            const krId = kr.id || `kr-${index}`;
+            const hasValidId = Boolean(kr.id);
+
+            return (
+              <div
+                key={krId}
+                role={onToggleAchieved && hasValidId ? "button" : undefined}
+                tabIndex={onToggleAchieved && hasValidId ? 0 : undefined}
+                aria-label={
+                  onToggleAchieved && hasValidId
+                    ? `${kr.title}，${isAchieved ? '已达成' : '未达成'}，点击切换状态`
+                    : undefined
+                }
+                aria-pressed={onToggleAchieved && hasValidId ? isAchieved : undefined}
+                className={cn(
+                  "group flex items-center gap-2 text-sm rounded-lg px-2 py-1.5 -mx-2 transition-all duration-300",
+                  isAchieved
+                    ? "bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 shadow-[0_0_15px_rgba(251,191,36,0.3)]"
+                    : "hover:bg-white/5",
+                  onToggleAchieved && hasValidId && "cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:ring-offset-2 focus:ring-offset-slate-900"
                 )}
-                {kr.progress !== undefined && kr.progress !== null && (
-                  <span className="ml-2 text-xs text-slate-400">{formatPercent(kr.progress)}</span>
+                onClick={(e) => {
+                  if (hasValidId) {
+                    handleKeyResultToggle(e, kr.id!, isAchieved);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (hasValidId) {
+                    handleKeyResultToggle(e, kr.id!, isAchieved);
+                  }
+                }}
+              >
+                {/* 复选框图标 */}
+                {isAchieved ? (
+                  <Trophy className="h-4 w-4 flex-shrink-0 text-amber-400 animate-pulse" />
+                ) : (
+                  <Circle className="h-4 w-4 flex-shrink-0 text-slate-500 group-hover:text-slate-400 transition-colors" />
                 )}
-              </span>
-            </div>
-          ))
+
+                {/* 关键结果文字 */}
+                <span className={cn(
+                  "leading-relaxed transition-colors",
+                  isAchieved ? "text-amber-200 font-medium" : "text-slate-300"
+                )}>
+                  {kr.title}
+                  {kr.metric && kr.target !== undefined && (
+                    <span className={cn(
+                      "ml-2 text-xs",
+                      isAchieved ? "text-amber-300/80" : "text-slate-400"
+                    )}>
+                      {kr.current ?? 0}/{kr.target}
+                    </span>
+                  )}
+                </span>
+              </div>
+            );
+          })
         ) : (
           <p className="text-sm text-slate-500">尚未设置关键结果</p>
         )}
@@ -718,7 +783,11 @@ export const ProjectCardNeo = memo(function ProjectCardNeo({
       <Header data={data} actions={actions} isTogglingFeatured={isTogglingFeatured} onClick={onClick} />
 
       <div className="space-y-3">
-        <OKRSection objective={data.okrObjective} results={data.okrKeyResults} />
+        <OKRSection
+          objective={data.okrObjective}
+          results={data.okrKeyResults}
+          onToggleAchieved={actions.onToggleKeyResultAchieved}
+        />
         <ProgressSection progress={data.progress} inProgressTasks={data.inProgressTasks} onTaskClick={actions.onTaskClick} />
         <RiskSection risks={data.risks} />
         <DocumentsSection documents={data.documents} />

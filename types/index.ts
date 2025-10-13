@@ -69,6 +69,7 @@ export interface ProjectKeyResult {
   target?: number | null
   progress?: number | null
   status?: ProjectKeyResultStatus | null
+  isAchieved?: boolean // 是否已达成（用于庆祝效果）
 }
 
 export type ProjectRiskSeverity = 'low' | 'medium' | 'high' | 'critical'
