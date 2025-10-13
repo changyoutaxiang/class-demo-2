@@ -1201,6 +1201,16 @@ function ProjectsContent() {
                 </Select>
               </div>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">项目描述</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="描述项目的基本情况"
+                className="bg-[#0f172a] border-[#475569] min-h-[80px]"
+              />
+            </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="okr_objective">OKR 目标</Label>
@@ -1471,6 +1481,16 @@ function ProjectsContent() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">项目描述</Label>
+              <Textarea
+                id="edit-description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="描述项目的基本情况"
+                className="bg-[#0f172a] border-[#475569] min-h-[80px]"
+              />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
