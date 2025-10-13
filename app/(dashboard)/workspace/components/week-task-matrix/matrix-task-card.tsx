@@ -36,13 +36,16 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
   isDragging = false,
 }: MatrixTaskCardProps) {
   /**
-   * 处理快速完成
+   * 处理快速完成（真正的乐观更新）
    */
   const handleQuickComplete = async () => {
     if (!canQuickComplete(task.status)) return;
 
+    // 🎯 乐观更新：立即从UI移除（不等待API响应）
+    onUpdate(task.id);
+
     try {
-      // 调用快速完成API
+      // 后台调用API更新数据库
       const response = await fetch(`/api/tasks/${task.id}/quick-complete`, {
         method: 'PATCH',
       });
@@ -50,12 +53,9 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
       if (!response.ok) {
         throw new Error('快速完成失败');
       }
-
-      // 乐观更新：立即从UI移除
-      onUpdate(task.id);
     } catch (error) {
       console.error('快速完成任务失败:', error);
-      // 刷新数据以恢复状态
+      // API失败时刷新数据恢复状态
       onUpdate();
     }
   };
