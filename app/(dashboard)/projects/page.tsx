@@ -657,6 +657,54 @@ function ProjectsContent() {
       toast.error((error as Error)?.message || "操作失败，请重试");
     }
   }, [router]);
+
+  // ✅ 处理切换关键结果达成状态 - 使用乐观更新
+  const handleToggleKeyResultAchieved = useCallback(async (projectId: string, krId: string, isAchieved: boolean) => {
+    // 乐观更新：立即更新本地状态
+    setProjects(prevProjects =>
+      prevProjects.map(p => {
+        if (p.id !== projectId) return p;
+
+        // 更新关键结果的 isAchieved 状态
+        const updatedKeyResults = (p.okr_key_results as ProjectKeyResult[] || []).map(kr =>
+          kr.id === krId ? { ...kr, isAchieved } : kr
+        );
+
+        return { ...p, okr_key_results: updatedKeyResults } as Project;
+      })
+    );
+
+    toast.success(isAchieved ? "🎉 恭喜！关键结果已达成" : "关键结果状态已更新");
+
+    try {
+      // 调用 API 更新数据库
+      const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAchieved })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || '更新失败');
+      }
+    } catch (error: unknown) {
+      console.error("切换关键结果状态失败:", error);
+      // 回滚：恢复原状态
+      setProjects(prevProjects =>
+        prevProjects.map(p => {
+          if (p.id !== projectId) return p;
+
+          const updatedKeyResults = (p.okr_key_results as ProjectKeyResult[] || []).map(kr =>
+            kr.id === krId ? { ...kr, isAchieved: !isAchieved } : kr
+          );
+
+          return { ...p, okr_key_results: updatedKeyResults } as Project;
+        })
+      );
+      toast.error((error as Error)?.message || "操作失败，请重试");
+    }
+  }, []);
   // 已移除：智能项目创建成功回调
   // ✅ 处理模板项目创建成功 - 使用useCallback缓存
   const handleTemplateProjectCreated = useCallback(async (projectId: string) => {
@@ -920,6 +968,9 @@ function ProjectsContent() {
                               }}
                               onTaskClick={handleTaskClick}
                               onAddTask={() => handleCreateTask(project.id)}
+                              onToggleKeyResultAchieved={(krId, isAchieved) =>
+                                void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
+                              }
                             />
                           );
                         })}
