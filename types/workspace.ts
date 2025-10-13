@@ -22,7 +22,7 @@ export type Quadrant = 'do-first' | 'schedule' | 'delegate' | 'eliminate';
 /**
  * 任务状态
  */
-export type TaskStatus = 'todo' | 'in_progress' | 'blocked' | 'done' | 'cancelled';
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'cancelled';
 
 /**
  * 任务优先级
@@ -199,7 +199,7 @@ import { z } from 'zod';
 /**
  * 任务状态 Schema
  */
-export const TaskStatusSchema = z.enum(['todo', 'in_progress', 'blocked', 'done', 'cancelled']);
+export const TaskStatusSchema = z.enum(['todo', 'in_progress', 'done', 'cancelled']);
 
 /**
  * 任务优先级 Schema

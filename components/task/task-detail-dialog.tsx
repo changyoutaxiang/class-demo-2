@@ -280,7 +280,6 @@ export function TaskDetailDialog({
       todo: "in_progress",
       in_progress: "done",
       done: "todo",
-      blocked: "todo",
     };
 
     try {
@@ -373,8 +372,6 @@ export function TaskDetailDialog({
         return <CheckCircle2 className="h-4 w-4 text-green-500" />;
       case "in_progress":
         return <Clock className="h-4 w-4 text-blue-500" />;
-      case "blocked":
-        return <AlertCircle className="h-4 w-4 text-red-500" />;
       default:
         return <Circle className="h-4 w-4 text-gray-400" />;
     }
@@ -405,7 +402,6 @@ export function TaskDetailDialog({
       todo: "待办",
       in_progress: "进行中",
       done: "已完成",
-      blocked: "阻塞中",
     };
     return names[status] || status;
   };
@@ -586,7 +582,6 @@ export function TaskDetailDialog({
                       <SelectItem value="todo">待办</SelectItem>
                       <SelectItem value="in_progress">进行中</SelectItem>
                       <SelectItem value="done">已完成</SelectItem>
-                      <SelectItem value="blocked">阻塞中</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

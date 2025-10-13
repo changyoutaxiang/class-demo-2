@@ -89,7 +89,6 @@ export function TaskEditDialog({
                   <SelectItem value="todo" className="text-white">待办</SelectItem>
                   <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                   <SelectItem value="done" className="text-white">已完成</SelectItem>
-                  <SelectItem value="blocked" className="text-white">阻塞中</SelectItem>
                 </SelectContent>
               </Select>
             </div>

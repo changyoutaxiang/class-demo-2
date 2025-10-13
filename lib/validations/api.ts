@@ -22,7 +22,7 @@ export const createTaskSchema = z.object({
   title: z.string().min(1, '任务标题不能为空').max(100, '任务标题不能超过100个字符'),
   description: z.string().max(1000, '任务描述不能超过1000个字符').optional(),
   project_id: z.string().uuid('无效的项目ID'),
-  status: z.enum(['规划中', '待办', '进行中', '已完成', '阻塞中']).optional().default('待办'),
+  status: z.enum(['规划中', '待办', '进行中', '已完成']).optional().default('待办'),
   priority: z.enum(['紧急', '高', '中', '低']).optional().default('中'),
   assigned_to: z.string().max(50, '负责人名称不能超过50个字符').optional(),
   start_date: z.string().datetime('无效的开始日期').optional(),
@@ -39,7 +39,7 @@ export const createSubtaskSchema = z.object({
   name: z.string().min(1, '子任务名称不能为空').max(100, '子任务名称不能超过100个字符'),
   description: z.string().max(500, '子任务描述不能超过500个字符').optional(),
   task_id: z.string().uuid('无效的任务ID'),
-  status: z.enum(['todo', 'in_progress', 'done', 'blocked']).optional().default('todo'),
+  status: z.enum(['todo', 'in_progress', 'done']).optional().default('todo'),
   priority: z.enum(['urgent', 'high', 'medium', 'low']).optional().default('medium'),
   estimated_hours: z.number().min(0, '预估工时不能为负数').optional(),
   actual_hours: z.number().min(0, '实际工时不能为负数').optional(),
@@ -121,7 +121,7 @@ export const uuidParamSchema = z.object({
 export const batchUpdateTasksSchema = z.object({
   task_ids: z.array(z.string().uuid('无效的任务ID')).min(1, '至少需要选择一个任务'),
   updates: z.object({
-    status: z.enum(['todo', 'in_progress', 'review', 'done', 'blocked', 'cancelled']).optional(),
+    status: z.enum(['todo', 'in_progress', 'review', 'done', 'cancelled']).optional(),
     priority: z.enum(['urgent', 'high', 'medium', 'low']).optional(),
     assignee: z.string().max(50, '负责人名称不能超过50个字符').optional()
   })
@@ -130,7 +130,7 @@ export const batchUpdateTasksSchema = z.object({
 // 看板操作验证schemas
 export const moveTaskSchema = z.object({
   task_id: z.string().uuid('无效的任务ID'),
-  new_status: z.enum(['todo', 'in_progress', 'review', 'done', 'blocked', 'cancelled']),
+  new_status: z.enum(['todo', 'in_progress', 'review', 'done', 'cancelled']),
   new_position: z.number().min(0, '位置不能为负数')
 })
 

@@ -18,7 +18,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  XCircle,
   Target,
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
@@ -120,12 +119,6 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       title: "已完成",
       color: "bg-green-500",
       icon: CheckCircle2,
-    },
-    {
-      id: "blocked",
-      title: "阻塞中",
-      color: "bg-red-500",
-      icon: XCircle,
     },
   ], []);
 
@@ -253,7 +246,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
     // 判断目标列
     let targetColumn: TaskStatus = sourceColumn;
-    const validStatuses: TaskStatus[] = ["planning", "todo", "in_progress", "done", "blocked"];
+    const validStatuses: TaskStatus[] = ["planning", "todo", "in_progress", "done"];
 
     if (validStatuses.includes(overId as TaskStatus)) {
       targetColumn = overId as TaskStatus;

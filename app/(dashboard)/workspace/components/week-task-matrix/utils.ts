@@ -60,13 +60,6 @@ export function getStatusConfig(status: TaskStatus): StatusConfig {
         label: '进行中',
         bgColor: 'bg-blue-500/20',
       };
-    case 'blocked':
-      return {
-        icon: AlertCircle,
-        color: 'text-red-400',
-        label: '阻塞',
-        bgColor: 'bg-red-500/20',
-      };
     case 'done':
       return {
         icon: CheckCircle2,

@@ -39,7 +39,7 @@ export interface Task {
   project_id: string | null;  // ✅ 允许 null（任务可以不属于任何项目）
   name: string;
   description?: string;
-  status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked';
+  status: 'planning' | 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'urgent';
   owner?: string;
   estimated_hours: number;
@@ -59,7 +59,7 @@ export interface Subtask {
   task_id: string;
   name: string;
   description?: string;
-  status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked';
+  status: 'planning' | 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'urgent';
   owner?: string;
   estimated_hours: number;
@@ -150,8 +150,7 @@ export const TASK_STATUS = {
   planning: { label: '规划中', color: '#94a3b8' },
   todo: { label: '待办', color: '#3b82f6' },
   in_progress: { label: '进行中', color: '#f59e0b' },
-  done: { label: '已完成', color: '#10b981' },
-  blocked: { label: '阻塞中', color: '#ef4444' }
+  done: { label: '已完成', color: '#10b981' }
 } as const;
 
 // 优先级配置
