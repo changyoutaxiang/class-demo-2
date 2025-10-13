@@ -75,8 +75,11 @@ export function TaskTransferDialog({
     try {
       const response = await fetch(`/api/projects/${task.project_id}`);
       if (response.ok) {
-        const projectData = await response.json();
-        setCurrentProject({ name: projectData.name || projectData.data?.name });
+        const result = await response.json();
+        // API 返回格式: { data: { ...projectData } }
+        const project = result.data || result;
+        console.log('当前项目数据:', project);
+        setCurrentProject({ name: project.name });
       }
     } catch (error) {
       console.error('加载当前项目失败:', error);
@@ -86,7 +89,19 @@ export function TaskTransferDialog({
   const loadProjects = async () => {
     setIsLoadingProjects(true);
     try {
-      // 获取所有项目（包含项目组信息）
+      // 先获取项目组列表
+      const groupsResponse = await fetch('/api/project-groups');
+      if (!groupsResponse.ok) {
+        throw new Error('获取项目组列表失败');
+      }
+      const groupsData = await groupsResponse.json();
+      // 项目组 API 可能也返回包装对象
+      const groupList = groupsData.data || groupsData;
+      const finalGroupList = Array.isArray(groupList) ? groupList : [];
+      console.log('项目组列表:', finalGroupList);
+      setProjectGroups(finalGroupList);
+
+      // 获取所有项目
       // 注意：limit 最大值为 100（API 验证限制）
       const response = await fetch('/api/projects?page=1&limit=100');
       if (!response.ok) {
@@ -100,24 +115,21 @@ export function TaskTransferDialog({
       console.log('加载的项目列表:', projectList);
       console.log('项目数量:', projectList.length);
 
-      // 过滤掉当前任务所在的项目
-      const availableProjects = projectList.filter(
-        (p: ProjectWithGroup) => p.id !== task.project_id
-      );
+      // 过滤掉当前任务所在的项目，并补充项目组信息
+      const availableProjects = projectList
+        .filter((p: ProjectWithGroup) => p.id !== task.project_id)
+        .map((p: ProjectWithGroup) => {
+          // 从项目组列表中查找对应的项目组
+          const group = finalGroupList.find((g: ProjectGroup) => g.id === p.project_group_id);
+          return {
+            ...p,
+            project_group: group
+          };
+        });
 
       console.log('可用项目数量:', availableProjects.length);
+      console.log('补充项目组信息后的项目:', availableProjects);
       setProjects(availableProjects);
-
-      // 获取项目组列表
-      const groupsResponse = await fetch('/api/project-groups');
-      if (groupsResponse.ok) {
-        const groupsData = await groupsResponse.json();
-        // 项目组 API 可能也返回包装对象
-        const groupList = groupsData.data || groupsData;
-        const finalGroupList = Array.isArray(groupList) ? groupList : [];
-        console.log('项目组列表:', finalGroupList);
-        setProjectGroups(finalGroupList);
-      }
     } catch (error) {
       console.error('加载项目列表失败:', error);
       toast.error('加载项目列表失败');
