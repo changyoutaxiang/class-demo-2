@@ -35,7 +35,7 @@ export async function PATCH(
     // 3. 获取任务数据（验证权限）
     const { data: task, error: fetchError } = await supabase
       .from('tasks')
-      .select('id, status, created_by')
+      .select('id, status, user_id, created_by')
       .eq('id', taskId)
       .single();
 
@@ -46,8 +46,8 @@ export async function PATCH(
       );
     }
 
-    // 4. 验证任务权限（只有任务创建者可以快速完成）
-    if (task.created_by !== user.id) {
+    // 4. 验证任务权限（检查 user_id 或 created_by）
+    if (task.user_id !== user.id && task.created_by !== user.id) {
       return NextResponse.json(
         { error: '无权限操作此任务' },
         { status: 403 }
