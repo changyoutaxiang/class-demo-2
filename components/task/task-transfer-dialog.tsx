@@ -55,6 +55,14 @@ export function TaskTransferDialog({
   const [targetProjectId, setTargetProjectId] = useState("");
   const [projects, setProjects] = useState<ProjectWithGroup[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
+  const [currentProject, setCurrentProject] = useState<{ name: string } | null>(null);
+
+  // 加载当前任务所在的项目信息
+  useEffect(() => {
+    if (open && task.project_id) {
+      loadCurrentProject();
+    }
+  }, [open, task.project_id]);
 
   // 加载项目列表
   useEffect(() => {
@@ -62,6 +70,18 @@ export function TaskTransferDialog({
       loadProjects();
     }
   }, [open]);
+
+  const loadCurrentProject = async () => {
+    try {
+      const response = await fetch(`/api/projects/${task.project_id}`);
+      if (response.ok) {
+        const projectData = await response.json();
+        setCurrentProject({ name: projectData.name || projectData.data?.name });
+      }
+    } catch (error) {
+      console.error('加载当前项目失败:', error);
+    }
+  };
 
   const loadProjects = async () => {
     setIsLoadingProjects(true);
@@ -74,14 +94,18 @@ export function TaskTransferDialog({
       }
       const result = await response.json();
 
-      // API 返回格式: { projects: [], pagination: {} }
+      // API 返回格式: { data: { projects: [], pagination: {} } }
       const projectList = result.data?.projects || result.projects || [];
+
+      console.log('加载的项目列表:', projectList);
+      console.log('项目数量:', projectList.length);
 
       // 过滤掉当前任务所在的项目
       const availableProjects = projectList.filter(
         (p: ProjectWithGroup) => p.id !== task.project_id
       );
 
+      console.log('可用项目数量:', availableProjects.length);
       setProjects(availableProjects);
 
       // 获取项目组列表
@@ -90,7 +114,9 @@ export function TaskTransferDialog({
         const groupsData = await groupsResponse.json();
         // 项目组 API 可能也返回包装对象
         const groupList = groupsData.data || groupsData;
-        setProjectGroups(Array.isArray(groupList) ? groupList : []);
+        const finalGroupList = Array.isArray(groupList) ? groupList : [];
+        console.log('项目组列表:', finalGroupList);
+        setProjectGroups(finalGroupList);
       }
     } catch (error) {
       console.error('加载项目列表失败:', error);
@@ -154,7 +180,7 @@ export function TaskTransferDialog({
   const ungroupedProjects = projects.filter(p => !p.project_group_id);
 
   const subtasksCount = task.subtasks?.length || 0;
-  const currentProjectName = task.project?.name || '未知项目';
+  const currentProjectName = currentProject?.name || task.project?.name || '加载中...';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
