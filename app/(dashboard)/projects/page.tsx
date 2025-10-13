@@ -863,7 +863,6 @@ function ProjectsContent() {
 
     setFormData({
       name: project.name,
-      description: project.description || "",
       group_id: project.project_group_id || "",
       status: (project.status || "planning") as ProjectStatus,  // ✅ 类型断言
       priority: (project.priority || "medium") as ProjectPriority,  // ✅ 类型断言
