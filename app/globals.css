@@ -170,3 +170,33 @@
 .task-dragging {
   animation: drag-pulse 1s ease-in-out infinite;
 }
+
+/* ====================
+   看板滚动条优化
+   ==================== */
+
+/* Webkit浏览器（Chrome, Safari, Edge）自定义滚动条 */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: oklch(0.269 0 0);
+  border-radius: 4px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: oklch(0.4 0 0);
+  border-radius: 4px;
+  transition: background 0.2s ease;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.5 0 0);
+}
+
+/* Firefox滚动条样式 */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.4 0 0) oklch(0.269 0 0);
+}

@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { QuickCreateResultEditor } from "@/components/ai/quick-create-result-editor";
 import type { ContentType, QuickAnalyzeResponse, QuickAnalyzeSuccessResponse } from "@/types/quick-create";
+import { MobileRedirectGuide } from "@/components/assistant/MobileRedirectGuide";
 
 type PanelStage = "input" | "analyzing" | "result";
 
@@ -192,7 +193,10 @@ export default function AIAssistantPage() {
   return (
     <div className="h-full flex flex-col bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]">
       {/* 页面头部 */}
-      <div className="flex-shrink-0 mb-6">
+      <div className="flex-shrink-0 mb-4">
+        {/* 移动端优化提示 */}
+        <MobileRedirectGuide mode="banner" className="mb-4" />
+
         <div className="flex items-center gap-3 mb-2">
           <div className={`flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br ${currentConfig.bgGradient} shadow-lg`}>
             <Icon className="h-6 w-6 text-white" />
