@@ -78,7 +78,6 @@ export function TaskTransferDialog({
         const result = await response.json();
         // API 返回格式: { data: { ...projectData } }
         const project = result.data || result;
-        console.log('当前项目数据:', project);
         setCurrentProject({ name: project.name });
       }
     } catch (error) {
@@ -95,12 +94,13 @@ export function TaskTransferDialog({
         throw new Error('获取项目组列表失败');
       }
       const groupsData = await groupsResponse.json();
-      console.log('项目组 API 原始返回:', groupsData);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[TaskTransfer] 项目组 API 返回:', groupsData);
+      }
 
       // 项目组 API 返回格式: {success: true, data: {groups: [...]}}
       const groupList = groupsData.data?.groups || groupsData.groups || groupsData.data || groupsData;
       const finalGroupList = Array.isArray(groupList) ? groupList : [];
-      console.log('项目组列表:', finalGroupList);
       setProjectGroups(finalGroupList);
 
       // 获取所有项目
@@ -114,9 +114,6 @@ export function TaskTransferDialog({
       // API 返回格式: { data: { projects: [], pagination: {} } }
       const projectList = result.data?.projects || result.projects || [];
 
-      console.log('加载的项目列表:', projectList);
-      console.log('项目数量:', projectList.length);
-
       // 过滤掉当前任务所在的项目，并补充项目组信息
       const availableProjects = projectList
         .filter((p: ProjectWithGroup) => p.id !== task.project_id)
@@ -129,8 +126,9 @@ export function TaskTransferDialog({
           };
         });
 
-      console.log('可用项目数量:', availableProjects.length);
-      console.log('补充项目组信息后的项目:', availableProjects);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[TaskTransfer] 可用项目数量:', availableProjects.length);
+      }
       setProjects(availableProjects);
     } catch (error) {
       console.error('加载项目列表失败:', error);
@@ -192,14 +190,6 @@ export function TaskTransferDialog({
 
   // 未分组项目
   const ungroupedProjects = projects.filter(p => !p.project_group_id);
-
-  // 调试输出
-  console.log('=== 下拉菜单数据检查 ===');
-  console.log('projects 数组:', projects);
-  console.log('projectGroups 数组:', projectGroups);
-  console.log('projectsByGroup:', projectsByGroup);
-  console.log('ungroupedProjects:', ungroupedProjects);
-  console.log('总可选项目数:', projectsByGroup.reduce((acc, g) => acc + g.projects.length, 0) + ungroupedProjects.length);
 
   const subtasksCount = task.subtasks?.length || 0;
   const currentProjectName = currentProject?.name || task.project?.name || '加载中...';

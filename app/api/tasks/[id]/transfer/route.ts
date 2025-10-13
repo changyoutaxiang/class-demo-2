@@ -22,6 +22,16 @@ export async function PUT(
     }
 
     const supabase = await createClient();
+
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (!user || authError) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const { target_project_id } = body;
 
@@ -38,7 +48,7 @@ export async function PUT(
       .from("tasks")
       .select(`
         *,
-        project:projects!inner(id, name, project_group_id, project_group:project_groups(id, name)),
+        project:projects!inner(id, name, created_by, project_group_id, project_group:project_groups(id, name)),
         subtasks(id)
       `)
       .eq("id", taskId)
@@ -51,15 +61,24 @@ export async function PUT(
       );
     }
 
+    // 2. 验证任务所属项目权限
+    if (task.project.created_by !== user.id) {
+      return NextResponse.json(
+        { error: '无权限转移该任务' },
+        { status: 403 }
+      );
+    }
+
     const sourceProjectId = task.project_id;
     const subtasksCount = task.subtasks?.length || 0;
 
-    // 2. 验证目标项目是否存在并获取项目组信息
+    // 3. 验证目标项目是否存在并获取项目组信息
     const { data: targetProject, error: targetError } = await supabase
       .from("projects")
       .select(`
         id,
         name,
+        created_by,
         project_group_id,
         project_group:project_groups!inner(id, name)
       `)
@@ -70,6 +89,14 @@ export async function PUT(
       return NextResponse.json(
         { error: '目标项目不存在' },
         { status: 404 }
+      );
+    }
+
+    // 4. 验证目标项目权限
+    if (targetProject.created_by !== user.id) {
+      return NextResponse.json(
+        { error: '无权限访问目标项目' },
+        { status: 403 }
       );
     }
 
@@ -104,10 +131,18 @@ export async function PUT(
     }
 
     // 5. 更新源项目进度
-    await updateProjectProgress(supabase, sourceProjectId);
+    const sourceProgressResult = await updateProjectProgress(supabase, sourceProjectId);
+    if (!sourceProgressResult.success) {
+      console.warn('源项目进度更新失败:', sourceProgressResult.error);
+      // 注意:不中断主流程,但记录警告
+    }
 
     // 6. 更新目标项目进度
-    await updateProjectProgress(supabase, target_project_id);
+    const targetProgressResult = await updateProjectProgress(supabase, target_project_id);
+    if (!targetProgressResult.success) {
+      console.warn('目标项目进度更新失败:', targetProgressResult.error);
+      // 注意:不中断主流程,但记录警告
+    }
 
     // 7. 返回转移结果
     const sourceProjectGroup = task.project.project_group as unknown as { id: string; name: string } | null;
@@ -141,31 +176,64 @@ export async function PUT(
  * 更新项目进度
  * 根据项目中所有任务的状态重新计算项目进度
  */
-async function updateProjectProgress(supabase: any, projectId: string) {
+interface ProgressUpdateResult {
+  success: boolean;
+  progress?: number;
+  error?: string;
+}
+
+async function updateProjectProgress(
+  supabase: any,
+  projectId: string
+): Promise<ProgressUpdateResult> {
   try {
-    const { data: project } = await supabase
+    const { data: project, error: fetchError } = await supabase
       .from("projects")
       .select("tasks(*)")
       .eq("id", projectId)
       .single();
 
-    if (project) {
-      const tasks = project.tasks || [];
-      const completedTasks = tasks.filter((t: any) => t.status === "done").length;
-      const progress = tasks.length > 0
-        ? Math.round((completedTasks / tasks.length) * 100)
-        : 0;
-
-      await supabase
-        .from("projects")
-        .update({
-          progress_percentage: progress,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", projectId);
+    if (fetchError) {
+      return {
+        success: false,
+        error: `获取项目失败: ${fetchError.message}`
+      };
     }
+
+    if (!project) {
+      return {
+        success: false,
+        error: '项目不存在'
+      };
+    }
+
+    const tasks = project.tasks || [];
+    const completedTasks = tasks.filter((t: any) => t.status === "done").length;
+    const progress = tasks.length > 0
+      ? Math.round((completedTasks / tasks.length) * 100)
+      : 0;
+
+    const { error: updateError } = await supabase
+      .from("projects")
+      .update({
+        progress_percentage: progress,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", projectId);
+
+    if (updateError) {
+      return {
+        success: false,
+        error: `更新进度失败: ${updateError.message}`
+      };
+    }
+
+    return { success: true, progress };
   } catch (error) {
-    console.error('更新项目进度失败:', error);
-    // 不抛出错误，避免影响主流程
+    const errorMessage = error instanceof Error ? error.message : '未知错误';
+    return {
+      success: false,
+      error: `更新项目进度异常: ${errorMessage}`
+    };
   }
 }
