@@ -364,44 +364,150 @@ export function ProjectEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>编辑项目</DialogTitle>
           <DialogDescription className="text-gray-400">
             修改项目信息
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-12 gap-6 py-4">
+          {/* 左栏 - 基础信息 (5列 ≈ 40%) */}
+          <div className="col-span-5 space-y-4">
+            {/* 项目名称 + 项目组 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">项目名称</Label>
+                <Input
+                  id="edit-name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-group">项目组</Label>
+                <Select
+                  value={formData.group_id}
+                  onValueChange={(value) => setFormData({ ...formData, group_id: value })}
+                >
+                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                    <SelectValue placeholder="选择项目组" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    {projectGroups.map((group: any) => (
+                      <SelectItem key={group.id} value={group.id} className="text-white">
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* 状态 + 优先级 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-status">状态</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => setFormData({ ...formData, status: value as DBProjectStatus })}
+                >
+                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
+                    <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
+                    <SelectItem value="completed" className="text-white">已完成</SelectItem>
+                    <SelectItem value="archived" className="text-white">已归档</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-priority">优先级</Label>
+                <Select
+                  value={formData.priority}
+                  onValueChange={(value) => setFormData({ ...formData, priority: value as ProjectPriority })}
+                >
+                  <SelectTrigger className="bg-[#0f172a] border-[#475569]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="urgent" className="text-white">紧急</SelectItem>
+                    <SelectItem value="high" className="text-white">高</SelectItem>
+                    <SelectItem value="medium" className="text-white">中</SelectItem>
+                    <SelectItem value="low" className="text-white">低</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* 开始日期 + 结束日期 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-start_date">开始日期</Label>
+                <Input
+                  id="edit-start_date"
+                  type="date"
+                  value={formData.start_date}
+                  onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-end_date">结束日期</Label>
+                <Input
+                  id="edit-end_date"
+                  type="date"
+                  value={formData.end_date}
+                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
+            </div>
+
+            {/* 项目负责人 + 项目预算 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-owner">项目负责人</Label>
+                <UserSelector
+                  value={formData.owner}
+                  onValueChange={(value) => setFormData({ ...formData, owner: value })}
+                  placeholder="选择项目负责人"
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-budget">项目预算 (元)</Label>
+                <Input
+                  id="edit-budget"
+                  type="number"
+                  placeholder="0"
+                  value={formData.budget}
+                  onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
+            </div>
+
+            {/* 实际成本 */}
             <div className="space-y-2">
-              <Label htmlFor="edit-name">项目名称</Label>
+              <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
               <Input
-                id="edit-name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                id="edit-actual-cost"
+                type="number"
+                placeholder="0"
+                value={formData.actual_cost}
+                onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
                 className="bg-[#0f172a] border-[#475569]"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-group">项目组</Label>
-              <Select
-                value={formData.group_id}
-                onValueChange={(value) => setFormData({ ...formData, group_id: value })}
-              >
-                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                  <SelectValue placeholder="选择项目组" />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1e293b] border-[#475569]">
-                  {projectGroups.map((group: any) => (
-                    <SelectItem key={group.id} value={group.id} className="text-white">
-                      {group.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+          {/* 右栏 - 详细信息 (7列 ≈ 60%) */}
+          <div className="col-span-7 space-y-4">
+            {/* OKR 目标 */}
             <div className="space-y-2">
               <Label htmlFor="edit-okr-objective">OKR 目标</Label>
               <Textarea
@@ -409,9 +515,11 @@ export function ProjectEditDialog({
                 value={formData.okr_objective}
                 onChange={(e) => setFormData({ ...formData, okr_objective: e.target.value })}
                 placeholder="描述项目当前的主要目标"
-                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                className="bg-[#0f172a] border-[#475569] min-h-[120px]"
               />
             </div>
+
+            {/* 关键结果 */}
             <div className="space-y-2">
               <Label htmlFor="edit-okr-key-results">关键结果</Label>
               <Textarea
@@ -419,103 +527,25 @@ export function ProjectEditDialog({
                 value={formData.okr_key_results_text}
                 onChange={(e) => setFormData({ ...formData, okr_key_results_text: e.target.value })}
                 placeholder="每行一个关键结果"
-                className="bg-[#0f172a] border-[#475569] min-h-[100px]"
+                className="bg-[#0f172a] border-[#475569] min-h-[120px]"
               />
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="edit-risk-register">项目风险</Label>
-            <Textarea
-              id="edit-risk-register"
-              value={formData.risk_register_text}
-              onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
-              placeholder="每行一条风险记录"
-              className="bg-[#0f172a] border-[#475569] min-h-[100px]"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
+
+            {/* 项目风险 */}
             <div className="space-y-2">
-              <Label htmlFor="edit-status">状态</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as DBProjectStatus })}
-              >
-                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1e293b] border-[#475569]">
-                  <SelectItem value="planning" className="text-white">规划中</SelectItem>
-                  <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
-                  <SelectItem value="completed" className="text-white">已完成</SelectItem>
-                  <SelectItem value="archived" className="text-white">已归档</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-priority">优先级</Label>
-              <Select
-                value={formData.priority}
-                onValueChange={(value) => setFormData({ ...formData, priority: value as ProjectPriority })}
-              >
-                <SelectTrigger className="bg-[#0f172a] border-[#475569]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1e293b] border-[#475569]">
-                  <SelectItem value="urgent" className="text-white">紧急</SelectItem>
-                  <SelectItem value="high" className="text-white">高</SelectItem>
-                  <SelectItem value="medium" className="text-white">中</SelectItem>
-                  <SelectItem value="low" className="text-white">低</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-start_date">开始日期</Label>
-              <Input
-                id="edit-start_date"
-                type="date"
-                value={formData.start_date}
-                onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-end_date">结束日期</Label>
-              <Input
-                id="edit-end_date"
-                type="date"
-                value={formData.end_date}
-                onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-owner">项目负责人</Label>
-              <UserSelector
-                value={formData.owner}
-                onValueChange={(value) => setFormData({ ...formData, owner: value })}
-                placeholder="选择项目负责人"
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-budget">项目预算 (元)</Label>
-              <Input
-                id="edit-budget"
-                type="number"
-                placeholder="0"
-                value={formData.budget}
-                onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                className="bg-[#0f172a] border-[#475569]"
+              <Label htmlFor="edit-risk-register">项目风险</Label>
+              <Textarea
+                id="edit-risk-register"
+                value={formData.risk_register_text}
+                onChange={(e) => setFormData({ ...formData, risk_register_text: e.target.value })}
+                placeholder="每行一条风险记录"
+                className="bg-[#0f172a] border-[#475569] min-h-[120px]"
               />
             </div>
           </div>
 
-          {/* 成员管理区域 */}
-          <div className="space-y-3 pt-2 border-t border-[#475569]">
+          {/* 成员管理区域 - 横跨全宽 (12列) */}
+          <div className="col-span-12 space-y-3 pt-2 border-t border-[#475569]">
             <Label>项目成员</Label>
 
             {isLoadingMembers ? (
@@ -623,21 +653,6 @@ export function ProjectEditDialog({
                 )}
               </div>
             )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
-              <Input
-                id="edit-actual-cost"
-                type="number"
-                placeholder="0"
-                value={formData.actual_cost}
-                onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
-            <div></div>
           </div>
         </div>
         <DialogFooter>
