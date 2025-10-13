@@ -95,8 +95,10 @@ export function TaskTransferDialog({
         throw new Error('获取项目组列表失败');
       }
       const groupsData = await groupsResponse.json();
-      // 项目组 API 可能也返回包装对象
-      const groupList = groupsData.data || groupsData;
+      console.log('项目组 API 原始返回:', groupsData);
+
+      // 项目组 API 返回格式: {success: true, data: {groups: [...]}}
+      const groupList = groupsData.data?.groups || groupsData.groups || groupsData.data || groupsData;
       const finalGroupList = Array.isArray(groupList) ? groupList : [];
       console.log('项目组列表:', finalGroupList);
       setProjectGroups(finalGroupList);
