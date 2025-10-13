@@ -1,0 +1,292 @@
+/**
+ * Mobile Assistant Styles
+ *
+ * 移动端 AI 助手专属样式
+ * - 仅在移动端 layout 中引入
+ * - 不影响桌面端样式
+ * - 针对 iPhone 16 Pro Max (430px 逻辑宽度) 优化
+ */
+
+/* ========================================
+   CSS 变量定义
+   ======================================== */
+
+:root {
+  /* 移动端工具栏高度 */
+  --mobile-header-height: 3.5rem; /* 56px / 14 */
+  --mobile-footer-height: 5rem; /* 80px */
+
+  /* 安全区域变量（iOS 刘海屏等）*/
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+  --sar: env(safe-area-inset-right);
+
+  /* 触控目标最小尺寸（符合 WCAG 2.5.5）*/
+  --touch-target-min: 44px;
+
+  /* 消息气泡宽度 */
+  --message-bubble-max-width: 85%;
+
+  /* 移动端间距 */
+  --mobile-spacing-xs: 0.5rem; /* 8px */
+  --mobile-spacing-sm: 0.75rem; /* 12px */
+  --mobile-spacing-md: 1rem; /* 16px */
+  --mobile-spacing-lg: 1.5rem; /* 24px */
+}
+
+/* ========================================
+   全局移动端适配
+   ======================================== */
+
+/* 防止双击缩放 */
+.mobile-no-zoom {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 启用硬件加速 */
+.mobile-hw-accelerate {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* 移动端平滑滚动 */
+.mobile-smooth-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* ========================================
+   安全区域适配
+   ======================================== */
+
+/* 顶部工具栏（含安全区域）*/
+.mobile-header-safe {
+  padding-top: max(var(--mobile-spacing-sm), var(--sat));
+  min-height: calc(var(--mobile-header-height) + var(--sat));
+}
+
+/* 底部输入区（含安全区域）*/
+.mobile-footer-safe {
+  padding-bottom: max(var(--mobile-spacing-md), var(--sab));
+  min-height: calc(var(--mobile-footer-height) + var(--sab));
+}
+
+/* 主内容区（扣除顶部和底部）*/
+.mobile-main-safe {
+  height: calc(
+    100vh - var(--mobile-header-height) - var(--mobile-footer-height) - var(--sat) -
+      var(--sab)
+  );
+}
+
+/* ========================================
+   消息列表样式
+   ======================================== */
+
+/* 消息容器 */
+.mobile-message-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mobile-spacing-sm);
+  padding: var(--mobile-spacing-md);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 消息气泡基础样式 */
+.mobile-message-bubble {
+  max-width: var(--message-bubble-max-width);
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+  border-radius: 1rem;
+  word-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+/* 用户消息（右对齐）*/
+.mobile-message-user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
+  color: white;
+  border-bottom-right-radius: 0.25rem;
+}
+
+/* 助手消息（左对齐）*/
+.mobile-message-assistant {
+  align-self: flex-start;
+  background: rgba(71, 85, 105, 0.3);
+  backdrop-filter: blur(8px);
+  color: rgb(229, 231, 235);
+  border-bottom-left-radius: 0.25rem;
+  border: 1px solid rgba(71, 85, 105, 0.5);
+}
+
+/* ========================================
+   输入框样式
+   ======================================== */
+
+/* 输入容器 */
+.mobile-input-container {
+  display: flex;
+  gap: var(--mobile-spacing-sm);
+  padding: var(--mobile-spacing-md);
+  background: rgba(30, 41, 59, 0.9);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(71, 85, 105, 0.5);
+}
+
+/* 输入框 */
+.mobile-input-field {
+  flex: 1;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--mobile-spacing-md);
+  border-radius: 1.5rem;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(71, 85, 105, 0.6);
+  color: white;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.mobile-input-field:focus {
+  outline: none;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.mobile-input-field::placeholder {
+  color: rgba(156, 163, 175, 0.6);
+}
+
+/* 发送按钮 */
+.mobile-send-button {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
+  color: white;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.mobile-send-button:active {
+  transform: scale(0.95);
+}
+
+.mobile-send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   加载动画
+   ======================================== */
+
+/* 打字指示器 */
+.mobile-typing-indicator {
+  display: flex;
+  gap: 0.25rem;
+  padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+}
+
+.mobile-typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(124, 58, 237, 0.6);
+  animation: typingBounce 1.4s infinite;
+}
+
+.mobile-typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.mobile-typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-10px);
+  }
+}
+
+/* ========================================
+   触控反馈
+   ======================================== */
+
+/* 触控高亮效果 */
+.mobile-touch-highlight {
+  -webkit-tap-highlight-color: rgba(124, 58, 237, 0.2);
+  tap-highlight-color: rgba(124, 58, 237, 0.2);
+}
+
+/* 按钮按下效果 */
+.mobile-button-press {
+  transition: transform 0.1s ease;
+}
+
+.mobile-button-press:active {
+  transform: scale(0.97);
+}
+
+/* ========================================
+   键盘弹出适配
+   ======================================== */
+
+/* 键盘弹出时调整视口 */
+@supports (height: 100dvh) {
+  .mobile-viewport-dynamic {
+    height: 100dvh; /* 动态视口高度（适配键盘弹出）*/
+  }
+}
+
+/* ========================================
+   横屏适配
+   ======================================== */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --mobile-header-height: 3rem; /* 48px，横屏时减小 */
+    --mobile-footer-height: 4rem; /* 64px，横屏时减小 */
+  }
+
+  .mobile-message-list {
+    padding: var(--mobile-spacing-sm);
+  }
+
+  .mobile-input-container {
+    padding: var(--mobile-spacing-sm) var(--mobile-spacing-md);
+  }
+}
+
+/* ========================================
+   暗黑模式适配（默认）
+   ======================================== */
+
+.dark .mobile-message-assistant {
+  background: rgba(51, 65, 85, 0.4);
+  border-color: rgba(71, 85, 105, 0.6);
+}
+
+.dark .mobile-input-field {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(71, 85, 105, 0.7);
+}
+
+.dark .mobile-input-field:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+}
