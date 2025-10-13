@@ -232,28 +232,60 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
     setSelectedProject(project);
 
-    // ✅ 从 budget_detail 或直接字段获取预算数据（与项目管理页面保持一致）
-    const budgetValue = project.budget_detail?.total_budget ?? project.total_budget ?? project.budget ?? null;
-    const actualCostValue = project.budget_detail?.actual_cost ?? project.actual_cost ?? null;
+    // ✅ 将 OKR 和风险数组转换回文本格式（与项目管理页面保持一致）
+    const keyResultsText = Array.isArray(project.okr_key_results)
+      ? project.okr_key_results.map(kr => kr.title).join("\n")
+      : "";
+    const risksText = Array.isArray(project.risk_register)
+      ? project.risk_register.map(r => r.title).join("\n")
+      : "";
+
+    // ✅ 修复预算字段回显逻辑: 与项目管理页面保持一致的优先级
+    const budgetValue =
+      project.budget_detail?.total_budget ??
+      project.budget ??
+      project.total_budget ??
+      null;
+
+    const actualCostValue =
+      project.budget_detail?.actual_cost ??
+      project.actual_cost ??
+      null;
+
+    // ✅ 开发环境调试日志
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.debug(`[工作台编辑对话框] 项目 ${project.id} 数据回显:`, {
+        'project.name': project.name,
+        'project.description': project.description,
+        'project.project_group_id': project.project_group_id,
+        'project.status': project.status,
+        'project.priority': project.priority,
+        'project.start_date': project.start_date,
+        'project.estimated_end_date': project.estimated_end_date,
+        'project.owner': project.owner,
+        '预算数据': {
+          'budget_detail?.total_budget': project.budget_detail?.total_budget,
+          'project.budget': project.budget,
+          'project.total_budget': project.total_budget,
+          '最终budgetValue': budgetValue,
+        }
+      });
+    }
 
     setFormData({
-      name: (project as any).name,
-      description: (project as any).description || "",
-      group_id: (project as any).projectGroup?.id || "",
-      status: (project as any).status,
-      priority: (project as any).priority,
-      start_date: (project as any).startDate || "",
-      end_date: (project as any).endDate || "",
-      owner: (project as any).owner?.id || "",
-      budget: budgetValue !== null ? String(budgetValue) : "",
-      actual_cost: actualCostValue !== null ? String(actualCostValue) : "",
-      okr_objective: (project as any).okrObjective || "",
-      okr_key_results_text: Array.isArray((project as any).okrKeyResults)
-        ? (project as any).okrKeyResults.map((kr: any) => kr?.title || "").filter(Boolean).join("\n")
-        : "",
-      risk_register_text: Array.isArray((project as any).riskRegister)
-        ? (project as any).riskRegister.map((item: any) => item?.title || "").filter(Boolean).join("\n")
-        : "",
+      name: project.name,
+      description: project.description || "",
+      group_id: project.project_group_id || "",
+      status: (project.status || "planning") as DBProjectStatus,
+      priority: (project.priority || "medium") as ProjectPriority,
+      start_date: project.start_date || "",
+      end_date: project.estimated_end_date || "",
+      owner: project.owner || "",
+      budget: budgetValue !== null && budgetValue !== undefined ? budgetValue.toString() : "",
+      actual_cost: actualCostValue !== null && actualCostValue !== undefined ? actualCostValue.toString() : "",
+      okr_objective: project.okr_objective || "",
+      okr_key_results_text: keyResultsText,
+      risk_register_text: risksText,
     });
 
     // 加载项目组数据
@@ -686,6 +718,16 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-description">项目描述</Label>
+            <Textarea
+              id="edit-description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="描述项目的基本情况"
+              className="bg-[#0f172a] border-[#475569] min-h-[80px]"
+            />
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
