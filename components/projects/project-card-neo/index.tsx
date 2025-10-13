@@ -447,6 +447,20 @@ const OKRSection = memo(function OKRSection({
   objective?: string | null;
   results: ProjectKeyResult[];
 }) {
+  // 判断目标是否有效
+  const hasObjective = Boolean(objective && objective.trim());
+
+  // 判断关键结果是否有效（运行时类型检查）
+  const hasKeyResults = Array.isArray(results) && results.length > 0;
+
+  // 判断是否有任何 OKR 内容
+  const hasAnyOKRContent = hasObjective || hasKeyResults;
+
+  // 如果 OKR 内容完全为空，则不显示整个区域
+  if (!hasAnyOKRContent) {
+    return null;
+  }
+
   return (
     <Section className="space-y-2 border border-red-400/30 bg-red-500/5">
       {/* 标题行：🎯 目标 */}
@@ -457,12 +471,12 @@ const OKRSection = memo(function OKRSection({
 
       {/* 目标内容 */}
       <p className="text-sm font-medium text-slate-100 leading-relaxed pl-6">
-        {objective ? objective : "暂无目标（请设置项目 OKR）"}
+        {hasObjective ? objective : "暂无目标（请设置项目 OKR）"}
       </p>
 
       {/* 关键结果列表 */}
       <div className="space-y-1.5 pl-6">
-        {results.length > 0 ? (
+        {hasKeyResults ? (
           results.slice(0, 3).map((kr, index) => (
             <div key={kr.id || index} className="flex items-center gap-2 text-sm text-slate-300">
               <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-slate-500" />
