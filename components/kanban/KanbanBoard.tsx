@@ -32,7 +32,6 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
 import { taskService } from "@/lib/services/tasks";
 import { getProject } from "@/lib/services/projects";
-import { validateTaskBudget } from "@/lib/utils/budget";
 import { ContextMenuProvider } from "@/components/ui/context-menu";
 import { usePageContext } from "@/contexts/page-context";
 
@@ -303,19 +302,11 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
     // 预算验证
     if (formData.estimated_cost && projectDetails) {
-      const estimatedCost = parseFloat(formData.estimated_cost);
-      if (estimatedCost > 0) {
-        const validation = validateTaskBudget(
-          estimatedCost,
-          projectDetails.total_budget || 0,
-          projectDetails.allocated_budget || 0
-        );
-
-        if (!validation.isValid) {
-          toast.error(validation.message || "任务预算超出项目可用额度");
-          return;
-        }
-      }
+      // TODO: Re-implement budget validation if needed
+      // const estimatedCost = parseFloat(formData.estimated_cost);
+      // if (estimatedCost > 0) {
+      //   // Budget validation logic here
+      // }
     }
 
     setIsSubmitting(true);
@@ -354,25 +345,13 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     }
 
     // 预算验证（编辑时需要排除当前任务的预算）
-    if (formData.estimated_cost && projectDetails) {
-      const estimatedCost = parseFloat(formData.estimated_cost);
-      if (estimatedCost > 0) {
-        const currentTaskCost = selectedTask.estimated_cost || 0;
-        const adjustedAllocatedBudget = (projectDetails.allocated_budget || 0) - currentTaskCost;
-
-        const validation = validateTaskBudget(
-          estimatedCost,
-          projectDetails.total_budget || 0,
-          adjustedAllocatedBudget,
-          selectedTask.id
-        );
-
-        if (!validation.isValid) {
-          toast.error(validation.message || "任务预算超出项目可用额度");
-          return;
-        }
-      }
-    }
+    // TODO: Re-implement budget validation for update if needed
+    // if (formData.estimated_cost && projectDetails) {
+    //   const estimatedCost = parseFloat(formData.estimated_cost);
+    //   if (estimatedCost > 0) {
+    //     // Budget validation logic here
+    //   }
+    // }
 
     setIsSubmitting(true);
     try {
