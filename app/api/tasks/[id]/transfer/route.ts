@@ -44,11 +44,12 @@ export async function PUT(
     }
 
     // 1. 获取任务详情（包含当前项目信息和子任务）
+    // 注意：RLS 会自动确保用户只能访问自己的数据
     const { data: task, error: taskError } = await supabase
       .from("tasks")
       .select(`
         *,
-        project:projects!inner(id, name, created_by, project_group_id, project_group:project_groups(id, name)),
+        project:projects!inner(id, name, project_group_id, project_group:project_groups(id, name)),
         subtasks(id)
       `)
       .eq("id", taskId)
@@ -56,29 +57,20 @@ export async function PUT(
 
     if (taskError || !task) {
       return NextResponse.json(
-        { error: '任务不存在' },
+        { error: taskError?.message || '任务不存在或无权限访问' },
         { status: 404 }
-      );
-    }
-
-    // 2. 验证任务所属项目权限
-    if (task.project.created_by !== user.id) {
-      return NextResponse.json(
-        { error: '无权限转移该任务' },
-        { status: 403 }
       );
     }
 
     const sourceProjectId = task.project_id;
     const subtasksCount = task.subtasks?.length || 0;
 
-    // 3. 验证目标项目是否存在并获取项目组信息
+    // 2. 验证目标项目是否存在（RLS 会自动验证权限）
     const { data: targetProject, error: targetError } = await supabase
       .from("projects")
       .select(`
         id,
         name,
-        created_by,
         project_group_id,
         project_group:project_groups!inner(id, name)
       `)
@@ -87,16 +79,8 @@ export async function PUT(
 
     if (targetError || !targetProject) {
       return NextResponse.json(
-        { error: '目标项目不存在' },
+        { error: targetError?.message || '目标项目不存在或无权限访问' },
         { status: 404 }
-      );
-    }
-
-    // 4. 验证目标项目权限
-    if (targetProject.created_by !== user.id) {
-      return NextResponse.json(
-        { error: '无权限访问目标项目' },
-        { status: 403 }
       );
     }
 
@@ -112,6 +96,7 @@ export async function PUT(
     }
 
     // 4. 执行任务转移（只需更新 project_id，子任务会自动跟随）
+    // 注意：RLS 会确保只能更新用户自己的任务
     const { data: updatedTask, error: updateError } = await supabase
       .from("tasks")
       .update({
