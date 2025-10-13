@@ -53,6 +53,7 @@ export interface ProjectCardQuickActions {
 export interface ProjectCardSummary {
   id: string;
   name: string;
+  /** @deprecated 已被 okrObjective 替代 */
   description?: string | null;
   priority: "urgent" | "high" | "medium" | "low";
   status: ProjectStatus | string;

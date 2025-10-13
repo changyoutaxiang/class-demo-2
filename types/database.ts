@@ -15,6 +15,7 @@ export interface Project {
   id: string;
   project_group_id: string;
   name: string;
+  /** @deprecated 已被 OKR 目标（okr_objective）替代，前端不再使用 */
   description?: string;
   goals?: string;
   owner?: string;

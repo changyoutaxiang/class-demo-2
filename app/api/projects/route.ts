@@ -171,8 +171,8 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       throw createAPIError.missingField('name');
     }
 
-    // 分离预算数据和项目数据
-    const { budget, actual_cost, ...projectBody } = body;
+    // 分离预算数据和项目数据，显式排除 description 字段
+    const { budget, actual_cost, description, ...projectBody } = body;
 
     const dbData: any = {
       name: projectBody.name,

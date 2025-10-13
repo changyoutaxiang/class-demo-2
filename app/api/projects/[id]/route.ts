@@ -57,8 +57,8 @@ export async function PUT(
     const body = await req.json();
     const { id } = await params;
 
-    // 分离预算数据和项目数据
-    const { budget, actual_cost, ...projectData } = body;
+    // 分离预算数据和项目数据，显式排除 description 字段
+    const { budget, actual_cost, description, ...projectData } = body;
 
     // 清理不需要的字段
     delete projectData.id;
