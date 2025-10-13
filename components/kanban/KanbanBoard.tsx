@@ -21,7 +21,7 @@ import {
   Target,
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
-import { KanbanCard } from "@/components/kanban/kanban-card";
+import { UnifiedKanbanCard } from "@/components/kanban/unified-kanban-card";
 import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
@@ -519,6 +519,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
                     onDeleteTask={handleDeleteTask}
                     onTaskClick={handleTaskClick}
                     onNotebookClick={handleNotebookClick}
+                    onUpdate={reload}
                   />
                 );
               })}
@@ -526,11 +527,11 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
               <DragOverlay>
                 {activeId && getActiveTask() ? (
                   <div className="opacity-80">
-                    <KanbanCard
+                    <UnifiedKanbanCard
                       task={getActiveTask()!}
-                      getPriorityColor={getPriorityColor}
                       onEdit={openEditDialog}
                       onDelete={handleDeleteTask}
+                      onUpdate={reload}
                     />
                   </div>
                 ) : null}

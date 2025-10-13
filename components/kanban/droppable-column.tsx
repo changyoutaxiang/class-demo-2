@@ -4,7 +4,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { KanbanCard } from "./kanban-card";
+import { UnifiedKanbanCard } from "./unified-kanban-card";
 import { TaskStatus } from "@/types";
 
 interface DroppableColumnProps {
@@ -13,11 +13,12 @@ interface DroppableColumnProps {
   color: string;
   icon: any;
   tasks: any[];
-  getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
+  getPriorityColor?: (priority: string | null) => string;  // ✅ 接受 null（已不需要）
   onEditTask?: (task: any) => void;
   onDeleteTask?: (taskId: string) => void;
   onTaskClick?: (taskId: string) => void;
   onNotebookClick?: (taskId: string) => void;
+  onUpdate?: () => void;  // ✅ 新增：任务更新回调
 }
 
 export function DroppableColumn({
@@ -26,11 +27,12 @@ export function DroppableColumn({
   color,
   icon: Icon,
   tasks,
-  getPriorityColor,
+  getPriorityColor, // 保留兼容性，但不再使用
   onEditTask,
   onDeleteTask,
   onTaskClick,
-  onNotebookClick
+  onNotebookClick,
+  onUpdate
 }: DroppableColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: id,
@@ -68,14 +70,14 @@ export function DroppableColumn({
               data-column={id}
             >
               {validTasks.map((task: any) => (
-                <KanbanCard
+                <UnifiedKanbanCard
                   key={task.id}
                   task={task}
-                  getPriorityColor={getPriorityColor}
                   onEdit={onEditTask}
                   onDelete={onDeleteTask}
                   onClick={onTaskClick}
                   onNotebook={onNotebookClick}
+                  onUpdate={onUpdate}
                 />
               ))}
               {validTasks.length === 0 && (
