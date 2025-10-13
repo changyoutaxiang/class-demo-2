@@ -67,7 +67,8 @@ export function TaskTransferDialog({
     setIsLoadingProjects(true);
     try {
       // 获取所有项目（包含项目组信息）
-      const response = await fetch('/api/projects?page=1&limit=1000');
+      // 注意：limit 最大值为 100（API 验证限制）
+      const response = await fetch('/api/projects?page=1&limit=100');
       if (!response.ok) {
         throw new Error('获取项目列表失败');
       }
