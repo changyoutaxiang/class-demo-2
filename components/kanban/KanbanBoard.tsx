@@ -490,7 +490,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
         {/* 看板列 - 只有选择了项目才显示 */}
         {projectId && (
-          <div className="flex gap-4 overflow-x-auto pb-4">
+          <div className="flex gap-3 sm:gap-4 lg:gap-6 overflow-x-auto pb-4 px-2 sm:px-4">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCorners}

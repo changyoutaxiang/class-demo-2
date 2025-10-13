@@ -41,7 +41,7 @@ export function DroppableColumn({
   const taskIds = validTasks.map(t => t.id);
 
   return (
-    <div className="flex-shrink-0 w-[320px]">
+    <div className="flex-1 min-w-[240px] sm:min-w-[280px] max-w-[400px] flex-shrink-0">
       <Card className={`bg-[#1e293b] border-[#475569] h-full ${isOver ? 'border-blue-500' : ''}`}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
