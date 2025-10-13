@@ -35,10 +35,10 @@ export async function PATCH(
       );
     }
 
-    // 3. 获取项目数据
+    // 3. 获取项目数据（需要同时获取 user_id 和 created_by）
     const { data: project, error: fetchError } = await supabase
       .from('projects')
-      .select('id, okr_key_results, created_by')
+      .select('id, okr_key_results, user_id, created_by')
       .eq('id', projectId)
       .single();
 
@@ -49,8 +49,8 @@ export async function PATCH(
       );
     }
 
-    // 4. 验证项目权限
-    if (project.created_by !== user.id) {
+    // 4. 验证项目权限（检查 user_id 或 created_by，二者满足其一即可）
+    if (project.user_id !== user.id && project.created_by !== user.id) {
       return NextResponse.json(
         { error: '无权限修改此项目' },
         { status: 403 }
