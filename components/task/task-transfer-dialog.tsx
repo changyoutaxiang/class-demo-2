@@ -191,6 +191,14 @@ export function TaskTransferDialog({
   // 未分组项目
   const ungroupedProjects = projects.filter(p => !p.project_group_id);
 
+  // 调试输出
+  console.log('=== 下拉菜单数据检查 ===');
+  console.log('projects 数组:', projects);
+  console.log('projectGroups 数组:', projectGroups);
+  console.log('projectsByGroup:', projectsByGroup);
+  console.log('ungroupedProjects:', ungroupedProjects);
+  console.log('总可选项目数:', projectsByGroup.reduce((acc, g) => acc + g.projects.length, 0) + ungroupedProjects.length);
+
   const subtasksCount = task.subtasks?.length || 0;
   const currentProjectName = currentProject?.name || task.project?.name || '加载中...';
 
@@ -232,6 +240,10 @@ export function TaskTransferDialog({
                   <div className="flex items-center justify-center py-4">
                     <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
                     <span className="ml-2 text-gray-400 text-sm">加载中...</span>
+                  </div>
+                ) : projects.length === 0 ? (
+                  <div className="flex items-center justify-center py-6 text-gray-400 text-sm">
+                    暂无可转移的项目
                   </div>
                 ) : (
                   <>
