@@ -50,7 +50,16 @@ export async function PATCH(
     }
 
     // 4. 验证项目权限（检查 user_id 或 created_by，二者满足其一即可）
-    if (project.user_id !== user.id && project.created_by !== user.id) {
+    // 注意：旧数据可能 user_id 或 created_by 为 NULL，需要特殊处理
+    const hasUserIdPermission = project.user_id && project.user_id === user.id;
+    const hasCreatedByPermission = project.created_by && project.created_by === user.id;
+
+    if (!hasUserIdPermission && !hasCreatedByPermission) {
+      console.error('权限验证失败:', {
+        userId: user.id,
+        projectUserId: project.user_id,
+        projectCreatedBy: project.created_by
+      });
       return NextResponse.json(
         { error: '无权限修改此项目' },
         { status: 403 }
