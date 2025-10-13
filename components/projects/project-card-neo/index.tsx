@@ -634,14 +634,28 @@ const DocumentsSection = memo(function DocumentsSection({
     { id: 'value', label: '价值', icon: '💎' },
   ];
 
-  // 根据文档类型筛选对应的文档
-  const getDocForSlot = (slotId: string): { id?: string; title: string; url?: string; icon?: ReactNode } | null => {
-    if (!documents || documents.length === 0) return null;
+  // 🎯 性能优化：使用 useMemo 缓存文档映射，避免重复查找
+  // 构建 document_type → document 的映射表（时间复杂度 O(n)）
+  const documentMap = useMemo(() => {
+    // 边界检查：确保 documents 是有效数组
+    if (!Array.isArray(documents) || documents.length === 0) {
+      return new Map();
+    }
 
-    // 从 documents 数组中找到 document_type 匹配的第一个文档
-    const doc = documents.find((d: any) => d.document_type === slotId);
-    return doc || null;
-  };
+    const map = new Map<string, typeof documents[0]>();
+    for (const doc of documents) {
+      const docType = (doc as any).document_type;
+      if (docType && !map.has(docType)) {
+        map.set(docType, doc);
+      }
+    }
+    return map;
+  }, [documents]);
+
+  // 如果没有任何文档，则隐藏整个文档区域
+  if (documentMap.size === 0) {
+    return null;
+  }
 
   return (
     <Section className="space-y-3 border border-sky-400/30 bg-sky-500/5">
@@ -651,10 +665,10 @@ const DocumentsSection = memo(function DocumentsSection({
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {slots.map((slot) => {
-          const doc = getDocForSlot(slot.id);
-          const hasDoc = !!doc;
+          // 🎯 从 Map 中获取文档（时间复杂度 O(1)）
+          const doc = documentMap.get(slot.id);
 
-          if (hasDoc) {
+          if (doc) {
             // 有文档时：亮起状态，可点击跳转
             return (
               <Link
@@ -673,6 +687,8 @@ const DocumentsSection = memo(function DocumentsSection({
             <div
               key={slot.id}
               className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-black/10 px-2 py-2.5 text-xs cursor-default opacity-50"
+              aria-label={`${slot.label}文档未关联`}
+              title={`${slot.label}文档未关联`}
             >
               <span className="text-sm">{slot.icon}</span>
               <span className="font-medium text-slate-500">{slot.label}</span>
