@@ -792,7 +792,6 @@ function ProjectsContent() {
   const resetForm = useCallback(() => {
     setFormData({
       name: "",
-      description: "",
       group_id: "",
       status: "planning",
       priority: "medium",
