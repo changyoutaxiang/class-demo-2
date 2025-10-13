@@ -23,6 +23,7 @@ import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 // 状态过滤选项
 const STATUS_FILTERS = [
@@ -274,11 +275,12 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
             onClick={handleSyncBudgets}
             disabled={isSyncing}
             title="将项目预算同步为计划价值(PV)"
+            className="text-foreground"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncing ? '同步中...' : '同步预算'}
           </Button>
-          <Button onClick={handleNewBudget}>
+          <Button onClick={handleNewBudget} className="bg-primary text-white hover:bg-primary/90">
             <Plus className="h-4 w-4 mr-2" />
             新增预算
           </Button>
@@ -329,7 +331,10 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
             <Badge
               key={filter.value}
               variant={statusFilter === filter.value ? filter.variant : 'outline'}
-              className="cursor-pointer hover:opacity-80"
+              className={cn(
+                "cursor-pointer hover:opacity-80",
+                statusFilter !== filter.value && "text-foreground bg-background hover:bg-muted/50"
+              )}
               onClick={() => setStatusFilter(filter.value)}
             >
               {filter.label}
