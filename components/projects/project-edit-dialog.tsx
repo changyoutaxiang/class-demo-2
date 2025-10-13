@@ -364,7 +364,7 @@ export function ProjectEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="bg-[#1e293b] border-[#475569] text-white max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>编辑项目</DialogTitle>
           <DialogDescription className="text-gray-400">
