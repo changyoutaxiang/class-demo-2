@@ -32,7 +32,6 @@ interface TaskCreateDialogProps {
     priority: "urgent" | "high" | "medium" | "low";
     owner: string;
     estimated_hours: number;
-    start_date: string;
     due_date: string;
     doc_url: string;
     estimated_cost: string;
@@ -139,27 +138,15 @@ export function TaskCreateDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="start_date">开始日期</Label>
-              <Input
-                id="start_date"
-                type="date"
-                value={formData.start_date}
-                onChange={(e) => updateFormData('start_date', e.target.value)}
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="due_date">完成日期</Label>
-              <Input
-                id="due_date"
-                type="date"
-                value={formData.due_date}
-                onChange={(e) => updateFormData('due_date', e.target.value)}
-                className="bg-[#0f172a] border-[#475569]"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="due_date">完成日期</Label>
+            <Input
+              id="due_date"
+              type="date"
+              value={formData.due_date}
+              onChange={(e) => updateFormData('due_date', e.target.value)}
+              className="bg-[#0f172a] border-[#475569]"
+            />
           </div>
         </div>
 
