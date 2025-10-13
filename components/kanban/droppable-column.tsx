@@ -41,7 +41,7 @@ export function DroppableColumn({
   const taskIds = validTasks.map(t => t.id);
 
   return (
-    <div className="flex-1 min-w-[240px] sm:min-w-[280px] max-w-[400px] flex-shrink-0">
+    <div className="flex-1 min-w-[240px] sm:min-w-[280px] max-w-[400px] flex-shrink-0" style={{ contain: 'layout style paint' }}>
       <Card className={`bg-[#1e293b] border-[#475569] h-full ${isOver ? 'border-blue-500' : ''}`}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
@@ -64,7 +64,7 @@ export function DroppableColumn({
           >
             <div
               ref={setNodeRef}
-              className={`space-y-2 min-h-[200px] p-1 ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
+              className={`space-y-2 min-h-[400px] p-2 ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
               data-column={id}
             >
               {validTasks.map((task: any) => (
