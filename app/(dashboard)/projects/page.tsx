@@ -96,7 +96,6 @@ function ProjectsContent() {
   // 表单数据
   const [formData, setFormData] = useState({
     name: "",
-    description: "",
     group_id: "",
     status: "planning" as ProjectStatus,
     priority: "medium" as ProjectPriority,
@@ -474,7 +473,6 @@ function ProjectsContent() {
       // budget和actual_cost保持字符串类型,由服务层处理转换
       const projectData = {
         name: formData.name,
-        description: formData.description,
         group_id: formData.group_id,
         status: formData.status,
         priority: formData.priority,
@@ -547,7 +545,6 @@ function ProjectsContent() {
       // budget和actual_cost保持字符串类型,由服务层处理转换
       const projectData = {
         name: formData.name,
-        description: formData.description,
         group_id: formData.group_id,
         status: formData.status,
         priority: formData.priority,

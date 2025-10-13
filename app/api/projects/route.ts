@@ -74,7 +74,6 @@ export const GET = withValidation(
         .select(`
           id,
           name,
-          description,
           status,
           priority,
           start_date,
