@@ -155,7 +155,15 @@ export function BudgetTable({ budgets, projects, onEdit, onDelete }: BudgetTable
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusColor(budget.status)}>
+                  <Badge
+                    variant={getStatusColor(budget.status)}
+                    className={cn(
+                      "font-medium",
+                      (budget.status === 'active' || budget.status === 'approved') && "text-white",
+                      budget.status === 'draft' && "text-foreground",
+                      budget.status === 'completed' && "text-foreground"
+                    )}
+                  >
                     {getStatusLabel(budget.status)}
                   </Badge>
                 </TableCell>
