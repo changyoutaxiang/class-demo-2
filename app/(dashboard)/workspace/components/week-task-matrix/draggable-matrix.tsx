@@ -224,10 +224,12 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
         });
         return newTasks;
       });
+      // ⚠️ 不要立即刷新！等待 API 完成后再刷新，否则任务会"复活"
+      // router.refresh() 会导致 useEffect 用服务器数据覆盖本地乐观更新
+    } else {
+      // 只有在需要完整刷新时（如错误恢复）才调用 refresh
+      router.refresh();
     }
-
-    // 同时触发服务器刷新（确保数据一致性）
-    router.refresh();
   };
 
   return (
