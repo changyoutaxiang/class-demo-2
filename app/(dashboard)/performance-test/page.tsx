@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,12 @@ import { Activity, BarChart3, Clock, Database, Network, RefreshCw, TrendingUp, Z
  * Week 3 Day 5: 验证性能优化效果
  */
 export default function PerformanceTestPage() {
-  // ✅ Fix: 生产环境保护
+  // ✅ Fix: 所有 Hooks 必须在条件判断之前调用
+  const { metrics, printReport, reset, exportData } = usePerformanceReport();
+  const [isTestRunning, setIsTestRunning] = useState(false);
+  const [testResults, setTestResults] = useState<any>(null);
+
+  // ✅ Fix: 生产环境保护（在 Hooks 之后）
   if (process.env.NODE_ENV === 'production') {
     return (
       <div className="container max-w-2xl py-16 text-center">
@@ -23,10 +28,6 @@ export default function PerformanceTestPage() {
       </div>
     );
   }
-
-  const { metrics, printReport, reset, exportData } = usePerformanceReport();
-  const [isTestRunning, setIsTestRunning] = useState(false);
-  const [testResults, setTestResults] = useState<any>(null);
 
   // 运行性能测试
   const runPerformanceTest = async () => {
@@ -314,7 +315,7 @@ export default function PerformanceTestPage() {
           <div>
             <p className="font-medium mb-1">1. 运行测试</p>
             <p className="text-muted-foreground">
-              点击"运行基准测试"按钮，系统将在 3 秒后自动收集性能指标并生成报告。
+              点击&ldquo;运行基准测试&rdquo;按钮，系统将在 3 秒后自动收集性能指标并生成报告。
             </p>
           </div>
           <div>
