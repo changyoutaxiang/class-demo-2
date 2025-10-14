@@ -13,6 +13,7 @@ import {
 } from '@/components/notebook/CollapsibleSidebar';
 import { useNotebookStore } from '@/store/notebookStore';
 import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
+import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ interface NotebooksContentProps {
 function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentProps) {
   const { fetchNotebooks, fetchNotebook, createNotebook } = useNotebookStore();
   const { viewMode, sidebarState, setViewMode, toggleAIAssistant } = useNotebookLayoutStore();
+  const { projects, fetchAll: fetchProjectsAndGroups } = useProjectStore();
 
   // 启用键盘快捷键
   useNotebookKeyboardShortcuts();
@@ -35,7 +37,6 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     projectId || null
   );
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
-  const [projects, setProjects] = useState<Array<{ id: string; name: string; project_group_id?: string }>>([]);
 
   // 工具函数：判断是否为真实项目 ID
   const isRealProjectId = (id: string | null): boolean => {
@@ -77,21 +78,10 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     // 每次 store 更新都会创建新引用，导致无限循环。这里直接调用函数是安全的。
   }, [notebookId, selectedNotebookId, viewMode]);
 
-  // 加载项目数据
+  // 加载项目和项目组数据（使用共享store）
   useEffect(() => {
-    async function loadProjects() {
-      try {
-        const response = await fetch('/api/projects');
-        if (response.ok) {
-          const data = await response.json();
-          setProjects(data.data?.projects || data.projects || []);
-        }
-      } catch (error) {
-        console.error('加载项目失败:', error);
-      }
-    }
-    loadProjects();
-  }, []);
+    fetchProjectsAndGroups();
+  }, [fetchProjectsAndGroups]);
 
   // 初始化数据：一次性加载所有笔记
   useEffect(() => {

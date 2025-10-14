@@ -22,7 +22,7 @@ export function NotebookList({
   onSelectNotebook,
   onCreateNotebook,
 }: NotebookListProps) {
-  const { notebooks, isLoading } = useNotebookStore();
+  const { notebooks, isListLoading } = useNotebookStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title'>('updated');
 
@@ -163,7 +163,7 @@ export function NotebookList({
 
       {/* 笔记列表 */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        {isLoading ? (
+        {isListLoading ? (
           <div className="text-center py-8 text-muted-foreground text-sm">
             <div className="flex items-center justify-center gap-2">
               <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

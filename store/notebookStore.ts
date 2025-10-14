@@ -17,8 +17,9 @@ interface NotebookState {
   notebookCache: Map<string, { data: NotebookWithRelations; timestamp: number }>;
 
   // UI状态
-  isLoading: boolean; // 用于笔记列表的加载状态
-  isLoadingNotebook: boolean; // 用于单个笔记的加载状态
+  isListLoading: boolean; // 列表数据加载状态（fetchNotebooks, searchNotebooks）
+  isLoadingNotebook: boolean; // 单个笔记加载状态（fetchNotebook）
+  isMutating: boolean; // 创建/删除等修改操作的加载状态
   error: string | null;
   filters: NotebookFilters;
   searchQuery: string;
@@ -56,15 +57,16 @@ export const useNotebookStore = create<NotebookState>()(
         currentNotebook: null,
         templates: [],
         notebookCache: new Map(),
-        isLoading: false,
+        isListLoading: false,
         isLoadingNotebook: false,
+        isMutating: false,
         error: null,
         filters: {},
         searchQuery: '',
 
         // 获取记事本列表
         fetchNotebooks: async (filters?: NotebookFilters) => {
-          set({ isLoading: true, error: null });
+          set({ isListLoading: true, error: null });
           try {
             const params = new URLSearchParams();
             const activeFilters = filters || get().filters;
@@ -77,23 +79,19 @@ export const useNotebookStore = create<NotebookState>()(
             if (activeFilters.is_favorite !== undefined) params.append('is_favorite', String(activeFilters.is_favorite));
             if (activeFilters.search) params.append('search', activeFilters.search);
 
-            console.log('📋 Fetching notebooks with params:', params.toString());
             const response = await fetch(`/api/notebooks?${params}`);
             if (!response.ok) {
               throw new Error('Failed to fetch notebooks');
             }
             const data = await response.json();
-            console.log('📦 API Response:', data);
 
             // API返回 { success: true, data: { notebooks: [...], pagination: {...} } } 格式
             const notebooks = data.data?.notebooks || data.notebooks || [];
-            console.log('📚 Notebooks array:', notebooks);
-            console.log('📊 Notebooks count:', notebooks.length);
 
-            set({ notebooks, isLoading: false });
+            set({ notebooks, isListLoading: false });
           } catch (error) {
             console.error('❌ Error fetching notebooks:', error);
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message, isListLoading: false });
           }
         },
 
@@ -104,7 +102,7 @@ export const useNotebookStore = create<NotebookState>()(
             return get().fetchNotebooks(filters);
           }
 
-          set({ isLoading: true, error: null, searchQuery: query });
+          set({ isListLoading: true, error: null, searchQuery: query });
           try {
             const params = new URLSearchParams();
             params.append('q', query);
@@ -123,9 +121,9 @@ export const useNotebookStore = create<NotebookState>()(
             const data = await response.json();
             // 处理包装的数据格式
             const notebooks = data.data?.notebooks || data.notebooks || [];
-            set({ notebooks, isLoading: false });
+            set({ notebooks, isListLoading: false });
           } catch (error) {
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message, isListLoading: false });
           }
         },
 
@@ -137,7 +135,6 @@ export const useNotebookStore = create<NotebookState>()(
           const maxCacheAge = 60000; // 缓存60秒
 
           if (cached && cacheAge < maxCacheAge) {
-            console.log('📝 Using cached notebook:', id);
             set({ currentNotebook: cached.data, isLoadingNotebook: false });
             return;
           }
@@ -145,7 +142,6 @@ export const useNotebookStore = create<NotebookState>()(
           // 如果当前笔记本已经是要获取的，且数据存在，则使用它
           const current = get().currentNotebook;
           if (current?.id === id) {
-            console.log('📝 Using current notebook:', id);
             // 使用不可变更新来同时更新缓存和状态
             set(state => {
               const newCache = new Map(state.notebookCache);
@@ -184,9 +180,8 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 创建记事本
         createNotebook: async (input: CreateNotebookInput) => {
-          set({ isLoading: true, error: null });
+          set({ isMutating: true, error: null });
           try {
-            console.log('📝 创建笔记请求参数:', input);
             const response = await fetch('/api/notebooks', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -194,21 +189,19 @@ export const useNotebookStore = create<NotebookState>()(
             });
             if (!response.ok) {
               const errorText = await response.text();
-              console.error('❌ API 错误响应:', errorText);
+              console.error('创建笔记失败:', errorText);
               throw new Error('Failed to create notebook');
             }
             const responseData = await response.json();
 
             // 处理包装的API响应格式
             const notebook = responseData.data || responseData;
-            console.log('创建记事本API响应:', responseData);
-            console.log('提取的记事本数据:', notebook);
 
             // 乐观更新：立即添加到列表中，不等待 fetchNotebooks
             set(state => ({
               notebooks: [notebook, ...state.notebooks],
               currentNotebook: notebook,
-              isLoading: false,
+              isMutating: false,
             }));
 
             // 移除后台刷新，避免无限循环状态更新
@@ -216,7 +209,7 @@ export const useNotebookStore = create<NotebookState>()(
 
             return notebook;
           } catch (error) {
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message, isMutating: false });
             throw error;
           }
         },
@@ -298,7 +291,7 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 删除记事本
         deleteNotebook: async (id: string) => {
-          set({ isLoading: true, error: null });
+          set({ isMutating: true, error: null });
           try {
             const response = await fetch(`/api/notebooks/${id}`, {
               method: 'DELETE',
@@ -311,10 +304,10 @@ export const useNotebookStore = create<NotebookState>()(
             set(state => ({
               notebooks: state.notebooks.filter(n => n.id !== id),
               currentNotebook: state.currentNotebook?.id === id ? null : state.currentNotebook,
-              isLoading: false,
+              isMutating: false,
             }));
           } catch (error) {
-            set({ error: (error as Error).message, isLoading: false });
+            set({ error: (error as Error).message, isMutating: false });
           }
         },
 

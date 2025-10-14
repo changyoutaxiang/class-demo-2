@@ -195,13 +195,42 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
 
     updateNotebookRef.current(notebook.id, updates).catch((error) => {
+      console.error('保存笔记失败:', error);
       if (!options.silent) {
-        console.error('保存笔记失败:', error);
+        toast.error('保存笔记失败，数据可能丢失');
       }
     });
   };
 
-  const handleContentChange = async (markdown: string) => {
+  // 节流的内容保存函数 - 停止输入0.8秒后保存
+  const debouncedSave = useMemo(() =>
+    debounce(async (notebookId: string, content: string) => {
+      if (!isMountedRef.current) return;
+
+      // 🔒 Race Condition 防护: 检查当前笔记是否仍然是目标笔记
+      if (activeNotebookRef.current?.id !== notebookId) {
+        console.log('⚠️ 笔记已切换，取消保存:', notebookId);
+        return;
+      }
+
+      setIsSaving(true);
+      try {
+        await updateNotebook(notebookId, { content });
+      } catch (error) {
+        if (isMountedRef.current) {
+          console.error('保存笔记失败:', error);
+          toast.error('保存失败，请检查网络连接');
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsSaving(false);
+        }
+      }
+    }, 800), // 0.8秒防抖延迟（平衡性能与用户体验）
+    [updateNotebook]
+  );
+
+  const handleContentChange = (markdown: string) => {
     if (!notebookId || !isMountedRef.current) return;
 
     const notebook = activeNotebookRef.current;
@@ -215,22 +244,11 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       }
     }
 
+    // 更新本地缓存（立即响应）
     latestContentRef.current = normalizedContent;
-    setIsSaving(true);
-    try {
-      await updateNotebook(notebookId, {
-        content: normalizedContent,
-      });
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('保存笔记失败:', error);
-        toast.error('保存失败，请检查网络连接');
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsSaving(false);
-      }
-    }
+
+    // 触发节流保存（延迟1秒）
+    debouncedSave(notebookId, normalizedContent);
   };
 
   // 处理标题变化，添加防抖避免频繁保存
@@ -251,7 +269,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           console.error('保存标题失败:', error);
         }
       }
-    }, 500),
+    }, 800), // 与内容保存保持一致的防抖延迟
     [updateNotebook]
   );
 
@@ -259,8 +277,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   useEffect(() => {
     return () => {
       handleTitleChange.cancel?.();
+      debouncedSave.cancel?.();
     };
-  }, [handleTitleChange]);
+  }, [handleTitleChange, debouncedSave]);
 
   const handleToggleFavorite = async () => {
     const notebook = activeNotebookRef.current;
