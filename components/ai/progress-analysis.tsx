@@ -21,6 +21,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import { toast } from "sonner";
+import { useTimezone } from "@/lib/hooks/useTimezone";
 
 interface ProgressAnalysisProps {
   projectId: string;
@@ -50,6 +51,7 @@ interface AnalysisResult {
 }
 
 export function ProgressAnalysis({ projectId, projectName, className }: ProgressAnalysisProps) {
+  const { formatters } = useTimezone();
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -174,7 +176,7 @@ export function ProgressAnalysis({ projectId, projectName, className }: Progress
           <div className="flex items-center gap-2">
             {lastUpdated && (
               <span className="text-xs text-gray-400">
-                {lastUpdated.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 更新
+                {formatters.formatTime(lastUpdated)} 更新
               </span>
             )}
             <Button

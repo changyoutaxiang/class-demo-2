@@ -27,6 +27,7 @@ import {
 import { NotebookAIMetadata } from '@/types/notebook';
 import { cn } from '@/lib/utils';
 import { useNotebookAIAnalysis } from '@/hooks/notebook/useNotebookAIAnalysis';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface AIAssistantProps {
   notebookId: string;
@@ -47,6 +48,9 @@ export function AIAssistant({
   lastAnalysisAt,
   className,
 }: AIAssistantProps) {
+  // 时区 Hook
+  const { formatters } = useTimezone();
+
   // 🔴 使用优化后的 AI 分析 Hook（局部增量更新，无需刷新回调）
   const { isAnalyzing, analysisProgress, analyze } = useNotebookAIAnalysis(notebookId);
 
@@ -132,7 +136,7 @@ export function AIAssistant({
         {/* 显示最后分析时间 */}
         {!isAnalyzing && lastAnalysisAt && (
           <p className="text-xs text-muted-foreground">
-            最后分析: {new Date(lastAnalysisAt).toLocaleString('zh-CN')}
+            最后分析: {formatters.formatDateTime(lastAnalysisAt)}
           </p>
         )}
       </div>

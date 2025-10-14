@@ -19,10 +19,9 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { NotebookVersion } from '@/types/notebook';
-import { format } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
 import { History, RotateCcw, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface VersionHistoryProps {
   notebookId: string;
@@ -35,6 +34,7 @@ export function VersionHistory({
   currentVersion = 1,
   onRestore,
 }: VersionHistoryProps) {
+  const { formatters } = useTimezone();
   const [isOpen, setIsOpen] = useState(false);
   const [versions, setVersions] = useState<NotebookVersion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -171,11 +171,7 @@ export function VersionHistory({
                             )}
                           </div>
                           <CardDescription className="text-xs mt-1">
-                            {format(
-                              new Date(version.created_at),
-                              'yyyy-MM-dd HH:mm',
-                              { locale: zhCN }
-                            )}
+                            {formatters.formatDateTime(version.created_at)}
                           </CardDescription>
                           {version.change_summary && (
                             <p className="text-xs text-muted-foreground mt-1">
@@ -199,11 +195,7 @@ export function VersionHistory({
                       <h3 className="font-semibold">{selectedVersion.title}</h3>
                       <p className="text-sm text-muted-foreground">
                         版本 {selectedVersion.version} ·{' '}
-                        {format(
-                          new Date(selectedVersion.created_at),
-                          'yyyy年MM月dd日 HH:mm',
-                          { locale: zhCN }
-                        )}
+                        {formatters.formatDateTime(selectedVersion.created_at)}
                       </p>
                     </div>
                     {selectedVersion.version !== currentVersion && (

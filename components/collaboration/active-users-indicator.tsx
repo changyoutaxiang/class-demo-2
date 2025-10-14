@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { useActiveUsers } from '@/store/collaboration-store'
 import { cn } from '@/lib/utils'
 import { Eye, Edit, Plus } from 'lucide-react'
+import { useTimezone } from '@/lib/hooks/useTimezone'
 
 interface ActiveUsersIndicatorProps {
   resourceId: string
@@ -23,6 +24,7 @@ export function ActiveUsersIndicator({
   showActivity = true,
   maxUsers = 3
 }: ActiveUsersIndicatorProps) {
+  const { formatters } = useTimezone()
   const activeUsers = useActiveUsers(resourceId)
 
   const { editingUsers, viewingUsers, creatingUsers } = useMemo(() => {
@@ -129,7 +131,7 @@ export function ActiveUsersIndicator({
                   <div className="font-medium">{user.user_name}</div>
                   <div className="text-gray-500">{getActivityText(user.activity_type)}</div>
                   <div className="text-xs text-gray-400">
-                    {new Date(user.last_seen).toLocaleTimeString()}
+                    {formatters.formatTime(user.last_seen)}
                   </div>
                 </div>
               </TooltipContent>

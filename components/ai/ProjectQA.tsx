@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MessageCircle, Send, ThumbsUp, ThumbsDown, Database, Loader2, Clock, User, Bot, Filter } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface ProjectQAProps {
   className?: string;
@@ -48,6 +49,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
     syncKnowledgeBase
   } = useAIStore();
 
+  const { formatters } = useTimezone();
   const [question, setQuestion] = useState('');
   const [isAsking, setIsAsking] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -250,13 +252,6 @@ export function ProjectQA({ className }: ProjectQAProps) {
     }
   };
 
-  const formatTime = (timeString: string) => {
-    const date = new Date(timeString);
-    return date.toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
 
   return (
     <div className={`flex flex-col h-full ${className}`}>
@@ -499,7 +494,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
                         </div>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                           <Clock className="h-3 w-3" />
-                          {formatTime(conversation.created_at)}
+                          {formatters.formatTime(conversation.created_at)}
                         </div>
                       </div>
                     </div>

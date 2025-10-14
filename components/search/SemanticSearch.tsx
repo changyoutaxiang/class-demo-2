@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { NotebookType } from '@/types/notebook';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface SearchResult {
   id: string;
@@ -73,6 +74,7 @@ export function SemanticSearch({
   onResultClick,
   className,
 }: SemanticSearchProps) {
+  const { formatters } = useTimezone();
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<'semantic' | 'hybrid'>(defaultMode);
   const [isSearching, setIsSearching] = useState(false);
@@ -288,7 +290,7 @@ export function SemanticSearch({
                   <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      {new Date(result.updatedAt).toLocaleDateString('zh-CN')}
+                      {formatters.formatDate(result.updatedAt)}
                     </div>
                   </div>
                 </div>
