@@ -135,7 +135,17 @@ export function useTimezone() {
     updateTimezone: updateMutation.mutate,
     updateTimezoneAsync: updateMutation.mutateAsync,
     isUpdating: updateMutation.isPending,
-    updateError: updateMutation.error
+    updateError: updateMutation.error,
+
+    // 格式化方法（修复2: 避免Hook循环依赖）
+    formatters: {
+      formatFull: (date: string | Date) => formatFull(date, currentTimezone),
+      formatDate: (date: string | Date) => formatDate(date, currentTimezone),
+      formatTime: (date: string | Date) => formatTime(date, currentTimezone),
+      formatDateTime: (date: string | Date) => formatDateTime(date, currentTimezone),
+      formatCompact: (date: string | Date) => formatCompact(date, currentTimezone),
+      formatRelative: (date: string | Date) => formatRelative(date, currentTimezone)
+    }
   }
 }
 
@@ -143,10 +153,17 @@ export function useTimezone() {
  * React Hook 版本的时区格式化器
  * 自动使用用户偏好的时区
  *
+ * @deprecated 使用 useTimezone().formatters 代替，避免Hook循环依赖
+ *
  * @example
  * ```tsx
  * function MyComponent() {
- *   const { formatDate, formatDateTime, formatRelative } = useTimezoneFormatter()
+ *   // 旧方式（已废弃）
+ *   // const { formatDate } = useTimezoneFormatter()
+ *
+ *   // 新方式（推荐）
+ *   const { formatters } = useTimezone()
+ *   const { formatDate, formatDateTime, formatRelative } = formatters
  *
  *   return (
  *     <div>

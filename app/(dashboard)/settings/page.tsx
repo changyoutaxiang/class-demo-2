@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BackupManagerUI } from '@/components/backup/backup-manager-ui';
 import { ProjectGroupManager } from '@/components/project-group/ProjectGroupManager';
 import { AIUsageStats } from './components/ai-usage-stats';
+import { TimezoneSettings } from './components/timezone-settings';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
 import { useUser, useAuthStore } from '@/store/auth-store';
@@ -42,7 +43,8 @@ import {
   Upload,
   Folder,
   User,
-  Camera
+  Camera,
+  Globe
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -215,6 +217,11 @@ export default function SettingsPage() {
               <Keyboard className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">快捷键</span>
               <span className="hidden sm:inline">快捷键</span>
+            </TabsTrigger>
+            <TabsTrigger value="timezone" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
+              <Globe className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="sm:hidden">时区</span>
+              <span className="hidden sm:inline">时区</span>
             </TabsTrigger>
             <TabsTrigger value="notifications" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Bell className="h-4 w-4 mr-1 sm:mr-2" />
@@ -526,6 +533,11 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* 时区设置 */}
+        <TabsContent value="timezone">
+          <TimezoneSettings />
         </TabsContent>
 
         {/* 通知设置 */}
