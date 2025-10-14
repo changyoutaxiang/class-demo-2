@@ -1,0 +1,441 @@
+/**
+ * 性能监控工具
+ *
+ * Week 3 Day 4 优化:
+ * - 渲染时间监控
+ * - 缓存命中率统计
+ * - 性能指标收集
+ * - 性能报告生成
+ *
+ * 使用场景:
+ * 1. 开发环境性能调试
+ * 2. 生产环境性能监控
+ * 3. 性能瓶颈分析
+ */
+
+import { QueryClient } from '@tanstack/react-query';
+
+/**
+ * 性能指标数据结构
+ */
+interface PerformanceMetrics {
+  // 渲染性能
+  renderTimes: number[];
+  avgRenderTime: number;
+  maxRenderTime: number;
+  minRenderTime: number;
+
+  // 缓存性能
+  cacheHits: number;
+  cacheMisses: number;
+  cacheHitRate: number;
+
+  // 网络请求
+  networkRequests: number;
+  failedRequests: number;
+  avgRequestTime: number;
+
+  // 组件性能
+  componentMetrics: Map<string, ComponentMetrics>;
+}
+
+interface ComponentMetrics {
+  name: string;
+  renderCount: number;
+  totalRenderTime: number;
+  avgRenderTime: number;
+  maxRenderTime: number;
+}
+
+/**
+ * 性能监控器类
+ */
+class PerformanceMonitor {
+  private metrics: PerformanceMetrics;
+  private renderStartTimes: Map<string, number>;
+  private requestStartTimes: Map<string, number>;
+  private enabled: boolean;
+
+  constructor() {
+    this.metrics = {
+      renderTimes: [],
+      avgRenderTime: 0,
+      maxRenderTime: 0,
+      minRenderTime: Infinity,
+      cacheHits: 0,
+      cacheMisses: 0,
+      cacheHitRate: 0,
+      networkRequests: 0,
+      failedRequests: 0,
+      avgRequestTime: 0,
+      componentMetrics: new Map(),
+    };
+    this.renderStartTimes = new Map();
+    this.requestStartTimes = new Map();
+    this.enabled = process.env.NODE_ENV === 'development';
+  }
+
+  /**
+   * 启用/禁用监控
+   */
+  setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+  }
+
+  /**
+   * 开始测量渲染时间
+   */
+  startRender(componentName: string) {
+    if (!this.enabled) return;
+
+    const key = `${componentName}-${Date.now()}`;
+    this.renderStartTimes.set(key, performance.now());
+    return key;
+  }
+
+  /**
+   * 结束测量渲染时间
+   */
+  endRender(key: string, componentName: string) {
+    if (!this.enabled || !key) return;
+
+    const startTime = this.renderStartTimes.get(key);
+    if (!startTime) return;
+
+    const renderTime = performance.now() - startTime;
+    this.renderStartTimes.delete(key);
+
+    // 记录渲染时间
+    this.metrics.renderTimes.push(renderTime);
+    this.metrics.maxRenderTime = Math.max(this.metrics.maxRenderTime, renderTime);
+    this.metrics.minRenderTime = Math.min(this.metrics.minRenderTime, renderTime);
+    this.metrics.avgRenderTime = this.calculateAverage(this.metrics.renderTimes);
+
+    // 记录组件指标
+    const componentMetrics = this.metrics.componentMetrics.get(componentName) || {
+      name: componentName,
+      renderCount: 0,
+      totalRenderTime: 0,
+      avgRenderTime: 0,
+      maxRenderTime: 0,
+    };
+
+    componentMetrics.renderCount++;
+    componentMetrics.totalRenderTime += renderTime;
+    componentMetrics.avgRenderTime =
+      componentMetrics.totalRenderTime / componentMetrics.renderCount;
+    componentMetrics.maxRenderTime = Math.max(
+      componentMetrics.maxRenderTime,
+      renderTime
+    );
+
+    this.metrics.componentMetrics.set(componentName, componentMetrics);
+
+    // 渲染时间警告 (>16ms 可能影响 60fps)
+    if (renderTime > 16) {
+      console.warn(
+        `⚠️ [Performance] ${componentName} render took ${renderTime.toFixed(2)}ms (>16ms threshold)`
+      );
+    }
+  }
+
+  /**
+   * 记录缓存命中
+   */
+  recordCacheHit() {
+    if (!this.enabled) return;
+    this.metrics.cacheHits++;
+    this.updateCacheHitRate();
+  }
+
+  /**
+   * 记录缓存未命中
+   */
+  recordCacheMiss() {
+    if (!this.enabled) return;
+    this.metrics.cacheMisses++;
+    this.updateCacheHitRate();
+  }
+
+  /**
+   * 开始测量网络请求
+   */
+  startRequest(url: string) {
+    if (!this.enabled) return;
+
+    const key = `${url}-${Date.now()}`;
+    this.requestStartTimes.set(key, performance.now());
+    this.metrics.networkRequests++;
+    return key;
+  }
+
+  /**
+   * 结束测量网络请求
+   */
+  endRequest(key: string, success: boolean = true) {
+    if (!this.enabled || !key) return;
+
+    const startTime = this.requestStartTimes.get(key);
+    if (!startTime) return;
+
+    const requestTime = performance.now() - startTime;
+    this.requestStartTimes.delete(key);
+
+    if (!success) {
+      this.metrics.failedRequests++;
+    }
+
+    // 更新平均请求时间
+    const totalRequests = this.metrics.networkRequests;
+    this.metrics.avgRequestTime =
+      (this.metrics.avgRequestTime * (totalRequests - 1) + requestTime) /
+      totalRequests;
+
+    // 慢请求警告 (>1s)
+    if (requestTime > 1000) {
+      console.warn(
+        `⚠️ [Performance] Request took ${requestTime.toFixed(0)}ms (>1s threshold)`
+      );
+    }
+  }
+
+  /**
+   * 更新缓存命中率
+   */
+  private updateCacheHitRate() {
+    const total = this.metrics.cacheHits + this.metrics.cacheMisses;
+    this.metrics.cacheHitRate = total > 0 ? this.metrics.cacheHits / total : 0;
+  }
+
+  /**
+   * 计算平均值
+   */
+  private calculateAverage(values: number[]): number {
+    if (values.length === 0) return 0;
+    return values.reduce((sum, val) => sum + val, 0) / values.length;
+  }
+
+  /**
+   * 获取性能指标
+   */
+  getMetrics(): PerformanceMetrics {
+    return { ...this.metrics };
+  }
+
+  /**
+   * 获取组件性能排名
+   */
+  getTopSlowComponents(limit: number = 10): ComponentMetrics[] {
+    return Array.from(this.metrics.componentMetrics.values())
+      .sort((a, b) => b.avgRenderTime - a.avgRenderTime)
+      .slice(0, limit);
+  }
+
+  /**
+   * 生成性能报告
+   */
+  generateReport(): string {
+    const m = this.metrics;
+    const topSlow = this.getTopSlowComponents(5);
+
+    return `
+🔍 性能监控报告
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 渲染性能
+  • 平均渲染时间: ${m.avgRenderTime.toFixed(2)}ms
+  • 最长渲染时间: ${m.maxRenderTime.toFixed(2)}ms
+  • 最短渲染时间: ${m.minRenderTime === Infinity ? 'N/A' : m.minRenderTime.toFixed(2) + 'ms'}
+  • 总渲染次数: ${m.renderTimes.length}
+
+💾 缓存性能
+  • 缓存命中率: ${(m.cacheHitRate * 100).toFixed(1)}%
+  • 缓存命中: ${m.cacheHits} 次
+  • 缓存未命中: ${m.cacheMisses} 次
+
+🌐 网络性能
+  • 总请求次数: ${m.networkRequests}
+  • 失败请求: ${m.failedRequests}
+  • 平均请求时间: ${m.avgRequestTime.toFixed(0)}ms
+  • 请求成功率: ${m.networkRequests > 0 ? ((1 - m.failedRequests / m.networkRequests) * 100).toFixed(1) : '100.0'}%
+
+🐌 最慢组件 Top 5
+${topSlow.map((c, i) => `  ${i + 1}. ${c.name}
+     平均: ${c.avgRenderTime.toFixed(2)}ms
+     最长: ${c.maxRenderTime.toFixed(2)}ms
+     渲染次数: ${c.renderCount}
+`).join('')}
+
+💡 性能建议
+${this.getPerformanceSuggestions().map(s => `  • ${s}`).join('\n')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    `.trim();
+  }
+
+  /**
+   * 获取性能建议
+   */
+  private getPerformanceSuggestions(): string[] {
+    const suggestions: string[] = [];
+    const m = this.metrics;
+
+    if (m.avgRenderTime > 16) {
+      suggestions.push('平均渲染时间超过 16ms，考虑使用 React.memo 或 useMemo 优化');
+    }
+
+    if (m.cacheHitRate < 0.7) {
+      suggestions.push(
+        `缓存命中率较低 (${(m.cacheHitRate * 100).toFixed(1)}%)，考虑增加 staleTime`
+      );
+    }
+
+    if (m.failedRequests / m.networkRequests > 0.1) {
+      suggestions.push('请求失败率较高，检查网络连接和 API 稳定性');
+    }
+
+    if (m.avgRequestTime > 500) {
+      suggestions.push('平均请求时间较长，考虑优化 API 性能或使用缓存');
+    }
+
+    const slowComponents = this.getTopSlowComponents(3);
+    if (slowComponents.length > 0 && slowComponents[0].avgRenderTime > 20) {
+      suggestions.push(
+        `组件 ${slowComponents[0].name} 渲染较慢，考虑性能优化`
+      );
+    }
+
+    if (suggestions.length === 0) {
+      suggestions.push('性能表现良好，无明显瓶颈 ✅');
+    }
+
+    return suggestions;
+  }
+
+  /**
+   * 重置所有指标
+   */
+  reset() {
+    this.metrics = {
+      renderTimes: [],
+      avgRenderTime: 0,
+      maxRenderTime: 0,
+      minRenderTime: Infinity,
+      cacheHits: 0,
+      cacheMisses: 0,
+      cacheHitRate: 0,
+      networkRequests: 0,
+      failedRequests: 0,
+      avgRequestTime: 0,
+      componentMetrics: new Map(),
+    };
+    this.renderStartTimes.clear();
+    this.requestStartTimes.clear();
+  }
+
+  /**
+   * 打印性能报告到控制台
+   */
+  printReport() {
+    console.log(this.generateReport());
+  }
+
+  /**
+   * 导出性能数据为 JSON
+   */
+  exportJSON(): string {
+    return JSON.stringify(
+      {
+        ...this.metrics,
+        componentMetrics: Array.from(this.metrics.componentMetrics.values()),
+      },
+      null,
+      2
+    );
+  }
+}
+
+// 单例实例
+export const performanceMonitor = new PerformanceMonitor();
+
+/**
+ * TanStack Query 缓存监控插件
+ */
+export function createCacheMonitorPlugin(queryClient: QueryClient) {
+  const cache = queryClient.getQueryCache();
+
+  // 监听查询成功
+  cache.subscribe((event) => {
+    if (!event) return;
+
+    // ✅ Fix: 更准确的缓存命中率判断
+    if (event.type === 'updated') {
+      const query = event.query;
+
+      // 检查 fetchStatus 判断是否为网络请求
+      if (query.state.fetchStatus === 'fetching') {
+        // 正在发起网络请求
+        performanceMonitor.recordCacheMiss();
+      } else if (query.state.status === 'success' && event.action.type === 'success') {
+        // 从缓存成功读取
+        performanceMonitor.recordCacheHit();
+      } else if (event.action.type === 'error') {
+        // 请求失败
+        performanceMonitor.recordCacheMiss();
+      }
+    }
+  });
+}
+
+/**
+ * 性能监控装饰器
+ * 用于监控异步函数执行时间
+ */
+export function measureAsync<T extends (...args: any[]) => Promise<any>>(
+  fn: T,
+  name: string
+): T {
+  return (async (...args: any[]) => {
+    const key = performanceMonitor.startRequest(name);
+    try {
+      const result = await fn(...args);
+      if (key) {
+        performanceMonitor.endRequest(key, true);
+      }
+      return result;
+    } catch (error) {
+      if (key) {
+        performanceMonitor.endRequest(key, false);
+      }
+      throw error;
+    }
+  }) as T;
+}
+
+/**
+ * 全局性能监控初始化
+ * 在应用启动时调用
+ */
+export function initPerformanceMonitoring(options?: {
+  enabled?: boolean;
+  autoReport?: boolean;
+  reportInterval?: number;
+}) {
+  const { enabled = process.env.NODE_ENV === 'development', autoReport = false, reportInterval = 60000 } = options || {};
+
+  performanceMonitor.setEnabled(enabled);
+
+  if (autoReport && enabled) {
+    setInterval(() => {
+      performanceMonitor.printReport();
+    }, reportInterval);
+  }
+
+  // 在卸载时打印最终报告
+  if (typeof window !== 'undefined' && enabled) {
+    window.addEventListener('beforeunload', () => {
+      console.log('📊 最终性能报告:');
+      performanceMonitor.printReport();
+    });
+  }
+}

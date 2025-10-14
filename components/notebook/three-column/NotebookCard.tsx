@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
+import { usePerformanceMonitor } from '@/hooks/usePerformanceMonitor';
 
 interface NotebookCardProps {
   id: string;
@@ -42,6 +43,9 @@ interface NotebookCardProps {
  * Week 3 Day 3 优化:
  * - 使用 React.memo 避免不必要的重渲染
  * - 使用 useMemo 缓存计算结果
+ *
+ * Week 3 Day 5 优化:
+ * - 添加性能监控
  */
 export const NotebookCard = memo(function NotebookCard({
   id,
@@ -58,6 +62,8 @@ export const NotebookCard = memo(function NotebookCard({
   aiKeywords,
   aiQualityScore,
 }: NotebookCardProps) {
+  // Week 3 Day 5: 性能监控集成
+  usePerformanceMonitor('NotebookCard');
   // Week 3 Day 3 优化: 使用 useMemo 缓存内容预览
   const contentPreview = useMemo(() => {
     if (!content) return '';

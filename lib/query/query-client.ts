@@ -106,19 +106,52 @@ export const cachePresets = {
 } as const
 
 /**
+ * 查询键类型定义
+ * Week 3 Day 4 优化: 增强类型安全
+ */
+export type NotebookFilters = {
+  project_id?: string;
+  task_id?: string;
+  type?: string;
+  tags?: string[];
+  is_archived?: boolean;
+  is_favorite?: boolean;
+  search?: string;
+};
+
+export type ProjectFilters = {
+  project_group_id?: string;
+  status?: string;
+  priority?: string;
+  is_archived?: boolean;
+};
+
+export type TaskFilters = {
+  project_id?: string;
+  status?: string;
+  priority?: string;
+  assigned_to?: string;
+};
+
+/**
  * 查询键工厂
  * 用于生成一致的查询键,便于缓存管理
+ *
+ * Week 3 Day 4 优化:
+ * - 使用明确的类型定义替代 Record<string, any>
+ * - 提升类型安全和 IDE 智能提示
+ * - 减少类型错误风险
  */
 export const queryKeys = {
   // 笔记本相关
   notebooks: {
     all: ['notebooks'] as const,
     lists: () => [...queryKeys.notebooks.all, 'list'] as const,
-    list: (filters?: Record<string, any>) =>
+    list: (filters?: NotebookFilters) =>
       [...queryKeys.notebooks.lists(), filters] as const,
     details: () => [...queryKeys.notebooks.all, 'detail'] as const,
     detail: (id: string) => [...queryKeys.notebooks.details(), id] as const,
-    search: (query: string, filters?: Record<string, any>) =>
+    search: (query: string, filters?: NotebookFilters) =>
       [...queryKeys.notebooks.all, 'search', query, filters] as const,
   },
 
@@ -126,7 +159,7 @@ export const queryKeys = {
   projects: {
     all: ['projects'] as const,
     lists: () => [...queryKeys.projects.all, 'list'] as const,
-    list: (filters?: Record<string, any>) =>
+    list: (filters?: ProjectFilters) =>
       [...queryKeys.projects.lists(), filters] as const,
     details: () => [...queryKeys.projects.all, 'detail'] as const,
     detail: (id: string) => [...queryKeys.projects.details(), id] as const,
@@ -136,7 +169,7 @@ export const queryKeys = {
   tasks: {
     all: ['tasks'] as const,
     lists: () => [...queryKeys.tasks.all, 'list'] as const,
-    list: (filters?: Record<string, any>) =>
+    list: (filters?: TaskFilters) =>
       [...queryKeys.tasks.lists(), filters] as const,
     details: () => [...queryKeys.tasks.all, 'detail'] as const,
     detail: (id: string) => [...queryKeys.tasks.details(), id] as const,
@@ -148,4 +181,4 @@ export const queryKeys = {
     notebooks: () => [...queryKeys.templates.all, 'notebooks'] as const,
     projects: () => [...queryKeys.templates.all, 'projects'] as const,
   },
-}
+} as const;

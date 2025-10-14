@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useNotebooks } from '@/hooks/useNotebooks';
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookFilters } from '@/hooks/notebook/useNotebookFilters';
+import { usePrefetchNotebooks } from '@/hooks/notebook/usePrefetchNotebooks';
 
 interface TreeNode {
   id: string;
@@ -28,6 +29,9 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
   // 使用 TanStack Query hook
   const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
   const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
+
+  // Week 3 Day 5: 缓存预热 Hook
+  const { prefetchByProject, prefetchList } = usePrefetchNotebooks();
 
   // 🔴 使用统一的筛选逻辑 Hook
   const {
@@ -188,6 +192,23 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
       );
     }
 
+    // Week 3 Day 5: 鼠标悬停预热处理
+    const handleMouseEnter = () => {
+      if (node.type === 'project') {
+        // 预热项目相关笔记
+        prefetchByProject(node.id, { priority: 'normal' });
+      } else if (node.type === 'favorites') {
+        // 预热收藏笔记
+        prefetchList({ is_favorite: true }, { priority: 'normal' });
+      } else if (node.type === 'trash') {
+        // 预热已归档笔记
+        prefetchList({ is_archived: true }, { priority: 'normal' });
+      } else if (node.type === 'folder' && node.id === 'all') {
+        // 预热所有笔记
+        prefetchList({}, { priority: 'normal' });
+      }
+    };
+
     // 展开模式下的渲染
     return (
       <div key={node.id}>
@@ -198,6 +219,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
             }
             onSelect(node.id, node.type);
           }}
+          onMouseEnter={handleMouseEnter}
           className={cn(
             'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
             'hover:bg-accent',

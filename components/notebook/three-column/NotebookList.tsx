@@ -15,6 +15,7 @@ import {
   getAllDocumentTypes,
   type NotebookFilters as FilterType,
 } from '@/lib/filters/notebook-filters';
+import { usePerformanceMonitor } from '@/hooks/usePerformanceMonitor';
 
 // 定义明确的 Project 类型
 interface ProjectForFiltering {
@@ -37,6 +38,9 @@ export function NotebookList({
   onSelectNotebook,
   onCreateNotebook,
 }: NotebookListProps) {
+  // Week 3 Day 5: 性能监控集成
+  usePerformanceMonitor('NotebookList');
+
   // 使用 TanStack Query 替代 Zustand - 添加错误处理
   const {
     data: notebooks = [],

@@ -6,6 +6,7 @@ import { TimezoneProvider } from "@/components/providers/timezone-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import AuthProvider from "@/components/auth/auth-provider";
 import { Suspense } from "react";
+import { PerformanceMonitorProvider } from "@/components/providers/performance-monitor-provider";
 
 /**
  * 🚀 性能优化方案：移除Google字体依赖
@@ -45,36 +46,39 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body className="font-sans antialiased">
-        {/* 时区提供者：自动检测并设置用户时区 */}
-        <TimezoneProvider />
-        <QueryProvider>
-          <ThemeProvider>
-            <AuthProvider>
-              {/* ✅ 性能优化：Suspense fallback使用固定高度，减少CLS */}
-              <Suspense fallback={
-                <div className="h-screen flex items-center justify-center bg-[#0f172a]">
-                  <div className="text-white flex items-center gap-2">
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm">加载中...</span>
+        {/* Week 3 Day 5: 性能监控集成 */}
+        <PerformanceMonitorProvider>
+          {/* 时区提供者:自动检测并设置用户时区 */}
+          <TimezoneProvider />
+          <QueryProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                {/* ✅ 性能优化:Suspense fallback使用固定高度,减少CLS */}
+                <Suspense fallback={
+                  <div className="h-screen flex items-center justify-center bg-[#0f172a]">
+                    <div className="text-white flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      <span className="text-sm">加载中...</span>
+                    </div>
                   </div>
-                </div>
-              }>
-                {children}
-              </Suspense>
-            </AuthProvider>
-          </ThemeProvider>
-        </QueryProvider>
-        <Toaster
-          theme="dark"
-          position="top-right"
-          toastOptions={{
-            style: {
-              background: '#1e293b',
-              border: '1px solid #475569',
-              color: '#fff',
-            },
-          }}
-        />
+                }>
+                  {children}
+                </Suspense>
+              </AuthProvider>
+            </ThemeProvider>
+          </QueryProvider>
+          <Toaster
+            theme="dark"
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: '#1e293b',
+                border: '1px solid #475569',
+                color: '#fff',
+              },
+            }}
+          />
+        </PerformanceMonitorProvider>
       </body>
     </html>
   );
