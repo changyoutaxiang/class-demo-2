@@ -49,12 +49,22 @@ interface ComponentMetrics {
 
 /**
  * 性能监控器类
+ *
+ * Week 3 Day 8 优化:
+ * - 内存泄漏防护（滚动窗口）
+ * - 定期清理超时的未完成测量
  */
 class PerformanceMonitor {
   private metrics: PerformanceMetrics;
   private renderStartTimes: Map<string, number>;
   private requestStartTimes: Map<string, number>;
   private enabled: boolean;
+
+  // Week 3 Day 8: 内存泄漏防护配置
+  private readonly MAX_RENDER_TIMES = 1000; // 最多保留1000次渲染记录
+  private readonly MAX_COMPONENT_METRICS = 100; // 最多保留100个组件的指标
+  private readonly MEASUREMENT_TIMEOUT = 60000; // 60秒超时
+  private cleanupInterval: NodeJS.Timeout | null = null;
 
   constructor() {
     this.metrics = {
@@ -73,6 +83,11 @@ class PerformanceMonitor {
     this.renderStartTimes = new Map();
     this.requestStartTimes = new Map();
     this.enabled = process.env.NODE_ENV === 'development';
+
+    // Week 3 Day 8: 启动定期清理
+    if (typeof window !== 'undefined' && this.enabled) {
+      this.startCleanupInterval();
+    }
   }
 
   /**
@@ -80,6 +95,93 @@ class PerformanceMonitor {
    */
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
+
+    // Week 3 Day 8: 启用时启动清理，禁用时停止清理
+    if (enabled && typeof window !== 'undefined') {
+      this.startCleanupInterval();
+    } else {
+      this.stopCleanupInterval();
+    }
+  }
+
+  /**
+   * Week 3 Day 8: 启动定期清理
+   */
+  private startCleanupInterval() {
+    // 避免重复启动
+    if (this.cleanupInterval) return;
+
+    // 每分钟清理一次超时的测量
+    this.cleanupInterval = setInterval(() => {
+      this.cleanupStaleMeasurements();
+    }, this.MEASUREMENT_TIMEOUT);
+  }
+
+  /**
+   * Week 3 Day 8: 停止定期清理
+   */
+  private stopCleanupInterval() {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
+  }
+
+  /**
+   * Week 3 Day 8: 清理超时的未完成测量
+   */
+  private cleanupStaleMeasurements() {
+    const now = performance.now();
+
+    // 清理超时的渲染测量
+    for (const [key, startTime] of this.renderStartTimes.entries()) {
+      if (now - startTime > this.MEASUREMENT_TIMEOUT) {
+        this.renderStartTimes.delete(key);
+        console.warn(`⚠️ [Performance] Cleaned up stale render measurement: ${key}`);
+      }
+    }
+
+    // 清理超时的请求测量
+    for (const [key, startTime] of this.requestStartTimes.entries()) {
+      if (now - startTime > this.MEASUREMENT_TIMEOUT) {
+        this.requestStartTimes.delete(key);
+        console.warn(`⚠️ [Performance] Cleaned up stale request measurement: ${key}`);
+      }
+    }
+  }
+
+  /**
+   * Week 3 Day 8: 应用滚动窗口防止 renderTimes 数组无限增长
+   */
+  private applyRollingWindow() {
+    if (this.metrics.renderTimes.length > this.MAX_RENDER_TIMES) {
+      // 只保留最近的 MAX_RENDER_TIMES 条记录
+      const removed = this.metrics.renderTimes.length - this.MAX_RENDER_TIMES;
+      this.metrics.renderTimes = this.metrics.renderTimes.slice(-this.MAX_RENDER_TIMES);
+
+      // 重新计算平均值（基于保留的数据）
+      this.metrics.avgRenderTime = this.calculateAverage(this.metrics.renderTimes);
+
+      console.warn(`⚠️ [Performance] Applied rolling window: removed ${removed} oldest render times`);
+    }
+  }
+
+  /**
+   * Week 3 Day 8: 限制 componentMetrics 数量
+   */
+  private limitComponentMetrics() {
+    if (this.metrics.componentMetrics.size > this.MAX_COMPONENT_METRICS) {
+      // 按渲染次数排序，移除最少使用的组件
+      const sorted = Array.from(this.metrics.componentMetrics.entries())
+        .sort((a, b) => a[1].renderCount - b[1].renderCount);
+
+      const toRemove = sorted.slice(0, sorted.length - this.MAX_COMPONENT_METRICS);
+      toRemove.forEach(([name]) => {
+        this.metrics.componentMetrics.delete(name);
+      });
+
+      console.warn(`⚠️ [Performance] Limited component metrics: removed ${toRemove.length} least-used components`);
+    }
   }
 
 
@@ -131,6 +233,10 @@ class PerformanceMonitor {
     );
 
     this.metrics.componentMetrics.set(componentName, componentMetrics);
+
+    // Week 3 Day 8: 应用内存防护
+    this.applyRollingWindow();
+    this.limitComponentMetrics();
 
     // 渲染时间警告 (>16ms 可能影响 60fps)
     if (renderTime > 16) {
