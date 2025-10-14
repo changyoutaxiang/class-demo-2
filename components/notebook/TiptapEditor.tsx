@@ -82,13 +82,17 @@ export function TiptapEditor({
   onEditorReady,
   editable = true,
   className = '',
-  autoSaveDelay = 1000, // 减少到1秒，提供更好的实时体验
+  autoSaveDelay = 0, // 改为 0，由父组件（NotebookEditor）统一处理 debounce
 }: TiptapEditorProps) {
-  // 创建防抖的 onChange 回调
+  // 创建防抖的 onChange 回调（如果 autoSaveDelay 为 0 则直接调用）
   const debouncedOnChange = useCallback(
-    debounce((markdown: string) => {
-      onChange?.(markdown);
-    }, autoSaveDelay),
+    autoSaveDelay > 0
+      ? debounce((markdown: string) => {
+          onChange?.(markdown);
+        }, autoSaveDelay)
+      : (markdown: string) => {
+          onChange?.(markdown);
+        },
     [onChange, autoSaveDelay]
   );
 
@@ -184,7 +188,10 @@ export function TiptapEditor({
           // 静默失败，避免报错
         }
       }
-      debouncedOnChange.cancel();
+      // 只有当 debounce 存在时才调用 cancel
+      if (typeof (debouncedOnChange as any).cancel === 'function') {
+        (debouncedOnChange as any).cancel();
+      }
     };
   }, [editor, onChange, debouncedOnChange]);
 
