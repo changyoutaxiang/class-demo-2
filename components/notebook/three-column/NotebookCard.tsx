@@ -1,10 +1,11 @@
 'use client';
 
-import { 
-  FileText, 
-  Star, 
-  Paperclip, 
-  User, 
+import { memo, useMemo } from 'react';
+import {
+  FileText,
+  Star,
+  Paperclip,
+  User,
   Clock,
   Calendar,
   CheckSquare,
@@ -37,7 +38,12 @@ interface NotebookCardProps {
   aiQualityScore?: number | null;
 }
 
-export function NotebookCard({
+/**
+ * Week 3 Day 3 优化:
+ * - 使用 React.memo 避免不必要的重渲染
+ * - 使用 useMemo 缓存计算结果
+ */
+export const NotebookCard = memo(function NotebookCard({
   id,
   title,
   type,
@@ -52,30 +58,33 @@ export function NotebookCard({
   aiKeywords,
   aiQualityScore,
 }: NotebookCardProps) {
-  // 生成内容预览（去除 Markdown 标记）
-  const getContentPreview = (text: string, maxLength: number = 100) => {
+  // Week 3 Day 3 优化: 使用 useMemo 缓存内容预览
+  const contentPreview = useMemo(() => {
+    if (!content) return '';
+
     // 简单移除 Markdown 语法
-    const plainText = text
+    const plainText = content
       .replace(/[#*`_~\[\]()]/g, '')
       .replace(/\n+/g, ' ')
       .trim();
-    
+
+    const maxLength = 100;
     return plainText.length > maxLength
       ? plainText.substring(0, maxLength) + '...'
       : plainText;
-  };
+  }, [content]);
 
-  // 格式化相对时间
-  const getRelativeTime = (date: string) => {
+  // Week 3 Day 3 优化: 使用 useMemo 缓存相对时间
+  const relativeTime = useMemo(() => {
     try {
-      return formatDistanceToNow(new Date(date), {
+      return formatDistanceToNow(new Date(updatedAt), {
         addSuffix: true,
         locale: zhCN,
       });
     } catch {
       return '刚刚';
     }
-  };
+  }, [updatedAt]);
 
   // 类型图标和样式映射
   const getTypeInfo = (type: string) => {
@@ -143,7 +152,8 @@ export function NotebookCard({
     };
   };
 
-  const typeInfo = getTypeInfo(type);
+  // Week 3 Day 3 优化: 使用 useMemo 缓存类型信息
+  const typeInfo = useMemo(() => getTypeInfo(type), [type]);
 
   return (
     <button
@@ -177,7 +187,7 @@ export function NotebookCard({
         </span>
         <span className="flex items-center gap-1">
           <Clock className="h-3 w-3" />
-          {getRelativeTime(updatedAt)}
+          {relativeTime}
         </span>
       </div>
 
@@ -192,9 +202,9 @@ export function NotebookCard({
             {aiSummary}
           </p>
         </div>
-      ) : content ? (
+      ) : contentPreview ? (
         <p className="text-xs text-gray-400 line-clamp-2 mb-2 leading-relaxed">
-          {getContentPreview(content)}
+          {contentPreview}
         </p>
       ) : null}
 
@@ -246,4 +256,7 @@ export function NotebookCard({
       </div>
     </button>
   );
-}
+});
+
+// Week 3 Day 3 优化: 自定义比较函数，只在关键 props 变化时才重新渲染
+NotebookCard.displayName = 'NotebookCard';

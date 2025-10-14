@@ -58,7 +58,7 @@ export function TagManager({
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    onTagsChange(tags.filter((tag: any) => tag !== tagToRemove));
+    onTagsChange(tags.filter(tag => tag !== tagToRemove));
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -134,7 +134,7 @@ export function TagManager({
             {showSuggestions && (
               <PopoverContent className="w-40 p-2" align="start">
                 <div className="space-y-1">
-                  {filteredSuggestions.map((suggestion: any) => (
+                  {filteredSuggestions.map(suggestion => (
                     <button
                       key={suggestion}
                       onClick={() => handleSuggestionClick(suggestion)}
@@ -156,9 +156,9 @@ export function TagManager({
           <p className="text-xs text-muted-foreground">常用标签：</p>
           <div className="flex flex-wrap gap-1">
             {suggestions
-              .filter((s: any) => !tags.includes(s))
+              .filter(s => !tags.includes(s))
               .slice(0, 5)
-              .map((suggestion: any) => (
+              .map(suggestion => (
                 <Button
                   key={suggestion}
                   variant="ghost"

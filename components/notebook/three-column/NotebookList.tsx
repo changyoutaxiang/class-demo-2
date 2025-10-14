@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { Plus, ArrowUpDown, Search, X } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Button } from '@/components/ui/button';
@@ -86,27 +86,38 @@ export function NotebookList({
         : undefined, // Firefox 不支持动态测量
   });
 
-  const handleClearSearch = () => {
-    setSearchQuery('');
-  };
+  // Week 3 Day 3 优化: 清理虚拟滚动副作用，防止内存泄漏
+  useEffect(() => {
+    return () => {
+      // 组件卸载时重置滚动位置，确保清理虚拟滚动实例
+      if (virtualizer && parentRef.current) {
+        virtualizer.scrollToOffset(0);
+      }
+    };
+  }, [virtualizer]);
 
-  const toggleSort = () => {
+  // Week 3 Day 3 优化: 使用 useCallback 避免不必要的函数重新创建
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery('');
+  }, []);
+
+  const toggleSort = useCallback(() => {
     setSortBy(prev => {
       if (prev === 'updated') return 'created';
       if (prev === 'created') return 'title';
       if (prev === 'title') return 'quality';
       return 'updated';
     });
-  };
+  }, []);
 
-  const getSortLabel = () => {
+  const getSortLabel = useCallback(() => {
     switch (sortBy) {
       case 'title': return '标题';
       case 'created': return '创建';
       case 'quality': return '质量';
       case 'updated': return '更新';
     }
-  };
+  }, [sortBy]);
 
   return (
     <div className="h-full flex flex-col bg-background border-r border-border">

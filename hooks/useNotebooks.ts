@@ -1,10 +1,15 @@
 /**
  * TanStack Query hooks for Notebooks
  * 替换原有的Zustand store fetch逻辑
+ *
+ * Week 3 Day 3 优化:
+ * - 应用缓存预设策略，减少不必要的网络请求
+ * - 优化列表查询缓存时间 (5分钟)
+ * - 优化模板缓存时间 (30分钟，模板很少变化)
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@/lib/query/query-client'
+import { queryKeys, cachePresets } from '@/lib/query/query-client'
 import type {
   Notebook,
   NotebookWithRelations,
@@ -155,47 +160,54 @@ async function fetchTemplates() {
 
 /**
  * 查询笔记本列表
+ * 优化: 使用热数据策略 (5分钟缓存)
  */
 export function useNotebooks(filters?: NotebookFilters) {
   return useQuery({
     queryKey: queryKeys.notebooks.list(filters),
     queryFn: () => fetchNotebooks(filters),
-    staleTime: 60000, // 1分钟
+    ...cachePresets.hot, // 应用热数据缓存策略
   })
 }
 
 /**
  * 搜索笔记本
+ * 优化: 使用温数据策略 (2分钟缓存)，搜索结果不需要太长缓存
  */
 export function useSearchNotebooks(query: string, filters?: NotebookFilters) {
   return useQuery({
     queryKey: queryKeys.notebooks.search(query, filters),
     queryFn: () => searchNotebooks(query, filters),
     enabled: !!query.trim(), // 只在有搜索词时启用
-    staleTime: 30000, // 30秒
+    ...cachePresets.warm, // 应用温数据缓存策略
   })
 }
 
 /**
  * 查询单个笔记本
+ * 优化: 使用热数据策略 (5分钟缓存)
  */
 export function useNotebook(id: string | null) {
   return useQuery({
     queryKey: queryKeys.notebooks.detail(id || ''),
     queryFn: () => fetchNotebook(id!),
     enabled: !!id, // 只在有id时启用
-    staleTime: 60000,
+    ...cachePresets.hot, // 应用热数据缓存策略
   })
 }
 
 /**
  * 查询模板列表
+ * 优化: 模板很少变化，使用更长的缓存时间 (30分钟)
  */
 export function useNotebookTemplates() {
   return useQuery({
     queryKey: queryKeys.templates.notebooks(),
     queryFn: fetchTemplates,
-    staleTime: 5 * 60000, // 5分钟
+    staleTime: 30 * 60 * 1000, // 30分钟 (模板基本不变)
+    gcTime: 60 * 60 * 1000, // 1小时
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   })
 }
 
@@ -210,8 +222,11 @@ export function useCreateNotebook() {
   return useMutation({
     mutationFn: createNotebook,
     onSuccess: (newNotebook) => {
-      // 失效所有笔记本列表查询
-      queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.lists() })
+      // 失效所有笔记本相关查询（包括带过滤器的列表）
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.notebooks.all,
+        exact: false
+      })
 
       toast.success('笔记创建成功')
     },
@@ -400,8 +415,11 @@ export function useDeleteNotebook() {
   return useMutation({
     mutationFn: deleteNotebook,
     onSuccess: (_, id) => {
-      // 失效相关查询
-      queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.lists() })
+      // 失效所有笔记本相关查询
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.notebooks.all,
+        exact: false
+      })
       queryClient.removeQueries({ queryKey: queryKeys.notebooks.detail(id) })
 
       toast.success('笔记已删除')
