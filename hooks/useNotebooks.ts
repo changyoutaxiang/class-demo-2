@@ -13,6 +13,13 @@ import type {
   NotebookFilters,
 } from '@/types/notebook'
 import { toast } from 'sonner'
+import {
+  parseNotebookError,
+  getErrorActionSuggestion,
+  shouldAutoRetry,
+  getRetryDelay,
+  NotebookErrorType,
+} from '@/lib/errors/notebook-errors'
 
 // ==================== API Functions ====================
 
@@ -195,7 +202,7 @@ export function useNotebookTemplates() {
 // ==================== Mutation Hooks ====================
 
 /**
- * 创建笔记本
+ * 创建笔记本（带精细化错误处理）
  */
 export function useCreateNotebook() {
   const queryClient = useQueryClient()
@@ -209,14 +216,33 @@ export function useCreateNotebook() {
       toast.success('笔记创建成功')
     },
     onError: (error) => {
-      console.error('创建笔记失败:', error)
-      toast.error('创建失败，请重试')
+      const parsedError = parseNotebookError(error)
+      console.error('创建笔记失败:', {
+        type: parsedError.type,
+        message: parsedError.message,
+        originalError: error,
+      })
+
+      const actionSuggestion = getErrorActionSuggestion(parsedError)
+      const errorMessage = actionSuggestion
+        ? `${parsedError.userMessage}\n${actionSuggestion}`
+        : parsedError.userMessage
+
+      toast.error(errorMessage, {
+        duration: parsedError.retryable ? 4000 : 3000,
+      })
     },
+    // 创建操作支持自动重试
+    retry: (failureCount, error) => {
+      const parsedError = parseNotebookError(error)
+      return shouldAutoRetry(parsedError, failureCount)
+    },
+    retryDelay: (attemptIndex) => getRetryDelay(attemptIndex),
   })
 }
 
 /**
- * 更新笔记本 (带乐观更新)
+ * 更新笔记本 (带智能乐观更新和精细化错误处理)
  */
 export function useUpdateNotebook() {
   const queryClient = useQueryClient()
@@ -227,13 +253,23 @@ export function useUpdateNotebook() {
 
     // 乐观更新
     onMutate: async ({ id, data }) => {
-      // 取消进行中的查询
+      // 取消进行中的查询，避免竞态条件
       await queryClient.cancelQueries({ queryKey: queryKeys.notebooks.detail(id) })
 
-      // 保存旧数据用于回滚
+      // 保存旧数据用于回滚（包含列表数据）
       const previousNotebook = queryClient.getQueryData<NotebookWithRelations>(
         queryKeys.notebooks.detail(id)
       )
+
+      // 保存所有列表的快照
+      const previousLists = new Map<string, NotebookWithRelations[]>()
+      queryClient.getQueriesData<NotebookWithRelations[]>({
+        queryKey: queryKeys.notebooks.lists(),
+      }).forEach(([key, data]) => {
+        if (data) {
+          previousLists.set(JSON.stringify(key), [...data])
+        }
+      })
 
       // 乐观更新单个笔记
       if (previousNotebook) {
@@ -247,7 +283,7 @@ export function useUpdateNotebook() {
         )
       }
 
-      // 乐观更新列表中的笔记
+      // 乐观更新所有列表中的笔记
       queryClient.setQueriesData<NotebookWithRelations[]>(
         { queryKey: queryKeys.notebooks.lists() },
         (oldData) => {
@@ -260,33 +296,103 @@ export function useUpdateNotebook() {
         }
       )
 
-      return { previousNotebook }
+      return { previousNotebook, previousLists }
     },
 
-    // 错误回滚
-    onError: (err, { id }, context) => {
-      console.error('更新笔记失败:', err)
-      toast.error('更新失败，请检查网络连接')
+    // 智能错误处理和回滚
+    onError: (err, { id, data }, context) => {
+      const parsedError = parseNotebookError(err)
+      console.error('更新笔记失败:', {
+        type: parsedError.type,
+        message: parsedError.message,
+        originalError: err,
+      })
 
-      // 回滚数据
-      if (context?.previousNotebook) {
+      // 根据错误类型显示不同的提示
+      const actionSuggestion = getErrorActionSuggestion(parsedError)
+      const errorMessage = actionSuggestion
+        ? `${parsedError.userMessage}\n${actionSuggestion}`
+        : parsedError.userMessage
+
+      // 特殊处理：权限错误显示更长时间
+      if (parsedError.type === NotebookErrorType.PERMISSION) {
+        toast.error(errorMessage, { duration: 5000 })
+      } else {
+        toast.error(errorMessage, {
+          duration: parsedError.retryable ? 4000 : 3000,
+        })
+      }
+
+      // 智能回滚：只在有快照数据时才回滚
+      if (!context) {
+        console.warn('⚠️ 无法回滚：缺少回滚上下文')
+        return
+      }
+
+      // 回滚单个笔记数据
+      if (context.previousNotebook) {
         queryClient.setQueryData(
           queryKeys.notebooks.detail(id),
           context.previousNotebook
         )
       }
+
+      // 回滚所有列表数据
+      context.previousLists.forEach((data, key) => {
+        try {
+          const queryKey = JSON.parse(key)
+          queryClient.setQueryData(queryKey, data)
+        } catch (error) {
+          console.error('回滚列表数据失败:', error)
+        }
+      })
+
+      // 如果是网络错误或服务器错误，标记数据为 stale 以便后续重试
+      if (parsedError.type === NotebookErrorType.NETWORK || parsedError.retryable) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.detail(id) })
+      }
     },
 
-    // 成功后重新验证
-    onSettled: (data, error, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.detail(id) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.lists() })
+    // 成功后刷新数据
+    onSuccess: (updatedNotebook, { id }) => {
+      // 用服务器返回的最新数据更新缓存
+      queryClient.setQueryData(
+        queryKeys.notebooks.detail(id),
+        updatedNotebook
+      )
+
+      // 更新列表中的对应项
+      queryClient.setQueriesData<NotebookWithRelations[]>(
+        { queryKey: queryKeys.notebooks.lists() },
+        (oldData) => {
+          if (!oldData) return oldData
+          return oldData.map((notebook) =>
+            notebook.id === id ? updatedNotebook : notebook
+          )
+        }
+      )
     },
+
+    // 最终清理：无论成功或失败都执行
+    onSettled: (data, error, { id }) => {
+      // 如果更新失败，重新获取最新数据以确保一致性
+      if (error) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.detail(id) })
+        queryClient.invalidateQueries({ queryKey: queryKeys.notebooks.lists() })
+      }
+    },
+
+    // 自动重试配置
+    retry: (failureCount, error) => {
+      const parsedError = parseNotebookError(error)
+      return shouldAutoRetry(parsedError, failureCount)
+    },
+    retryDelay: (attemptIndex) => getRetryDelay(attemptIndex),
   })
 }
 
 /**
- * 删除笔记本
+ * 删除笔记本（带精细化错误处理）
  */
 export function useDeleteNotebook() {
   const queryClient = useQueryClient()
@@ -301,9 +407,24 @@ export function useDeleteNotebook() {
       toast.success('笔记已删除')
     },
     onError: (error) => {
-      console.error('删除笔记失败:', error)
-      toast.error('删除失败，请重试')
+      const parsedError = parseNotebookError(error)
+      console.error('删除笔记失败:', {
+        type: parsedError.type,
+        message: parsedError.message,
+        originalError: error,
+      })
+
+      const actionSuggestion = getErrorActionSuggestion(parsedError)
+      const errorMessage = actionSuggestion
+        ? `${parsedError.userMessage}\n${actionSuggestion}`
+        : parsedError.userMessage
+
+      toast.error(errorMessage, {
+        duration: parsedError.type === NotebookErrorType.PERMISSION ? 5000 : 4000,
+      })
     },
+    // 删除操作不自动重试（风险太高）
+    retry: false,
   })
 }
 
@@ -321,5 +442,21 @@ export function useToggleFavorite() {
       })
     },
     isPending: updateMutation.isPending,
+  }
+}
+
+/**
+ * Notebook mutations 组合 hook
+ * 便于在组件中统一管理所有mutation操作
+ */
+export function useNotebookMutations() {
+  const updateMutation = useUpdateNotebook()
+  const deleteMutation = useDeleteNotebook()
+  const createMutation = useCreateNotebook()
+
+  return {
+    updateMutation,
+    deleteMutation,
+    createMutation,
   }
 }

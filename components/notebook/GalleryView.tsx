@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,7 +38,10 @@ export function GalleryView({
   onSelectNotebook,
   onCreateNotebook,
 }: GalleryViewProps) {
-  const { notebooks, deleteNotebook, toggleFavorite } = useNotebookStore();
+  // 使用 TanStack Query hooks
+  const { data: notebooks = [], isLoading } = useNotebooks();
+  const { deleteMutation, updateMutation } = useNotebookMutations();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [notebookToDelete, setNotebookToDelete] = useState<string | null>(null);
@@ -103,32 +106,44 @@ export function GalleryView({
     setDeleteDialogOpen(true);
   };
 
-  // 确认删除笔记
+  // 确认删除笔记（使用 TanStack Query mutation）
   const handleConfirmDelete = async () => {
     if (!notebookToDelete) return;
-    
-    try {
-      await deleteNotebook(notebookToDelete);
-      toast.success('笔记删除成功');
-      setDeleteDialogOpen(false);
-      setNotebookToDelete(null);
-    } catch (error) {
-      toast.error('删除失败，请重试');
-    }
+
+    deleteMutation.mutate(notebookToDelete, {
+      onSuccess: () => {
+        toast.success('笔记删除成功');
+        setDeleteDialogOpen(false);
+        setNotebookToDelete(null);
+      },
+      onError: (error) => {
+        console.error('删除失败:', error);
+        toast.error('删除失败，请重试');
+      }
+    });
   };
 
-  // 处理收藏切换
+  // 处理收藏切换（使用 TanStack Query mutation）
   const handleToggleFavorite = async (e: React.MouseEvent, notebookId: string) => {
     e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
-    
-    try {
-      await toggleFavorite(notebookId);
-      const notebook = notebooks.find(n => n.id === notebookId);
-      const newStatus = !notebook?.is_favorite;
-      toast.success(newStatus ? '已添加到收藏' : '已取消收藏');
-    } catch (error) {
-      toast.error('操作失败，请重试');
-    }
+
+    const notebook = notebooks.find(n => n.id === notebookId);
+    if (!notebook) return;
+
+    const newStatus = !notebook.is_favorite;
+
+    updateMutation.mutate(
+      { id: notebookId, data: { is_favorite: newStatus } },
+      {
+        onSuccess: () => {
+          toast.success(newStatus ? '已添加到收藏' : '已取消收藏');
+        },
+        onError: (error) => {
+          console.error('操作失败:', error);
+          toast.error('操作失败，请重试');
+        }
+      }
+    );
   };
 
   return (

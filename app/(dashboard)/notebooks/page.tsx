@@ -12,6 +12,7 @@ import {
   AIAssistantSidebar,
 } from '@/components/notebook/CollapsibleSidebar';
 import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebooks, useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
@@ -25,7 +26,13 @@ interface NotebooksContentProps {
 }
 
 function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentProps) {
-  const { fetchNotebooks, fetchNotebook, createNotebook } = useNotebookStore();
+  // 使用 TanStack Query hooks 替代 Zustand fetch
+  const { data: notebooks = [] } = useNotebooks();
+  const { data: currentNotebook } = useNotebook(notebookId || null);
+  const { createMutation } = useNotebookMutations();
+
+  // 保留 Zustand 的 UI 状态
+  const { setCurrentNotebook } = useNotebookStore();
   const { viewMode, sidebarState, setViewMode, toggleAIAssistant } = useNotebookLayoutStore();
   const { projects, fetchAll: fetchProjectsAndGroups } = useProjectStore();
 
@@ -45,48 +52,33 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
       !id.startsWith('group-'));
   };
 
-  // 刷新笔记列表
-  const refreshNotebooks = () => {
-    fetchNotebooks(isRealProjectId(selectedProjectId) ? { project_id: selectedProjectId! } : {});
-  };
-
   // 处理 URL 中的 notebookId 参数，自动打开对应笔记
   useEffect(() => {
-    // 关键条件：
-    // 1. URL 有 notebookId
-    // 2. notebookId 与当前选中的不同（避免重复触发）
     if (notebookId && notebookId !== selectedNotebookId) {
       console.log('[NotebooksPage] Opening notebook from URL:', notebookId);
 
       // 设置选中状态
       setSelectedNotebookId(notebookId);
 
-      // 切换到专注视图（直接调用，不依赖函数引用）
+      // 切换到专注视图
       if (viewMode === 'browse') {
         setViewMode('focus');
       }
 
-      // 直接加载笔记（不依赖 notebooks 数组，通过 API 直接加载）
-      fetchNotebook(notebookId).catch(error => {
-        console.error('[NotebooksPage] Failed to load notebook:', error);
-        // 加载失败时清空选中状态
-        setSelectedNotebookId(null);
-      });
+      // TanStack Query 会自动加载笔记（useNotebook hook）
+      // 加载成功后更新 Zustand 状态
+      if (currentNotebook) {
+        setCurrentNotebook(currentNotebook);
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    // 注意：故意不包含 fetchNotebook 和 setViewMode 依赖，因为它们来自 Zustand store
-    // 每次 store 更新都会创建新引用，导致无限循环。这里直接调用函数是安全的。
-  }, [notebookId, selectedNotebookId, viewMode]);
+  }, [notebookId, selectedNotebookId, viewMode, currentNotebook, setViewMode, setCurrentNotebook]);
 
   // 加载项目和项目组数据（使用共享store）
   useEffect(() => {
     fetchProjectsAndGroups();
   }, [fetchProjectsAndGroups]);
 
-  // 初始化数据：一次性加载所有笔记
-  useEffect(() => {
-    fetchNotebooks({});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // TanStack Query 自动加载笔记（不需要手动 useEffect）
 
   // 处理项目选择：只更新状态，不调用 API（由前端过滤）
   const handleProjectSelect = (id: string) => {
@@ -102,18 +94,17 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   };
 
   // 处理笔记选择
-  const handleNotebookSelect = async (notebookId: string) => {
+  const handleNotebookSelect = (notebookId: string) => {
     setSelectedNotebookId(notebookId);
-    // 确保获取最新的笔记数据
-    await fetchNotebook(notebookId);
+    // TanStack Query 会自动加载笔记（通过 useNotebook hook）
     // 从画廊视图点击笔记后，自动切换到专注视图
     if (viewMode === 'browse') {
       setViewMode('focus');
     }
   };
 
-  // 处理创建笔记：极速响应策略
-  const handleCreateNotebook = async () => {
+  // 处理创建笔记：使用 TanStack Query mutation
+  const handleCreateNotebook = () => {
     try {
       // 🚀 极速优化：同步确定分类，避免异步等待
       let categoryId: string | undefined = undefined;
@@ -125,22 +116,28 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
       // 🚀 立即切换到专注视图（不等待 API）
       setViewMode('focus');
 
-      // 后台创建笔记（createNotebook 内部已使用乐观更新）
-      createNotebook({
-        category: categoryId,  // undefined 会被忽略，符合 Zod schema
-        title: '未命名笔记',
-        type: 'project_overview',
-        project_id: isRealProjectId(selectedProjectId) ? selectedProjectId! : undefined,
-        task_id: taskId,
-      }).then(notebook => {
-        // 创建成功后选中新笔记
-        setSelectedNotebookId(notebook.id);
-      }).catch(error => {
-        console.error('创建笔记失败:', error);
-        // 失败时回退到画廊视图
-        setViewMode('browse');
-      });
-
+      // 使用 TanStack Query mutation 创建笔记（带乐观更新）
+      createMutation.mutate(
+        {
+          category: categoryId,  // undefined 会被忽略，符合 Zod schema
+          title: '未命名笔记',
+          type: 'project_overview',
+          project_id: isRealProjectId(selectedProjectId) ? selectedProjectId! : undefined,
+          task_id: taskId,
+        },
+        {
+          onSuccess: (notebook) => {
+            // 创建成功后选中新笔记
+            setSelectedNotebookId(notebook.id);
+            setCurrentNotebook(notebook);
+          },
+          onError: (error) => {
+            console.error('创建笔记失败:', error);
+            // 失败时回退到画廊视图
+            setViewMode('browse');
+          }
+        }
+      );
     } catch (error) {
       console.error('创建笔记失败:', error);
     }
@@ -150,33 +147,24 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 笔记删除后的回调
   const handleNotebookDeleted = () => {
     setSelectedNotebookId(null);
-    refreshNotebooks();
+    // TanStack Query 会自动重新验证并更新列表
   };
 
-  // 笔记归档后的回调（只清空选中，不刷新列表）
+  // 笔记归档后的回调（只清空选中）
   const handleNotebookArchived = () => {
     setSelectedNotebookId(null);
-    // 不调用 refreshNotebooks()，因为乐观更新已经更新了 store 中的数据
+    // TanStack Query 的乐观更新已经处理了数据更新
   };
 
-  // 获取当前笔记的 AI 数据
-  const { notebooks, currentNotebook } = useNotebookStore();
-  const notebook = currentNotebook?.id === selectedNotebookId 
-    ? currentNotebook 
-    : notebooks.find(nb => nb.id === selectedNotebookId);
+  // 获取当前笔记（从 TanStack Query 数据）
+  const notebook = notebooks.find(nb => nb.id === selectedNotebookId) || currentNotebook;
 
-  // AI 分析回调：刷新当前笔记
-  const handleAIAnalyze = async () => {
+  // AI 分析回调：TanStack Query 会自动重新验证
+  const handleAIAnalyze = () => {
     if (selectedNotebookId) {
-      console.log('[NotebooksPage] AI 分析完成，刷新笔记', selectedNotebookId);
-      try {
-        await fetchNotebook(selectedNotebookId);
-        // 也刷新列表，以便列表中显示 AI 摘要
-        refreshNotebooks();
-        console.log('[NotebooksPage] 刷新成功');
-      } catch (error) {
-        console.error('[NotebooksPage] 刷新失败', error);
-      }
+      console.log('[NotebooksPage] AI 分析完成', selectedNotebookId);
+      // TanStack Query 会自动在后台重新验证数据
+      // 无需手动刷新
     }
   };
 

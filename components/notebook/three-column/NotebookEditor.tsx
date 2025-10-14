@@ -6,6 +6,7 @@ import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
+import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
 import { useNotebookStore } from '@/store/notebookStore';
 import { cn } from '@/lib/utils';
 import type { Editor } from '@tiptap/react';
@@ -28,6 +29,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
+import { SaveStatusIndicator, SaveStatus, useSaveStatus } from '@/components/notebook/SaveStatusIndicator';
+import { parseNotebookError, NotebookErrorType } from '@/lib/errors/notebook-errors';
 
 interface NotebookEditorProps {
   notebookId: string | null;
@@ -38,9 +41,24 @@ interface NotebookEditorProps {
 }
 
 export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived, isFocusMode = false }: NotebookEditorProps) {
-  const { notebooks, currentNotebook: storeCurrentNotebook, updateNotebook, deleteNotebook } = useNotebookStore();
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  // 使用 TanStack Query 替代 Zustand fetch 逻辑
+  const { data: notebooks = [] } = useNotebooks();
+  const { updateMutation, deleteMutation } = useNotebookMutations();
+
+  // 保留 Zustand 中的 UI 状态（currentNotebook 用于跨组件状态同步）
+  const { currentNotebook: storeCurrentNotebook } = useNotebookStore();
+
+  // 自动保存状态管理
+  const {
+    status,
+    errorMessage,
+    lastSavedAt,
+    markAsSaved,
+    markAsPending,
+    markAsSaving,
+    markAsError,
+  } = useSaveStatus();
+
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
@@ -53,7 +71,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const titleValueRef = useRef('');
   const latestContentRef = useRef('');
   const lastSyncedTitleRef = useRef('');
-  const updateNotebookRef = useRef(updateNotebook);
 
   // 当前笔记
   const currentNotebook = useMemo(() => {
@@ -72,46 +89,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   useEffect(() => {
     editorRef.current = editorInstance;
   }, [editorInstance]);
-
-  useEffect(() => {
-    updateNotebookRef.current = updateNotebook;
-  }, [updateNotebook]);
-
-  // 同步标题和内容缓存，必要时在切换笔记前保存
-  useEffect(() => {
-    const previousNotebook = activeNotebookRef.current;
-    const nextNotebook = currentNotebook ?? null;
-
-    if (previousNotebook && previousNotebook.id !== nextNotebook?.id) {
-      flushNotebook(previousNotebook);
-    }
-
-    activeNotebookRef.current = nextNotebook;
-
-    if (nextNotebook) {
-      const nextTitle = nextNotebook.title || '';
-      const lastSyncedTitle = lastSyncedTitleRef.current;
-
-      if (!previousNotebook || previousNotebook.id !== nextNotebook.id) {
-        setTitleValue(nextTitle);
-        titleValueRef.current = nextTitle;
-        lastSyncedTitleRef.current = nextTitle;
-      } else if (nextTitle !== lastSyncedTitle) {
-        if (titleValueRef.current === lastSyncedTitle) {
-          setTitleValue(nextTitle);
-          titleValueRef.current = nextTitle;
-        }
-        lastSyncedTitleRef.current = nextTitle;
-      }
-
-      latestContentRef.current = nextNotebook.content || '';
-    } else {
-      setTitleValue('');
-      titleValueRef.current = '';
-      lastSyncedTitleRef.current = '';
-      latestContentRef.current = '';
-    }
-  }, [currentNotebook]);
 
   useEffect(() => {
     titleValueRef.current = titleValue;
@@ -195,17 +172,20 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       updates.title = pendingTitle;
     }
 
-    updateNotebookRef.current(notebook.id, updates).catch((error) => {
-      console.error('保存笔记失败:', error);
-      if (!options.silent) {
-        toast.error('保存笔记失败，数据可能丢失');
+    // 使用 TanStack Query mutation 进行保存
+    updateMutation.mutate({ id: notebook.id, data: updates }, {
+      onError: (error) => {
+        console.error('保存笔记失败:', error);
+        if (!options.silent) {
+          toast.error('保存笔记失败，数据可能丢失');
+        }
       }
     });
   };
 
-  // 节流的内容保存函数 - 停止输入0.8秒后保存
-  const debouncedSave = useCallback(
-    debounce(async (notebookId: string, content: string) => {
+  // 节流的内容保存函数 - 停止输入0.8秒后保存（集成保存状态指示器）
+  const debouncedSave = useMemo(
+    () => debounce((notebookId: string, content: string) => {
       if (!isMountedRef.current) return;
 
       // 🔒 Race Condition 防护: 检查当前笔记是否仍然是目标笔记
@@ -214,24 +194,38 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
         return;
       }
 
-      setIsSaving(true);
-      try {
-        await updateNotebook(notebookId, { content });
-        if (isMountedRef.current) {
-          setHasUnsavedChanges(false);
+      markAsSaving();
+
+      // 使用 TanStack Query mutation 进行自动保存
+      updateMutation.mutate(
+        { id: notebookId, data: { content } },
+        {
+          onSuccess: () => {
+            if (isMountedRef.current) {
+              markAsSaved();
+            }
+          },
+          onError: (error) => {
+            if (isMountedRef.current) {
+              const parsedError = parseNotebookError(error);
+              console.error('保存笔记失败:', {
+                type: parsedError.type,
+                message: parsedError.message,
+              });
+
+              // 更新保存状态（不显示 toast，由状态指示器显示）
+              markAsError(parsedError.userMessage);
+
+              // 只在严重错误时显示 toast
+              if (parsedError.type === NotebookErrorType.PERMISSION) {
+                toast.error(parsedError.userMessage, { duration: 5000 });
+              }
+            }
+          }
         }
-      } catch (error) {
-        if (isMountedRef.current) {
-          console.error('保存笔记失败:', error);
-          toast.error('保存失败，请检查网络连接');
-        }
-      } finally {
-        if (isMountedRef.current) {
-          setIsSaving(false);
-        }
-      }
+      );
     }, 800), // 0.8秒防抖延迟（平衡性能与用户体验）
-    [updateNotebook]
+    [updateMutation, markAsSaving, markAsSaved, markAsError]
   );
 
   const handleContentChange = (markdown: string) => {
@@ -244,23 +238,34 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       const originalContent = notebook.content || '';
       if (normalizedContent === originalContent) {
         latestContentRef.current = normalizedContent;
-        setHasUnsavedChanges(false);
+        // 内容一致时，重置为已保存状态
+        if (status !== SaveStatus.SAVED) {
+          markAsSaved();
+        }
         return;
       }
     }
 
     // 更新本地缓存（立即响应）
     latestContentRef.current = normalizedContent;
-    setHasUnsavedChanges(true);
 
-    // 触发节流保存（延迟1秒）
+    // 标记为待保存状态
+    markAsPending();
+
+    // 触发节流保存（延迟800ms）
     debouncedSave(notebookId, normalizedContent);
   };
 
   // 处理标题变化，添加防抖避免频繁保存
-  const handleTitleChange = useCallback(
-    debounce(async (newTitle: string) => {
-      if (!activeNotebookRef.current?.id || !newTitle.trim() || !isMountedRef.current) return;
+  const handleTitleChange = useMemo(
+    () => debounce((notebookId: string, newTitle: string) => {
+      if (!newTitle.trim() || !isMountedRef.current) return;
+
+      // 🔒 Race Condition 防护: 检查当前笔记是否仍然是目标笔记
+      if (activeNotebookRef.current?.id !== notebookId) {
+        console.log('⚠️ 笔记已切换，取消标题保存:', notebookId);
+        return;
+      }
 
       const notebook = activeNotebookRef.current;
       const trimmed = newTitle.trim();
@@ -268,152 +273,232 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
         return;
       }
 
-      try {
-        await updateNotebook(activeNotebookRef.current.id, { title: trimmed });
-      } catch (error) {
-        if (isMountedRef.current) {
-          console.error('保存标题失败:', error);
+      markAsSaving();
+
+      // 使用 TanStack Query mutation 保存标题
+      updateMutation.mutate(
+        {
+          id: notebookId,
+          data: { title: trimmed }
+        },
+        {
+          onSuccess: () => {
+            if (isMountedRef.current) {
+              markAsSaved();
+            }
+          },
+          onError: (error) => {
+            if (isMountedRef.current) {
+              const parsedError = parseNotebookError(error);
+              markAsError(parsedError.userMessage);
+
+              // 标题保存失败时也显示 toast
+              if (parsedError.type === NotebookErrorType.PERMISSION) {
+                toast.error(parsedError.userMessage, { duration: 5000 });
+              }
+            }
+          }
         }
-      }
+      );
     }, 800), // 与内容保存保持一致的防抖延迟
-    [updateNotebook]
+    [updateMutation, markAsSaving, markAsSaved, markAsError]
   );
 
-  // 组件卸载时清理防抖函数
+  // 组件卸载时清理防抖函数（内存泄漏防护）
   useEffect(() => {
     return () => {
-      handleTitleChange.cancel?.();
       debouncedSave.cancel?.();
+      handleTitleChange.cancel?.();
     };
-  }, [handleTitleChange, debouncedSave]);
+  }, [debouncedSave, handleTitleChange]);
 
-  const handleToggleFavorite = async () => {
+  // 同步标题和内容缓存，必要时在切换笔记前保存
+  useEffect(() => {
+    const previousNotebook = activeNotebookRef.current;
+    const nextNotebook = currentNotebook ?? null;
+
+    if (previousNotebook && previousNotebook.id !== nextNotebook?.id) {
+      // 🔒 Race Condition 防护: 切换笔记时取消所有待执行的防抖函数
+      debouncedSave.cancel?.();
+      handleTitleChange.cancel?.();
+
+      flushNotebook(previousNotebook);
+    }
+
+    activeNotebookRef.current = nextNotebook;
+
+    if (nextNotebook) {
+      const nextTitle = nextNotebook.title || '';
+      const lastSyncedTitle = lastSyncedTitleRef.current;
+
+      if (!previousNotebook || previousNotebook.id !== nextNotebook.id) {
+        setTitleValue(nextTitle);
+        titleValueRef.current = nextTitle;
+        lastSyncedTitleRef.current = nextTitle;
+      } else if (nextTitle !== lastSyncedTitle) {
+        if (titleValueRef.current === lastSyncedTitle) {
+          setTitleValue(nextTitle);
+          titleValueRef.current = nextTitle;
+        }
+        lastSyncedTitleRef.current = nextTitle;
+      }
+
+      latestContentRef.current = nextNotebook.content || '';
+    } else {
+      setTitleValue('');
+      titleValueRef.current = '';
+      lastSyncedTitleRef.current = '';
+      latestContentRef.current = '';
+    }
+  }, [currentNotebook, debouncedSave, handleTitleChange]);
+
+  const handleToggleFavorite = () => {
     const notebook = activeNotebookRef.current;
     if (!notebook || isTogglingFavorite || !isMountedRef.current) return;
 
     setIsTogglingFavorite(true);
-    try {
-      await updateNotebook(notebook.id, {
-        is_favorite: !notebook.is_favorite,
-      });
-      if (isMountedRef.current) {
-        toast.success(
-          notebook.is_favorite ? '已取消收藏' : '已添加到收藏'
-        );
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { is_favorite: !notebook.is_favorite }
+      },
+      {
+        onSuccess: () => {
+          if (isMountedRef.current) {
+            toast.success(
+              notebook.is_favorite ? '已取消收藏' : '已添加到收藏'
+            );
+            setIsTogglingFavorite(false);
+          }
+        },
+        onError: (error) => {
+          if (isMountedRef.current) {
+            console.error('切换收藏状态失败:', error);
+            toast.error('操作失败，请重试');
+            setIsTogglingFavorite(false);
+          }
+        }
       }
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('切换收藏状态失败:', error);
-        toast.error('操作失败，请重试');
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsTogglingFavorite(false);
-      }
-    }
+    );
   };
 
   // 处理文档类型变更
-  const handleDocumentTypeChange = async (value: string) => {
+  const handleDocumentTypeChange = (value: string) => {
     const notebook = activeNotebookRef.current;
     if (!notebook || !isMountedRef.current) return;
 
     // 空值表示清除文档类型标记
     const documentType = value === 'none' ? null : (value as 'background' | 'process' | 'decision' | 'value');
 
-    try {
-      await updateNotebook(notebook.id, {
-        document_type: documentType,
-      });
-      if (isMountedRef.current) {
-        const labels: Record<string, string> = {
-          background: '背景',
-          process: '进程',
-          decision: '决策',
-          value: '价值',
-        };
-        const message = documentType
-          ? `已标记为项目${labels[documentType] || ''}文档`
-          : '已取消文档类型标记';
-        toast.success(message);
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { document_type: documentType }
+      },
+      {
+        onSuccess: () => {
+          if (isMountedRef.current) {
+            const labels: Record<string, string> = {
+              background: '背景',
+              process: '进程',
+              decision: '决策',
+              value: '价值',
+            };
+            const message = documentType
+              ? `已标记为项目${labels[documentType] || ''}文档`
+              : '已取消文档类型标记';
+            toast.success(message);
+          }
+        },
+        onError: (error) => {
+          if (isMountedRef.current) {
+            console.error('更新文档类型失败:', error);
+            toast.error('更新失败，请重试');
+          }
+        }
       }
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('更新文档类型失败:', error);
-        toast.error('更新失败，请重试');
-      }
-    }
+    );
   };
 
   // 归档（软删除）
-  const handleArchive = async () => {
+  const handleArchive = () => {
     const notebook = activeNotebookRef.current;
     if (!notebook || isArchiving || !isMountedRef.current) return;
 
     setIsArchiving(true);
-    try {
-      await updateNotebook(notebook.id, {
-        is_archived: true,
-      });
-      if (isMountedRef.current) {
-        toast.success('笔记已移至回收站');
-        onNotebookArchived?.();
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { is_archived: true }
+      },
+      {
+        onSuccess: () => {
+          if (isMountedRef.current) {
+            toast.success('笔记已移至回收站');
+            setIsArchiving(false);
+            onNotebookArchived?.();
+          }
+        },
+        onError: (error) => {
+          if (isMountedRef.current) {
+            console.error('归档失败:', error);
+            toast.error('归档失败，请重试');
+            setIsArchiving(false);
+          }
+        }
       }
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('归档失败:', error);
-        toast.error('归档失败，请重试');
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsArchiving(false);
-      }
-    }
+    );
   };
 
   // 恢复笔记
-  const handleRestore = async () => {
+  const handleRestore = () => {
     const notebook = activeNotebookRef.current;
     if (!notebook || isArchiving || !isMountedRef.current) return;
 
     setIsArchiving(true);
-    try {
-      await updateNotebook(notebook.id, {
-        is_archived: false,
-      });
-      if (isMountedRef.current) {
-        toast.success('笔记已恢复');
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { is_archived: false }
+      },
+      {
+        onSuccess: () => {
+          if (isMountedRef.current) {
+            toast.success('笔记已恢复');
+            setIsArchiving(false);
+          }
+        },
+        onError: (error) => {
+          if (isMountedRef.current) {
+            console.error('恢复失败:', error);
+            toast.error('恢复失败，请重试');
+            setIsArchiving(false);
+          }
+        }
       }
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('恢复失败:', error);
-        toast.error('恢复失败，请重试');
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsArchiving(false);
-      }
-    }
+    );
   };
 
   // 永久删除
-  const handlePermanentDelete = async () => {
+  const handlePermanentDelete = () => {
     const notebook = activeNotebookRef.current;
     if (!notebook || !isMountedRef.current) return;
 
-    try {
-      await deleteNotebook(notebook.id);
-      if (isMountedRef.current) {
-        toast.success('笔记已删除');
-        setShowDeleteDialog(false);
-        onNotebookDeleted?.();
+    deleteMutation.mutate(notebook.id, {
+      onSuccess: () => {
+        if (isMountedRef.current) {
+          toast.success('笔记已删除');
+          setShowDeleteDialog(false);
+          onNotebookDeleted?.();
+        }
+      },
+      onError: (error) => {
+        if (isMountedRef.current) {
+          console.error('删除失败:', error);
+          toast.error('删除失败，请重试');
+        }
       }
-    } catch (error) {
-      if (isMountedRef.current) {
-        console.error('删除失败:', error);
-        toast.error('删除失败，请重试');
-      }
-    }
+    });
   };
 
   // 空状态 - 未选中任何笔记
@@ -444,7 +529,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
               onChange={(e) => {
                 const newTitle = e.target.value;
                 setTitleValue(newTitle);
-                handleTitleChange(newTitle);
+                if (notebookId) {
+                  handleTitleChange(notebookId, newTitle);
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -462,13 +549,12 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
           {!isFocusMode && (
             <div className="flex items-center gap-2">
-              {isSaving ? (
-                <span className="text-xs text-muted-foreground animate-pulse">保存中...</span>
-              ) : hasUnsavedChanges ? (
-                <span className="text-xs text-amber-500">未保存</span>
-              ) : (
-                <span className="text-xs text-green-500">已保存</span>
-              )}
+              <SaveStatusIndicator
+                status={status}
+                errorMessage={errorMessage}
+                lastSavedAt={lastSavedAt}
+                variant="compact"
+              />
               <Button
                 variant="ghost"
                 size="sm"

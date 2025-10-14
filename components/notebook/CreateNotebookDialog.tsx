@@ -19,10 +19,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebookMutations, useNotebookTemplates } from '@/hooks/useNotebooks';
 import { NotebookType } from '@/types/notebook';
 import { getNotebookCategoriesWithCache, NotebookCategory } from '@/lib/services/notebook-categories';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface CreateNotebookDialogProps {
   open: boolean;
@@ -54,7 +55,11 @@ export function CreateNotebookDialog({
   onSuccess,
 }: CreateNotebookDialogProps) {
   const router = useRouter();
-  const { createNotebook, fetchTemplates, templates} = useNotebookStore();
+
+  // 使用 TanStack Query hooks
+  const { data: templates = [], isLoading: templatesLoading } = useNotebookTemplates();
+  const { createMutation } = useNotebookMutations();
+
   const [title, setTitle] = useState('');
   const [type, setType] = useState<NotebookType>('project_overview');
   const [category, setCategory] = useState<string>(categoryId || '');
@@ -89,43 +94,51 @@ export function CreateNotebookDialog({
 
     if (open) {
       loadCategories();
-      fetchTemplates();
     }
-  }, [open, fetchTemplates, categoryId]);
+  }, [open, categoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     setCreating(true);
-    try {
-      const notebook = await createNotebook({
+
+    // 使用 TanStack Query mutation 创建笔记
+    createMutation.mutate(
+      {
         category: category,
         title: title.trim(),
         type,
         template_id: templateId && templateId !== 'none' ? templateId : undefined,
         project_id: projectId,
         task_id: taskId,
-      });
+      },
+      {
+        onSuccess: (notebook) => {
+          setCreating(false);
+          toast.success('笔记创建成功');
 
-      // 如果提供了成功回调，调用它；否则跳转到编辑页面
-      if (onSuccess) {
-        onSuccess(notebook.id);
-        onOpenChange(false);
-      } else {
-        router.push(`/notebooks/${notebook.id}`);
-        onOpenChange(false);
+          // 如果提供了成功回调，调用它；否则跳转到编辑页面
+          if (onSuccess) {
+            onSuccess(notebook.id);
+            onOpenChange(false);
+          } else {
+            router.push(`/notebooks/${notebook.id}`);
+            onOpenChange(false);
+          }
+
+          // 重置表单
+          setTitle('');
+          setType('project_overview');
+          setTemplateId('');
+        },
+        onError: (error) => {
+          setCreating(false);
+          console.error('Failed to create notebook:', error);
+          toast.error('创建笔记失败');
+        }
       }
-
-      // 重置表单
-      setTitle('');
-      setType('project_overview');
-      setTemplateId('');
-    } catch (error) {
-      console.error('Failed to create notebook:', error);
-    } finally {
-      setCreating(false);
-    }
+    );
   };
 
   return (

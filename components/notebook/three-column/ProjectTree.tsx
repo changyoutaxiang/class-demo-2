@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebooks } from '@/hooks/useNotebooks';
 import { useProjectStore } from '@/lib/stores/projectStore';
 
 interface ProjectGroup {
@@ -38,7 +38,8 @@ interface ProjectTreeProps {
 
 
 export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: ProjectTreeProps) {
-  const { notebooks } = useNotebookStore();
+  // 使用 TanStack Query hook
+  const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
   const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
 
   // 默认展开"收藏"和"全部笔记"
