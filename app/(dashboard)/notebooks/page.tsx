@@ -159,15 +159,6 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 获取当前笔记（从 TanStack Query 数据）
   const notebook = notebooks.find(nb => nb.id === selectedNotebookId) || currentNotebook;
 
-  // AI 分析回调：TanStack Query 会自动重新验证
-  const handleAIAnalyze = () => {
-    if (selectedNotebookId) {
-      console.log('[NotebooksPage] AI 分析完成', selectedNotebookId);
-      // TanStack Query 会自动在后台重新验证数据
-      // 无需手动刷新
-    }
-  };
-
   return (
     <div className="h-[calc(100vh-4rem)] flex relative">
       {/* 主布局容器 */}
@@ -216,7 +207,6 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
               aiKeywords={notebook.ai_keywords}
               aiQualityScore={notebook.ai_quality_score}
               lastAnalysisAt={notebook.last_ai_analysis_at}
-              onAnalyze={handleAIAnalyze}
             />
           ) : (
             <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">

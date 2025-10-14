@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
+import type { NotebookWithRelations } from '@/types/notebook';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,19 +27,6 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 // 类型定义
-interface Notebook {
-  id: string;
-  title: string;
-  content: string | null;
-  tags: string[] | null;
-  is_favorite: boolean;
-  is_archived: boolean;
-  project_id: string | null;
-  category: string | null;
-  updated_at: string;
-  created_at: string;
-}
-
 interface Project {
   id: string;
   name: string;
@@ -296,7 +284,7 @@ export function GalleryView({
   }, [cardsPerRow]);
 
   // 渲染单个笔记卡片
-  const renderNotebookCard = useCallback((notebook: Notebook, index: number) => {
+  const renderNotebookCard = useCallback((notebook: NotebookWithRelations, index: number) => {
     const position = getCardPosition(index);
 
     return (

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import type { NotebookWithRelations } from '@/types/notebook';
 
 /**
  * AI 分析结果接口
@@ -83,7 +84,7 @@ export function useNotebookAIAnalysis(notebookId: string) {
       setAnalysisProgress('更新数据中...');
 
       // 2.1 更新笔记列表缓存中的当前笔记
-      queryClient.setQueryData<any[]>(['notebooks'], (oldData) => {
+      queryClient.setQueryData<NotebookWithRelations[]>(['notebooks'], (oldData) => {
         if (!oldData) return oldData;
 
         return oldData.map(notebook => {
@@ -102,7 +103,7 @@ export function useNotebookAIAnalysis(notebookId: string) {
       });
 
       // 2.2 如果有单个笔记的查询，也更新它
-      queryClient.setQueryData<any>(['notebook', notebookId], (oldData) => {
+      queryClient.setQueryData<NotebookWithRelations>(['notebook', notebookId], (oldData) => {
         if (!oldData) return oldData;
 
         return {

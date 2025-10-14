@@ -1,20 +1,5 @@
 import { useMemo } from 'react';
-
-/**
- * 笔记数据接口
- */
-export interface Notebook {
-  id: string;
-  title: string;
-  content: string | null;
-  tags: string[] | null;
-  is_favorite: boolean;
-  is_archived: boolean;
-  project_id: string | null;
-  category: string | null; // 项目组ID (用于孤儿笔记)
-  updated_at: string;
-  created_at: string;
-}
+import type { NotebookWithRelations } from '@/types/notebook';
 
 /**
  * 项目数据接口
@@ -40,7 +25,7 @@ export interface ProjectGroup {
  */
 export interface NotebookFiltersOptions {
   /** 笔记列表 */
-  notebooks: Notebook[];
+  notebooks: NotebookWithRelations[];
   /** 项目列表 */
   projects: Project[];
   /** 项目组列表 */
@@ -52,7 +37,7 @@ export interface NotebookFiltersOptions {
  */
 export interface NotebookFilterResult {
   /** 活跃笔记（未归档） */
-  activeNotebooks: Notebook[];
+  activeNotebooks: NotebookWithRelations[];
   /** 收藏笔记数量 */
   favoriteCount: number;
   /** 归档笔记数量 */
@@ -64,7 +49,7 @@ export interface NotebookFilterResult {
    * 根据选择器ID获取筛选后的笔记
    * @param selectorId 选择器ID（如 'all', 'favorites', 'independent', 'trash', 'group-xxx', 或项目ID）
    */
-  getFilteredNotebooks: (selectorId: string | null) => Notebook[];
+  getFilteredNotebooks: (selectorId: string | null) => NotebookWithRelations[];
 
   /**
    * 获取项目的笔记数量
@@ -82,7 +67,7 @@ export interface NotebookFilterResult {
    * 获取孤儿笔记列表（项目已删除但category字段存在）
    * @param groupId 项目组ID
    */
-  getOrphanNotebooks: (groupId: string) => Notebook[];
+  getOrphanNotebooks: (groupId: string) => NotebookWithRelations[];
 }
 
 /**
@@ -177,7 +162,7 @@ export function useNotebookFilters({
   }, [activeNotebooks, projectMap]);
 
   // 6. 根据选择器ID获取筛选后的笔记
-  const getFilteredNotebooks = useMemo(() => (selectorId: string | null): Notebook[] => {
+  const getFilteredNotebooks = useMemo(() => (selectorId: string | null): NotebookWithRelations[] => {
     if (!selectorId) {
       return activeNotebooks;
     }
