@@ -1,20 +1,20 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Plus, Filter, ArrowUpDown, Search, X } from 'lucide-react';
+import { useState, useMemo, useRef } from 'react';
+import { Plus, ArrowUpDown, Search, X } from 'lucide-react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NotebookCard } from './NotebookCard';
+import { NotebookFilters } from '../NotebookFilters';
 import { useNotebooks } from '@/hooks/useNotebooks';
-
-// 定义特殊筛选器常量
-const SPECIAL_FILTERS = {
-  TRASH: 'trash',
-  FAVORITES: 'favorites',
-  INDEPENDENT: 'independent',
-  ALL: 'all',
-  GROUP_PREFIX: 'group-'
-} as const;
+import {
+  applyFilters,
+  sortNotebooks,
+  getAllTags,
+  getAllDocumentTypes,
+  type NotebookFilters as FilterType,
+} from '@/lib/filters/notebook-filters';
 
 // 定义明确的 Project 类型
 interface ProjectForFiltering {
@@ -47,67 +47,44 @@ export function NotebookList({
   } = useNotebooks();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title'>('updated');
+  const [sortBy, setSortBy] = useState<'updated' | 'created' | 'title' | 'quality'>('updated');
 
-  // 使用 useMemo 优化性能 - 避免每次渲染都重新计算
+  // 高级筛选状态
+  const [advancedFilters, setAdvancedFilters] = useState<FilterType>({});
+
+  // 虚拟化滚动容器引用
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  // 获取所有可用的标签和文档类型
+  const availableTags = useMemo(() => getAllTags(notebooks), [notebooks]);
+  const availableTypes = useMemo(() => getAllDocumentTypes(notebooks), [notebooks]);
+
+  // 使用统一的筛选逻辑 - 避免每次渲染都重新计算
   const filteredAndSortedNotebooks = useMemo(() => {
-    return notebooks
-      .filter(notebook => {
-        // 特殊处理：最近删除只显示归档的笔记
-        if (selectedProjectOrGroupId === SPECIAL_FILTERS.TRASH) {
-          return notebook.is_archived;
-        }
+    // 合并基础搜索和高级筛选
+    const filters: FilterType = {
+      ...advancedFilters,
+      search: searchQuery || advancedFilters.search,
+      projectOrGroupId: selectedProjectOrGroupId,
+      projects,
+    };
 
-        // 特殊处理：收藏显示收藏的且未归档的笔记
-        if (selectedProjectOrGroupId === SPECIAL_FILTERS.FAVORITES) {
-          return notebook.is_favorite && !notebook.is_archived;
-        }
+    // 应用筛选和排序
+    const filtered = applyFilters(notebooks, filters);
+    return sortNotebooks(filtered, sortBy);
+  }, [notebooks, selectedProjectOrGroupId, projects, searchQuery, sortBy, advancedFilters]);
 
-        // 其他情况过滤掉已归档的笔记
-        if (notebook.is_archived) return false;
-
-        // 根据选中的项目组或项目过滤
-        if (selectedProjectOrGroupId) {
-          if (selectedProjectOrGroupId.startsWith(SPECIAL_FILTERS.GROUP_PREFIX)) {
-            // 项目组：过滤出属于该项目组的所有项目的笔记
-            const groupId = selectedProjectOrGroupId.replace(SPECIAL_FILTERS.GROUP_PREFIX, '');
-            const groupProjectIds = projects
-              .filter(p => p.project_group_id === groupId)
-              .map(p => p.id);
-            // 命中规则：笔记属于该项目组下的某个项目
-            const inGroupByProject = !!notebook.project_id && groupProjectIds.includes(notebook.project_id);
-            if (!inGroupByProject) {
-              return false;
-            }
-          } else if (selectedProjectOrGroupId === SPECIAL_FILTERS.INDEPENDENT) {
-            // 独立记事：没有 project_id
-            if (notebook.project_id) return false;
-          } else if (selectedProjectOrGroupId !== SPECIAL_FILTERS.ALL) {
-            // 具体项目
-            if (notebook.project_id !== selectedProjectOrGroupId) return false;
-          }
-        }
-
-        // 搜索过滤
-        if (!searchQuery.trim()) return true;
-        const query = searchQuery.toLowerCase();
-        return (
-          notebook.title.toLowerCase().includes(query) ||
-          (notebook.content || '').toLowerCase().includes(query)
-        );
-      })
-      .sort((a, b) => {
-        switch (sortBy) {
-          case 'title':
-            return a.title.localeCompare(b.title);
-          case 'created':
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-          case 'updated':
-          default:
-            return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-        }
-      });
-  }, [notebooks, selectedProjectOrGroupId, projects, searchQuery, sortBy]);
+  // 虚拟化配置
+  const virtualizer = useVirtualizer({
+    count: filteredAndSortedNotebooks.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 96, // 估算每个笔记卡片高度为 96px
+    overscan: 5, // 预渲染上下各 5 项
+    measureElement:
+      typeof window !== 'undefined' && navigator.userAgent.indexOf('Firefox') === -1
+        ? (element) => element?.getBoundingClientRect().height
+        : undefined, // Firefox 不支持动态测量
+  });
 
   const handleClearSearch = () => {
     setSearchQuery('');
@@ -117,6 +94,7 @@ export function NotebookList({
     setSortBy(prev => {
       if (prev === 'updated') return 'created';
       if (prev === 'created') return 'title';
+      if (prev === 'title') return 'quality';
       return 'updated';
     });
   };
@@ -125,6 +103,7 @@ export function NotebookList({
     switch (sortBy) {
       case 'title': return '标题';
       case 'created': return '创建';
+      case 'quality': return '质量';
       case 'updated': return '更新';
     }
   };
@@ -169,22 +148,28 @@ export function NotebookList({
             <Plus className="h-4 w-4 mr-1" />
             新建笔记
           </Button>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             size="sm"
             onClick={toggleSort}
             title={`按${getSortLabel()}排序`}
           >
             <ArrowUpDown className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm">
-            <Filter className="h-4 w-4" />
-          </Button>
+          <NotebookFilters
+            filters={advancedFilters}
+            onFiltersChange={setAdvancedFilters}
+            availableTags={availableTags}
+            availableTypes={availableTypes}
+          />
         </div>
       </div>
 
-      {/* 笔记列表 */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      {/* 笔记列表 - 使用虚拟化滚动 */}
+      <div
+        ref={parentRef}
+        className="flex-1 overflow-y-auto p-3"
+      >
         {isError ? (
           <div className="text-center py-8">
             <p className="text-sm mb-3 text-red-400">加载失败</p>
@@ -222,22 +207,46 @@ export function NotebookList({
             )}
           </div>
         ) : (
-          filteredAndSortedNotebooks.map((notebook) => (
-            <NotebookCard
-              key={notebook.id}
-              id={notebook.id}
-              title={notebook.title}
-              type={notebook.type || 'project_overview'}
-              content={notebook.content || ''}
-              updatedAt={notebook.updated_at}
-              isFavorite={notebook.is_favorite}
-              isSelected={selectedNotebookId === notebook.id}
-              onClick={() => onSelectNotebook(notebook.id)}
-              aiSummary={notebook.ai_summary}
-              aiKeywords={notebook.ai_keywords}
-              aiQualityScore={notebook.ai_quality_score}
-            />
-          ))
+          <div
+            style={{
+              height: `${virtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {virtualizer.getVirtualItems().map((virtualItem) => {
+              const notebook = filteredAndSortedNotebooks[virtualItem.index];
+              return (
+                <div
+                  key={virtualItem.key}
+                  data-index={virtualItem.index}
+                  ref={virtualizer.measureElement}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualItem.start}px)`,
+                  }}
+                  className="pb-2"
+                >
+                  <NotebookCard
+                    id={notebook.id}
+                    title={notebook.title}
+                    type={notebook.type || 'project_overview'}
+                    content={notebook.content || ''}
+                    updatedAt={notebook.updated_at}
+                    isFavorite={notebook.is_favorite}
+                    isSelected={selectedNotebookId === notebook.id}
+                    onClick={() => onSelectNotebook(notebook.id)}
+                    aiSummary={notebook.ai_summary}
+                    aiKeywords={notebook.ai_keywords}
+                    aiQualityScore={notebook.ai_quality_score}
+                  />
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
