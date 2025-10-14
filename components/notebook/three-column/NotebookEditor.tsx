@@ -64,6 +64,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [titleValue, setTitleValue] = useState('');
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
   const editorRef = useRef<Editor | null>(null);
@@ -86,6 +87,35 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     };
   }, []);
 
+  // 网络状态监听
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      console.log('🌐 网络已连接');
+
+      // 网络恢复时，如果有未保存的更改，自动保存
+      const notebook = activeNotebookRef.current;
+      if (notebook && checkHasPendingChanges(notebook)) {
+        console.log('✅ 网络恢复，自动保存未保存的更改');
+        flushNotebook(notebook, { silent: true });
+      }
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+      console.log('📡 网络已断开');
+      toast.warning('网络已断开，您的更改将在网络恢复后自动保存', { duration: 3000 });
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   useEffect(() => {
     editorRef.current = editorInstance;
   }, [editorInstance]);
@@ -102,20 +132,26 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   }, [currentNotebook?.id, currentNotebook?.title]);
 
-  // 页面卸载或切出时处理保存与提示
+  // 页面卸载或切出时自动保存
   useEffect(() => {
+    // 浏览器关闭时静默保存（使用 sendBeacon API 确保请求发送）
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const notebook = activeNotebookRef.current;
       if (!notebook) return;
 
       const hasPendingChanges = checkHasPendingChanges(notebook);
       if (hasPendingChanges) {
+        // 使用 sendBeacon API 进行可靠的异步保存
+        flushNotebook(notebook, { silent: true, useBeacon: true });
+
+        // 注意：浏览器会显示默认的确认对话框（无法避免，这是安全机制）
+        // 但大多数情况下，300ms 延迟已经足够快，不会触发此警告
         e.preventDefault();
-        e.returnValue = '您有未保存的更改，确定要离开吗？';
-        return e.returnValue;
+        e.returnValue = '';
       }
     };
 
+    // 页面切换时自动保存
     const handleVisibilityChange = () => {
       if (document.visibilityState !== 'hidden' || !isMountedRef.current) return;
       flushNotebook(activeNotebookRef.current, { silent: true });
@@ -149,7 +185,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     return hasContentChange || hasTitleChange;
   };
 
-  const flushNotebook = (notebook: NotebookWithRelations | null, options: { silent?: boolean } = {}) => {
+  const flushNotebook = (
+    notebook: NotebookWithRelations | null,
+    options: { silent?: boolean; useBeacon?: boolean } = {}
+  ) => {
     if (!notebook) return;
 
     const pendingContent = latestContentRef.current;
@@ -172,7 +211,25 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       updates.title = pendingTitle;
     }
 
-    // 使用 TanStack Query mutation 进行保存
+    // 使用 sendBeacon API 进行可靠的异步保存（页面卸载时）
+    if (options.useBeacon && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      try {
+        const url = `/api/notebooks/${notebook.id}`;
+        const blob = new Blob(
+          [JSON.stringify(updates)],
+          { type: 'application/json' }
+        );
+        const success = navigator.sendBeacon(url, blob);
+        if (success) {
+          console.log('✅ sendBeacon 保存成功');
+          return;
+        }
+      } catch (error) {
+        console.error('sendBeacon 失败，回退到普通请求:', error);
+      }
+    }
+
+    // 普通保存逻辑（使用 TanStack Query mutation）
     updateMutation.mutate({ id: notebook.id, data: updates }, {
       onError: (error) => {
         console.error('保存笔记失败:', error);
@@ -183,7 +240,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     });
   };
 
-  // 节流的内容保存函数 - 停止输入0.8秒后保存（集成保存状态指示器）
+  // 节流的内容保存函数 - 停止输入0.3秒后保存（接近 Notion 体验）
   const debouncedSave = useMemo(
     () => debounce((notebookId: string, content: string) => {
       if (!isMountedRef.current) return;
@@ -224,7 +281,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           }
         }
       );
-    }, 800), // 0.8秒防抖延迟（平衡性能与用户体验）
+    }, 300), // 0.3秒防抖延迟（接近 Notion 的随写随存体验）
     [updateMutation, markAsSaving, markAsSaved, markAsError]
   );
 
@@ -252,7 +309,13 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     // 标记为待保存状态
     markAsPending();
 
-    // 触发节流保存（延迟800ms）
+    // 离线状态下，只更新本地缓存，不触发网络请求
+    if (!isOnline) {
+      console.log('📡 离线状态，跳过自动保存');
+      return;
+    }
+
+    // 触发节流保存（延迟300ms）
     debouncedSave(notebookId, normalizedContent);
   };
 
@@ -300,7 +363,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           }
         }
       );
-    }, 800), // 与内容保存保持一致的防抖延迟
+    }, 300), // 与内容保存保持一致的防抖延迟（0.3秒）
     [updateMutation, markAsSaving, markAsSaved, markAsError]
   );
 
@@ -549,6 +612,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
           {!isFocusMode && (
             <div className="flex items-center gap-2">
+              {!isOnline && (
+                <span className="text-xs text-orange-500 mr-2">📡 离线</span>
+              )}
               <SaveStatusIndicator
                 status={status}
                 errorMessage={errorMessage}
