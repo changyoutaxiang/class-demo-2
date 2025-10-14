@@ -456,6 +456,18 @@ NODE_ENV=development
 - **Warning**: Will throw error if used on server side
 - **Solution**: Always use `createClient()` from `server.ts` in Server Components
 
+### 5. OKR Fields Missing in Production Database ⚠️ **CRITICAL**
+- **Issue**: `projects` table missing `okr_objective` and `okr_key_results` fields
+- **Impact**: Key results achievement status cannot be persisted to database
+- **Symptoms**:
+  - Click on "R" (Key Result) shows trophy icon and highlight ✅
+  - But after page refresh, the achieved status is lost ❌
+  - Frontend optimistic update works, but API update fails silently
+- **Root Cause**: No migration script was ever created for OKR fields
+- **Solution**: Run migration script `supabase/migrations/20251014_add_okr_fields_to_projects.sql`
+- **Documentation**: See `docs/OKR功能修复说明.md` for detailed fix guide
+- **Test Page**: Visit `/test-okr` to verify OKR interaction after migration
+
 ## Testing Strategy
 
 **Current State**: No automated tests yet (0 test files)
