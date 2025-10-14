@@ -10,7 +10,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Markdown } from 'tiptap-markdown';
 import { createLowlight } from 'lowlight';
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { debounce } from 'lodash-es';
 
 // 导入常用语言的语法高亮
@@ -84,6 +84,13 @@ export function TiptapEditor({
   className = '',
   autoSaveDelay = 0, // 改为 0，由父组件（NotebookEditor）统一处理 debounce
 }: TiptapEditorProps) {
+  // 🚨 客户端检测 - 只在客户端渲染编辑器
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   // 创建防抖的 onChange 回调（如果 autoSaveDelay 为 0 则直接调用）
   const debouncedOnChange = useCallback(
     autoSaveDelay > 0
@@ -97,6 +104,7 @@ export function TiptapEditor({
   );
 
   const editor = useEditor({
+    immediatelyRender: false, // 🚨 修复 SSR 水合错误
     extensions: [
       // 基础扩展包（段落、标题、粗体、斜体等）
       StarterKit.configure({
@@ -195,7 +203,8 @@ export function TiptapEditor({
     };
   }, [editor, onChange, debouncedOnChange]);
 
-  if (!editor) {
+  // 🚨 SSR 保护 - 在服务端或未挂载时显示加载状态
+  if (!isMounted || !editor) {
     return (
       <div className="flex items-center justify-center h-32 text-gray-400">
         <div className="flex items-center gap-2">

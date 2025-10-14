@@ -19,6 +19,7 @@ import {
   Bell,
   Shield
 } from 'lucide-react';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface ScheduleAlertsPanelProps {
   alerts: ScheduleAlert[];
@@ -37,6 +38,7 @@ export function ScheduleAlertsPanel({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isLoading = false
 }: ScheduleAlertsPanelProps) {
+  const { formatters } = useTimezone();
   const [severityFilter, setSeverityFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('active');
@@ -271,9 +273,9 @@ export function ScheduleAlertsPanel({
                           </div>
                         )}
                         <div className="text-xs text-muted-foreground mt-2">
-                          创建时间: {new Date(alert.created_at).toLocaleString()}
+                          创建时间: {formatters.formatDateTime(alert.created_at)}
                           {alert.resolved_at && (
-                            <span> | 解决时间: {new Date(alert.resolved_at).toLocaleString()}</span>
+                            <span> | 解决时间: {formatters.formatDateTime(alert.resolved_at)}</span>
                           )}
                         </div>
                       </div>

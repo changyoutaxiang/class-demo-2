@@ -13,6 +13,7 @@ import {
   Calculator,
   BarChart3
 } from 'lucide-react';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface PERTAnalysisChartProps {
   analysis: PERTAnalysis;
@@ -20,6 +21,7 @@ interface PERTAnalysisChartProps {
 }
 
 export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysisChartProps) {
+  const { formatters } = useTimezone();
   const { three_point_estimate, probability_ranges, risk_assessment } = analysis;
 
   // 获取风险颜色
@@ -238,7 +240,7 @@ export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysi
               <div>
                 <div className="text-muted-foreground">更新时间</div>
                 <div className="font-medium">
-                  {new Date(three_point_estimate.updated_at).toLocaleDateString()}
+                  {formatters.formatDateTime(three_point_estimate.updated_at)}
                 </div>
               </div>
             </div>

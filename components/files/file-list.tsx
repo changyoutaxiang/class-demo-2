@@ -38,10 +38,9 @@ import {
 } from "lucide-react";
 import { storageClient } from "@/lib/storage/storage-client";
 import { supabase } from "@/lib/supabase/client";
-import { formatDistanceToNow } from "date-fns";
-import { zhCN } from "date-fns/locale";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useTimezone } from "@/lib/hooks/useTimezone";
 
 interface FileListProps {
   projectId?: string;
@@ -76,6 +75,7 @@ export function FileList({
   allowActions = true,
   refreshTrigger,
 }: FileListProps) {
+  const { formatters } = useTimezone();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -384,10 +384,7 @@ export function FileList({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-gray-400">
-                  {formatDistanceToNow(new Date(file.created_at), {
-                    addSuffix: true,
-                    locale: zhCN,
-                  })}
+                  {formatters.formatRelative(file.created_at)}
                 </TableCell>
                 {allowActions && (
                   <TableCell>

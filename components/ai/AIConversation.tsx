@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { ContextSelectorDialog } from '@/components/ai/context/ContextSelectorDialog';
 import { Project as ProjectType, Task as TaskType } from '@/types';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 // 消息长度限制
 const MAX_MESSAGE_LENGTH = 2000;
@@ -56,6 +57,9 @@ interface ConversationContext {
 }
 
 export function AIConversation() {
+  // 时区 Hook
+  const { formatters } = useTimezone();
+
   // 对话相关状态
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
@@ -125,7 +129,7 @@ export function AIConversation() {
       const response = await fetch('/api/ai/conversations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: `新对话 - ${new Date().toLocaleString('zh-CN')}` })
+        body: JSON.stringify({ title: `新对话 - ${formatters.formatDateTime(new Date())}` })
       });
 
       if (response.ok) {
@@ -390,7 +394,7 @@ export function AIConversation() {
                 >
                   <div className="font-medium truncate">{conv.title}</div>
                   <div className="text-xs opacity-70 mt-1">
-                    {new Date(conv.updated_at).toLocaleString('zh-CN')}
+                    {formatters.formatDateTime(conv.updated_at)}
                   </div>
                 </div>
               ))}
@@ -481,7 +485,7 @@ export function AIConversation() {
                     >
                       <div className="whitespace-pre-wrap">{msg.content}</div>
                       <div className="text-xs opacity-70 mt-1">
-                        {new Date(msg.created_at).toLocaleTimeString('zh-CN')}
+                        {formatters.formatTime(msg.created_at)}
                       </div>
                     </div>
                     {msg.role === 'user' && (

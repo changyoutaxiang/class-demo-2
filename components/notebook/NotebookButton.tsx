@@ -5,6 +5,7 @@ import { FileText, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 interface NotebookButtonProps {
   projectId?: string;
@@ -24,6 +25,7 @@ export function NotebookButton({
   className
 }: NotebookButtonProps) {
   const router = useRouter();
+  const { formatters } = useTimezone();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleClick = async (e: React.MouseEvent) => {
@@ -61,11 +63,9 @@ export function NotebookButton({
       }
 
       // 直接创建新记事本，不再查询历史记录
-      const currentDate = new Date().toLocaleDateString('zh-CN');
-      const currentTime = new Date().toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      const now = new Date();
+      const currentDate = formatters.formatDate(now);
+      const currentTime = formatters.formatTime(now);
 
       // 生成更具体的标题，包含日期和时间
       const defaultTitle = taskTitle
