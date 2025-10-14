@@ -45,9 +45,8 @@ export function EditorToolbar({
   onAIAction,
   showAIButtons = true,
 }: EditorToolbarProps) {
-  if (!editor) {
-    return null;
-  }
+  // 移除 return null，让工具栏始终渲染，只是在 editor 为 null 时禁用按钮
+  const isEditorReady = !!editor;
 
   // 工具栏按钮定义
   const formatButtons = [
@@ -55,22 +54,22 @@ export function EditorToolbar({
       name: 'bold',
       icon: Bold,
       label: '粗体 (Cmd+B)',
-      onClick: () => editor.chain().focus().toggleBold().run(),
-      isActive: () => editor.isActive('bold'),
+      onClick: () => editor?.chain().focus().toggleBold().run(),
+      isActive: () => editor?.isActive('bold') || false,
     },
     {
       name: 'italic',
       icon: Italic,
       label: '斜体 (Cmd+I)',
-      onClick: () => editor.chain().focus().toggleItalic().run(),
-      isActive: () => editor.isActive('italic'),
+      onClick: () => editor?.chain().focus().toggleItalic().run(),
+      isActive: () => editor?.isActive('italic') || false,
     },
     {
       name: 'code',
       icon: Code,
       label: '行内代码 (Cmd+`)',
-      onClick: () => editor.chain().focus().toggleCode().run(),
-      isActive: () => editor.isActive('code'),
+      onClick: () => editor?.chain().focus().toggleCode().run(),
+      isActive: () => editor?.isActive('code') || false,
     },
   ];
 
@@ -79,22 +78,22 @@ export function EditorToolbar({
       name: 'h1',
       icon: Heading1,
       label: '一级标题',
-      onClick: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-      isActive: () => editor.isActive('heading', { level: 1 }),
+      onClick: () => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
+      isActive: () => editor?.isActive('heading', { level: 1 }) || false,
     },
     {
       name: 'h2',
       icon: Heading2,
       label: '二级标题',
-      onClick: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-      isActive: () => editor.isActive('heading', { level: 2 }),
+      onClick: () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+      isActive: () => editor?.isActive('heading', { level: 2 }) || false,
     },
     {
       name: 'h3',
       icon: Heading3,
       label: '三级标题',
-      onClick: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-      isActive: () => editor.isActive('heading', { level: 3 }),
+      onClick: () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
+      isActive: () => editor?.isActive('heading', { level: 3 }) || false,
     },
   ];
 
@@ -103,15 +102,15 @@ export function EditorToolbar({
       name: 'bulletList',
       icon: List,
       label: '无序列表',
-      onClick: () => editor.chain().focus().toggleBulletList().run(),
-      isActive: () => editor.isActive('bulletList'),
+      onClick: () => editor?.chain().focus().toggleBulletList().run(),
+      isActive: () => editor?.isActive('bulletList') || false,
     },
     {
       name: 'orderedList',
       icon: ListOrdered,
       label: '有序列表',
-      onClick: () => editor.chain().focus().toggleOrderedList().run(),
-      isActive: () => editor.isActive('orderedList'),
+      onClick: () => editor?.chain().focus().toggleOrderedList().run(),
+      isActive: () => editor?.isActive('orderedList') || false,
     },
   ];
 
@@ -120,15 +119,15 @@ export function EditorToolbar({
       name: 'blockquote',
       icon: Quote,
       label: '引用',
-      onClick: () => editor.chain().focus().toggleBlockquote().run(),
-      isActive: () => editor.isActive('blockquote'),
+      onClick: () => editor?.chain().focus().toggleBlockquote().run(),
+      isActive: () => editor?.isActive('blockquote') || false,
     },
     {
       name: 'codeBlock',
       icon: Code2,
       label: '代码块',
-      onClick: () => editor.chain().focus().toggleCodeBlock().run(),
-      isActive: () => editor.isActive('codeBlock'),
+      onClick: () => editor?.chain().focus().toggleCodeBlock().run(),
+      isActive: () => editor?.isActive('codeBlock') || false,
     },
     {
       name: 'link',
@@ -136,11 +135,11 @@ export function EditorToolbar({
       label: '链接 (Cmd+K)',
       onClick: () => {
         const url = window.prompt('输入链接地址:');
-        if (url) {
+        if (url && editor) {
           editor.chain().focus().setLink({ href: url }).run();
         }
       },
-      isActive: () => editor.isActive('link'),
+      isActive: () => editor?.isActive('link') || false,
     },
     {
       name: 'image',
@@ -148,7 +147,7 @@ export function EditorToolbar({
       label: '图片',
       onClick: () => {
         const url = window.prompt('输入图片地址:');
-        if (url) {
+        if (url && editor) {
           editor.chain().focus().setImage({ src: url }).run();
         }
       },
@@ -161,17 +160,17 @@ export function EditorToolbar({
       name: 'undo',
       icon: Undo,
       label: '撤销',
-      onClick: () => editor.chain().focus().undo().run(),
+      onClick: () => editor?.chain().focus().undo().run(),
       isActive: () => false,
-      disabled: !editor.can().undo(),
+      disabled: !editor || !editor.can().undo(),
     },
     {
       name: 'redo',
       icon: Redo,
       label: '重做',
-      onClick: () => editor.chain().focus().redo().run(),
+      onClick: () => editor?.chain().focus().redo().run(),
       isActive: () => false,
-      disabled: !editor.can().redo(),
+      disabled: !editor || !editor.can().redo(),
     },
   ];
 
