@@ -6,6 +6,8 @@ import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
+import { TagsManager } from '@/components/notebook/TagsManager';
+import { PolishDialog } from '@/components/notebook/PolishDialog';
 import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
 import { useNotebookStore } from '@/store/notebookStore';
 import { cn } from '@/lib/utils';
@@ -28,6 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
 import { SaveStatusIndicator, SaveStatus, useSaveStatus } from '@/components/notebook/SaveStatusIndicator';
 import { parseNotebookError, NotebookErrorType } from '@/lib/errors/notebook-errors';
@@ -46,7 +55,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const { updateMutation, deleteMutation } = useNotebookMutations();
 
   // 保留 Zustand 中的 UI 状态（currentNotebook 用于跨组件状态同步）
-  const { currentNotebook: storeCurrentNotebook } = useNotebookStore();
+  const { currentNotebook: storeCurrentNotebook, setCurrentNotebook } = useNotebookStore();
 
   // 自动保存状态管理
   const {
@@ -68,6 +77,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const titleInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
   const editorRef = useRef<Editor | null>(null);
+  const [isPolishDialogOpen, setIsPolishDialogOpen] = useState(false);
+  const [isTagsDialogOpen, setIsTagsDialogOpen] = useState(false);
+  const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
   const activeNotebookRef = useRef<NotebookWithRelations | null>(null);
   const titleValueRef = useRef('');
   const latestContentRef = useRef('');
@@ -374,6 +386,204 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       handleTitleChange.cancel?.();
     };
   }, [debouncedSave, handleTitleChange]);
+
+  const handleGenerateTitle = useCallback(async () => {
+    const notebook = activeNotebookRef.current;
+    if (!notebook || !isMountedRef.current) {
+      return;
+    }
+
+    if (notebook.is_archived) {
+      toast.error('已归档的笔记无法生成标题');
+      return;
+    }
+
+    if (isGeneratingTitle) {
+      toast.info('AI 正在生成标题，请稍候...');
+      return;
+    }
+
+    const contentForTitle = (latestContentRef.current || '').trim();
+    if (contentForTitle.length < 10) {
+      toast.error('内容太短，无法生成标题');
+      return;
+    }
+
+    setIsGeneratingTitle(true);
+    const loadingToastId = toast.loading('AI 正在生成标题...');
+
+    try {
+      const response = await fetch('/api/ai/generate-title', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: contentForTitle,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || '生成标题失败');
+      }
+
+      const newTitle = (data.title || '').trim();
+      if (!newTitle) {
+        throw new Error('AI 未返回标题');
+      }
+
+      const previousTitle = titleValueRef.current;
+      setTitleValue(newTitle);
+      titleValueRef.current = newTitle;
+      lastSyncedTitleRef.current = newTitle;
+      markAsSaving();
+
+      updateMutation.mutate(
+        {
+          id: notebook.id,
+          data: { title: newTitle },
+        },
+        {
+          onSuccess: () => {
+            if (!isMountedRef.current) return;
+            markAsSaved();
+            const updatedNotebook = { ...notebook, title: newTitle };
+            activeNotebookRef.current = updatedNotebook;
+            setCurrentNotebook(updatedNotebook);
+            toast.success('已生成标题', { id: loadingToastId });
+          },
+          onError: (error) => {
+            if (!isMountedRef.current) return;
+            const parsedError = parseNotebookError(error);
+            markAsError(parsedError.userMessage);
+            setTitleValue(previousTitle);
+            titleValueRef.current = previousTitle;
+            lastSyncedTitleRef.current = previousTitle;
+            toast.error(parsedError.userMessage || '保存标题失败', { id: loadingToastId });
+          },
+        }
+      );
+    } catch (error) {
+      console.error('Generate title error:', error);
+      toast.error(error instanceof Error ? error.message : 'AI生成标题失败', { id: loadingToastId });
+    } finally {
+      setIsGeneratingTitle(false);
+    }
+  }, [
+    isGeneratingTitle,
+    markAsError,
+    markAsSaving,
+    markAsSaved,
+    setCurrentNotebook,
+    updateMutation,
+  ]);
+
+  const handleTagsChange = useCallback((newTags: string[]) => {
+    const notebook = activeNotebookRef.current;
+    if (!notebook || !isMountedRef.current) {
+      return;
+    }
+
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { tags: newTags },
+      },
+      {
+        onSuccess: () => {
+          if (!isMountedRef.current) return;
+          const updatedNotebook = { ...notebook, tags: newTags };
+          activeNotebookRef.current = updatedNotebook;
+          setCurrentNotebook(updatedNotebook);
+          toast.success('标签已更新');
+        },
+        onError: (error) => {
+          if (!isMountedRef.current) return;
+          console.error('Update tags error:', error);
+          toast.error('标签更新失败');
+        },
+      }
+    );
+  }, [setCurrentNotebook, updateMutation]);
+
+  const handlePolishAccept = useCallback((polishedText: string) => {
+    const notebook = activeNotebookRef.current;
+    const editor = editorRef.current;
+
+    if (!notebook || !editor || !isMountedRef.current) {
+      return;
+    }
+
+    debouncedSave.cancel?.();
+
+    editor.commands.setContent(polishedText);
+    latestContentRef.current = polishedText;
+
+    markAsSaving();
+
+    updateMutation.mutate(
+      {
+        id: notebook.id,
+        data: { content: polishedText },
+      },
+      {
+        onSuccess: () => {
+          if (!isMountedRef.current) return;
+          markAsSaved();
+          const updatedNotebook = { ...notebook, content: polishedText };
+          activeNotebookRef.current = updatedNotebook;
+          setCurrentNotebook(updatedNotebook);
+          toast.success('文本润色完成');
+        },
+        onError: (error) => {
+          if (!isMountedRef.current) return;
+          const parsedError = parseNotebookError(error);
+          markAsError(parsedError.userMessage);
+          toast.error(parsedError.userMessage || '保存润色结果失败');
+        },
+      }
+    );
+  }, [
+    debouncedSave,
+    markAsError,
+    markAsSaving,
+    markAsSaved,
+    setCurrentNotebook,
+    updateMutation,
+  ]);
+
+  const handleAIAction = useCallback((action: 'title' | 'summary' | 'keywords' | 'polish' | 'tags') => {
+    const notebook = activeNotebookRef.current;
+    if (!notebook) {
+      toast.error('请选择一个笔记');
+      return;
+    }
+
+    if (notebook.is_archived) {
+      toast.error('已归档的笔记无法使用 AI 功能');
+      return;
+    }
+
+    switch (action) {
+      case 'title':
+        handleGenerateTitle();
+        break;
+      case 'tags':
+        setIsTagsDialogOpen(true);
+        break;
+      case 'polish':
+        setIsPolishDialogOpen(true);
+        break;
+      case 'summary':
+      case 'keywords':
+        toast.info('该 AI 功能即将上线');
+        break;
+      default:
+        toast.info('未识别的 AI 操作');
+    }
+  }, [handleGenerateTitle, setIsPolishDialogOpen, setIsTagsDialogOpen]);
 
   // 同步标题和内容缓存，必要时在切换笔记前保存
   useEffect(() => {
@@ -702,7 +912,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           'border-b border-border py-2 transition-all duration-300',
           isFocusMode ? 'px-12' : 'px-6'
         )}>
-          <EditorToolbar editor={editorInstance} />
+          <EditorToolbar editor={editorInstance} onAIAction={handleAIAction} />
         </div>
       )}
 
@@ -720,6 +930,31 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
           editable={!currentNotebook.is_archived}
         />
       </div>
+
+      <Dialog open={isTagsDialogOpen} onOpenChange={setIsTagsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>标签管理</DialogTitle>
+            <DialogDescription>使用 AI 生成标签，或手动维护笔记标签</DialogDescription>
+          </DialogHeader>
+          <TagsManager
+            notebookId={currentNotebook.id}
+            currentTags={currentNotebook.tags || []}
+            content={latestContentRef.current || currentNotebook.content || ''}
+            title={titleValueRef.current || currentNotebook.title}
+            notebookType={currentNotebook.type || undefined}
+            onTagsChange={handleTagsChange}
+            className="border-none shadow-none"
+          />
+        </DialogContent>
+      </Dialog>
+
+      <PolishDialog
+        open={isPolishDialogOpen}
+        onOpenChange={setIsPolishDialogOpen}
+        originalText={latestContentRef.current || currentNotebook.content || ''}
+        onAccept={handlePolishAccept}
+      />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
