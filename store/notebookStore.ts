@@ -8,13 +8,14 @@ import {
   NotebookFilters,
   NotebookWithRelations
 } from '@/types/notebook';
+import { LRUCache } from '@/lib/utils/lru-cache';
 
 interface NotebookState {
   // 数据
   notebooks: NotebookWithRelations[];
   currentNotebook: NotebookWithRelations | null;
   templates: NotebookTemplate[];
-  notebookCache: Map<string, { data: NotebookWithRelations; timestamp: number }>;
+  notebookCache: LRUCache<NotebookWithRelations>;
 
   // UI状态
   isListLoading: boolean; // 列表数据加载状态（fetchNotebooks, searchNotebooks）
@@ -56,7 +57,7 @@ export const useNotebookStore = create<NotebookState>()(
         notebooks: [],
         currentNotebook: null,
         templates: [],
-        notebookCache: new Map(),
+        notebookCache: new LRUCache<NotebookWithRelations>(100, 60000), // 最多100条,60秒过期
         isListLoading: false,
         isLoadingNotebook: false,
         isMutating: false,
@@ -129,29 +130,20 @@ export const useNotebookStore = create<NotebookState>()(
 
         // 获取单个记事本
         fetchNotebook: async (id: string) => {
-          // 检查内存缓存
-          const cached = get().notebookCache.get(id);
-          const cacheAge = cached ? Date.now() - cached.timestamp : Infinity;
-          const maxCacheAge = 60000; // 缓存60秒
+          // 检查LRU缓存
+          const cache = get().notebookCache;
+          const cached = cache.get(id);
 
-          if (cached && cacheAge < maxCacheAge) {
-            set({ currentNotebook: cached.data, isLoadingNotebook: false });
+          if (cached) {
+            set({ currentNotebook: cached, isLoadingNotebook: false });
             return;
           }
 
           // 如果当前笔记本已经是要获取的，且数据存在，则使用它
           const current = get().currentNotebook;
           if (current?.id === id) {
-            // 使用不可变更新来同时更新缓存和状态
-            set(state => {
-              const newCache = new Map(state.notebookCache);
-              newCache.set(id, { data: current, timestamp: Date.now() });
-              return {
-                notebookCache: newCache,
-                currentNotebook: current,
-                isLoadingNotebook: false
-              };
-            });
+            cache.set(id, current);
+            set({ currentNotebook: current, isLoadingNotebook: false });
             return;
           }
 
@@ -163,16 +155,9 @@ export const useNotebookStore = create<NotebookState>()(
             }
             const data = await response.json();
 
-            // 使用不可变更新来同时更新缓存和状态
-            set(state => {
-              const newCache = new Map(state.notebookCache);
-              newCache.set(id, { data, timestamp: Date.now() });
-              return {
-                notebookCache: newCache,
-                currentNotebook: data,
-                isLoadingNotebook: false
-              };
-            });
+            // 更新LRU缓存和状态
+            cache.set(id, data);
+            set({ currentNotebook: data, isLoadingNotebook: false });
           } catch (error) {
             set({ error: (error as Error).message, isLoadingNotebook: false });
           }
@@ -217,7 +202,7 @@ export const useNotebookStore = create<NotebookState>()(
         // 更新记事本
         updateNotebook: async (id: string, input: UpdateNotebookInput) => {
           // 不显示 loading 状态以避免 UI 闪烁
-          
+
           // 乐观更新：立即更新 UI，不等待网络请求
           const previousState = {
             currentNotebook: get().currentNotebook,
@@ -258,11 +243,11 @@ export const useNotebookStore = create<NotebookState>()(
             }
             const data = await response.json();
 
-            // 使用不可变更新来同时更新缓存和状态
-            set(state => {
-              const newCache = new Map(state.notebookCache);
-              newCache.set(id, { data, timestamp: Date.now() });
+            // 更新LRU缓存和状态
+            const cache = get().notebookCache;
+            cache.set(id, data);
 
+            set(state => {
               const updatedCurrent = state.currentNotebook?.id === id
                 ? data
                 : state.currentNotebook;
@@ -272,7 +257,6 @@ export const useNotebookStore = create<NotebookState>()(
               );
 
               return {
-                notebookCache: newCache,
                 currentNotebook: updatedCurrent,
                 notebooks: updatedNotebooks
               };

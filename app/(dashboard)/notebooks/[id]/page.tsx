@@ -40,7 +40,7 @@ export default function NotebookEditPage() {
   const router = useRouter();
   const id = params.id as string;
 
-  const { currentNotebook, fetchNotebook, updateNotebook, isLoading } =
+  const { currentNotebook, fetchNotebook, updateNotebook, isLoadingNotebook } =
     useNotebookStore();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -191,7 +191,7 @@ export default function NotebookEditPage() {
     { value: 'progress_report', label: '进度报告' },
   ];
 
-  if (isLoading && !currentNotebook) {
+  if (isLoadingNotebook && !currentNotebook) {
     return (
       <div className="min-h-screen bg-background">
         {/* 骨架屏 - 提供更好的加载体验 */}

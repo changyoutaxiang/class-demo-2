@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,7 @@ interface NotebookEditorProps {
 export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived, isFocusMode = false }: NotebookEditorProps) {
   const { notebooks, currentNotebook: storeCurrentNotebook, updateNotebook, deleteNotebook } = useNotebookStore();
   const [isSaving, setIsSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
@@ -203,7 +204,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   };
 
   // 节流的内容保存函数 - 停止输入0.8秒后保存
-  const debouncedSave = useMemo(() =>
+  const debouncedSave = useCallback(
     debounce(async (notebookId: string, content: string) => {
       if (!isMountedRef.current) return;
 
@@ -216,6 +217,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       setIsSaving(true);
       try {
         await updateNotebook(notebookId, { content });
+        if (isMountedRef.current) {
+          setHasUnsavedChanges(false);
+        }
       } catch (error) {
         if (isMountedRef.current) {
           console.error('保存笔记失败:', error);
@@ -240,19 +244,21 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       const originalContent = notebook.content || '';
       if (normalizedContent === originalContent) {
         latestContentRef.current = normalizedContent;
+        setHasUnsavedChanges(false);
         return;
       }
     }
 
     // 更新本地缓存（立即响应）
     latestContentRef.current = normalizedContent;
+    setHasUnsavedChanges(true);
 
     // 触发节流保存（延迟1秒）
     debouncedSave(notebookId, normalizedContent);
   };
 
   // 处理标题变化，添加防抖避免频繁保存
-  const handleTitleChange = useMemo(() =>
+  const handleTitleChange = useCallback(
     debounce(async (newTitle: string) => {
       if (!activeNotebookRef.current?.id || !newTitle.trim() || !isMountedRef.current) return;
 
@@ -456,8 +462,12 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
 
           {!isFocusMode && (
             <div className="flex items-center gap-2">
-              {isSaving && (
-                <span className="text-xs text-muted-foreground">保存中...</span>
+              {isSaving ? (
+                <span className="text-xs text-muted-foreground animate-pulse">保存中...</span>
+              ) : hasUnsavedChanges ? (
+                <span className="text-xs text-amber-500">未保存</span>
+              ) : (
+                <span className="text-xs text-green-500">已保存</span>
               )}
               <Button
                 variant="ghost"
