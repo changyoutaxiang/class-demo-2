@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ import { NotebookType } from '@/types/notebook';
 import { gradientSaveButtonStyles } from '@/lib/styles/button-styles';
 import { RelatedNotebooks } from '@/components/notebook/RelatedNotebooks';
 import { TagsManager } from '@/components/notebook/TagsManager';
+import { devLog } from '@/lib/utils/debug';
 
 // 懒加载 PolishDialog 组件以提升初始加载性能
 const PolishDialog = lazy(() =>
@@ -63,6 +64,12 @@ export default function NotebookEditPage() {
       setType(currentNotebook.type || 'project_overview');
     }
   }, [currentNotebook]);
+
+  // 稳定的编辑器初始化回调
+  const handleEditorReady = useCallback((editor: Editor) => {
+    devLog('[page.tsx] ✅ Editor 实例已初始化:', editor);
+    setEditorInstance(editor);
+  }, [setEditorInstance]);
 
 
   const handleSave = () => {
@@ -328,28 +335,38 @@ export default function NotebookEditPage() {
           </div>
         )}
 
-        {/* Tiptap 富文本编辑器 */}
-        {editorInstance && (
-          <EditorToolbar
-            editor={editorInstance}
-            onAIAction={(action) => {
-              if (action === 'title') {
+        {/* EditorToolbar - AI 功能工具栏 */}
+        <EditorToolbar
+          editor={editorInstance}
+          onAIAction={(action) => {
+            devLog('[page.tsx] AI 按钮触发:', action);
+            switch (action) {
+              case 'title':
                 handleGenerateTitle();
-              } else if (action === 'polish') {
+                break;
+              case 'polish':
                 setPolishDialogOpen(true);
-              } else if (action === 'tags') {
+                break;
+              case 'tags':
                 setShowTagsManager(true);
-              }
-            }}
-            showAIButtons={true}
-          />
-        )}
-        
+                break;
+              case 'summary':
+              case 'keywords':
+                toast.info('此功能即将推出');
+                break;
+              default:
+                devLog('[page.tsx] 未处理的 AI 操作:', action);
+            }
+          }}
+          showAIButtons={true}
+        />
+
+        {/* Tiptap 富文本编辑器 */}
         <TiptapEditor
           initialContent={content}
           placeholder="开始记录项目知识..."
           onChange={handleAutoSave}
-          onEditorReady={setEditorInstance}
+          onEditorReady={handleEditorReady}
           editable={true}
           className="min-h-[500px]"
           autoSaveDelay={3000}
