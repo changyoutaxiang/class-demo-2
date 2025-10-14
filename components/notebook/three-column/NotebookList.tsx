@@ -216,6 +216,13 @@ export function NotebookList({
           >
             {virtualizer.getVirtualItems().map((virtualItem) => {
               const notebook = filteredAndSortedNotebooks[virtualItem.index];
+
+              // 🟢 边界检查：防止筛选/搜索导致的数组访问越界
+              if (!notebook) {
+                console.warn(`[NotebookList] 虚拟滚动索引越界: ${virtualItem.index} >= ${filteredAndSortedNotebooks.length}`);
+                return null;
+              }
+
               return (
                 <div
                   key={virtualItem.key}

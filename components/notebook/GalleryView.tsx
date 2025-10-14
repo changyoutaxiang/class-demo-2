@@ -22,6 +22,8 @@ import {
   Tag,
   FileText,
   Trash2,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -53,7 +55,7 @@ export function GalleryView({
   onCreateNotebook,
 }: GalleryViewProps) {
   // 使用 TanStack Query hooks
-  const { data: notebooks = [], isLoading } = useNotebooks();
+  const { data: notebooks = [], isLoading, isError, error, refetch } = useNotebooks();
   const { deleteMutation, updateMutation } = useNotebookMutations();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,9 +112,20 @@ export function GalleryView({
     });
   }, [projectFilteredNotebooks, searchQuery]);
 
-  // 🔴 修复：正确计算虚拟滚动索引
+  // 🔴 修复：正确计算虚拟滚动索引（增加边界检查）
   const { totalRows, visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
     const total = filteredNotebooks.length;
+
+    // 🟢 边界检查：空数据或无效 cardsPerRow
+    if (total === 0 || cardsPerRow <= 0) {
+      return {
+        totalRows: 0,
+        visibleNotebooks: [],
+        containerHeight: 0,
+        startIndex: 0,
+      };
+    }
+
     const rows = Math.ceil(total / cardsPerRow);
 
     // 计算可见范围（行号）
@@ -122,13 +135,21 @@ export function GalleryView({
     // 转换为笔记索引
     const startIdx = startRow * cardsPerRow;
     const endIdx = Math.min(total, endRow * cardsPerRow);
-    const visible = filteredNotebooks.slice(startIdx, endIdx);
+
+    // 🟢 确保索引有效
+    const safeStartIdx = Math.max(0, Math.min(startIdx, total - 1));
+    const safeEndIdx = Math.max(0, Math.min(endIdx, total));
+
+    const visible = filteredNotebooks.slice(safeStartIdx, safeEndIdx);
+
+    // 🟢 限制最大容器高度防止溢出（1,000,000px ≈ 3571 行）
+    const maxHeight = 1000000;
 
     return {
       totalRows: rows,
       visibleNotebooks: visible,
-      containerHeight: rows * CARD_HEIGHT,
-      startIndex: startIdx, // 新增：记录起始索引
+      containerHeight: Math.min(rows * CARD_HEIGHT, maxHeight),
+      startIndex: safeStartIdx,
     };
   }, [filteredNotebooks, cardsPerRow, visibleRange]);
 
@@ -411,7 +432,24 @@ export function GalleryView({
         }}
       >
         <div className="p-6">
-          {isLoading ? (
+          {isError ? (
+            // 🟢 添加错误状态处理
+            <div className="flex flex-col items-center justify-center h-64">
+              <AlertCircle className="h-16 w-16 mb-4 text-red-400 opacity-50" />
+              <p className="text-lg text-red-400 mb-2">加载失败</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                {error?.message || '请检查网络连接后重试'}
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => refetch()}
+                className="border-primary/50 hover:border-primary text-primary"
+              >
+                重试
+              </Button>
+            </div>
+          ) : isLoading ? (
             // 🔵 优化：添加 Loading 骨架屏
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, idx) => (
@@ -458,17 +496,28 @@ export function GalleryView({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => {
-              setDeleteDialogOpen(false);
-              setNotebookToDelete(null);
-            }}>
+            <AlertDialogCancel
+              onClick={() => {
+                setDeleteDialogOpen(false);
+                setNotebookToDelete(null);
+              }}
+              disabled={deleteMutation.isPending}
+            >
               取消
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
+              disabled={deleteMutation.isPending}
               className="bg-red-500 hover:bg-red-600"
             >
-              确认删除
+              {deleteMutation.isPending ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  删除中...
+                </div>
+              ) : (
+                '确认删除'
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
