@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,12 +25,38 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+// 类型定义
+interface Notebook {
+  id: string;
+  title: string;
+  content: string | null;
+  tags: string[] | null;
+  is_favorite: boolean;
+  is_archived: boolean;
+  project_id: string | null;
+  category: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
+interface Project {
+  id: string;
+  name: string;
+}
+
 interface GalleryViewProps {
   selectedProjectOrGroupId: string | null;
-  projects: any[];
+  projects: Project[];
   onSelectNotebook: (id: string) => void;
   onCreateNotebook: () => void;
 }
+
+// 虚拟化配置
+const CARD_HEIGHT = 280; // 卡片高度（包括 gap）
+const CARDS_PER_ROW_LG = 3; // 大屏幕每行卡片数
+const CARDS_PER_ROW_MD = 2; // 中等屏幕每行卡片数
+const CARDS_PER_ROW_SM = 1; // 小屏幕每行卡片数
+const BUFFER_ROWS = 2; // 缓冲行数（上下各保留的行数）
 
 export function GalleryView({
   selectedProjectOrGroupId,
@@ -46,11 +72,16 @@ export function GalleryView({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [notebookToDelete, setNotebookToDelete] = useState<string | null>(null);
 
-  // 过滤和排序笔记
-  const filteredNotebooks = useMemo(() => {
+  // 虚拟化状态
+  const [visibleRange, setVisibleRange] = useState({ start: 0, end: 20 });
+  const [cardsPerRow, setCardsPerRow] = useState(CARDS_PER_ROW_LG);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 1. 先按项目/分组过滤（优化：拆分 useMemo）
+  const projectFilteredNotebooks = useMemo(() => {
     let filtered = notebooks.filter((nb) => !nb.is_archived);
 
-    // 根据项目/分组过滤
     if (selectedProjectOrGroupId) {
       if (selectedProjectOrGroupId === 'all') {
         // 显示所有笔记
@@ -67,6 +98,13 @@ export function GalleryView({
       }
     }
 
+    return filtered;
+  }, [notebooks, selectedProjectOrGroupId]);
+
+  // 2. 再进行搜索过滤和排序
+  const filteredNotebooks = useMemo(() => {
+    let filtered = projectFilteredNotebooks;
+
     // 搜索过滤
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -78,36 +116,134 @@ export function GalleryView({
       );
     }
 
-    // 默认按更新时间排序
-    filtered.sort((a, b) => {
+    // 默认按更新时间排序（使用展开运算符避免原地修改）
+    return [...filtered].sort((a, b) => {
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
+  }, [projectFilteredNotebooks, searchQuery]);
 
-    return filtered;
-  }, [notebooks, selectedProjectOrGroupId, searchQuery]);
+  // 🔴 修复：正确计算虚拟滚动索引
+  const { totalRows, visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
+    const total = filteredNotebooks.length;
+    const rows = Math.ceil(total / cardsPerRow);
 
-  // 截取内容预览
-  const getPreview = (content: string, maxLength: number = 200) => {
-    if (!content) return '暂无内容';
-    // 移除 Markdown 标记
-    const plain = content
-      .replace(/#{1,6}\s/g, '')
-      .replace(/\*\*/g, '')
-      .replace(/\*/g, '')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/`/g, '');
-    return plain.length > maxLength ? plain.slice(0, maxLength) + '...' : plain;
-  };
+    // 计算可见范围（行号）
+    const startRow = Math.max(0, visibleRange.start - BUFFER_ROWS);
+    const endRow = Math.min(rows, visibleRange.end + BUFFER_ROWS);
+
+    // 转换为笔记索引
+    const startIdx = startRow * cardsPerRow;
+    const endIdx = Math.min(total, endRow * cardsPerRow);
+    const visible = filteredNotebooks.slice(startIdx, endIdx);
+
+    return {
+      totalRows: rows,
+      visibleNotebooks: visible,
+      containerHeight: rows * CARD_HEIGHT,
+      startIndex: startIdx, // 新增：记录起始索引
+    };
+  }, [filteredNotebooks, cardsPerRow, visibleRange]);
+
+  // 🟡 优化：使用 useCallback 稳定 resize 处理函数
+  const updateCardsPerRow = useCallback(() => {
+    const width = window.innerWidth;
+    if (width >= 1024) {
+      setCardsPerRow(CARDS_PER_ROW_LG);
+    } else if (width >= 768) {
+      setCardsPerRow(CARDS_PER_ROW_MD);
+    } else {
+      setCardsPerRow(CARDS_PER_ROW_SM);
+    }
+  }, []);
+
+  // 🟡 优化：响应式计算每行卡片数（添加防抖）
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    let rafId: number;
+
+    const debouncedUpdate = () => {
+      clearTimeout(timeoutId);
+      if (rafId) cancelAnimationFrame(rafId);
+
+      rafId = requestAnimationFrame(() => {
+        timeoutId = setTimeout(updateCardsPerRow, 150);
+      });
+    };
+
+    updateCardsPerRow(); // 初始化
+    window.addEventListener('resize', debouncedUpdate);
+
+    return () => {
+      window.removeEventListener('resize', debouncedUpdate);
+      clearTimeout(timeoutId);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [updateCardsPerRow]);
+
+  // 🟡 优化：虚拟滚动处理（使用 RAF + 状态比较）
+  const handleScroll = useCallback(() => {
+    if (!scrollRef.current) return;
+
+    requestAnimationFrame(() => {
+      if (!scrollRef.current) return;
+
+      const scrollTop = scrollRef.current.scrollTop;
+      const viewportHeight = scrollRef.current.clientHeight;
+
+      const startRow = Math.floor(scrollTop / CARD_HEIGHT);
+      const endRow = Math.ceil((scrollTop + viewportHeight) / CARD_HEIGHT);
+
+      // 只在范围真正改变时才更新状态
+      setVisibleRange(prev => {
+        if (prev.start === startRow && prev.end === endRow) {
+          return prev;
+        }
+        return { start: startRow, end: endRow };
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const scrollElement = scrollRef.current;
+    if (!scrollElement) return;
+
+    // 使用 passive: true 提升滚动性能
+    scrollElement.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll(); // 初始化
+
+    return () => scrollElement.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
+
+  // 🟡 优化：缓存内容预览
+  const notebookPreviews = useMemo(() => {
+    const previewMap = new Map<string, string>();
+
+    visibleNotebooks.forEach((notebook) => {
+      const content = notebook.content || '';
+      // 移除 Markdown 标记
+      const plain = content
+        .replace(/#{1,6}\s/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/`/g, '');
+
+      const preview = plain.length > 200 ? plain.slice(0, 200) + '...' : plain;
+      previewMap.set(notebook.id, preview || '暂无内容');
+    });
+
+    return previewMap;
+  }, [visibleNotebooks]);
 
   // 处理删除笔记
-  const handleDeleteClick = (e: React.MouseEvent, notebookId: string) => {
-    e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
+  const handleDeleteClick = useCallback((e: React.MouseEvent, notebookId: string) => {
+    e.stopPropagation();
     setNotebookToDelete(notebookId);
     setDeleteDialogOpen(true);
-  };
+  }, []);
 
-  // 确认删除笔记（使用 TanStack Query mutation）
-  const handleConfirmDelete = async () => {
+  // 确认删除笔记
+  const handleConfirmDelete = useCallback(async () => {
     if (!notebookToDelete) return;
 
     deleteMutation.mutate(notebookToDelete, {
@@ -121,11 +257,11 @@ export function GalleryView({
         toast.error('删除失败，请重试');
       }
     });
-  };
+  }, [notebookToDelete, deleteMutation]);
 
-  // 处理收藏切换（使用 TanStack Query mutation）
-  const handleToggleFavorite = async (e: React.MouseEvent, notebookId: string) => {
-    e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
+  // 处理收藏切换
+  const handleToggleFavorite = useCallback(async (e: React.MouseEvent, notebookId: string) => {
+    e.stopPropagation();
 
     const notebook = notebooks.find(n => n.id === notebookId);
     if (!notebook) return;
@@ -144,7 +280,103 @@ export function GalleryView({
         }
       }
     );
-  };
+  }, [notebooks, updateMutation]);
+
+  // 🟡 优化：提取位置计算逻辑
+  const getCardPosition = useCallback((index: number) => {
+    const rowIndex = Math.floor(index / cardsPerRow);
+    const colIndex = index % cardsPerRow;
+
+    return {
+      top: `${rowIndex * CARD_HEIGHT}px`,
+      left: `${(colIndex * 100) / cardsPerRow}%`,
+      width: `calc(${100 / cardsPerRow}% - 1rem)`,
+      height: `${CARD_HEIGHT - 16}px`,
+    };
+  }, [cardsPerRow]);
+
+  // 渲染单个笔记卡片
+  const renderNotebookCard = useCallback((notebook: Notebook, index: number) => {
+    const position = getCardPosition(index);
+
+    return (
+      <div
+        key={notebook.id}
+        onClick={() => onSelectNotebook(notebook.id)}
+        className={cn(
+          'group absolute bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
+          'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1',
+          'will-change-transform' // 性能优化提示
+        )}
+        style={position}
+      >
+        {/* 右上角操作按钮 */}
+        <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          {/* 收藏按钮 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 hover:bg-background/80"
+            onClick={(e) => handleToggleFavorite(e, notebook.id)}
+            title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
+          >
+            <Star
+              className={cn(
+                'h-4 w-4 transition-colors',
+                notebook.is_favorite
+                  ? 'text-yellow-500 fill-yellow-500'
+                  : 'text-muted-foreground hover:text-yellow-500'
+              )}
+            />
+          </Button>
+
+          {/* 删除按钮 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+            onClick={(e) => handleDeleteClick(e, notebook.id)}
+            title="删除笔记"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* 标题 */}
+        <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">
+          {notebook.title}
+        </h3>
+
+        {/* 标签 */}
+        {Array.isArray(notebook.tags) && notebook.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {notebook.tags
+              .filter(Boolean) // 过滤 null/undefined
+              .slice(0, 3)
+              .map((tag, idx) => (
+                <span
+                  key={`${notebook.id}-tag-${idx}-${tag}`}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
+                >
+                  <Tag className="h-3 w-3" />
+                  {tag}
+                </span>
+              ))}
+            {notebook.tags.length > 3 && (
+              <span className="text-xs text-muted-foreground px-2 py-0.5">
+                +{notebook.tags.length - 3}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* 内容预览 */}
+        <p className="text-sm text-muted-foreground line-clamp-4">
+          {notebookPreviews.get(notebook.id) || '暂无内容'}
+        </p>
+      </div>
+    );
+  }, [getCardPosition, notebookPreviews, handleToggleFavorite, handleDeleteClick, onSelectNotebook]);
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -153,8 +385,13 @@ export function GalleryView({
         <div className="flex items-center justify-between gap-4">
           {/* 左侧：新建按钮和搜索 */}
           <div className="flex items-center gap-4 flex-1">
-            {/* 新建按钮 - 使用 outline variant 提升可见性 */}
-            <Button onClick={onCreateNotebook} size="sm" variant="outline" className="h-9 border-primary/50 hover:border-primary text-primary hover:text-primary-foreground hover:bg-primary">
+            {/* 新建按钮 */}
+            <Button
+              onClick={onCreateNotebook}
+              size="sm"
+              variant="outline"
+              className="h-9 border-primary/50 hover:border-primary text-primary hover:text-primary-foreground hover:bg-primary"
+            >
               <Plus className="h-4 w-4 mr-1" />
               新建
             </Button>
@@ -170,96 +407,54 @@ export function GalleryView({
             </div>
           </div>
 
-
+          {/* 右侧：笔记统计 */}
+          <div className="text-sm text-muted-foreground">
+            共 {filteredNotebooks.length} 条笔记
+          </div>
         </div>
       </div>
 
-      {/* 笔记卡片网格 */}
-      <div className="flex-1 overflow-y-auto">
+      {/* 笔记卡片网格（虚拟化） */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto"
+        style={{
+          WebkitOverflowScrolling: 'touch', // iOS 平滑滚动
+        }}
+      >
         <div className="p-6">
-          {filteredNotebooks.length === 0 ? (
+          {isLoading ? (
+            // 🔵 优化：添加 Loading 骨架屏
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={`skeleton-${idx}`}
+                  className="bg-card border border-border rounded-lg p-5 h-64 animate-pulse"
+                >
+                  <div className="h-6 bg-muted rounded mb-3 w-3/4"></div>
+                  <div className="h-4 bg-muted rounded mb-2 w-full"></div>
+                  <div className="h-4 bg-muted rounded mb-2 w-5/6"></div>
+                  <div className="h-4 bg-muted rounded w-4/6"></div>
+                </div>
+              ))}
+            </div>
+          ) : filteredNotebooks.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
               <FileText className="h-16 w-16 mb-4 opacity-20" />
               <p className="text-lg">暂无笔记</p>
               <p className="text-sm mt-2">点击"新建"按钮创建第一个笔记</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredNotebooks.map((notebook) => (
-                <div
-                  key={notebook.id}
-                  onClick={() => {
-                    onSelectNotebook(notebook.id);
-                    // 点击卡片后会在父组件自动切换到专注视图
-                  }}
-                  className={cn(
-                    'group relative bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
-                    'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1'
-                  )}
-                >
-                  {/* 右上角操作按钮 */}
-                  <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {/* 收藏按钮 */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 hover:bg-background/80"
-                      onClick={(e) => handleToggleFavorite(e, notebook.id)}
-                      title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
-                    >
-                      <Star 
-                        className={cn(
-                          'h-4 w-4 transition-colors',
-                          notebook.is_favorite 
-                            ? 'text-yellow-500 fill-yellow-500' 
-                            : 'text-muted-foreground hover:text-yellow-500'
-                        )} 
-                      />
-                    </Button>
-                    
-                    {/* 删除按钮 */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                      onClick={(e) => handleDeleteClick(e, notebook.id)}
-                      title="删除笔记"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  {/* 标题 */}
-                  <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">
-                    {notebook.title}
-                  </h3>
-
-                  {/* 标签 */}
-                  {Array.isArray(notebook.tags) && notebook.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {notebook.tags.slice(0, 3).filter(tag => tag != null).map((tag, idx) => (
-                        <span
-                          key={`${notebook.id}-tag-${idx}-${tag}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
-                        >
-                          <Tag className="h-3 w-3" />
-                          {tag}
-                        </span>
-                      ))}
-                      {notebook.tags.length > 3 && (
-                        <span className="text-xs text-muted-foreground px-2 py-0.5">
-                          +{notebook.tags.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 内容预览 */}
-                  <p className="text-sm text-muted-foreground line-clamp-4">
-                    {getPreview(notebook.content || '')}
-                  </p>
-                </div>
-              ))}
+            <div
+              ref={containerRef}
+              className="relative"
+              style={{ height: `${containerHeight}px` }}
+            >
+              {/* 🔴 修复：使用 startIndex 计算正确的绝对索引 */}
+              {visibleNotebooks.map((notebook, idx) => {
+                const actualIndex = startIndex + idx;
+                return renderNotebookCard(notebook, actualIndex);
+              })}
             </div>
           )}
         </div>
@@ -281,7 +476,7 @@ export function GalleryView({
             }}>
               取消
             </AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleConfirmDelete}
               className="bg-red-500 hover:bg-red-600"
             >

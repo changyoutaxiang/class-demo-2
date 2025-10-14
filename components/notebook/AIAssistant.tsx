@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +26,7 @@ import {
 } from 'lucide-react';
 import { NotebookAIMetadata } from '@/types/notebook';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { useNotebookAIAnalysis } from '@/hooks/notebook/useNotebookAIAnalysis';
 
 interface AIAssistantProps {
   notebookId: string;
@@ -37,7 +35,6 @@ interface AIAssistantProps {
   aiKeywords?: string[] | null;
   aiQualityScore?: number | null;
   lastAnalysisAt?: string | null;
-  onAnalyze?: () => void;
   className?: string;
 }
 
@@ -48,46 +45,18 @@ export function AIAssistant({
   aiKeywords,
   aiQualityScore,
   lastAnalysisAt,
-  onAnalyze,
   className,
 }: AIAssistantProps) {
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // 🔴 使用优化后的 AI 分析 Hook（局部增量更新，无需刷新回调）
+  const { isAnalyzing, analysisProgress, analyze } = useNotebookAIAnalysis(notebookId);
 
-  // 触发 AI 分析
+  // 🟡 触发 AI 分析（自动局部更新缓存，避免全局刷新）
   const handleAnalyze = async (action: 'full' | 'quick' | 'quality' = 'full') => {
-    setIsAnalyzing(true);
     try {
-      console.log('[AIAssistant] 开始分析', { notebookId, action });
-      
-      const response = await fetch(`/api/notebooks/${notebookId}/ai-analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, force: true }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        console.error('[AIAssistant] API 错误', error);
-        throw new Error(error.error || 'AI 分析失败');
-      }
-
-      const data = await response.json();
-      console.log('[AIAssistant] 分析完成', data);
-      
-      toast.success('AI 分析完成！');
-      
-      // 调用父组件的刷新回调
-      if (onAnalyze) {
-        console.log('[AIAssistant] 调用刷新回调');
-        await onAnalyze();
-      } else {
-        console.warn('[AIAssistant] 没有提供 onAnalyze 回调');
-      }
-    } catch (error: any) {
-      console.error('[AIAssistant] 分析失败', error);
-      toast.error(error.message || 'AI 分析失败');
-    } finally {
-      setIsAnalyzing(false);
+      await analyze({ action, force: true });
+      // 不需要调用 onAnalyze 回调，因为 hook 内部已经完成局部更新
+    } catch (error) {
+      // 错误已在 hook 内部处理
     }
   };
 
@@ -154,7 +123,14 @@ export function AIAssistant({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {lastAnalysisAt && (
+        {/* 显示分析进度 */}
+        {isAnalyzing && analysisProgress && (
+          <p className="text-xs text-muted-foreground animate-pulse">
+            {analysisProgress}
+          </p>
+        )}
+        {/* 显示最后分析时间 */}
+        {!isAnalyzing && lastAnalysisAt && (
           <p className="text-xs text-muted-foreground">
             最后分析: {new Date(lastAnalysisAt).toLocaleString('zh-CN')}
           </p>
@@ -177,7 +153,7 @@ export function AIAssistant({
                   {isAnalyzing ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      分析中...
+                      {analysisProgress || '分析中...'}
                     </>
                   ) : (
                     <>

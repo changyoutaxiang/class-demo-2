@@ -5,19 +5,7 @@ import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 }
 import { cn } from '@/lib/utils';
 import { useNotebooks } from '@/hooks/useNotebooks';
 import { useProjectStore } from '@/lib/stores/projectStore';
-
-interface ProjectGroup {
-  id: string;
-  name: string;
-  icon?: string;
-}
-
-interface Project {
-  id: string;
-  name: string;
-  icon?: string;
-  project_group_id?: string;
-}
+import { useNotebookFilters } from '@/hooks/notebook/useNotebookFilters';
 
 interface TreeNode {
   id: string;
@@ -36,11 +24,24 @@ interface ProjectTreeProps {
   isCollapsed?: boolean;
 }
 
-
 export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: ProjectTreeProps) {
   // 使用 TanStack Query hook
   const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
   const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
+
+  // 🔴 使用统一的筛选逻辑 Hook
+  const {
+    activeNotebooks,
+    favoriteCount,
+    archivedCount,
+    independentCount,
+    getProjectNotebookCount,
+    getGroupNotebookCount,
+  } = useNotebookFilters({
+    notebooks,
+    projects,
+    projectGroups,
+  });
 
   // 默认展开"收藏"和"全部笔记"
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all']));
@@ -50,110 +51,54 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
     fetchAll();
   }, [fetchAll]);
 
-  // 计算各个分类的笔记数量（排除已归档的）
-  const activeNotebooks = notebooks.filter(n => !n.is_archived);
-  const favoriteCount = notebooks.filter(n => n.is_favorite && !n.is_archived).length;
-  const archivedCount = notebooks.filter(n => n.is_archived).length;
-  const independentCount = activeNotebooks.filter(n => !n.project_id).length;
-
-  // 构建带有项目组的树形结构
+  // 🔴 构建带有项目组的树形结构（使用统一筛选逻辑）
   const buildProjectsTree = (): TreeNode[] => {
     // 按项目组分组项目
-    const groupedProjects: { [key: string]: Project[] } = {};
-    const ungroupedProjects: Project[] = [];
+    const groupedProjects = new Map<string, typeof projects>();
+    const ungroupedProjects: typeof projects = [];
 
     projects.forEach(project => {
       if (project.project_group_id) {
-        if (!groupedProjects[project.project_group_id]) {
-          groupedProjects[project.project_group_id] = [];
+        if (!groupedProjects.has(project.project_group_id)) {
+          groupedProjects.set(project.project_group_id, []);
         }
-        groupedProjects[project.project_group_id].push(project);
+        groupedProjects.get(project.project_group_id)!.push(project);
       } else {
         ungroupedProjects.push(project);
       }
     });
 
-    // 构建项目组节点（只统计活跃笔记）
-    // 支持孤儿笔记：如果项目被删除，但笔记有 category（项目组ID），则归属到项目组
-    const projectGroupNodes = projectGroups.map(group => ({
+    // 构建项目组节点
+    const projectGroupNodes: TreeNode[] = projectGroups.map(group => ({
       id: `group-${group.id}`,
       name: group.name,
       type: 'folder' as const,
       icon: group.icon,
-      count: activeNotebooks.filter(n => {
-        // 情况 1：笔记属于该项目组下的项目
-        const project = projects.find(p => p.id === n.project_id);
-        if (project?.project_group_id === group.id) return true;
-        
-        // 情况 2：笔记的项目不存在，但 category 字段指向该项目组（孤儿笔记）
-        if (!project && (n as any).category === group.id) return true;
-        
-        return false;
-      }).length,
-      children: (groupedProjects[group.id] || []).map(project => ({
+      // 🟡 使用统一的 getGroupNotebookCount（包含孤儿笔记）
+      count: getGroupNotebookCount(group.id),
+      children: (groupedProjects.get(group.id) || []).map(project => ({
         id: project.id,
         name: project.name,
         type: 'project' as const,
         icon: project.icon,
-        count: activeNotebooks.filter(n => n.project_id === project.id).length,
+        // 🟡 使用统一的 getProjectNotebookCount
+        count: getProjectNotebookCount(project.id),
       })),
     }));
 
     // 添加未分组的项目（不应该存在，但做容错处理）
-    const ungroupedNodes = ungroupedProjects.map(project => ({
+    const ungroupedNodes: TreeNode[] = ungroupedProjects.map(project => ({
       id: project.id,
       name: project.name,
       type: 'project' as const,
       icon: project.icon,
-      count: activeNotebooks.filter(n => n.project_id === project.id).length,
+      count: getProjectNotebookCount(project.id),
     }));
-
-    // 调试：检查所有笔记的项目关联
-    console.log('📊 笔记统计调试:', {
-      总笔记数: activeNotebooks.length,
-      有project_id的: activeNotebooks.filter(n => n.project_id).length,
-      没有project_id的: activeNotebooks.filter(n => !n.project_id).length,
-      笔记项目关联: activeNotebooks.map(n => ({
-        title: n.title,
-        project_id: n.project_id,
-        project: projects.find(p => p.id === n.project_id)?.name || '项目不存在'
-      }))
-    });
-
-    // 统计每个项目组的笔记数
-    const groupStats = projectGroups.map(group => {
-      const groupProjects = projects.filter(p => p.project_group_id === group.id);
-      const notebookCount = activeNotebooks.filter(n => {
-        const project = projects.find(p => p.id === n.project_id);
-        return project?.project_group_id === group.id;
-      }).length;
-      return {
-        项目组: group.name,
-        项目数: groupProjects.length,
-        笔记数: notebookCount,
-        项目列表: groupProjects.map(p => p.name)
-      };
-    });
-
-    console.log('📊 项目组统计:', groupStats);
-    console.log('📦 总计验证:', {
-      全部笔记: activeNotebooks.length,
-      项目组笔记总和: groupStats.reduce((sum, g) => sum + g.笔记数, 0),
-      独立记事: activeNotebooks.filter(n => !n.project_id).length,
-      应该相等: '?'
-    });
-
-    console.log('🌳 构建项目树:', {
-      projectGroups,
-      projects,
-      projectGroupNodes,
-      ungroupedNodes
-    });
 
     return [...projectGroupNodes, ...ungroupedNodes];
   };
 
-  // 构建树形结构数据
+  // 🔴 构建树形结构数据（统一使用筛选结果）
   const treeData: TreeNode[] = [
     {
       id: 'favorites',
@@ -167,7 +112,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
       type: 'folder',
       count: activeNotebooks.length,
     },
-    // 不再需要“项目笔记”节点，直接展示项目组
+    // 项目组和项目（使用统一筛选逻辑）
     ...buildProjectsTree(),
     {
       id: 'independent',
