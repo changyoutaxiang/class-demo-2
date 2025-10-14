@@ -16,6 +16,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { createHash } from 'crypto';
 import pLimit from 'p-limit';
 import cliProgress from 'cli-progress';
 import chalk from 'chalk';
@@ -92,9 +93,8 @@ interface MigrationStats {
  * 计算内容的 SHA-256 哈希
  */
 function calculateContentHash(content: string): string {
-  const crypto = require('crypto');
   // 使用 utf-8 编码处理中文字符
-  return crypto.createHash('sha256').update(content, 'utf-8').digest('hex');
+  return createHash('sha256').update(content, 'utf-8').digest('hex');
 }
 
 /**

@@ -15,6 +15,9 @@
  * ts-node scripts/performance-benchmark.ts
  */
 
+import { writeFileSync, existsSync, mkdirSync } from 'fs';
+import { join } from 'path';
+
 interface BenchmarkResult {
   name: string;
   dataSize: number;
@@ -350,16 +353,13 @@ async function main() {
   console.log(`❌ 失败: ${report.summary.failed}`);
 
   // 保存报告到文件
-  const fs = require('fs');
-  const path = require('path');
-
-  const reportDir = path.join(__dirname, '../docs/performance-reports');
-  if (!fs.existsSync(reportDir)) {
-    fs.mkdirSync(reportDir, { recursive: true });
+  const reportDir = join(__dirname, '../docs/performance-reports');
+  if (!existsSync(reportDir)) {
+    mkdirSync(reportDir, { recursive: true });
   }
 
-  const reportFile = path.join(reportDir, `benchmark-${Date.now()}.json`);
-  fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
+  const reportFile = join(reportDir, `benchmark-${Date.now()}.json`);
+  writeFileSync(reportFile, JSON.stringify(report, null, 2));
 
   console.log(`\n📄 完整报告已保存: ${reportFile}`);
 

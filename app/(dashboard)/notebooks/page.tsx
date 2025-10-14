@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
-import { AIToggleButton } from '@/components/notebook/AIToggleButton';
+// import { AIToggleButton } from '@/components/notebook/AIToggleButton'; // Unused
 import { GalleryView } from '@/components/notebook/GalleryView';
 import {
   ProjectTreeSidebar,
@@ -16,7 +16,7 @@ import { useNotebooks, useNotebook, useNotebookMutations } from '@/hooks/useNote
 import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
-import { cn } from '@/lib/utils';
+// import { cn } from '@/lib/utils'; // Unused
 
 // 三栏布局内容组件
 interface NotebooksContentProps {
@@ -210,7 +210,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
             />
           ) : (
             <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
-              <p className="text-sm">选择一个笔记后，点击右上角 "AI 对话" 按钮打开 AI 助手</p>
+              <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
             </div>
           )}
         </AIAssistantSidebar>

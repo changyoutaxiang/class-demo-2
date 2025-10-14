@@ -13,6 +13,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { queryKeys, cachePresets } from '@/lib/query/query-client';
 import type { NotebookFilters } from '@/types/notebook';
 
@@ -351,13 +352,16 @@ export function PrefetchTrigger({
     }
   };
 
-  if (trigger === 'mount') {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const { useEffect } = require('react');
-    useEffect(() => {
+  // ✅ 修复: useEffect 必须在顶层调用，不能在条件语句中
+  useEffect(() => {
+    if (trigger === 'mount') {
       handlePrefetch();
-    }, []);
-  }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trigger]);
+
+  // hover 触发器在实际使用中通过 onMouseEnter 处理
+  // 这里不需要做任何事情
 
   return null;
 }

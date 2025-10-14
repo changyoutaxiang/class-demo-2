@@ -193,7 +193,7 @@ export default function APITestPage() {
 
           {results.length === 0 && !isRunning && (
             <div className="text-center text-muted-foreground py-8">
-              点击"开始测试"按钮运行所有 API 测试
+              点击&ldquo;开始测试&rdquo;按钮运行所有 API 测试
             </div>
           )}
 
