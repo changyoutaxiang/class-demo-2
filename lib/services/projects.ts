@@ -138,7 +138,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
   }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map(project => {
+  const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
@@ -202,7 +202,7 @@ export async function createProject(project: {
   okr_objective?: string | null
   okr_key_results?: ProjectKeyResult[]
   risk_register?: ProjectRiskEntry[]
-}) {
+}): Promise<any> {
 
   try {
     // 获取当前用户
@@ -213,8 +213,8 @@ export async function createProject(project: {
     }
 
     // 创建项目
-    const { data: projectData, error: projectError } = await supabase
-      .from('projects')
+    const { data: projectData, error: projectError } = await (supabase
+      .from('projects') as any)
       .insert({
         name: project.name,
         description: project.description,
@@ -326,8 +326,8 @@ export async function updateProject(id: string, updates: unknown) {
     dbUpdates.risk_register = risks ? (risks as unknown as Json) : ([] as unknown as Json);
   }
 
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .update(dbUpdates)
     .eq('id', id)
     .select()
@@ -714,7 +714,7 @@ export async function getFeaturedProjects() {
   }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map(project => {
+  const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
@@ -870,7 +870,7 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
   }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map(project => {
+  const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length

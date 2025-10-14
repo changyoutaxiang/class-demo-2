@@ -55,16 +55,16 @@ export async function GET(req: NextRequest) {
     }
 
     const columns = STATUS_COLUMNS.map(column => {
-      const columnTasks = tasks?.filter(task => task.status === column.status) || [];
+      const columnTasks = tasks?.filter((task: any) => task.status === column.status) || [];
 
       // ✅ 移除类型标注，让 TypeScript 自动推断
-      const items = columnTasks.map(task => {
+      const items = columnTasks.map((task: any) => {
         const totalTimeMinutes = task.time_entries?.reduce(
-          (sum, entry) => sum + (entry.duration_minutes ?? 0), 0
+          (sum: number, entry: any) => sum + (entry.duration_minutes ?? 0), 0
         ) ?? 0;
 
         const completedSubtasks = task.subtasks?.filter(
-          s => s.status === "已完成"
+          (s: any) => s.status === "已完成"
         ).length ?? 0;
         const totalSubtasks = task.subtasks?.length ?? 0;
 
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
             completedSubtasks,
             attachmentCount: task.attachments?.length || 0,
             totalTimeHours: Math.round(totalTimeMinutes / 60 * 10) / 10,
-            hasBlockedSubtasks: task.subtasks?.some(s => s.status === "阻塞中") || false,
+            hasBlockedSubtasks: task.subtasks?.some((s: any) => s.status === "阻塞中") || false,
             // ✅ 移除依赖检查（需要单独查询 subtask_dependencies 表）
             hasUnresolvedDependencies: false
           },
@@ -109,12 +109,12 @@ export async function GET(req: NextRequest) {
         count: items.length,
         metrics: {
           totalTasks: items.length,
-          urgentTasks: items.filter(i => i.priority === "紧急").length,
-          overdueTasks: items.filter(i =>
+          urgentTasks: items.filter((i: any) => i.priority === "紧急").length,
+          overdueTasks: items.filter((i: any) =>
             i.dueDate && new Date(i.dueDate) < new Date()
           ).length,
-          totalTimeHours: items.reduce((sum, i) => sum + i.metrics.totalTimeHours, 0),
-          blockedTasks: items.filter(i => i.metrics.hasBlockedSubtasks).length
+          totalTimeHours: items.reduce((sum: number, i: any) => sum + i.metrics.totalTimeHours, 0),
+          blockedTasks: items.filter((i: any) => i.metrics.hasBlockedSubtasks).length
         }
       };
     });
@@ -132,16 +132,16 @@ export async function GET(req: NextRequest) {
         return acc;
       }, {} as Record<string, number>),
       byPriority: {
-        urgent: tasks?.filter(t => t.priority === "紧急").length || 0,
-        high: tasks?.filter(t => t.priority === "高").length || 0,
-        medium: tasks?.filter(t => t.priority === "中").length || 0,
-        low: tasks?.filter(t => t.priority === "低").length || 0,
+        urgent: tasks?.filter((t: any) => t.priority === "紧急").length || 0,
+        high: tasks?.filter((t: any) => t.priority === "高").length || 0,
+        medium: tasks?.filter((t: any) => t.priority === "中").length || 0,
+        low: tasks?.filter((t: any) => t.priority === "低").length || 0,
       },
       completionRate: tasks?.length
-        ? Math.round((tasks.filter(t => t.status === "已完成").length / tasks.length) * 100)
+        ? Math.round((tasks.filter((t: any) => t.status === "已完成").length / tasks.length) * 100)
         : 0,
-      blockedCount: tasks?.filter(t => t.status === "阻塞中").length || 0,
-      overdueCount: tasks?.filter(t =>
+      blockedCount: tasks?.filter((t: any) => t.status === "阻塞中").length || 0,
+      overdueCount: tasks?.filter((t: any) =>
         t.due_date && new Date(t.due_date) < new Date() && t.status !== "已完成"
       ).length || 0
     };
@@ -185,29 +185,33 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const taskData = task as any;
+
     // ✅ 查询目标列的任务，使用 position 字段
     const { data: targetTasks } = await supabase
       .from("tasks")
       .select("id, position")
-      .eq("project_id", task.project_id!)
+      .eq("project_id", taskData.project_id!)
       .eq("status", targetStatus)
       .order("position", { ascending: true });
+
+    const targetTasksData = targetTasks as any[] | null;
 
     // ✅ 计算新的 position 值
     let newPosition: number;
     if (targetIndex === 0) {
-      newPosition = (targetTasks?.[0]?.position ?? 0) - 1000;
-    } else if (targetIndex >= (targetTasks?.length ?? 0)) {
-      const lastIndex = targetTasks?.length ? targetTasks.length - 1 : 0;
-      newPosition = (targetTasks?.[lastIndex]?.position ?? 0) + 1000;
+      newPosition = (targetTasksData?.[0]?.position ?? 0) - 1000;
+    } else if (targetIndex >= (targetTasksData?.length ?? 0)) {
+      const lastIndex = targetTasksData?.length ? targetTasksData.length - 1 : 0;
+      newPosition = (targetTasksData?.[lastIndex]?.position ?? 0) + 1000;
     } else {
-      const prevPosition = targetTasks?.[targetIndex - 1]?.position ?? 0;
-      const nextPosition = targetTasks?.[targetIndex]?.position ?? prevPosition + 2000;
+      const prevPosition = targetTasksData?.[targetIndex - 1]?.position ?? 0;
+      const nextPosition = targetTasksData?.[targetIndex]?.position ?? prevPosition + 2000;
       newPosition = Math.floor((prevPosition + nextPosition) / 2);
     }
 
-    const { data: updatedTask, error: updateError } = await supabase
-      .from("tasks")
+    const { data: updatedTask, error: updateError } = await (supabase
+      .from("tasks") as any)
       .update({
         status: targetStatus,
         position: newPosition,  // ✅ 使用 position 字段
@@ -224,16 +228,16 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    await updateProjectProgress(task.project_id!);
+    await updateProjectProgress(taskData.project_id!);
 
-    if (shouldReindexColumn(targetTasks?.length || 0)) {
-      await reindexColumn(task.project_id!, targetStatus);
+    if (shouldReindexColumn(targetTasksData?.length || 0)) {
+      await reindexColumn(taskData.project_id!, targetStatus);
     }
 
     return NextResponse.json({
       task: updatedTask,
       message: "任务状态更新成功",
-      previousStatus: sourceStatus || task.status,
+      previousStatus: sourceStatus || taskData.status,
       newStatus: targetStatus
     });
   } catch (error) {
@@ -259,15 +263,15 @@ async function reindexColumn(projectId: string, status: string) {
 
   if (!tasks || tasks.length === 0) return;
 
-  const updates = tasks.map((task, index) => ({
+  const updates = tasks.map((task: any, index: number) => ({
     id: task.id,
     position: (index + 1) * 1000  // ✅ 使用 position 字段
   }));
 
   // ✅ 批量更新，使用正确的字段名
   for (const update of updates) {
-    await supabase
-      .from("tasks")
+    await (supabase
+      .from("tasks") as any)
       .update({ position: update.position })
       .eq("id", update.id);
   }
@@ -283,13 +287,13 @@ async function updateProjectProgress(projectId: string) {
   if (project) {
     // ✅ 使用类型断言，因为 Supabase 嵌套查询返回类型不够精确
     const tasks = (project as any).tasks as Tables<'tasks'>[] || [];
-    const completedTasks = tasks.filter(t => t.status === "已完成").length;
+    const completedTasks = tasks.filter((t: any) => t.status === "已完成").length;
     const progress = tasks.length > 0
       ? Math.round((completedTasks / tasks.length) * 100)
       : 0;
 
-    await supabase
-      .from("projects")
+    await (supabase
+      .from("projects") as any)
       .update({ progress_percentage: progress, updated_at: new Date().toISOString() })
       .eq("id", projectId);
   }

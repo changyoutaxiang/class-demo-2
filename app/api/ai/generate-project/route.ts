@@ -55,10 +55,10 @@ export const POST = withAuth(async (request, { user, supabase }) => {
     }
 
     // 使用乐观锁定:尝试更新状态为 generating
-    const { data: lockResult, error: lockError } = await supabase
-      .from('ai_conversations')
+    const { data: lockResult, error: lockError } = await (supabase
+      .from('ai_conversations') as any)
       .update({
-        metadata: { ...conversation.metadata, status: 'generating' }
+        metadata: { ...(conversation as any).metadata, status: 'generating' }
       })
       .eq('id', conversationId)
       .eq('metadata->status', 'active')
@@ -158,9 +158,9 @@ export const POST = withAuth(async (request, { user, supabase }) => {
         .eq('id', conversationId)
         .single();
 
-      const currentMetadata = currentConv?.metadata as Record<string, any> || {};
-      await supabase
-        .from('ai_conversations')
+      const currentMetadata = (currentConv as any)?.metadata as Record<string, any> || {};
+      await (supabase
+        .from('ai_conversations') as any)
         .update({
           metadata: { ...currentMetadata, status: 'active' }
         })
@@ -183,9 +183,9 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       .eq('id', conversationId)
       .single();
 
-    const successMetadata = successConv?.metadata as Record<string, any> || {};
-    await supabase
-      .from('ai_conversations')
+    const successMetadata = (successConv as any)?.metadata as Record<string, any> || {};
+    await (supabase
+      .from('ai_conversations') as any)
       .update({
         metadata: { ...successMetadata, status: 'completed' },
         generated_project_id: result.projectId,

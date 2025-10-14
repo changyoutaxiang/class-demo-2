@@ -92,8 +92,8 @@ function getColorForName(name: string): string {
 // 获取所有记事本分类（从项目组动态生成）
 export async function getNotebookCategories(): Promise<NotebookCategory[]> {
   try {
-    const { data: projectGroups, error } = await supabase
-      .from('project_groups')
+    const { data: projectGroups, error } = await (supabase
+      .from('project_groups') as any)
       .select('id, name, description')
       .order('display_order', { ascending: true });
 
@@ -102,7 +102,7 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
       return [];
     }
 
-    return (projectGroups || []).map(group => ({
+    return (projectGroups || []).map((group: any) => ({
       id: group.id,
       name: group.name,
       description: group.description || `${group.name}相关的记事本`,
@@ -119,8 +119,8 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
 // 根据项目组ID获取分类信息
 export async function getNotebookCategoryById(projectGroupId: string): Promise<NotebookCategory | null> {
   try {
-    const { data: projectGroup, error } = await supabase
-      .from('project_groups')
+    const { data: projectGroup, error } = await (supabase
+      .from('project_groups') as any)
       .select('id, name, description')
       .eq('id', projectGroupId)
       .single();
@@ -131,12 +131,12 @@ export async function getNotebookCategoryById(projectGroupId: string): Promise<N
     }
 
     return {
-      id: projectGroup.id,
-      name: projectGroup.name,
-      description: projectGroup.description || `${projectGroup.name}相关的记事本`,
-      icon: getIconForName(projectGroup.name),
-      color: getColorForName(projectGroup.name),
-      project_group_id: projectGroup.id
+      id: (projectGroup as any).id,
+      name: (projectGroup as any).name,
+      description: (projectGroup as any).description || `${(projectGroup as any).name}相关的记事本`,
+      icon: getIconForName((projectGroup as any).name),
+      color: getColorForName((projectGroup as any).name),
+      project_group_id: (projectGroup as any).id
     };
   } catch (error) {
     console.error('获取记事本分类失败:', error);

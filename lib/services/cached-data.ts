@@ -128,13 +128,13 @@ export class CachedDataService {
 
     if (groupFilter && groupFilter !== 'all') {
       // 如果有分组筛选，先获取项目组ID
-      const { data: groups } = await supabase
-        .from('project_groups')
+      const { data: groups } = await (supabase
+        .from('project_groups') as any)
         .select('id')
         .eq('name', groupFilter);
 
       if (groups && groups.length > 0) {
-        query = query.eq('project_group_id', groups[0].id);
+        query = query.eq('project_group_id', (groups as any)[0].id);
       }
     }
 

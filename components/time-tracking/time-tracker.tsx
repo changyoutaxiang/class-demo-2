@@ -83,7 +83,7 @@ export function TimeTracker({ taskId, taskName, onClose }: TimeTrackerProps) {
 
     try {
       const durationMinutes = Math.floor(elapsedTime / 60);
-      const { error } = await supabase.from("time_entries").insert({
+      const { error } = await (supabase.from("time_entries") as any).insert({
         task_id: taskId,
         start_time: startTime.toISOString(),
         end_time: new Date().toISOString(),
@@ -94,17 +94,17 @@ export function TimeTracker({ taskId, taskName, onClose }: TimeTrackerProps) {
       if (error) throw error;
 
       // 更新任务的实际工时
-      const { data: task } = await supabase
-        .from("tasks")
+      const { data: task } = await (supabase
+        .from("tasks") as any)
         .select("actual_hours")
         .eq("id", taskId)
         .single();
 
       if (task) {
-        const currentHours = task.actual_hours || 0;
+        const currentHours = (task as any).actual_hours || 0;
         const additionalHours = durationMinutes / 60;
-        await supabase
-          .from("tasks")
+        await (supabase
+          .from("tasks") as any)
           .update({ actual_hours: currentHours + additionalHours })
           .eq("id", taskId);
       }

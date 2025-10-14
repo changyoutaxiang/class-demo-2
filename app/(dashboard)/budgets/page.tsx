@@ -355,7 +355,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
       {/* 风险聚焦区 */}
       <BudgetRiskList
         budgets={budgets}
-        projects={projects}
+        projects={projects.map(p => ({ id: p.id, name: p.name }))}
         onMarkFollowedUp={handleMarkFollowedUp}
         onViewDetails={(budgetId) => {
           const budget = budgets.find(b => b.id === budgetId);
@@ -381,7 +381,7 @@ function BudgetsContent({ projectId }: BudgetsContentProps) {
         ) : (
           <BudgetTable
             budgets={filteredBudgets}
-            projects={projects}
+            projects={projects.map(p => ({ id: p.id, name: p.name }))}
             onEdit={handleEditBudget}
             onDelete={handleDeleteBudget}
           />

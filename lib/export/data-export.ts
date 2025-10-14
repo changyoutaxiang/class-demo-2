@@ -88,8 +88,8 @@ export async function exportAllData(): Promise<ExportData> {
 export async function exportProjectData(projectId: string): Promise<ExportData> {
   try {
     // 获取项目信息
-    const { data: project } = await supabase
-      .from("projects")
+    const { data: project } = await (supabase
+      .from("projects") as any)
       .select(`
         *,
         project_groups(*)
@@ -102,8 +102,8 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
     }
 
     // 获取项目的任务
-    const { data: tasks } = await supabase
-      .from("tasks")
+    const { data: tasks } = await (supabase
+      .from("tasks") as any)
       .select("*")
       .eq("project_id", projectId)
       .order("position");
@@ -114,8 +114,8 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
     // 获取所有子任务
     let subtasks: any[] = [];
     if (taskIds.length > 0) {
-      const { data } = await supabase
-        .from("subtasks")
+      const { data } = await (supabase
+        .from("subtasks") as any)
         .select("*")
         .in("task_id", taskIds)
         .order("position");
@@ -125,8 +125,8 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
     // 获取相关的时间记录
     let timeEntries: any[] = [];
     if (taskIds.length > 0) {
-      const { data } = await supabase
-        .from("time_entries")
+      const { data } = await (supabase
+        .from("time_entries") as any)
         .select("*")
         .or(`task_id.in.(${taskIds.join(",")}),subtask_id.in.(${subtasks.map((s: any) => s.id).join(",")})`)
         .order("created_at", { ascending: false });
@@ -134,16 +134,16 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
     }
 
     // 获取项目相关的标签
-    const { data: projectTags } = await supabase
-      .from("project_tags")
+    const { data: projectTags } = await (supabase
+      .from("project_tags") as any)
       .select("*, tags(*)")
       .eq("project_id", projectId);
 
     const tags = projectTags?.map((pt: any) => pt.tags).filter(Boolean) || [];
 
     // 获取附件信息
-    const { data: attachments } = await supabase
-      .from("attachments")
+    const { data: attachments } = await (supabase
+      .from("attachments") as any)
       .select("*")
       .eq("project_id", projectId)
       .order("created_at", { ascending: false });
@@ -151,7 +151,7 @@ export async function exportProjectData(projectId: string): Promise<ExportData> 
     return {
       version: "1.0.0",
       exportDate: new Date().toISOString(),
-      projectGroups: [project.project_groups],
+      projectGroups: [(project as any).project_groups],
       projects: [project],
       tasks: tasks || [],
       subtasks: subtasks || [],

@@ -162,8 +162,8 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       priority: `${priority} → ${dbPriority}`
     });
 
-    const { data: task, error: taskError } = await supabase
-      .from("tasks")
+    const { data: task, error: taskError } = await (supabase
+      .from("tasks") as any)
       .insert({
         name: title,
         description,

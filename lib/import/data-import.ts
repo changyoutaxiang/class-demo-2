@@ -103,14 +103,14 @@ export async function importProjectData(
       try {
         // 检查项目是否已存在
         if (!options.overwrite) {
-          const { data: existing } = await supabase
-            .from("projects")
+          const { data: existing } = await (supabase
+            .from("projects") as any)
             .select("id")
             .eq("name", project.name)
             .single();
 
           if (existing && options.skipExisting) {
-            importedProjectIds[project.id] = existing.id;
+            importedProjectIds[project.id] = (existing as any).id;
             continue;
           }
         }
@@ -133,15 +133,15 @@ export async function importProjectData(
           progress_percentage: project.progress_percentage || 0,
         };
 
-        const { data: newProject, error } = await supabase
-          .from("projects")
+        const { data: newProject, error } = await (supabase
+          .from("projects") as any)
           .insert(projectData)
           .select()
           .single();
 
         if (error) throw error;
 
-        importedProjectIds[project.id] = newProject.id;
+        importedProjectIds[project.id] = (newProject as any).id;
         result.imported.projects++;
       } catch (error) {
         result.errors.push(`导入项目 "${project.name}" 失败: ${error}`);
@@ -169,15 +169,15 @@ export async function importProjectData(
           position: task.position || 0,
         };
 
-        const { data: newTask, error } = await supabase
-          .from("tasks")
+        const { data: newTask, error } = await (supabase
+          .from("tasks") as any)
           .insert(taskData)
           .select()
           .single();
 
         if (error) throw error;
 
-        importedTaskIds[task.id] = newTask.id;
+        importedTaskIds[task.id] = (newTask as any).id;
         result.imported.tasks++;
       } catch (error) {
         result.errors.push(`导入任务 "${task.name}" 失败: ${error}`);
@@ -204,8 +204,8 @@ export async function importProjectData(
           position: subtask.position || 0,
         };
 
-        const { data: newSubtask, error } = await supabase
-          .from("subtasks")
+        const { data: newSubtask, error } = await (supabase
+          .from("subtasks") as any)
           .insert(subtaskData)
           .select()
           .single();
@@ -223,14 +223,14 @@ export async function importProjectData(
     for (const tag of data.tags || []) {
       try {
         // 检查标签是否已存在
-        const { data: existing } = await supabase
-          .from("tags")
+        const { data: existing } = await (supabase
+          .from("tags") as any)
           .select("id")
           .eq("name", tag.name)
           .single();
 
         if (existing) {
-          importedTagIds[tag.id] = existing.id;
+          importedTagIds[tag.id] = (existing as any).id;
           continue;
         }
 
@@ -239,15 +239,15 @@ export async function importProjectData(
           color: tag.color || "#3b82f6",
         };
 
-        const { data: newTag, error } = await supabase
-          .from("tags")
+        const { data: newTag, error } = await (supabase
+          .from("tags") as any)
           .insert(tagData)
           .select()
           .single();
 
         if (error) throw error;
 
-        importedTagIds[tag.id] = newTag.id;
+        importedTagIds[tag.id] = (newTag as any).id;
         result.imported.tags++;
       } catch (error) {
         result.errors.push(`导入标签 "${tag.name}" 失败: ${error}`);
@@ -276,7 +276,7 @@ export async function importProjectData(
             continue; // 跳过没有关联的时间记录
           }
 
-          const { error } = await supabase.from("time_entries").insert(timeEntryData);
+          const { error } = await (supabase.from("time_entries") as any).insert(timeEntryData);
 
           if (error) throw error;
 
@@ -386,7 +386,7 @@ export async function importTasksFromCSV(
         }));
 
         // 批量插入任务
-        const { data, error } = await supabase.from("tasks").insert(tasksWithUserId).select();
+        const { data, error } = await (supabase.from("tasks") as any).insert(tasksWithUserId).select();
 
         if (error) throw error;
 

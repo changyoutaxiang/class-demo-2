@@ -194,7 +194,7 @@ export function TaskDetailDialog({
       // 加载依赖关系
       if (subtasksData.length > 0) {
         const deps = await Promise.all(
-          subtasksData.map(st => subtaskService.getSubtaskDependencies(st.id))
+          subtasksData.map((st: any) => subtaskService.getSubtaskDependencies(st.id))
         );
         setDependencies(deps.flat());
       }

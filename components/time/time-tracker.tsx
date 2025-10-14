@@ -154,8 +154,8 @@ export function TimeTracker({
         description: description || `${taskName} - 时间记录`,
       };
 
-      const { error } = await supabase
-        .from("time_entries")
+      const { error } = await (supabase
+        .from("time_entries") as any)
         .insert([timeEntry]);
 
       if (error) throw error;

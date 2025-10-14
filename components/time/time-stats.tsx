@@ -71,8 +71,8 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
         timeEntries = data || [];
       } else if (projectId) {
         // 首先获取项目的所有任务ID
-        const { data: tasks, error: tasksError } = await supabase
-          .from("tasks")
+        const { data: tasks, error: tasksError } = await (supabase
+          .from("tasks") as any)
           .select("id")
           .eq("project_id", projectId);
 
@@ -81,12 +81,12 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
           throw tasksError;
         }
 
-        const taskIds = tasks?.map(t => t.id) || [];
+        const taskIds = tasks?.map((t: any) => t.id) || [];
 
         if (taskIds.length > 0) {
           // 然后获取这些任务的时间记录
-          const { data, error } = await supabase
-            .from("time_entries")
+          const { data, error } = await (supabase
+            .from("time_entries") as any)
             .select("duration_minutes, start_time")
             .in("task_id", taskIds);
 
@@ -135,17 +135,17 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
       // 获取预估时间
       let estimatedHours = 0;
       if (taskId) {
-        const { data: taskData } = await supabase
-          .from("tasks")
+        const { data: taskData } = await (supabase
+          .from("tasks") as any)
           .select("estimated_hours")
           .eq("id", taskId)
           .single();
 
-        estimatedHours = taskData?.estimated_hours || 0;
+        estimatedHours = (taskData as any)?.estimated_hours || 0;
 
         // 获取子任务的预估时间
-        const { data: subtasks } = await supabase
-          .from("subtasks")
+        const { data: subtasks } = await (supabase
+          .from("subtasks") as any)
           .select("estimated_hours")
           .eq("task_id", taskId);
 
@@ -153,8 +153,8 @@ export function TimeStats({ taskId, projectId, className }: TimeStatsProps) {
           estimatedHours += subtask.estimated_hours || 0;
         });
       } else if (projectId) {
-        const { data: tasks } = await supabase
-          .from("tasks")
+        const { data: tasks } = await (supabase
+          .from("tasks") as any)
           .select("estimated_hours")
           .eq("project_id", projectId);
 

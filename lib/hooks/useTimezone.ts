@@ -83,7 +83,7 @@ export function useTimezone() {
     retry: 2
   })
 
-  const preference = response?.data || null
+  const preference: UserTimezonePreference | null = response?.data || null
 
   // 更新时区偏好
   const updateMutation = useMutation<

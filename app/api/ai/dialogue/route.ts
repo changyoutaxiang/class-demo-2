@@ -26,7 +26,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
         .order('created_at', { ascending: true });
 
       if (messages && messages.length > 0) {
-        fullConversationHistory = messages.map(msg => ({
+        fullConversationHistory = messages.map((msg: any) => ({
           role: msg.role as 'user' | 'assistant',
           content: msg.content,
           timestamp: new Date().toISOString() // 添加必需的 timestamp 字段
@@ -71,7 +71,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
             confidence: response.quality.confidence || 0
           } : null
         } as any
-      });
+      } as any);
 
       if (dbError) {
         console.error('Failed to save conversation:', dbError);
@@ -83,7 +83,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
           conversation_id: response.conversationId,
           role: msg.role,
           content: msg.content
-        }))
+        })) as any
       );
     } else if (response.conversationId) {
       // 更新对话元数据
@@ -94,7 +94,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
         .single();
 
       const updatedMetadata = {
-        ...(currentConv?.metadata as Record<string, any> || {}),
+        ...((currentConv as any)?.metadata as Record<string, any> || {}),
         quality_score: response.quality ? {
           // ConversationQuality 类型只有: clarity, depth, readiness, health, confidence
           clarity: response.quality.clarity || 0,
@@ -105,8 +105,8 @@ export const POST = withAuth(async (request, { user, supabase }) => {
         } : null
       } as any;
 
-      const { error: dbError } = await supabase
-        .from('ai_conversations')
+      const { error: dbError } = await (supabase
+        .from('ai_conversations') as any)
         .update({
           metadata: updatedMetadata
         })
@@ -129,7 +129,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
           role: 'assistant',
           content: response.assistantMessage
         }
-      ]);
+      ] as any);
     }
 
     return NextResponse.json(response);

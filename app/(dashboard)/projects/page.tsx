@@ -1277,7 +1277,7 @@ function ProjectsContent() {
             </DialogHeader>
             <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-[#1e293b]" style={{ maxHeight: 'calc(95vh - 120px)' }}>
               <ProjectTemplateSelectorNew
-                projectGroups={projectGroups}
+                projectGroups={projectGroups.map(g => ({ id: g.id, name: g.name }))}
                 onProjectCreated={handleTemplateProjectCreated}
               />
             </div>

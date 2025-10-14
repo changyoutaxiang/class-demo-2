@@ -315,7 +315,7 @@ async function updateTask(params: any, projectId: string | undefined, supabase: 
       return { error: `未找到名称包含"${params.task_name}"的任务` };
     }
 
-    const task = tasks[0]; // 取第一个匹配的任务
+    const task: any = tasks[0]; // 取第一个匹配的任务
 
     // 更新任务
     const updateData: any = {};
@@ -407,14 +407,14 @@ async function createProject(params: any, supabase: SupabaseClient<Database>, us
     const { data, error } = await supabase
       .from('projects')
       .insert({
-        project_group_id: defaultGroup.id,
+        project_group_id: (defaultGroup as any).id,
         name: params.name,
         description: params.description || '',
         status: 'planning',
         priority: params.priority || 'medium',
         progress_percentage: 0,
         user_id: userId, // P0 修复：添加 user_id
-      })
+      } as any)
       .select()
       .single();
 

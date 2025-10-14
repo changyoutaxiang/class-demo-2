@@ -27,7 +27,7 @@ export async function GET(
       );
     }
 
-    const tasks = project.tasks || [];
+    const tasks = (project as any).tasks || [];
     const allSubtasks = tasks.flatMap((t: any) => t.subtasks || []);
     const allTimeEntries = tasks.flatMap((t: any) => t.time_entries || []);
 
@@ -97,7 +97,7 @@ export async function GET(
       totalTasks: tasks.length,
       completedTasks: statusDistribution.completed,
       remainingTasks: tasks.length - statusDistribution.completed,
-      plannedEndDate: project.end_date,
+      plannedEndDate: (project as any).end_date,
       estimatedEndDate: calculateEstimatedEndDate(
         tasks.length - statusDistribution.completed,
         velocityData

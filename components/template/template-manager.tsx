@@ -92,8 +92,8 @@ export function TemplateManager() {
       console.log('当前用户ID:', user.id);
 
       // 获取项目组列表
-      const { data: projectGroups, error: groupError } = await supabase
-        .from('project_groups')
+      const { data: projectGroups, error: groupError } = await (supabase
+        .from('project_groups') as any)
         .select('*')
         .order('display_order');
 
@@ -108,8 +108,8 @@ export function TemplateManager() {
       }
 
       // 创建新项目
-      const { data: project, error: projectError } = await supabase
-        .from('projects')
+      const { data: project, error: projectError } = await (supabase
+        .from('projects') as any)
         .insert({
           name: `${template.name} - ${new Date().toLocaleDateString()}`,
           description: template.description,
@@ -127,8 +127,8 @@ export function TemplateManager() {
 
       // 创建任务和子任务
       for (const taskTemplate of template.structure.tasks) {
-        const { data: task, error: taskError } = await supabase
-          .from('tasks')
+        const { data: task, error: taskError } = await (supabase
+          .from('tasks') as any)
           .insert({
             project_id: project.id,
             name: taskTemplate.name,
@@ -157,8 +157,8 @@ export function TemplateManager() {
             owner: user.email || user.id,
           }));
 
-          const { error: subtaskError } = await supabase
-            .from('subtasks')
+          const { error: subtaskError } = await (supabase
+            .from('subtasks') as any)
             .insert(subtasks);
 
           if (subtaskError) throw subtaskError;

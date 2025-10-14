@@ -50,8 +50,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function batchUpdateStatus(taskIds: string[], status: string) {
-  const { data, error } = await supabase
-    .from("tasks")
+  const { data, error } = await (supabase
+    .from("tasks") as any)
     .update({
       status,
       updated_at: new Date().toISOString()
@@ -66,7 +66,7 @@ async function batchUpdateStatus(taskIds: string[], status: string) {
     );
   }
 
-  const projectIds = [...new Set(data.map((t: any) => t.project_id))];
+  const projectIds = [...new Set(data.map((t: any) => t.project_id))] as string[];
   for (const projectId of projectIds) {
     await updateProjectProgress(projectId);
   }
@@ -79,8 +79,8 @@ async function batchUpdateStatus(taskIds: string[], status: string) {
 }
 
 async function batchUpdatePriority(taskIds: string[], priority: string) {
-  const { data, error } = await supabase
-    .from("tasks")
+  const { data, error } = await (supabase
+    .from("tasks") as any)
     .update({
       priority,
       updated_at: new Date().toISOString()
@@ -103,8 +103,8 @@ async function batchUpdatePriority(taskIds: string[], priority: string) {
 }
 
 async function batchUpdateAssignee(taskIds: string[], assignee: string) {
-  const { data, error } = await supabase
-    .from("tasks")
+  const { data, error } = await (supabase
+    .from("tasks") as any)
     .update({
       assigned_to: assignee,
       updated_at: new Date().toISOString()
@@ -141,8 +141,8 @@ async function batchMoveToProject(taskIds: string[], projectId: string) {
 
   const oldProjectIds = [...new Set(tasks.map((t: any) => t.project_id))];
 
-  const { data, error } = await supabase
-    .from("tasks")
+  const { data, error } = await (supabase
+    .from("tasks") as any)
     .update({
       project_id: projectId,
       updated_at: new Date().toISOString()
@@ -228,8 +228,8 @@ async function batchAddTags(taskIds: string[], tags: string[]) {
     }
   }
 
-  const { error } = await supabase
-    .from("task_tags")
+  const { error } = await (supabase
+    .from("task_tags") as any)
     .upsert(taskTags, { onConflict: "task_id,tag_id" });
 
   if (error) {
@@ -273,14 +273,14 @@ async function updateProjectProgress(projectId: string) {
     .single();
 
   if (project) {
-    const tasks = project.tasks || [];
+    const tasks = (project as any).tasks || [];
     const completedTasks = tasks.filter((t: any) => t.status === "已完成").length;
     const progress = tasks.length > 0
       ? Math.round((completedTasks / tasks.length) * 100)
       : 0;
 
-    await supabase
-      .from("projects")
+    await (supabase
+      .from("projects") as any)
       .update({ progress, updated_at: new Date().toISOString() })
       .eq("id", projectId);
   }

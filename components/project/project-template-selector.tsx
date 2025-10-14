@@ -98,8 +98,8 @@ export function ProjectTemplateSelector({
       }
 
       // 创建项目
-      const { data: project, error: projectError } = await supabase
-        .from("projects")
+      const { data: project, error: projectError } = await (supabase
+        .from("projects") as any)
         .insert({
           ...projectData.project,
           description: createForm.description,
@@ -112,8 +112,8 @@ export function ProjectTemplateSelector({
 
       // 创建任务
       for (const task of projectData.tasks) {
-        const { data: createdTask, error: taskError } = await supabase
-          .from("tasks")
+        const { data: createdTask, error: taskError } = await (supabase
+          .from("tasks") as any)
           .insert({
             project_id: project.id,
             name: task.name,
@@ -142,8 +142,8 @@ export function ProjectTemplateSelector({
             user_id: user.id,
           }));
 
-          const { error: subtaskError } = await supabase
-            .from("subtasks")
+          const { error: subtaskError } = await (supabase
+            .from("subtasks") as any)
             .insert(subtasks);
 
           if (subtaskError) throw subtaskError;

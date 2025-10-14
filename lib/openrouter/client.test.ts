@@ -127,7 +127,7 @@ describe('OpenRouterClient', () => {
 
       try {
         await client.chat(messages);
-      } catch (error) {
+      } catch {
         // 预期会抛出错误
       }
 
@@ -231,7 +231,7 @@ describe('OpenRouterClient', () => {
 
       try {
         await client.decomposeProject('项目', '描述', '目标');
-      } catch (error) {
+      } catch {
         // 预期会抛出错误
       }
 

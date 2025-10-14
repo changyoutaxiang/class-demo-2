@@ -202,25 +202,27 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       throw createAPIError.database(error.message, { code: (error as any).code });
     }
 
+    const projectData = data as any;
+
     // 如果有预算数据，创建 project_budgets 记录
     if (budget !== undefined || actual_cost !== undefined) {
-      await supabase
-        .from("project_budgets")
+      await (supabase
+        .from("project_budgets") as any)
         .insert({
-          project_id: data.id,
+          project_id: projectData.id,
           total_budget: parseFloat(budget) || 0,
           actual_cost: parseFloat(actual_cost) || 0
         });
     }
 
     const enrichedData = {
-      ...data,
-      status: data.status ? (reverseStatusMap[data.status] || data.status) : 'planning',
-      priority: data.priority ? (reversePriorityMap[data.priority] || data.priority) : 'medium'
+      ...projectData,
+      status: projectData.status ? (reverseStatusMap[projectData.status] || projectData.status) : 'planning',
+      priority: projectData.priority ? (reversePriorityMap[projectData.priority] || projectData.priority) : 'medium'
     };
 
     // 清除相关缓存
-    CacheInvalidation.invalidateProject(data.id, user!.id);
+    CacheInvalidation.invalidateProject(projectData.id, user!.id);
 
     return createSuccessResponse(enrichedData, "项目创建成功", 201);
   } catch (error) {

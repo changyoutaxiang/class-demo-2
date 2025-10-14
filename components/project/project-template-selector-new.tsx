@@ -227,7 +227,7 @@ export function ProjectTemplateSelectorNew({
         console.error('获取自定义模板失败:', error);
         setTemplates(builtInTemplates);
       } else {
-        const formattedCustomTemplates: Template[] = (customTemplates || []).map(template => ({
+        const formattedCustomTemplates: Template[] = (customTemplates || []).map((template: any) => ({
           id: template.id,
           name: template.name,
           description: template.description || '',
@@ -341,8 +341,8 @@ export function ProjectTemplateSelectorNew({
       }
 
       // 创建项目(包含新增字段)
-      const { data: project, error: projectError } = await supabase
-        .from("projects")
+      const { data: project, error: projectError } = await (supabase
+        .from("projects") as any)
         .insert({
           ...projectData.project,
           description: createForm.description,
@@ -365,8 +365,8 @@ export function ProjectTemplateSelectorNew({
 
       // 创建任务
       for (const task of projectData.tasks) {
-        const { data: createdTask, error: taskError } = await supabase
-          .from("tasks")
+        const { data: createdTask, error: taskError } = await (supabase
+          .from("tasks") as any)
           .insert({
             project_id: project.id,
             name: task.name,

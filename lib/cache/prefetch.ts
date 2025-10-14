@@ -73,16 +73,16 @@ export const prefetchStrategies = {
       queryClient.prefetchQuery({
         queryKey: cacheKeys.projects.stats(projectId),
         queryFn: async () => {
-          const { data: tasks } = await supabase
-            .from('tasks')
+          const { data: tasks } = await (supabase
+            .from('tasks') as any)
             .select('status')
             .eq('project_id', projectId);
 
           const stats = {
             total: tasks?.length || 0,
-            completed: tasks?.filter(t => t.status === 'completed').length || 0,
-            inProgress: tasks?.filter(t => t.status === 'in_progress').length || 0,
-            todo: tasks?.filter(t => t.status === 'todo').length || 0,
+            completed: tasks?.filter((t: any) => t.status === 'completed').length || 0,
+            inProgress: tasks?.filter((t: any) => t.status === 'in_progress').length || 0,
+            todo: tasks?.filter((t: any) => t.status === 'todo').length || 0,
           };
 
           return stats;
@@ -96,8 +96,8 @@ export const prefetchStrategies = {
     await queryClient.prefetchQuery({
       queryKey: cacheKeys.kanban.data(projectId),
       queryFn: async () => {
-        let query = supabase
-          .from('tasks')
+        let query = (supabase
+          .from('tasks') as any)
           .select(`
             *,
             project:projects!inner (
@@ -123,7 +123,7 @@ export const prefetchStrategies = {
           on_hold: [],
         };
 
-        data?.forEach(task => {
+        data?.forEach((task: any) => {
           const status = task.status;
           if (status && columns[status]) {
             columns[status].push(task as TaskWithRelations);
