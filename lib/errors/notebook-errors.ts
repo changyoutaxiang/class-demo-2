@@ -187,12 +187,19 @@ export function shouldAutoRetry(error: NotebookError, retryCount: number): boole
   // 最多重试3次
   if (retryCount >= 3) return false;
 
-  // 只有网络错误和服务器错误才自动重试
-  return (
-    error.retryable &&
-    (error.type === NotebookErrorType.NETWORK ||
-     (error.type === NotebookErrorType.UNKNOWN && error.code && parseInt(error.code) >= 500))
-  );
+  // 不可重试的错误直接返回 false
+  if (!error.retryable) return false;
+
+  // 网络错误总是重试
+  if (error.type === NotebookErrorType.NETWORK) return true;
+
+  // 未知错误且是服务器错误(5xx)才重试
+  if (error.type === NotebookErrorType.UNKNOWN && error.code) {
+    const statusCode = parseInt(error.code, 10);
+    return !isNaN(statusCode) && statusCode >= 500;
+  }
+
+  return false;
 }
 
 /**
