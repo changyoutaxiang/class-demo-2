@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query/query-client';
 
 /**
- * 预加载笔记本数据的Hook
+ * 预加载笔记本数据的Hook（使用 TanStack Query prefetch）
  * 用于提前加载可能需要的笔记本数据，提升用户体验
  */
 export function usePreloadNotebook(notebookIds?: string[]) {
-  const fetchNotebook = useNotebookStore(state => state.fetchNotebook);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!notebookIds || notebookIds.length === 0) return;
@@ -14,8 +15,16 @@ export function usePreloadNotebook(notebookIds?: string[]) {
     // 使用requestIdleCallback在浏览器空闲时预加载
     const preloadNotebooks = () => {
       notebookIds.forEach(id => {
-        // 这个调用会被缓存，所以不会重复请求
-        fetchNotebook(id);
+        // TanStack Query 会自动处理缓存，不会重复请求
+        queryClient.prefetchQuery({
+          queryKey: queryKeys.notebooks.detail(id),
+          queryFn: async () => {
+            const response = await fetch(`/api/notebooks/${id}`);
+            if (!response.ok) throw new Error('Failed to fetch notebook');
+            return response.json();
+          },
+          staleTime: 60000, // 1分钟
+        });
       });
     };
 
@@ -27,7 +36,7 @@ export function usePreloadNotebook(notebookIds?: string[]) {
       const timeoutId = setTimeout(preloadNotebooks, 100);
       return () => clearTimeout(timeoutId);
     }
-  }, [notebookIds, fetchNotebook]);
+  }, [notebookIds, queryClient]);
 }
 
 /**
@@ -37,7 +46,7 @@ export function usePreloadAdjacentNotebooks(
   currentNotebookId: string | undefined,
   notebooks: Array<{ id: string }>
 ) {
-  const fetchNotebook = useNotebookStore(state => state.fetchNotebook);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!currentNotebookId || !notebooks.length) return;
@@ -57,14 +66,34 @@ export function usePreloadAdjacentNotebooks(
     // 使用requestIdleCallback延迟预加载
     if ('requestIdleCallback' in window) {
       const idleCallbackId = requestIdleCallback(() => {
-        adjacentIds.forEach(id => fetchNotebook(id));
+        adjacentIds.forEach(id => {
+          queryClient.prefetchQuery({
+            queryKey: queryKeys.notebooks.detail(id),
+            queryFn: async () => {
+              const response = await fetch(`/api/notebooks/${id}`);
+              if (!response.ok) throw new Error('Failed to fetch notebook');
+              return response.json();
+            },
+            staleTime: 60000,
+          });
+        });
       });
       return () => cancelIdleCallback(idleCallbackId);
     } else {
       const timeoutId = setTimeout(() => {
-        adjacentIds.forEach(id => fetchNotebook(id));
+        adjacentIds.forEach(id => {
+          queryClient.prefetchQuery({
+            queryKey: queryKeys.notebooks.detail(id),
+            queryFn: async () => {
+              const response = await fetch(`/api/notebooks/${id}`);
+              if (!response.ok) throw new Error('Failed to fetch notebook');
+              return response.json();
+            },
+            staleTime: 60000,
+          });
+        });
       }, 500);
       return () => clearTimeout(timeoutId);
     }
-  }, [currentNotebookId, notebooks, fetchNotebook]);
+  }, [currentNotebookId, notebooks, queryClient]);
 }

@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebooks } from '@/hooks/useNotebooks';
+import { useProjectStore } from '@/lib/stores/projectStore';
 
 interface ProjectGroup {
   id: string;
@@ -37,47 +38,17 @@ interface ProjectTreeProps {
 
 
 export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: ProjectTreeProps) {
-  const { notebooks } = useNotebookStore();
-  // 默认展开“收藏”和“全部笔记”
+  // 使用 TanStack Query hook
+  const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
+  const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
+
+  // 默认展开"收藏"和"全部笔记"
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['favorites', 'all']));
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
-  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
 
-  // 加载项目和项目组
+  // 加载项目和项目组（使用共享store）
   useEffect(() => {
-    async function loadData() {
-      setIsLoadingProjects(true);
-      try {
-        // 加载项目组
-        const groupsResponse = await fetch('/api/project-groups');
-        if (groupsResponse.ok) {
-          const groupsData = await groupsResponse.json();
-          const groups = groupsData.data?.groups || groupsData.groups || [];
-          console.log('📁 加载项目组:', groups);
-          setProjectGroups(groups);
-        } else {
-          console.error('❌ 加载项目组失败:', groupsResponse.status);
-        }
-
-        // 加载项目
-        const projectsResponse = await fetch('/api/projects');
-        if (projectsResponse.ok) {
-          const projectsData = await projectsResponse.json();
-          const projects = projectsData.data?.projects || projectsData.projects || [];
-          console.log('📂 加载项目:', projects);
-          setProjects(projects);
-        } else {
-          console.error('❌ 加载项目失败:', projectsResponse.status);
-        }
-      } catch (error) {
-        console.error('加载数据失败:', error);
-      } finally {
-        setIsLoadingProjects(false);
-      }
-    }
-    loadData();
-  }, []);
+    fetchAll();
+  }, [fetchAll]);
 
   // 计算各个分类的笔记数量（排除已归档的）
   const activeNotebooks = notebooks.filter(n => !n.is_archived);

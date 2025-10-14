@@ -3,6 +3,7 @@ import "./globals.css";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TimezoneProvider } from "@/components/providers/timezone-provider";
+import { QueryProvider } from "@/components/providers/query-provider";
 import AuthProvider from "@/components/auth/auth-provider";
 import { Suspense } from "react";
 
@@ -46,21 +47,23 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <body className="font-sans antialiased">
         {/* 时区提供者：自动检测并设置用户时区 */}
         <TimezoneProvider />
-        <ThemeProvider>
-          <AuthProvider>
-            {/* ✅ 性能优化：Suspense fallback使用固定高度，减少CLS */}
-            <Suspense fallback={
-              <div className="h-screen flex items-center justify-center bg-[#0f172a]">
-                <div className="text-white flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm">加载中...</span>
+        <QueryProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              {/* ✅ 性能优化：Suspense fallback使用固定高度，减少CLS */}
+              <Suspense fallback={
+                <div className="h-screen flex items-center justify-center bg-[#0f172a]">
+                  <div className="text-white flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    <span className="text-sm">加载中...</span>
+                  </div>
                 </div>
-              </div>
-            }>
-              {children}
-            </Suspense>
-          </AuthProvider>
-        </ThemeProvider>
+              }>
+                {children}
+              </Suspense>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryProvider>
         <Toaster
           theme="dark"
           position="top-right"

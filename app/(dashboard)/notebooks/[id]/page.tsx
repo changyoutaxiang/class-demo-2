@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useNotebookStore } from '@/store/notebookStore';
+import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TiptapEditor } from '@/components/notebook/TiptapEditor';
@@ -25,7 +25,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { NotebookType } from '@/types/notebook';
-import { cn } from '@/lib/utils';
 import { gradientSaveButtonStyles } from '@/lib/styles/button-styles';
 import { RelatedNotebooks } from '@/components/notebook/RelatedNotebooks';
 import { TagsManager } from '@/components/notebook/TagsManager';
@@ -40,24 +39,22 @@ export default function NotebookEditPage() {
   const router = useRouter();
   const id = params.id as string;
 
-  const { currentNotebook, fetchNotebook, updateNotebook, isLoading } =
-    useNotebookStore();
+  // 使用 TanStack Query hooks
+  const { data: currentNotebook, isLoading: isLoadingNotebook } = useNotebook(id);
+  const { updateMutation } = useNotebookMutations();
+
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [type, setType] = useState<NotebookType>('project_overview');
   const [isSaving, setIsSaving] = useState(false);
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
   const [polishDialogOpen, setPolishDialogOpen] = useState(false);
   const [showTagsManager, setShowTagsManager] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
-  const titleGenerateTimeoutRef = useRef<NodeJS.Timeout>();
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
 
-  useEffect(() => {
-    fetchNotebook(id);
-  }, [id, fetchNotebook]);
+  // TanStack Query 自动加载笔记（useNotebook hook）
 
   useEffect(() => {
     if (currentNotebook) {
@@ -68,24 +65,29 @@ export default function NotebookEditPage() {
   }, [currentNotebook]);
 
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!currentNotebook || isSaving) return;
 
     setIsSaving(true);
-    try {
-      await updateNotebook(id, {
-        title,
-        content,
-        type,
-      });
-      setSavedIndicator(true);
-      setTimeout(() => setSavedIndicator(false), 2000);
-      toast.success('记事本已保存');
-    } catch {
-      toast.error('保存失败，请重试');
-    } finally {
-      setIsSaving(false);
-    }
+    updateMutation.mutate(
+      {
+        id,
+        data: { title, content, type }
+      },
+      {
+        onSuccess: () => {
+          setIsSaving(false);
+          setSavedIndicator(true);
+          setTimeout(() => setSavedIndicator(false), 2000);
+          toast.success('保存成功');
+        },
+        onError: (error) => {
+          setIsSaving(false);
+          console.error('保存失败:', error);
+          toast.error('保存失败');
+        }
+      }
+    );
   };
 
   const handleAutoSave = (value: string) => {
@@ -97,33 +99,17 @@ export default function NotebookEditPage() {
     }
 
     // 增加防抖时间到3秒，减少API调用频率
-    saveTimeoutRef.current = setTimeout(async () => {
+    saveTimeoutRef.current = setTimeout(() => {
       if (currentNotebook && value !== currentNotebook.content) {
-        try {
-          await updateNotebook(id, { content: value });
-          setSavedIndicator(true);
-          setTimeout(() => setSavedIndicator(false), 2000);
-        } catch (error) {
-          console.error('Auto-save failed:', error);
-        }
+        updateMutation.mutate({
+          id,
+          data: { content: value }
+        });
       }
     }, 3000);
-
-    // 如果标题为空且内容足够长，自动生成标题
-    if ((!title || title === '无标题') && value.length > 50) {
-      // 清除之前的标题生成定时器
-      if (titleGenerateTimeoutRef.current) {
-        clearTimeout(titleGenerateTimeoutRef.current);
-      }
-
-      // 延迟3秒后自动生成标题
-      titleGenerateTimeoutRef.current = setTimeout(() => {
-        handleGenerateTitle(value);
-      }, 3000);
-    }
   };
 
-  // AI生成标题
+  // AI生成标题（使用 TanStack Query mutation）
   const handleGenerateTitle = async (contentForTitle?: string) => {
     const textContent = contentForTitle || content;
     if (!textContent || textContent.trim().length < 10) {
@@ -131,7 +117,6 @@ export default function NotebookEditPage() {
       return;
     }
 
-    setIsGeneratingTitle(true);
     try {
       const response = await fetch('/api/ai/generate-title', {
         method: 'POST',
@@ -150,14 +135,22 @@ export default function NotebookEditPage() {
       }
 
       setTitle(data.title);
-      // 保存新标题
-      await updateNotebook(id, { title: data.title });
-      toast.success('已生成标题');
+      // 使用 TanStack Query mutation 保存新标题
+      updateMutation.mutate(
+        { id, data: { title: data.title } },
+        {
+          onSuccess: () => {
+            toast.success('已生成标题');
+          },
+          onError: (error) => {
+            console.error('保存标题失败:', error);
+            toast.error('保存标题失败');
+          }
+        }
+      );
     } catch (error) {
       console.error('Generate title error:', error);
       toast.error('AI生成标题失败');
-    } finally {
-      setIsGeneratingTitle(false);
     }
   };
 
@@ -168,15 +161,20 @@ export default function NotebookEditPage() {
     toast.success('文本润色完成');
   };
 
-  // 处理标签更改
+  // 处理标签更改（使用 TanStack Query mutation）
   const handleTagsChange = async (newTags: string[]) => {
-    try {
-      await updateNotebook(id, { tags: newTags });
-      toast.success('标签已更新');
-    } catch (error) {
-      console.error('Update tags error:', error);
-      toast.error('标签更新失败');
-    }
+    updateMutation.mutate(
+      { id, data: { tags: newTags } },
+      {
+        onSuccess: () => {
+          toast.success('标签已更新');
+        },
+        onError: (error) => {
+          console.error('Update tags error:', error);
+          toast.error('标签更新失败');
+        }
+      }
+    );
   };
 
   const typeOptions: { value: NotebookType; label: string }[] = [
@@ -191,7 +189,7 @@ export default function NotebookEditPage() {
     { value: 'progress_report', label: '进度报告' },
   ];
 
-  if (isLoading && !currentNotebook) {
+  if (isLoadingNotebook && !currentNotebook) {
     return (
       <div className="min-h-screen bg-background">
         {/* 骨架屏 - 提供更好的加载体验 */}
@@ -248,12 +246,12 @@ export default function NotebookEditPage() {
                 <ArrowLeft className="h-5 w-5" />
               </Button>
 
-              {/* 类型选择器 - 更简洁 */}
+              {/* 类型选择器 - 使用 TanStack Query mutation */}
               <Select
                 value={type}
                 onValueChange={(value) => {
                   setType(value as NotebookType);
-                  updateNotebook(id, { type: value as NotebookType });
+                  updateMutation.mutate({ id, data: { type: value as NotebookType } });
                 }}
               >
                 <SelectTrigger className="w-28 h-8 text-sm">
@@ -297,21 +295,21 @@ export default function NotebookEditPage() {
 
       {/* 编辑区域 - 类似Notion的设计 */}
       <div className="max-w-4xl mx-auto px-6 py-8">
-        {/* 标题编辑 */}
+        {/* 标题编辑 - 使用 TanStack Query mutation */}
         {isEditingTitle ? (
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => {
               if (title !== currentNotebook.title) {
-                updateNotebook(id, { title });
+                updateMutation.mutate({ id, data: { title } });
               }
               setIsEditingTitle(false);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 if (title !== currentNotebook.title) {
-                  updateNotebook(id, { title });
+                  updateMutation.mutate({ id, data: { title } });
                 }
                 setIsEditingTitle(false);
               }
