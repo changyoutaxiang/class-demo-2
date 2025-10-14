@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import ProjectCardNeo from '@/components/projects/project-card-neo';
-import type { ProjectCardSummary } from '@/components/projects/project-card-neo/types';
+import ProjectCardNeo, { type ProjectCardSummary } from '@/components/projects/project-card-neo';
 
 /**
  * OKR 交互测试页面
@@ -16,10 +15,17 @@ export default function TestOKRPage() {
     isFeatured: false,
     priority: 'high',
     status: 'in_progress',
-    progress: 45,
+    progress: {
+      timeProgress: 45,
+      taskProgress: 60,
+      taskCompleted: 3,
+      taskTotal: 5,
+      budgetUsed: 5000,
+      budgetTotal: 10000
+    },
     inProgressTasks: [
-      { id: 'task-1', name: '测试任务1', href: '#' },
-      { id: 'task-2', name: '测试任务2', href: '#' }
+      { id: 'task-1', title: '测试任务1', status: 'in_progress', url: '#' },
+      { id: 'task-2', title: '测试任务2', status: 'in_progress', url: '#' }
     ],
     risks: [],
     documents: [],
