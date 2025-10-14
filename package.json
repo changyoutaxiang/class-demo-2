@@ -25,6 +25,7 @@
     "setup-storage": "npx tsx --env-file=.env.local scripts/setup-storage.ts",
     "test:ai-api": "tsx --env-file=.env.local test-ai-conversation-api.ts",
     "test:api-perf": "tsx --env-file=.env.local scripts/test-api-performance.ts",
+    "benchmark": "tsx scripts/performance-benchmark.ts",
     "create-test-user": "tsx --env-file=.env.local create-test-user.ts",
     "generate-embeddings": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts",
     "embedding-stats": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts --stats"
