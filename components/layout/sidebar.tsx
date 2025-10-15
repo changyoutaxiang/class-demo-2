@@ -13,6 +13,7 @@ import {
   Sparkles,
   Briefcase,
   Network,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -35,6 +36,7 @@ interface NavItem {
 const MAIN_NAVIGATION: NavItem[] = [
   { name: "工作台", href: "/workspace", icon: Briefcase },
   { name: "项目管理", href: "/projects", icon: FolderOpen },
+  { name: "统计视图", href: "/stats", icon: BarChart3 },
   { name: "记事本", href: "/notebooks", icon: BookOpen },
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
   { name: "看板视图", href: "/kanban", icon: Kanban },
