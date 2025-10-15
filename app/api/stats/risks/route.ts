@@ -58,11 +58,21 @@ export async function GET(req: NextRequest) {
     }
 
     // 5. 调用数据库函数获取风险项目
+    console.log('Calling get_risk_projects with params:', params)
     const { data, error } = await supabase.rpc('get_risk_projects', params)
 
     if (error) {
       console.error('Risk projects error:', error)
-      throw error
+      console.error('Error details:', JSON.stringify(error, null, 2))
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Failed to fetch risk statistics',
+          details: error.message || error.hint || 'Database function error',
+          dbError: error
+        },
+        { status: 500 }
+      )
     }
 
     // 6. 处理返回数据（函数返回 JSON 类型）
@@ -103,11 +113,13 @@ export async function GET(req: NextRequest) {
 
   } catch (error) {
     console.error('API /stats/risks error:', error)
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
       {
         success: false,
         error: 'Failed to fetch risk statistics',
-        details: error instanceof Error ? error.message : 'Unknown error'
+        details: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
       },
       { status: 500 }
     )
