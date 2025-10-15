@@ -43,7 +43,7 @@ export function DraggableTask({ task, onUpdate }: DraggableTaskProps) {
       style={style}
       {...listeners}
       {...attributes}
-      className="cursor-grab active:cursor-grabbing"
+      className="mb-4 break-inside-avoid w-full cursor-grab active:cursor-grabbing"
     >
       <MatrixTaskCard
         task={task}

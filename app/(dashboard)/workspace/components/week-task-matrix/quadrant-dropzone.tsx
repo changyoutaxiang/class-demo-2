@@ -84,12 +84,14 @@ export function QuadrantDropzone({
       </h3>
       <p className="text-xs text-gray-500 mb-3">{description}</p>
 
-      {/* 任务列表 */}
-      <div className="space-y-2 min-h-[100px]">
+      {/* 任务列表 - 响应式双列瀑布布局 */}
+      <div className="columns-1 lg:columns-2 gap-4 min-h-[100px]">
         {tasks.length === 0 ? (
-          <p className="text-center py-8 text-sm text-gray-400">
-            {isOver ? '释放以放置任务' : '暂无任务'}
-          </p>
+          <div className="col-span-full flex items-center justify-center py-8">
+            <p className="text-center text-sm text-gray-400">
+              {isOver ? '释放以放置任务' : '暂无任务'}
+            </p>
+          </div>
         ) : (
           tasks.map((task: any) => <DraggableTask key={task.id} task={task} onUpdate={onUpdate} />)
         )}
