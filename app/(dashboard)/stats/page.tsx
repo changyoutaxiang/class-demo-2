@@ -103,6 +103,11 @@ export default function StatsPage() {
         fetch(`/api/stats/projects?${params}&limit=20`)
       ])
 
+      // 检查响应状态
+      if (!overviewRes.ok || !resourceRes.ok || !riskRes.ok || !projectRes.ok) {
+        throw new Error('API 请求失败')
+      }
+
       const [overview, resources, risks, projects] = await Promise.all([
         overviewRes.json(),
         resourceRes.json(),
@@ -110,10 +115,11 @@ export default function StatsPage() {
         projectRes.json()
       ])
 
-      setOverviewData(overview.data)
-      setResourceData(resources.data)
-      setRiskData(risks.data)
-      setProjectData(projects.data)
+      // 数据验证和默认值处理
+      setOverviewData(overview.data || null)
+      setResourceData(Array.isArray(resources.data) ? resources.data : [])
+      setRiskData(Array.isArray(risks.data) ? risks.data : [])
+      setProjectData(Array.isArray(projects.data) ? projects.data : [])
 
     } catch (err) {
       console.error('Failed to load stats:', err)
