@@ -160,7 +160,10 @@ export function useModels(params?: {
 /**
  * 获取配置历史
  */
-export function useHistory(featureKey: string | null) {
+export function useHistory(
+  featureKey: string | null,
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: aiConfigKeys.history(featureKey || ''),
     queryFn: async () => {
@@ -175,7 +178,7 @@ export function useHistory(featureKey: string | null) {
       const data = await response.json();
       return data.history as AIConfigHistoryRecord[];
     },
-    enabled: !!featureKey,
+    enabled: options?.enabled !== undefined ? options.enabled : !!featureKey,
     staleTime: 1 * 60 * 1000, // 1 分钟
   });
 }

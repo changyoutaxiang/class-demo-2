@@ -25,6 +25,8 @@ import { useToast } from '@/hooks/use-toast';
 import { ModelTab } from './tabs/model-tab';
 import { PromptsTab } from './tabs/prompts-tab';
 import { ParametersTab } from './tabs/parameters-tab';
+import { TestLabTab } from './tabs/test-lab-tab';
+import { HistoryDrawer } from './history-drawer';
 
 interface ConfigWorkbenchProps {
   feature: AIFeatureConfigWithModels;
@@ -41,6 +43,7 @@ export function ConfigWorkbench({ feature, models, onUpdate }: ConfigWorkbenchPr
   const [activeTab, setActiveTab] = useState<TabValue>('model');
   const [hasChanges, setHasChanges] = useState(false);
   const [localConfig, setLocalConfig] = useState(feature);
+  const [showHistory, setShowHistory] = useState(false);
 
   const updateMutation = useUpdateFeature();
   const { toast } = useToast();
@@ -97,6 +100,7 @@ export function ConfigWorkbench({ feature, models, onUpdate }: ConfigWorkbenchPr
         isSaving={updateMutation.isPending}
         onSave={handleSave}
         onReset={handleReset}
+        onShowHistory={() => setShowHistory(true)}
       />
 
       {/* 标签页导航 */}
@@ -163,15 +167,25 @@ export function ConfigWorkbench({ feature, models, onUpdate }: ConfigWorkbenchPr
           </TabsContent>
 
           <TabsContent value="test" className="mt-0 h-full">
-            <div className="p-6">
-              <p className="text-sm text-muted-foreground">测试实验室内容(待 M4 实现)</p>
-            </div>
+            <TestLabTab config={localConfig} />
           </TabsContent>
         </div>
       </Tabs>
 
       {/* 底部信息栏 */}
       <WorkbenchFooter feature={feature} hasChanges={hasChanges} />
+
+      {/* 历史版本抽屉 */}
+      <HistoryDrawer
+        featureKey={feature.feature_key}
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        onRollback={(version) => {
+          // 回滚成功后重新获取数据
+          setHasChanges(false);
+          onUpdate?.(feature);
+        }}
+      />
     </div>
   );
 }
@@ -185,12 +199,14 @@ function WorkbenchToolbar({
   isSaving,
   onSave,
   onReset,
+  onShowHistory,
 }: {
   feature: AIFeatureConfigWithModels;
   hasChanges: boolean;
   isSaving: boolean;
   onSave: () => void;
   onReset: () => void;
+  onShowHistory: () => void;
 }) {
   return (
     <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800/50">
@@ -229,6 +245,7 @@ function WorkbenchToolbar({
           variant="ghost"
           size="sm"
           className="gap-2"
+          onClick={onShowHistory}
         >
           <History className="h-4 w-4" />
           历史
