@@ -178,10 +178,21 @@ export const usePlannerStore = create<PlannerStore>()(
         // 删除任务
         const newTasks = result.tasks.filter((_, index) => index !== taskIndex);
 
-        // 同时清理该任务的编辑记录
+        // 重新索引editedTasks,避免索引错位
         const { editedTasks } = get();
-        const newEditedTasks = { ...editedTasks };
-        delete newEditedTasks[taskIndex];
+        const newEditedTasks: Record<number, Partial<TaskInfo>> = {};
+
+        Object.entries(editedTasks).forEach(([key, value]) => {
+          const oldIndex = parseInt(key, 10);
+          if (oldIndex < taskIndex) {
+            // 删除位置之前的任务索引不变
+            newEditedTasks[oldIndex] = value;
+          } else if (oldIndex > taskIndex) {
+            // 删除位置之后的任务索引减1
+            newEditedTasks[oldIndex - 1] = value;
+          }
+          // oldIndex === taskIndex 的编辑直接丢弃
+        });
 
         set({
           result: { ...result, tasks: newTasks },
