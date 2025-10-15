@@ -127,7 +127,7 @@ export const usePlannerStore = create<PlannerStore>()(
           isLoading: false,
           error: null,
           editedProject: null,
-          editedTasks: new Map(),
+          editedTasks: {},  // 使用空对象代替Map
         });
       },
 
