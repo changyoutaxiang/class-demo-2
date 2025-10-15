@@ -65,8 +65,24 @@ export async function GET(req: NextRequest) {
       throw error
     }
 
-    // 6. 统计风险等级分布
-    const riskData = data || []
+    // 6. 处理返回数据（函数返回 JSON 类型）
+    let riskData = data || []
+
+    // 如果返回的是单个 JSON 字符串，尝试解析
+    if (Array.isArray(data) && data.length === 1 && typeof data[0] === 'string') {
+      try {
+        riskData = JSON.parse(data[0])
+      } catch (e) {
+        console.error('Failed to parse risk JSON:', e)
+      }
+    }
+
+    // 确保返回数组
+    if (!Array.isArray(riskData)) {
+      riskData = []
+    }
+
+    // 7. 统计风险等级分布
     const distribution = {
       critical: riskData.filter((p: any) => p.risk_level === 'critical').length,
       high: riskData.filter((p: any) => p.risk_level === 'high').length,
@@ -74,7 +90,7 @@ export async function GET(req: NextRequest) {
       low: riskData.filter((p: any) => p.risk_level === 'low').length
     }
 
-    // 7. 返回风险统计数据
+    // 8. 返回风险统计数据
     return NextResponse.json({
       success: true,
       data: riskData,

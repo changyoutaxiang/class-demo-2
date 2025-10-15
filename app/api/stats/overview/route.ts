@@ -84,9 +84,12 @@ export async function GET(req: NextRequest) {
     }
 
     // 5. 返回统计数据
+    // 注意：Supabase RPC 函数可能返回数组，需要提取第一个元素
+    const statsData = Array.isArray(data) ? (data[0] || {}) : (data || {})
+
     return NextResponse.json({
       success: true,
-      data: data || {},
+      data: statsData,
       filters: {
         categoryIds,
         fromDate: fromDate || 'last_30_days',

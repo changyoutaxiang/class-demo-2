@@ -26,9 +26,26 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. 返回资源统计数据
+    // 注意：函数返回 JSON 类型，Supabase 可能包装成数组
+    let resourceData = data || []
+
+    // 如果返回的是单个 JSON 对象而不是数组，尝试解析
+    if (Array.isArray(data) && data.length === 1 && typeof data[0] === 'string') {
+      try {
+        resourceData = JSON.parse(data[0])
+      } catch (e) {
+        console.error('Failed to parse resource JSON:', e)
+      }
+    }
+
+    // 确保返回数组
+    if (!Array.isArray(resourceData)) {
+      resourceData = []
+    }
+
     return NextResponse.json({
       success: true,
-      data: data || []
+      data: resourceData
     })
 
   } catch (error) {
