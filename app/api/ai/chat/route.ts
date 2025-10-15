@@ -1,62 +1,102 @@
-import { NextRequest, NextResponse } from "next/server";
-import { openRouterService } from "@/lib/openrouter/service";
-import { aiChatSchema } from '@/lib/validations/api';
-import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { callAIFeature } from '@/lib/ai/ai-config-helper';
+import {
+  ChatRequestSchema,
+  ChatApiResponseSchema,
+  safeParse,
+} from '@/lib/validations/ai-features';
 
-export const POST = withValidation(
-  async (req: NextRequest, { body }: { body?: any }) => {
-    try {
-      const { message, context, model_type } = body;
+/**
+ * AI 聊天 API
+ * 使用配置系统统一管理提示词和模型选择
+ */
+export async function POST(req: NextRequest) {
+  try {
+    // 0. 用户认证（安全检查）
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-      // 处理自然语言
-      const result = await openRouterService.processNaturalLanguage(message);
-
-      // 根据意图生成响应
-      let response = "";
-      let action = null;
-
-      switch (result.intent) {
-        case "create_task":
-          response = "我帮你创建任务。请提供任务的详细信息，包括名称、描述和优先级。";
-          action = result.action;
-          break;
-
-        case "update_task":
-          response = "我将帮你更新任务。请告诉我要更新哪个任务的哪些信息。";
-          action = result.action;
-          break;
-
-        case "query_status":
-          response = "我正在查询项目状态...";
-          action = result.action;
-          break;
-
-        case "generate_report":
-          response = "我将为你生成报告。正在分析项目数据...";
-          action = result.action;
-          break;
-
-        default:
-          if (result.clarification_needed) {
-            response = result.clarification_question || "请提供更多信息，以便我能更好地帮助你。";
-          } else {
-            response = "我理解你的请求。让我来帮你处理。";
-          }
-      }
-
-      return createSuccessResponse({
-        response,
-        action,
-        intent: result.intent,
-        confidence: result.confidence,
-        model_type
-      });
-    } catch (error) {
-      console.error("Chat API error:", error);
-      return createErrorResponse("处理请求时出现错误", 500);
+    if (authError || !user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
+      );
     }
-  },
-  {
-    body: aiChatSchema
+
+    // 1. 解析请求体
+    const body = await req.json();
+
+    // 2. 验证请求数据
+    const validationResult = safeParse(ChatRequestSchema, body);
+    if (!validationResult.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `请求数据验证失败: ${validationResult.error}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const { message, conversationHistory, context } = validationResult.data;
+
+    // 3. 准备模板变量
+    const variables: Record<string, unknown> = {
+      message,
+      conversationHistory: conversationHistory
+        ? conversationHistory
+            .map((msg) => `${msg.role}: ${msg.content}`)
+            .join('\n')
+        : null,
+    };
+
+    // 添加额外的上下文信息（如果有）
+    if (context) {
+      Object.assign(variables, context);
+    }
+
+    // 4. 调用 AI 功能（使用配置系统）
+    const result = await callAIFeature<string>({
+      featureKey: 'chat',
+      variables,
+    });
+
+    if (!result.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: result.error,
+        },
+        { status: 500 }
+      );
+    }
+
+    // 5. 返回响应
+    const response = ChatApiResponseSchema.parse({
+      success: true,
+      data: {
+        reply: result.data,
+        timestamp: new Date().toISOString(),
+        metadata: {
+          modelUsed: result.metadata.modelUsed,
+          tokensUsed: result.metadata.tokensUsed,
+        },
+      },
+    });
+
+    return NextResponse.json(response);
+  } catch (error) {
+    console.error('Chat API error:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : '处理请求时出现错误',
+      },
+      { status: 500 }
+    );
   }
-);
+}
