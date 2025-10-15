@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Send, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileInputBarProps {
-  onSendMessage: (message: string) => void;
+  value: string;
+  onChange: (value: string) => void;
+  onSendMessage: () => void;
   disabled?: boolean;
   isLoading?: boolean;
   placeholder?: string;
@@ -14,9 +16,9 @@ interface MobileInputBarProps {
 }
 
 /**
- * 移动端输入栏组件
+ * 移动端输入栏组件(受控组件)
  *
- * 功能：
+ * 功能:
  * - 支持多行文本输入
  * - 自动调整输入框高度
  * - 发送按钮状态管理
@@ -25,21 +27,26 @@ interface MobileInputBarProps {
  *
  * @example
  * ```tsx
+ * const [value, setValue] = useState('');
+ *
  * <MobileInputBar
- *   onSendMessage={(msg) => handleSend(msg)}
+ *   value={value}
+ *   onChange={setValue}
+ *   onSendMessage={() => handleSend()}
  *   isLoading={aiIsProcessing}
  *   placeholder="输入消息..."
  * />
  * ```
  */
 export function MobileInputBar({
+  value,
+  onChange,
   onSendMessage,
   disabled = false,
   isLoading = false,
   placeholder = "输入消息...",
   className,
 }: MobileInputBarProps) {
-  const [inputValue, setInputValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // 自动调整输入框高度
@@ -49,23 +56,17 @@ export function MobileInputBar({
 
     textarea.style.height = "auto";
     textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
-  }, [inputValue]);
+  }, [value]);
 
   // 发送消息处理
   const handleSend = () => {
-    const trimmedValue = inputValue.trim();
+    const trimmedValue = value.trim();
     if (!trimmedValue || disabled || isLoading) return;
 
-    onSendMessage(trimmedValue);
-    setInputValue("");
-
-    // 重置输入框高度
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-    }
+    onSendMessage();
   };
 
-  // 键盘 Enter 发送（移动端通常通过按钮发送）
+  // 键盘 Enter 发送(移动端通常通过按钮发送)
   const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -73,7 +74,7 @@ export function MobileInputBar({
     }
   };
 
-  const canSend = inputValue.trim().length > 0 && !disabled && !isLoading;
+  const canSend = value.trim().length > 0 && !disabled && !isLoading;
 
   return (
     <div
@@ -82,8 +83,8 @@ export function MobileInputBar({
       {/* 多行文本输入框 */}
       <textarea
         ref={textareaRef}
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         onKeyPress={handleKeyPress}
         placeholder={placeholder}
         disabled={disabled || isLoading}
@@ -103,9 +104,9 @@ export function MobileInputBar({
         aria-label={isLoading ? "AI 正在思考" : "发送消息"}
       >
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
         ) : (
-          <Send className="h-5 w-5" />
+          <Send className="h-5 w-5" aria-hidden="true" />
         )}
       </Button>
     </div>
