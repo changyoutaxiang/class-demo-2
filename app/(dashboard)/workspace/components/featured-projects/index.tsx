@@ -343,6 +343,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                   data={summary}
                   onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                   onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                  onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
                   onAddTask={() => handleCreateTask(project.id)}
                   onToggleFeatured={() => {
                     void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
