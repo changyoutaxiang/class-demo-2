@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Zap, AlertCircle } from 'lucide-react';
+import { fetchPlannerAPI } from '@/lib/utils/fetch-with-retry';
 import {
   Select,
   SelectContent,
@@ -83,8 +84,20 @@ ${formData.team ? `团队情况: ${formData.team}` : ''}
     // 开始生成
     startGeneration();
 
-    // TODO: 调用API生成项目计划
-    console.log('[OneShotPanel] 一次性输入已提交,等待API实现');
+    try {
+      // 调用API生成项目计划（一次性模式不需要澄清，带重试机制）
+      const plannerResponse = await fetchPlannerAPI('generate', {
+        userInput: fullContent,
+        conversationHistory: [], // 一次性模式没有对话历史
+        clarifyingAnswers: [],   // 一次性模式没有澄清问题
+      });
+
+      // 保存生成的项目计划
+      setResult(plannerResponse);
+    } catch (error) {
+      console.error('生成项目计划失败:', error);
+      setError(error instanceof Error ? error.message : '生成项目计划失败');
+    }
   };
 
   // 初始输入阶段

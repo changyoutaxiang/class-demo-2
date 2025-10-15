@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Send, Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ConversationView } from './ConversationView';
+import { fetchPlannerAPI } from '@/lib/utils/fetch-with-retry';
 
 /**
  * 引导式输入面板
@@ -35,6 +36,9 @@ export function GuidedPanel() {
     skipQuestion,
     startGeneration,
     setError,
+    setClarifyingQuestions,
+    setResult,
+    setStage,
   } = usePlannerStore();
 
   const canGenerate = useCanGenerate();
@@ -53,18 +57,45 @@ export function GuidedPanel() {
       return;
     }
 
+    const userInput = inputText.trim();
+
     // 添加用户消息到对话历史
     addMessage({
       role: 'user',
-      content: inputText.trim(),
+      content: userInput,
       timestamp: new Date().toISOString(),
     });
 
     setInputText('');
+    setStage('clarifying');
 
-    // TODO: 调用API获取澄清问题
-    // 这里先模拟,等Phase 3实现API后替换
-    console.log('[GuidedPanel] 初始输入已提交,等待API实现');
+    try {
+      // 调用API获取澄清问题（带重试机制）
+      const data = await fetchPlannerAPI('clarify', {
+        userInput,
+        conversationHistory: conversation.map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        })),
+      });
+
+      // 添加AI生成的澄清问题
+      setClarifyingQuestions(data.questions);
+
+      const questionsText = data.questions
+        .map((q: any, i: number) => `${i + 1}. ${q.question}`)
+        .join('\n\n');
+
+      addMessage({
+        role: 'assistant',
+        content: `我有一些问题想了解更多细节:\n\n${questionsText}\n\n请逐个回答这些问题,或点击"跳过"按钮。`,
+        timestamp: new Date().toISOString(),
+        metadata: { questionRound: currentRound },
+      });
+    } catch (error) {
+      console.error('获取澄清问题失败:', error);
+      setError(error instanceof Error ? error.message : '获取澄清问题失败');
+    }
   };
 
   // 处理问题回答
@@ -90,8 +121,46 @@ export function GuidedPanel() {
   // 处理生成项目
   const handleGenerate = async () => {
     startGeneration();
-    // TODO: 调用API生成项目计划
-    console.log('[GuidedPanel] 开始生成项目计划,等待API实现');
+
+    try {
+      // 获取用户的初始输入（对话历史中的第一条用户消息）
+      const initialUserMessage = conversation.find((msg) => msg.role === 'user');
+      if (!initialUserMessage) {
+        throw new Error('找不到初始项目描述');
+      }
+
+      // 构建澄清问题的回答历史
+      const clarifyingAnswers = clarifyingQuestions.map((q, index) => {
+        // 从对话历史中找到对应的回答
+        const answerMessage = conversation.find(
+          (msg) =>
+            msg.role === 'user' &&
+            msg.content !== initialUserMessage.content &&
+            msg.metadata?.questionRound === Math.floor(index / clarifyingQuestions.length) * currentRound
+        );
+
+        return {
+          question: q.question,
+          answer: answerMessage?.content || '（未回答）',
+        };
+      });
+
+      // 调用API生成项目计划（带重试机制）
+      const plannerResponse = await fetchPlannerAPI('generate', {
+        userInput: initialUserMessage.content,
+        conversationHistory: conversation.map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        })),
+        clarifyingAnswers,
+      });
+
+      // 保存生成的项目计划
+      setResult(plannerResponse);
+    } catch (error) {
+      console.error('生成项目计划失败:', error);
+      setError(error instanceof Error ? error.message : '生成项目计划失败');
+    }
   };
 
   // 渲染不同阶段的内容
