@@ -51,7 +51,6 @@ export function PromptsTab({ config, onChange }: PromptsTabProps) {
     toast({
       title: '更改已应用',
       description: '提示词更改已暂存,请点击保存按钮持久化',
-      duration: 2000,
     });
   };
 

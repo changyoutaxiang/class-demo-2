@@ -176,13 +176,13 @@ export function ModelTab({ config, models, onChange }: ModelTabProps) {
             if (value === 'none') {
               onChange({
                 fallback_model_id: null,
-                fallback_model: null,
+                fallback_model: undefined,
               });
             } else {
               const fallbackModel = models.find(m => m.id === value);
               onChange({
                 fallback_model_id: value,
-                fallback_model: fallbackModel || null,
+                fallback_model: fallbackModel,
               });
             }
           }}
