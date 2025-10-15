@@ -47,15 +47,6 @@ export async function GET(req: NextRequest) {
       throw err
     }
 
-    // 4. 构建函数参数 (使用验证后的数据)
-    const params: Record<string, any> = {
-      p_user_id: user.id,
-      p_min_risk_level: validatedParams.min_level
-    }
-
-    if (validatedParams.category && validatedParams.category.length > 0) {
-      params.p_project_group_ids = validatedParams.category
-    }
 
     // 5. 直接查询项目数据（绕过有问题的视图）
     let query = supabase
@@ -166,13 +157,11 @@ export async function GET(req: NextRequest) {
 
   } catch (error) {
     console.error('API /stats/risks error:', error)
-    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
       {
         success: false,
         error: 'Failed to fetch risk statistics',
-        details: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined
+        details: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }
     )
