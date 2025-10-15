@@ -949,6 +949,7 @@ function ProjectsContent() {
                               data={summary}
                               onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                               onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                              onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
                               onToggleFeatured={() =>
                                 void handleToggleFeatured(project.id, !project.is_featured)
                               }

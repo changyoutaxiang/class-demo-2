@@ -24,6 +24,7 @@ import {
   Trophy,
   Circle,
   CheckCircle2,
+  Presentation,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export interface ProjectCardQuickActions {
   onAIChat?: () => void;
   onViewNotebook?: () => void;
   onGenerateReport?: () => void;
+  onViewSandbox?: () => void; // 新增：项目沙盘
   onToggleFeatured?: () => void;
   onToggleCategoryPinned?: () => void;  // 新增：切换Category固定状态
   onEdit?: () => void;
@@ -222,6 +224,7 @@ const Header = memo(function Header({
     onAIChat,
     onViewNotebook,
     onGenerateReport,
+    onViewSandbox,
     onToggleFeatured,
     onToggleCategoryPinned,
     onEdit,
@@ -256,8 +259,13 @@ const Header = memo(function Header({
         label: "生成周报",
         handler: onGenerateReport,
       },
+      {
+        icon: <Presentation className="h-4 w-4" />,
+        label: "项目沙盘",
+        handler: onViewSandbox,
+      },
     ].filter((item) => Boolean(item.handler)),
-    [onAddTask, onViewDashboard, onAIChat, onViewNotebook, onGenerateReport]
+    [onAddTask, onViewDashboard, onAIChat, onViewNotebook, onGenerateReport, onViewSandbox]
   );
 
   return (
