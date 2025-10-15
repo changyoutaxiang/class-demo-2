@@ -274,6 +274,18 @@ function ProjectsContent() {
     loadExpandedState();
     loadData();
   }, [loadData, loadExpandedState, initialize]); // ✅ 依赖稳定的函数引用
+
+  // 处理 view=sandbox 参数，自动跳转到第一个项目的沙盘
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get('view') === 'sandbox' && projects.length > 0 && !isLoading) {
+      // 跳转到第一个非归档项目的沙盘
+      const firstProject = projects.find(p => !p.is_archived);
+      if (firstProject) {
+        router.push(`/projects/${firstProject.id}/sandbox`);
+      }
+    }
+  }, [projects, isLoading, router]);
   // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
   const projectsByGroup = useMemo(() => {
     const grouped: Record<string, Project[]> = {};
