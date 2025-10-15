@@ -3,21 +3,18 @@
 import { useState, useEffect } from 'react';
 import { FeatureList } from './components/feature-list';
 import { ConfigEditor } from './components/config-editor';
-import { EnhancedStatsPanel } from './components/stats-panel';
-import type { AIFeatureConfigWithModels, AIConfigStats } from '@/types/ai-config';
+import type { AIFeatureConfigWithModels } from '@/types/ai-config';
 import { Loader2 } from 'lucide-react';
 
 export default function AIConfigPage() {
   const [features, setFeatures] = useState<AIFeatureConfigWithModels[]>([]);
   const [selectedFeature, setSelectedFeature] = useState<AIFeatureConfigWithModels | null>(null);
-  const [stats, setStats] = useState<AIConfigStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
   useEffect(() => {
     loadFeatures();
-    loadStats();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryFilter]);
 
@@ -48,18 +45,6 @@ export default function AIConfigPage() {
     }
   };
 
-  const loadStats = async () => {
-    try {
-      const response = await fetch('/api/ai-config/features?stats=true');
-      if (!response.ok) throw new Error('Failed to load stats');
-
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Error loading stats:', error);
-    }
-  };
-
   const handleFeatureSelect = (feature: AIFeatureConfigWithModels) => {
     setSelectedFeature(feature);
   };
@@ -69,7 +54,6 @@ export default function AIConfigPage() {
       prev.map(f => f.id === updatedFeature.id ? updatedFeature : f)
     );
     setSelectedFeature(updatedFeature);
-    loadStats();
   };
 
   const filteredFeatures = features.filter(f =>
@@ -98,12 +82,6 @@ export default function AIConfigPage() {
           </div>
         </div>
       </div>
-
-      {stats && (
-        <div className="flex-shrink-0">
-          <EnhancedStatsPanel stats={stats} onStatsUpdate={loadStats} />
-        </div>
-      )}
 
       <div className="flex-1 flex overflow-hidden">
         <div className="w-80 flex-shrink-0 border-r border-gray-200 bg-white overflow-y-auto">
