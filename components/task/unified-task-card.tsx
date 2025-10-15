@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
+import { useTimezone } from '@/lib/hooks/useTimezone';
 
 /**
  * 标准任务接口
@@ -83,13 +84,25 @@ const getPriorityConfig = (priority: string) => {
 
 /**
  * 获取紧急度标签
+ * @param dueDate 截止日期
+ * @param timezone 用户时区
  */
-const getUrgencyLabel = (dueDate?: string | null) => {
+const getUrgencyLabel = (dueDate?: string | null, timezone?: string) => {
   if (!dueDate) return { text: '无截止', color: 'text-gray-500' };
 
-  const due = new Date(dueDate);
-  const now = new Date();
-  const diff = Math.floor((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  // 使用用户时区创建日期对象
+  const tz = timezone || 'Asia/Shanghai';
+
+  // 获取当前日期的午夜时间(自然日开始)
+  const nowInTz = new Date(new Date().toLocaleString('en-US', { timeZone: tz }));
+  const todayStart = new Date(nowInTz.getFullYear(), nowInTz.getMonth(), nowInTz.getDate());
+
+  // 获取截止日期的午夜时间(自然日开始)
+  const dueInTz = new Date(new Date(dueDate).toLocaleString('en-US', { timeZone: tz }));
+  const dueStart = new Date(dueInTz.getFullYear(), dueInTz.getMonth(), dueInTz.getDate());
+
+  // 计算自然日差值
+  const diff = Math.floor((dueStart.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
 
   if (diff < 0) return { text: '已逾期', color: 'text-red-400' };
   if (diff === 0) return { text: '今天', color: 'text-red-400' };
@@ -125,8 +138,11 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
 }: UnifiedTaskCardProps) {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
+  // 获取用户时区设置
+  const { currentTimezone } = useTimezone();
+
   const priorityConfig = getPriorityConfig(task.priority);
-  const urgencyLabel = getUrgencyLabel(task.dueDate);
+  const urgencyLabel = getUrgencyLabel(task.dueDate, currentTimezone);
 
   // 判断是否有子任务和预算
   const hasSubtasks = task.subtask_count && task.subtask_count > 0;
