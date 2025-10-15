@@ -4,7 +4,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
-import { callOpenRouter } from '@/lib/ai/openrouter-client';
+import { OpenRouterClient, type OpenRouterMessage } from '@/lib/ai/openrouter-client';
 
 /**
  * AI 功能配置类型
@@ -170,81 +170,83 @@ export async function callAIFeature<T = unknown>(params: {
     const systemPrompt = config.system_prompt;
     const userPrompt = renderPromptTemplate(config.user_prompt_template, variables);
 
-    // 3. 确定使用的模型
+    // 3. 创建 OpenRouter 客户端实例
+    const client = new OpenRouterClient();
+
+    // 4. 准备消息
+    const messages: OpenRouterMessage[] = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ];
+
+    // 5. 确定使用的模型
     let modelToUse = overrideConfig?.model;
     if (!modelToUse) {
       modelToUse = config.selected_model?.model_id || 'deepseek/deepseek-chat-v3.1';
     }
 
-    // 4. 调用 OpenRouter API
-    const response = await callOpenRouter({
-      model: modelToUse,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: overrideConfig?.temperature ?? config.temperature,
-      max_tokens: overrideConfig?.maxTokens ?? config.max_tokens,
-    });
+    // 6. 调用 OpenRouter API (带自动重试)
+    try {
+      const response = await client.chat(messages, {
+        temperature: 'default', // 使用配置中的默认温度
+        maxTokens: overrideConfig?.maxTokens ?? config.max_tokens,
+        responseFormat: 'text',
+      });
 
-    if (!response.success) {
+      // 更新使用统计
+      updateFeatureUsageStats(featureKey).catch((error) => {
+        console.error(`更新使用统计失败 (${featureKey}):`, error);
+      });
+
+      return {
+        success: true,
+        data: response.content as T,
+        metadata: {
+          modelUsed: modelToUse,
+          tokensUsed: response.usage.totalTokens,
+        },
+      };
+    } catch (primaryError) {
       // 如果有备用模型，尝试使用备用模型
       if (config.fallback_model?.model_id && !overrideConfig?.model) {
         console.warn(
-          `主模型 ${modelToUse} 失败，尝试使用备用模型 ${config.fallback_model.model_id}`
+          `主模型 ${modelToUse} 失败，尝试使用备用模型 ${config.fallback_model.model_id}`,
+          primaryError
         );
 
-        const fallbackResponse = await callOpenRouter({
-          model: config.fallback_model.model_id,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          temperature: overrideConfig?.temperature ?? config.temperature,
-          max_tokens: overrideConfig?.maxTokens ?? config.max_tokens,
-        });
+        try {
+          const fallbackResponse = await client.chat(messages, {
+            temperature: 'default',
+            maxTokens: overrideConfig?.maxTokens ?? config.max_tokens,
+            responseFormat: 'text',
+          });
 
-        if (fallbackResponse.success) {
+          // 更新使用统计
+          updateFeatureUsageStats(featureKey).catch((error) => {
+            console.error(`更新使用统计失败 (${featureKey}):`, error);
+          });
+
           return {
             success: true,
             data: fallbackResponse.content as T,
             metadata: {
               modelUsed: config.fallback_model.model_id,
-              tokensUsed: fallbackResponse.usage?.total_tokens,
+              tokensUsed: fallbackResponse.usage.totalTokens,
             },
+          };
+        } catch (fallbackError) {
+          return {
+            success: false,
+            error: `主模型和备用模型均失败: ${fallbackError instanceof Error ? fallbackError.message : '未知错误'}`,
           };
         }
       }
 
-      return { success: false, error: response.error || '调用 AI 失败' };
+      return {
+        success: false,
+        error: primaryError instanceof Error ? primaryError.message : '调用 AI 失败',
+      };
     }
-
-    // 5. 更新使用统计
-    updateFeatureUsageStats(featureKey).catch((error) => {
-      console.error(`更新使用统计失败 (${featureKey}):`, error);
-    });
-
-    // 6. 安全地返回 AI 响应（避免不安全的类型断言）
-    let parsedData: T;
-    try {
-      // 如果 response.content 是字符串，尝试解析为 JSON
-      if (typeof response.content === 'string') {
-        parsedData = response.content as T; // 简单类型，直接断言
-      } else {
-        parsedData = response.content as T;
-      }
-    } catch {
-      parsedData = response.content as T; // 后备方案
-    }
-
-    return {
-      success: true,
-      data: parsedData,
-      metadata: {
-        modelUsed: modelToUse,
-        tokensUsed: response.usage?.total_tokens,
-      },
-    };
   } catch (error) {
     console.error('调用 AI 功能异常:', error);
     return {

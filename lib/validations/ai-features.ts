@@ -30,7 +30,7 @@ export const ChatMessageSchema = z.object({
 export const ChatRequestSchema = z.object({
   message: z.string().min(1, '消息不能为空').max(5000, '消息过长'),
   conversationHistory: z.array(ChatMessageSchema).max(50, '对话历史过多').optional(),
-  context: z.record(z.unknown()).optional(), // 额外上下文信息
+  context: z.record(z.string(), z.unknown()).optional(), // 额外上下文信息 (key: string, value: unknown)
 });
 
 export const ChatResponseSchema = z.object({
@@ -57,14 +57,14 @@ export const ConversationMessageSchema = z.object({
   role: z.enum(['user', 'assistant', 'system']),
   content: z.string().min(1, '消息内容不能为空').max(10000, '消息内容过长'),
   timestamp: TimestampSchema,
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ConversationRequestSchema = z.object({
   conversationId: z.string().uuid().optional(), // 如果是新对话则为空
   messages: z.array(ConversationMessageSchema).min(1, '至少需要一条消息').max(100, '消息数量过多'),
   newMessage: z.string().min(1, '新消息不能为空').max(5000, '消息过长'),
-  context: z.record(z.unknown()).optional(),
+  context: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ConversationResponseSchema = z.object({
@@ -125,7 +125,7 @@ export const RecommendationsRequestSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200, '标题过长'),
   summary: z.string().max(5000, '摘要过长').optional(),
   tags: z.array(z.string()).max(20, '标签过多').optional(),
-  candidateItems: z.array(z.record(z.unknown())).max(100, '候选项过多').optional(), // 可选的候选项列表
+  candidateItems: z.array(z.record(z.string(), z.unknown())).max(100, '候选项过多').optional(), // 可选的候选项列表
   limit: z.number().int().min(1).max(20).default(10), // 返回的推荐数量
 });
 
@@ -160,7 +160,7 @@ export const SuggestedTagSchema = z.object({
 export const SuggestTagsRequestSchema = z.object({
   content: z.string().min(5, '内容至少需要5个字符').max(10000, '内容过长'),
   existingTagsLibrary: z.array(z.string()).max(500, '标签库过大').optional(), // 用户已有的标签库
-  similarContent: z.array(z.record(z.unknown())).max(50, '相似内容过多').optional(), // 相似内容的标签
+  similarContent: z.array(z.record(z.string(), z.unknown())).max(50, '相似内容过多').optional(), // 相似内容的标签
   maxSuggestions: z.number().int().min(1).max(10).default(5),
 });
 
