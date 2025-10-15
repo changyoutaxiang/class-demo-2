@@ -44,6 +44,10 @@ export interface AIFeatureConfigWithModels extends AIFeatureConfig {
   fallback_model?: AIModel;
 }
 
+// 类型别名,用于兼容性
+export type AIAvailableModel = AIModel;
+export type AIConfigHistoryRecord = AIConfigHistory;
+
 export interface AIConfigHistory {
   id: string;
   feature_config_id: string | null;
