@@ -38,8 +38,10 @@ function createTestQueryClient() {
 
 // 创建 wrapper 组件
 function createWrapper(queryClient: QueryClient) {
-  return ({ children }: { children: React.ReactNode }) =>
+  const Wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
+  Wrapper.displayName = 'TestWrapper';
+  return Wrapper;
 }
 
 // Mock 笔记数据

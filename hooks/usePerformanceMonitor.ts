@@ -25,10 +25,10 @@ export function usePerformanceMonitor(componentName: string) {
   const renderKeyRef = useRef<string>();
   const renderCountRef = useRef(0);
 
-  useEffect(() => {
-    // 组件挂载
-    renderCountRef.current++;
+  // ✅ 每次渲染都增加计数 (不放在 useEffect 中)
+  renderCountRef.current++;
 
+  useEffect(() => {
     // 开始测量渲染时间
     const key = performanceMonitor.startRender(componentName);
     renderKeyRef.current = key;
@@ -43,20 +43,20 @@ export function usePerformanceMonitor(componentName: string) {
     return () => {
       clearTimeout(timeoutId);
     };
-  }, []); // ✅ Fix: 只在挂载/卸载时执行,避免内存泄漏
+  }); // ✅ 移除空数组,每次渲染都执行测量
 
   // 开发环境下打印渲染次数
-  if (process.env.NODE_ENV === 'development') {
-    const IGNORE_RENDER_WARNING = ['NotebookCard', 'NotebookList', 'ProjectTree'];
-    useEffect(() => {
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      const IGNORE_RENDER_WARNING = ['NotebookCard', 'NotebookList', 'ProjectTree'];
       // ✅ Fix: 提高阈值到 50 次,虚拟滚动组件加入白名单
       if (renderCountRef.current > 50 && !IGNORE_RENDER_WARNING.includes(componentName)) {
         console.warn(
           `⚠️ [Performance] ${componentName} 渲染次数较多: ${renderCountRef.current} 次`
         );
       }
-    }, [componentName]);
-  }
+    }
+  }); // ✅ 移除依赖数组,每次渲染都检查
 }
 
 /**
