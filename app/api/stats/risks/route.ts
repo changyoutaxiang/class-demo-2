@@ -57,42 +57,95 @@ export async function GET(req: NextRequest) {
       params.p_project_group_ids = validatedParams.category
     }
 
-    // 5. 调用数据库函数获取风险项目
-    console.log('Calling get_risk_projects with params:', params)
-    const { data, error } = await supabase.rpc('get_risk_projects', params)
+    // 5. 直接查询项目数据（绕过有问题的视图）
+    let query = supabase
+      .from('projects')
+      .select(`
+        id,
+        name,
+        project_group_id,
+        project_groups (
+          name
+        ),
+        status,
+        priority,
+        progress_percentage,
+        estimated_end_date,
+        created_by
+      `)
+      .eq('created_by', user.id)
+      .in('status', ['planning', 'in_progress'])
 
-    if (error) {
-      console.error('Risk projects error:', error)
-      console.error('Error details:', JSON.stringify(error, null, 2))
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Failed to fetch risk statistics',
-          details: error.message || error.hint || 'Database function error',
-          dbError: error
-        },
-        { status: 500 }
+    // 应用项目组筛选
+    if (validatedParams.category && validatedParams.category.length > 0) {
+      query = query.in('project_group_id', validatedParams.category)
+    }
+
+    const { data: projects, error: projectsError } = await query
+
+    if (projectsError) {
+      console.error('Projects query error:', projectsError)
+      throw projectsError
+    }
+
+    // 6. 获取任务统计
+    const projectIds = projects?.map(p => p.id) || []
+    let taskStats: any[] = []
+
+    if (projectIds.length > 0) {
+      const { data: stats } = await supabase
+        .from('v_task_stats')
+        .select('*')
+        .in('project_id', projectIds)
+
+      taskStats = stats || []
+    }
+
+    // 7. 计算风险评分
+    const riskData = projects?.map(project => {
+      const taskStat = taskStats.find(ts => ts.project_id === project.id) || {}
+      const blocked_tasks = taskStat.blocked_tasks || 0
+      const overdue_tasks = taskStat.overdue_tasks || 0
+
+      // 风险评分计算 (0-100)
+      const risk_score = (
+        (project.priority === 'urgent' ? 30 : project.priority === 'high' ? 20 : 10) +
+        (project.estimated_end_date && new Date(project.estimated_end_date) < new Date() && project.status !== 'completed' ? 25 : 0) +
+        (blocked_tasks > 0 ? 20 : 0) +
+        (overdue_tasks > 2 ? 15 : overdue_tasks > 0 ? 10 : 0) +
+        (project.progress_percentage < 30 && project.status === 'in_progress' ? 10 : 0)
       )
-    }
 
-    // 6. 处理返回数据（函数返回 JSON 类型）
-    let riskData = data || []
+      // 风险等级
+      const risk_level =
+        risk_score >= 60 ? 'critical' :
+        risk_score >= 40 ? 'high' :
+        risk_score >= 20 ? 'medium' : 'low'
 
-    // 如果返回的是单个 JSON 字符串，尝试解析
-    if (Array.isArray(data) && data.length === 1 && typeof data[0] === 'string') {
-      try {
-        riskData = JSON.parse(data[0])
-      } catch (e) {
-        console.error('Failed to parse risk JSON:', e)
+      return {
+        id: project.id,
+        name: project.name,
+        project_group_id: project.project_group_id,
+        project_group_name: (project.project_groups as any)?.name || '',
+        status: project.status,
+        priority: project.priority,
+        progress: project.progress_percentage,
+        estimated_end_date: project.estimated_end_date,
+        blocked_tasks,
+        overdue_tasks,
+        completion_rate: taskStat.completion_rate || 0,
+        risk_score,
+        risk_level
       }
-    }
+    }).filter(p => {
+      // 根据 min_level 筛选
+      const minScore = validatedParams.min_level === 'critical' ? 60 :
+                       validatedParams.min_level === 'high' ? 40 :
+                       validatedParams.min_level === 'medium' ? 20 : 0
+      return p.risk_score >= minScore
+    }).sort((a, b) => b.risk_score - a.risk_score) || []
 
-    // 确保返回数组
-    if (!Array.isArray(riskData)) {
-      riskData = []
-    }
-
-    // 7. 统计风险等级分布
+    // 8. 统计风险等级分布
     const distribution = {
       critical: riskData.filter((p: any) => p.risk_level === 'critical').length,
       high: riskData.filter((p: any) => p.risk_level === 'high').length,
