@@ -6,8 +6,7 @@ import { safeParse, ClarifyResponseSchema } from '@/lib/validations/ai-planner';
 
 // 创建 OpenRouter 客户端实例
 const openRouterClient = new OpenRouterClient(
-  process.env.OPENROUTER_API_KEY || '',
-  process.env.OPENROUTER_MODEL_PRIMARY || 'deepseek/deepseek-chat-v3.1'
+  process.env.OPENROUTER_API_KEY
 );
 
 /**
