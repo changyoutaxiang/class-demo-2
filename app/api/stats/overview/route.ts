@@ -84,8 +84,17 @@ export async function GET(req: NextRequest) {
     }
 
     // 5. 返回统计数据
+    // 调试日志：查看原始返回数据
+    console.log('=== Overview API Debug ===')
+    console.log('Raw data type:', typeof data)
+    console.log('Is array:', Array.isArray(data))
+    console.log('Raw data:', JSON.stringify(data).substring(0, 200))
+
     // 注意：Supabase RPC 函数可能返回数组，需要提取第一个元素
     const statsData = Array.isArray(data) ? (data[0] || {}) : (data || {})
+
+    console.log('Processed data type:', typeof statsData)
+    console.log('Processed data:', JSON.stringify(statsData).substring(0, 200))
 
     return NextResponse.json({
       success: true,

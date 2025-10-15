@@ -115,7 +115,19 @@ export default function StatsPage() {
         projectRes.json()
       ])
 
+      // 调试日志
+      console.log('=== Client Debug ===')
+      console.log('Overview response:', overview)
+      console.log('Resources response:', resources)
+      console.log('Risks response:', risks)
+      console.log('Projects response:', projects)
+
       // 数据验证和默认值处理
+      console.log('Overview data type:', typeof overview.data)
+      console.log('Resources data type:', typeof resources.data, 'isArray:', Array.isArray(resources.data))
+      console.log('Risks data type:', typeof risks.data, 'isArray:', Array.isArray(risks.data))
+      console.log('Projects data type:', typeof projects.data, 'isArray:', Array.isArray(projects.data))
+
       setOverviewData(overview.data || null)
       setResourceData(Array.isArray(resources.data) ? resources.data : [])
       setRiskData(Array.isArray(risks.data) ? risks.data : [])
