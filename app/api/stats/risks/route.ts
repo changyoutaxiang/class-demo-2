@@ -33,18 +33,18 @@ export async function GET(req: NextRequest) {
         category: categoryIds.length > 0 ? categoryIds : undefined,
         min_level: minLevel as 'low' | 'medium' | 'high' | 'critical',
       })
-    } catch (error) {
-      if (error instanceof z.ZodError) {
+    } catch (err) {
+      if (err instanceof z.ZodError) {
         return NextResponse.json(
           {
             success: false,
             error: 'Invalid query parameters',
-            details: error.errors
+            details: err.issues
           },
           { status: 400 }
         )
       }
-      throw error
+      throw err
     }
 
     // 4. 构建函数参数 (使用验证后的数据)

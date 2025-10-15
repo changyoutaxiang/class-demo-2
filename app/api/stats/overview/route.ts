@@ -39,18 +39,18 @@ export async function GET(req: NextRequest) {
         to: toDate,
         status: statuses.length > 0 ? statuses as Array<'planning' | 'in_progress' | 'completed' | 'archived'> : undefined,
       })
-    } catch (error) {
-      if (error instanceof z.ZodError) {
+    } catch (err) {
+      if (err instanceof z.ZodError) {
         return NextResponse.json(
           {
             success: false,
             error: 'Invalid query parameters',
-            details: error.errors
+            details: err.issues
           },
           { status: 400 }
         )
       }
-      throw error
+      throw err
     }
 
     // 4. 构建函数参数 (使用验证后的数据)
