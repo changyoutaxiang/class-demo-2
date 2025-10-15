@@ -38,12 +38,14 @@ interface TrendDataPoint {
   tokens: number;
   cost: number;
   calls: number;
+  [key: string]: string | number;
 }
 
 interface ModelDistribution {
   name: string;
   value: number;
   percentage: number;
+  [key: string]: string | number;
 }
 
 interface InsightsChartsProps {
