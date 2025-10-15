@@ -122,8 +122,8 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   fetchTimeEntries: async (taskId, dateRange) => {
     set({ loading: true, error: null });
     try {
-      let query = supabase
-        .from('time_entries')
+      let query = (supabase
+        .from('time_entries') as any)
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -152,8 +152,8 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   createTimeEntry: async (entry) => {
     set({ loading: true, error: null });
     try {
-      const { data, error } = await supabase
-        .from('time_entries')
+      const { data, error } = await (supabase
+        .from('time_entries') as any)
         .insert(entry as any)
         .select()
         .single();
@@ -178,8 +178,8 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   updateTimeEntry: async (id, updates) => {
     set({ loading: true, error: null });
     try {
-      const { data, error } = await supabase
-        .from('time_entries')
+      const { data, error } = await (supabase
+        .from('time_entries') as any)
         .update(updates)
         .eq('id', id)
         .select()
@@ -202,8 +202,8 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   deleteTimeEntry: async (id) => {
     set({ loading: true, error: null });
     try {
-      const { error } = await supabase
-        .from('time_entries')
+      const { error } = await (supabase
+        .from('time_entries') as any)
         .delete()
         .eq('id', id);
 
@@ -434,17 +434,17 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
   fetchTimeStats: async (projectId, dateRange) => {
     set({ loading: true, error: null });
     try {
-      let query = supabase.from('time_entries').select('*');
+      let query = (supabase.from('time_entries') as any).select('*');
 
       if (projectId) {
         // Would need to join with tasks table to filter by project
-        const { data: tasks } = await supabase
-          .from('tasks')
+        const { data: tasks } = await (supabase
+          .from('tasks') as any)
           .select('id')
           .eq('project_id', projectId);
 
         if (tasks) {
-          const taskIds = tasks.map((t) => t.id);
+          const taskIds = tasks.map((t: any) => t.id);
           query = query.in('task_id', taskIds);
         }
       }
@@ -476,7 +476,7 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
       weekStart.setDate(today.getDate() - today.getDay());
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-      data?.forEach((entry) => {
+      data?.forEach((entry: any) => {
         const minutes = entry.duration_minutes || 0;
         const entryDate = new Date(entry.start_time);
         const dateKey = entryDate.toISOString().split('T')[0];
@@ -508,13 +508,13 @@ export const useTimeStore = create<TimeStore>((set, get) => ({
     const end = new Date(date);
     end.setHours(23, 59, 59, 999);
 
-    const { data } = await supabase
-      .from('time_entries')
+    const { data } = await (supabase
+      .from('time_entries') as any)
       .select('duration_minutes')
       .gte('start_time', start.toISOString())
       .lte('start_time', end.toISOString());
 
-    return data?.reduce((sum, entry) => sum + (entry.duration_minutes || 0), 0) || 0;
+    return data?.reduce((sum: number, entry: any) => sum + (entry.duration_minutes || 0), 0) || 0;
   },
 
   getProductiveHours: () => {

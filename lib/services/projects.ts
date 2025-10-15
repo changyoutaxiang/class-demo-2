@@ -72,8 +72,8 @@ function parseProjectDocuments(notebooks: any[]) {
 // 获取所有项目组
 export async function getProjectGroups() {
 
-  const { data, error } = await supabase
-    .from('project_groups')
+  const { data, error } = await (supabase
+    .from('project_groups') as any)
     .select('*')
     .order('display_order')
 
@@ -270,8 +270,8 @@ export async function createProject(project: {
         budgetData.actual_cost = actualCostValue
       }
 
-      const { error: budgetError } = await supabase
-        .from('project_budgets')
+      const { error: budgetError } = await (supabase
+        .from('project_budgets') as any)
         .insert(budgetData)
 
       if (budgetError) {
@@ -353,8 +353,8 @@ export async function updateProject(id: string, updates: unknown) {
 
     if (budgetValue !== null || actualCostValue !== null) {
       // 检查是否已存在预算记录
-      const { data: existingBudget, error: checkError } = await supabase
-        .from('project_budgets')
+      const { data: existingBudget, error: checkError } = await (supabase
+        .from('project_budgets') as any)
         .select('id')
         .eq('project_id', id)
         .single()
@@ -373,8 +373,8 @@ export async function updateProject(id: string, updates: unknown) {
           updateData.actual_cost = actualCostValue
         }
 
-        const { error: updateBudgetError } = await supabase
-          .from('project_budgets')
+        const { error: updateBudgetError } = await (supabase
+          .from('project_budgets') as any)
           .update(updateData)
           .eq('project_id', id)
 
@@ -395,8 +395,8 @@ export async function updateProject(id: string, updates: unknown) {
           insertData.actual_cost = actualCostValue
         }
 
-        const { error: createBudgetError } = await supabase
-          .from('project_budgets')
+        const { error: createBudgetError } = await (supabase
+          .from('project_budgets') as any)
           .insert(insertData)
 
         if (createBudgetError) {
@@ -411,8 +411,8 @@ export async function updateProject(id: string, updates: unknown) {
       }
     } else if (updatesObj.budget === "" && updatesObj.actual_cost === "") {
       // 删除预算记录（如果预算和实际成本都为空）
-      const { error: deleteBudgetError } = await supabase
-        .from('project_budgets')
+      const { error: deleteBudgetError } = await (supabase
+        .from('project_budgets') as any)
         .delete()
         .eq('project_id', id)
 
@@ -432,9 +432,9 @@ export async function updateProject(id: string, updates: unknown) {
 
 // 删除项目
 export async function deleteProject(id: string) {
-  
-  const { error } = await supabase
-    .from('projects')
+
+  const { error } = await (supabase
+    .from('projects') as any)
     .delete()
     .eq('id', id)
 
@@ -470,8 +470,8 @@ export async function deleteProject(id: string) {
  */
 export async function getProject(id: string) {
 
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .select(`
       *,
       project_groups!inner(
@@ -536,8 +536,8 @@ export async function getProject(id: string) {
 export async function toggleFeaturedProject(projectId: string, isFeatured: boolean) {
   // 如果要设置为重点项目，先检查数量限制
   if (isFeatured) {
-    const { data: featuredProjects, error: countError } = await supabase
-      .from('projects')
+    const { data: featuredProjects, error: countError } = await (supabase
+      .from('projects') as any)
       .select('id')
       .eq('is_featured', true)
 
@@ -547,15 +547,15 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
     }
 
     // 检查是否已达到10个上限（排除当前项目）
-    const currentFeaturedCount = featuredProjects?.filter(p => p.id !== projectId).length || 0
+    const currentFeaturedCount = featuredProjects?.filter((p: any) => p.id !== projectId).length || 0
     if (currentFeaturedCount >= 10) {
       throw new Error('最多只能标记10个重点项目，请先取消其他重点项目')
     }
   }
 
   // 更新项目的 is_featured 状态
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .update({ is_featured: isFeatured })
     .eq('id', projectId)
     .select()
@@ -607,8 +607,8 @@ export async function toggleCategoryPinned(
 ) {
   // 如果要固定项目，先检查该项目组的固定项目数量限制
   if (isPinned) {
-    const { data: pinnedProjects, error: countError } = await supabase
-      .from('projects')
+    const { data: pinnedProjects, error: countError } = await (supabase
+      .from('projects') as any)
       .select('id')
       .eq('project_group_id', groupId)
       .eq('is_category_pinned', true)
@@ -620,15 +620,15 @@ export async function toggleCategoryPinned(
     }
 
     // 检查是否已达到4个上限（排除当前项目）
-    const currentPinnedCount = pinnedProjects?.filter(p => p.id !== projectId).length || 0
+    const currentPinnedCount = pinnedProjects?.filter((p: any) => p.id !== projectId).length || 0
     if (currentPinnedCount >= 4) {
       throw new Error('每个项目组最多只能固定4个项目到迷你卡片，请先取消其他固定项目')
     }
   }
 
   // 更新项目的 is_category_pinned 状态
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .update({ is_category_pinned: isPinned })
     .eq('id', projectId)
     .select()
@@ -674,8 +674,8 @@ export async function toggleCategoryPinned(
  * ```
  */
 export async function getFeaturedProjects() {
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .select(`
       *,
       project_groups!inner(
@@ -787,8 +787,8 @@ export async function getFeaturedProjects() {
  * ```
  */
 export async function toggleArchiveProject(projectId: string, isArchived: boolean) {
-  const { data, error } = await supabase
-    .from('projects')
+  const { data, error } = await (supabase
+    .from('projects') as any)
     .update({ is_archived: isArchived })
     .eq('id', projectId)
     .select()

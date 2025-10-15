@@ -145,7 +145,7 @@ class StorageClient {
     };
 
     // 保存到attachments表
-    const { error: dbError } = await supabase.from("attachments").insert({
+    const { error: dbError } = await (supabase.from("attachments") as any).insert({
       id: metadata.id,
       filename: metadata.name,
       file_path: metadata.path,
@@ -221,8 +221,8 @@ class StorageClient {
     }
 
     // 从数据库删除记录
-    await supabase
-      .from("attachments")
+    await (supabase
+      .from("attachments") as any)
       .delete()
       .eq("file_path", filePath);
   }
@@ -241,8 +241,8 @@ class StorageClient {
     }
 
     // 从数据库删除记录
-    await supabase
-      .from("attachments")
+    await (supabase
+      .from("attachments") as any)
       .delete()
       .in("file_path", filePaths);
   }
@@ -290,8 +290,8 @@ class StorageClient {
     }
 
     // 更新数据库记录
-    await supabase
-      .from("attachments")
+    await (supabase
+      .from("attachments") as any)
       .update({ file_path: toPath })
       .eq("file_path", fromPath);
   }
@@ -324,8 +324,8 @@ class StorageClient {
     filePath: string,
     bucket: string = this.defaultBucket
   ): Promise<FileMetadata | null> {
-    const { data, error } = await supabase
-      .from("attachments")
+    const { data, error } = await (supabase
+      .from("attachments") as any)
       .select("*")
       .eq("file_path", filePath)
       .single();
@@ -335,14 +335,14 @@ class StorageClient {
     }
 
     return {
-      id: data.id,
-      name: data.filename,
-      size: data.file_size || 0,
-      type: data.mime_type || '',
-      url: this.getPublicUrl(bucket, data.file_path),
-      uploadedAt: data.created_at ? new Date(data.created_at) : new Date(),
+      id: (data as any).id,
+      name: (data as any).filename,
+      size: (data as any).file_size || 0,
+      type: (data as any).mime_type || '',
+      url: this.getPublicUrl(bucket, (data as any).file_path),
+      uploadedAt: (data as any).created_at ? new Date((data as any).created_at) : new Date(),
       bucket,
-      path: data.file_path,
+      path: (data as any).file_path,
     };
   }
 

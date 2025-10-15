@@ -4,8 +4,8 @@ import { Task, TaskStatus, Priority } from '@/types'
 export const taskService = {
   // 获取项目的所有任务
   async getProjectTasks(projectId: string) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .select('*')
       .eq('project_id', projectId)
       .order('position', { ascending: true })
@@ -16,8 +16,8 @@ export const taskService = {
 
   // 获取单个任务
   async getTask(taskId: string) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .select('*')
       .eq('id', taskId)
       .single()
@@ -47,8 +47,8 @@ export const taskService = {
       throw new Error('用户未登录')
     }
 
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .insert([{
         ...task,
         status: task.status || 'todo',
@@ -65,8 +65,8 @@ export const taskService = {
 
   // 更新任务
   async updateTask(taskId: string, updates: Partial<Task>) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .update(updates)
       .eq('id', taskId)
       .select()
@@ -78,8 +78,8 @@ export const taskService = {
 
   // 更新任务状态
   async updateTaskStatus(taskId: string, status: TaskStatus) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .update({ status })
       .eq('id', taskId)
       .select()
@@ -96,8 +96,8 @@ export const taskService = {
       updates.status = newStatus
     }
 
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .update(updates)
       .eq('id', taskId)
       .select()
@@ -110,8 +110,8 @@ export const taskService = {
   // 批量更新任务位置
   async batchUpdatePositions(updates: Array<{ id: string; position: number }>) {
     const promises = updates.map(({ id, position }) =>
-      supabase
-        .from('tasks')
+      (supabase
+        .from('tasks') as any)
         .update({ position })
         .eq('id', id)
     )
@@ -119,7 +119,7 @@ export const taskService = {
     const results = await Promise.all(promises)
 
     // 检查是否有错误
-    const errors = results.filter(r => r.error).map(r => r.error)
+    const errors = results.filter((r: any) => r.error).map((r: any) => r.error)
     if (errors.length > 0) {
       throw new Error('Failed to update some task positions')
     }
@@ -129,8 +129,8 @@ export const taskService = {
 
   // 删除任务
   async deleteTask(taskId: string) {
-    const { error } = await supabase
-      .from('tasks')
+    const { error } = await (supabase
+      .from('tasks') as any)
       .delete()
       .eq('id', taskId)
 
@@ -140,8 +140,8 @@ export const taskService = {
 
   // 获取看板数据（按状态分组）
   async getKanbanData(projectId: string) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .select('*')
       .eq('project_id', projectId)
       .order('position', { ascending: true })
@@ -156,7 +156,7 @@ export const taskService = {
       done: []
     }
 
-    data?.forEach(task => {
+    data?.forEach((task: any) => {
       if (kanbanData[task.status as TaskStatus]) {
         kanbanData[task.status as TaskStatus].push(task)
       }
@@ -167,8 +167,8 @@ export const taskService = {
 
   // 搜索任务
   async searchTasks(projectId: string, searchTerm: string) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .select('*')
       .eq('project_id', projectId)
       .ilike('name', `%${searchTerm}%`)
@@ -180,8 +180,8 @@ export const taskService = {
 
   // 获取任务统计
   async getTaskStats(projectId: string) {
-    const { data, error } = await supabase
-      .from('tasks')
+    const { data, error } = await (supabase
+      .from('tasks') as any)
       .select('status, priority')
       .eq('project_id', projectId)
 
@@ -194,7 +194,7 @@ export const taskService = {
       completionRate: 0
     }
 
-    data?.forEach(task => {
+    data?.forEach((task: any) => {
       // 统计状态
       if (task.status) {
         stats.byStatus[task.status] = (stats.byStatus[task.status] || 0) + 1

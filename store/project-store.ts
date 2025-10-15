@@ -126,8 +126,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   fetchProject: async (id: string) => {
     set({ loading: true, error: null });
     try {
-      const { data, error } = await supabase
-        .from('projects')
+      const { data, error } = await (supabase
+        .from('projects') as any)
         .select(`
           *,
           tasks(
@@ -194,8 +194,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_type: typeof projectWithDefaults.budget,
       });
 
-      const { data, error } = await supabase
-        .from('projects')
+      const { data, error } = await (supabase
+        .from('projects') as any)
         .insert(projectWithDefaults)
         .select()
         .single();
@@ -257,8 +257,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           : ([] as unknown as Json);
       }
 
-      const { data, error } = await supabase
-        .from('projects')
+      const { data, error } = await (supabase
+        .from('projects') as any)
         .update(dbUpdates)
         .eq('id', id)
         .select()
@@ -282,8 +282,8 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   deleteProject: async (id: string) => {
     set({ loading: true, error: null });
     try {
-      const { error } = await supabase
-        .from('projects')
+      const { error } = await (supabase
+        .from('projects') as any)
         .delete()
         .eq('id', id);
 

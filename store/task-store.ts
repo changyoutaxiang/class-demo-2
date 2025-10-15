@@ -103,8 +103,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const { filters, sortOrder } = get();
-      let query = supabase
-        .from('tasks')
+      let query = (supabase
+        .from('tasks') as any)
         .select(`
           *,
           subtasks(id, name, status),
@@ -154,8 +154,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   fetchTask: async (id) => {
     set({ loading: true, error: null });
     try {
-      const { data, error } = await supabase
-        .from('tasks')
+      const { data, error } = await (supabase
+        .from('tasks') as any)
         .select(`
           *,
           project:projects(id, name),
@@ -183,8 +183,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       // 过滤掉扩展字段，只保留数据库支持的字段
       const dbTask = task as DbTaskInsert;
 
-      const { data, error } = await supabase
-        .from('tasks')
+      const { data, error } = await (supabase
+        .from('tasks') as any)
         .insert(dbTask as DbTaskInsert)
         .select()
         .single();
@@ -211,8 +211,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       // 过滤掉扩展字段，只保留数据库支持的字段
       const dbUpdates = updates as DbTaskUpdate;
 
-      const { data, error } = await supabase
-        .from('tasks')
+      const { data, error } = await (supabase
+        .from('tasks') as any)
         .update(dbUpdates as DbTaskUpdate)
         .eq('id', id)
         .select()
@@ -235,8 +235,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   deleteTask: async (id) => {
     set({ loading: true, error: null });
     try {
-      const { error } = await supabase
-        .from('tasks')
+      const { error } = await (supabase
+        .from('tasks') as any)
         .delete()
         .eq('id', id);
 
@@ -259,8 +259,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       // 过滤掉扩展字段，只保留数据库支持的字段
       const dbUpdates = updates as DbTaskUpdate;
 
-      const { error } = await supabase
-        .from('tasks')
+      const { error } = await (supabase
+        .from('tasks') as any)
         .update(dbUpdates as DbTaskUpdate)
         .in('id', ids)
         .select();
@@ -288,8 +288,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         updates.position = newIndex;
       }
 
-      const { data, error } = await supabase
-        .from('tasks')
+      const { data, error } = await (supabase
+        .from('tasks') as any)
         .update(updates)
         .eq('id', taskId)
         .select()

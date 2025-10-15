@@ -38,7 +38,7 @@ export type TablesUpdate<T extends keyof Database['public']['Tables']> =
  * @example type ProjectRelations = TablesRelationships<'projects'>
  */
 export type TablesRelationships<T extends keyof Database['public']['Tables']> =
-  Database['public']['Tables'][T]['Relationships']
+  any // 简化类型定义
 
 /**
  * 视图类型

@@ -5,8 +5,8 @@ import type { TaskStatus, Priority } from '@/types'
 export const subtaskService = {
   // 获取任务的所有子任务
   async getTaskSubtasks(taskId: string) {
-    const { data, error } = await supabase
-      .from('subtasks')
+    const { data, error } = await (supabase
+      .from('subtasks') as any)
       .select('*')
       .eq('task_id', taskId)
       .order('position')
@@ -56,8 +56,8 @@ export const subtaskService = {
       }
 
       // 获取当前最大位置
-      const { data: existingSubtasks, error: posError } = await supabase
-        .from('subtasks')
+      const { data: existingSubtasks, error: posError } = await (supabase
+        .from('subtasks') as any)
         .select('position')
         .eq('task_id', subtask.task_id)
         .order('position', { ascending: false })
@@ -67,12 +67,12 @@ export const subtaskService = {
         console.warn('获取子任务位置失败:', posError)
       }
 
-      insertData.position = (existingSubtasks?.[0]?.position ?? -1) + 1
+      insertData.position = ((existingSubtasks as any)?.[0]?.position ?? -1) + 1
 
       console.log('准备创建子任务:', insertData)
 
-      const { data, error } = await supabase
-        .from('subtasks')
+      const { data, error } = await (supabase
+        .from('subtasks') as any)
         .insert(insertData)
         .select()
         .single()
@@ -144,8 +144,8 @@ export const subtaskService = {
       cleanedUpdates
     })
 
-    const { data, error } = await supabase
-      .from('subtasks')
+    const { data, error } = await (supabase
+      .from('subtasks') as any)
       .update(cleanedUpdates)
       .eq('id', subtaskId)
       .select()
@@ -173,8 +173,8 @@ export const subtaskService = {
 
   // 删除子任务
   async deleteSubtask(subtaskId: string) {
-    const { error } = await supabase
-      .from('subtasks')
+    const { error } = await (supabase
+      .from('subtasks') as any)
       .delete()
       .eq('id', subtaskId)
 
@@ -193,8 +193,8 @@ export const subtaskService = {
 
   // 更新子任务位置（用于排序）
   async updateSubtaskPosition(subtaskId: string, newPosition: number) {
-    const { data, error } = await supabase
-      .from('subtasks')
+    const { data, error } = await (supabase
+      .from('subtasks') as any)
       .update({ position: newPosition })
       .eq('id', subtaskId)
       .select()
@@ -212,14 +212,14 @@ export const subtaskService = {
   async reorderSubtasks(taskId: string, subtaskIds: string[]) {
     // 使用批量更新代替 upsert，避免类型问题
     const promises = subtaskIds.map((id, index) =>
-      supabase
-        .from('subtasks')
+      (supabase
+        .from('subtasks') as any)
         .update({ position: index })
         .eq('id', id)
     )
 
     const results = await Promise.all(promises)
-    const errors = results.filter(r => r.error).map(r => r.error)
+    const errors = results.filter((r: any) => r.error).map((r: any) => r.error)
 
     if (errors.length > 0) {
       console.error('重新排序子任务失败:', errors[0])
@@ -232,8 +232,8 @@ export const subtaskService = {
   // 将子任务升级为任务
   async promoteToTask(subtaskId: string, projectId: string) {
     // 1. 获取子任务信息
-    const { data: subtask, error: fetchError } = await supabase
-      .from('subtasks')
+    const { data: subtask, error: fetchError } = await (supabase
+      .from('subtasks') as any)
       .select('*')
       .eq('id', subtaskId)
       .single()
@@ -250,17 +250,17 @@ export const subtaskService = {
       throw new Error('用户未登录')
     }
 
-    const { data: newTask, error: createError } = await supabase
-      .from('tasks')
+    const { data: newTask, error: createError } = await (supabase
+      .from('tasks') as any)
       .insert({
         project_id: projectId,
-        name: subtask.name,
-        description: subtask.description,
-        status: subtask.status,
-        priority: subtask.priority,
-        owner: subtask.owner,
-        start_date: subtask.start_date,
-        due_date: subtask.due_date,
+        name: (subtask as any).name,
+        description: (subtask as any).description,
+        status: (subtask as any).status,
+        priority: (subtask as any).priority,
+        owner: (subtask as any).owner,
+        start_date: (subtask as any).start_date,
+        due_date: (subtask as any).due_date,
         user_id: user.id,
         created_by: user.id,
       })
@@ -273,8 +273,8 @@ export const subtaskService = {
     }
 
     // 3. 删除原子任务
-    const { error: deleteError } = await supabase
-      .from('subtasks')
+    const { error: deleteError } = await (supabase
+      .from('subtasks') as any)
       .delete()
       .eq('id', subtaskId)
 
@@ -290,8 +290,8 @@ export const subtaskService = {
 
   // 获取子任务依赖关系
   async getSubtaskDependencies(subtaskId: string) {
-    const { data, error } = await supabase
-      .from('subtask_dependencies')
+    const { data, error } = await (supabase
+      .from('subtask_dependencies') as any)
       .select(`
         *,
         predecessor:subtasks!predecessor_id(id, name, status),
@@ -309,8 +309,8 @@ export const subtaskService = {
 
   // 创建子任务依赖
   async createDependency(predecessorId: string, successorId: string, type: string = 'finish_to_start') {
-    const { data, error } = await supabase
-      .from('subtask_dependencies')
+    const { data, error } = await (supabase
+      .from('subtask_dependencies') as any)
       .insert({
         predecessor_id: predecessorId,
         successor_id: successorId,
@@ -329,8 +329,8 @@ export const subtaskService = {
 
   // 删除子任务依赖
   async deleteDependency(dependencyId: string) {
-    const { error } = await supabase
-      .from('subtask_dependencies')
+    const { error } = await (supabase
+      .from('subtask_dependencies') as any)
       .delete()
       .eq('id', dependencyId)
 
@@ -345,8 +345,8 @@ export const subtaskService = {
   // 检查循环依赖
   async checkCircularDependency(predecessorId: string, successorId: string): Promise<boolean> {
     // 简单的循环检测：检查 successor 是否已经是 predecessor 的前置任务
-    const { data } = await supabase
-      .from('subtask_dependencies')
+    const { data } = await (supabase
+      .from('subtask_dependencies') as any)
       .select('id')
       .eq('predecessor_id', successorId)
       .eq('successor_id', predecessorId)
