@@ -34,6 +34,8 @@ export function OneShotPanel() {
     addMessage,
     startGeneration,
     setError,
+    setResult,
+    setStage,
   } = usePlannerStore();
 
   const [formData, setFormData] = useState({

@@ -61,30 +61,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 判断模式：如果有澄清问答历史，则是引导式，否则是一次性
+    const mode: 'guided' | 'one-shot' = clarifyingAnswers.length > 0 ? 'guided' : 'one-shot';
+
     // 3. 生成项目计划的 prompt
     const prompt = buildDecomposePrompt(
-      userInput.trim(),
       conversationHistory,
-      clarifyingAnswers
+      mode
     );
 
     // 4. 调用 AI 生成项目计划
     // 使用较高的 maxTokens，因为项目计划内容较多
-    const response = await openRouterClient.chat({
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.7, // 平衡创造性和准确性
-      maxTokens: 3000,  // 足够生成详细的项目计划
-    });
+    const response = await openRouterClient.chat(
+      [{ role: 'user', content: prompt }],
+      {
+        temperature: 'default', // 使用默认温度（0.7）- 平衡创造性和准确性
+        maxTokens: 3000,  // 足够生成详细的项目计划
+        responseFormat: 'json',
+      }
+    );
 
     // 5. 解析 AI 响应
-    let aiResponse: string;
-    if (typeof response === 'string') {
-      aiResponse = response;
-    } else if (response && typeof response === 'object' && 'content' in response) {
-      aiResponse = (response as { content: string }).content;
-    } else {
-      throw new Error('AI响应格式错误');
-    }
+    const aiResponse = response.content;
 
     // 6. 提取 JSON 内容
     const jsonMatch = aiResponse.match(/```json\s*([\s\S]*?)\s*```/);

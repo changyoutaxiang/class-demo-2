@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     // 2. 解析请求体
     const body = await req.json();
-    const { userInput, conversationHistory = [] } = body;
+    const { userInput, conversationHistory = [], currentRound = 0 } = body;
 
     // 验证必填字段
     if (!userInput || typeof userInput !== 'string' || userInput.trim().length < 10) {
@@ -58,25 +58,22 @@ export async function POST(req: NextRequest) {
     // 3. 生成澄清问题的 prompt
     const prompt = buildClarifyPrompt(
       userInput.trim(),
-      conversationHistory
+      conversationHistory,
+      currentRound
     );
 
     // 4. 调用 AI 生成澄清问题
-    const response = await openRouterClient.chat({
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.7, // 平衡创造性和准确性
-      maxTokens: 1500,
-    });
+    const response = await openRouterClient.chat(
+      [{ role: 'user', content: prompt }],
+      {
+        temperature: 'default', // 使用默认温度（0.7）- 平衡创造性和准确性
+        maxTokens: 1500,
+        responseFormat: 'json',
+      }
+    );
 
     // 5. 解析 AI 响应
-    let aiResponse: string;
-    if (typeof response === 'string') {
-      aiResponse = response;
-    } else if (response && typeof response === 'object' && 'content' in response) {
-      aiResponse = (response as { content: string }).content;
-    } else {
-      throw new Error('AI响应格式错误');
-    }
+    const aiResponse = response.content;
 
     // 6. 提取 JSON 内容
     const jsonMatch = aiResponse.match(/```json\s*([\s\S]*?)\s*```/);
@@ -108,7 +105,7 @@ export async function POST(req: NextRequest) {
 
     const {
       questions,
-      currentRound,
+      currentRound: aiRoundNumber,
       totalRounds,
       canSkip,
       canGenerate,
@@ -118,7 +115,7 @@ export async function POST(req: NextRequest) {
     // 8. 返回生成的澄清问题
     return NextResponse.json({
       questions,
-      roundNumber: currentRound,
+      roundNumber: aiRoundNumber,
       totalRounds,
       canSkip,
       canGenerate,

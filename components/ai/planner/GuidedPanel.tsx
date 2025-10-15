@@ -77,6 +77,7 @@ export function GuidedPanel() {
           role: msg.role,
           content: msg.content,
         })),
+        currentRound,
       });
 
       // 添加AI生成的澄清问题
