@@ -206,7 +206,8 @@ export function safeParse<T>(
     if (result.success) {
       return { success: true, data: result.data };
     } else {
-      const firstError = result.error.errors[0];
+      // Zod错误对象有issues属性包含所有错误
+      const firstError = result.error.issues[0];
       return {
         success: false,
         error: `${firstError.path.join('.')}: ${firstError.message}`,
