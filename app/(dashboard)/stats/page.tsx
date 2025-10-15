@@ -64,7 +64,9 @@ export default function StatsPage() {
       const response = await fetch('/api/project-groups')
       if (!response.ok) throw new Error('Failed to fetch project groups')
       const data = await response.json()
-      setProjectGroups(data.data || [])
+      // 修复：API 返回 {success, data: {groups: [...]}}
+      const groups = data.data?.groups || data.data || []
+      setProjectGroups(Array.isArray(groups) ? groups : [])
     } catch (err) {
       console.error('Failed to load project groups:', err)
       // 使用默认项目组作为后备
@@ -115,19 +117,7 @@ export default function StatsPage() {
         projectRes.json()
       ])
 
-      // 调试日志
-      console.log('=== Client Debug ===')
-      console.log('Overview response:', overview)
-      console.log('Resources response:', resources)
-      console.log('Risks response:', risks)
-      console.log('Projects response:', projects)
-
       // 数据验证和默认值处理
-      console.log('Overview data type:', typeof overview.data)
-      console.log('Resources data type:', typeof resources.data, 'isArray:', Array.isArray(resources.data))
-      console.log('Risks data type:', typeof risks.data, 'isArray:', Array.isArray(risks.data))
-      console.log('Projects data type:', typeof projects.data, 'isArray:', Array.isArray(projects.data))
-
       setOverviewData(overview.data || null)
       setResourceData(Array.isArray(resources.data) ? resources.data : [])
       setRiskData(Array.isArray(risks.data) ? risks.data : [])
