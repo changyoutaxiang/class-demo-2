@@ -31,11 +31,17 @@ import { UserSelector } from "@/components/members/UserSelector";
 import { Loader2, Plus, X, Users } from "lucide-react";
 import { toast } from 'sonner';
 import { updateProject, getProjectGroups } from '@/lib/services/projects';
-import { useMembersStore } from "@/lib/stores/members-store";
-import { MemberRole } from "@/types/user";
+import {
+  useProjectMembers,
+  useAddProjectMember,
+  useUpdateProjectMember,
+  useRemoveProjectMember,
+  useActiveUsers,
+} from '@/hooks/use-personnel';
 import { ProjectStatus as DBProjectStatus } from "@/types";
 import { Priority as ProjectPriority } from "@/types";
 import type { Project } from '@/types';
+import type { ProjectMember, ProjectMemberInsert } from '@/types/personnel';
 
 // 项目组类型定义
 interface ProjectGroup {
@@ -74,7 +80,6 @@ export function ProjectEditDialog({
   onSuccess,
 }: ProjectEditDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
 
   // 表单数据
@@ -94,12 +99,16 @@ export function ProjectEditDialog({
   });
 
   // 成员选择相关状态
-  const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: MemberRole }>>([]);
+  const [selectedMembers, setSelectedMembers] = useState<Array<{ userId: string; role: string; memberId?: string }>>([]);
   const [tempUserId, setTempUserId] = useState<string>('');
-  const [tempUserRole, setTempUserRole] = useState<MemberRole>('member');
+  const [tempUserRole, setTempUserRole] = useState<string>('member');
 
-  // 获取store方法
-  const { addProjectMember, getUserById } = useMembersStore();
+  // TanStack Query hooks
+  const { data: users = [] } = useActiveUsers();
+  const { data: projectMembers = [], isLoading: isLoadingMembers } = useProjectMembers(project?.id);
+  const addMember = useAddProjectMember();
+  const updateMember = useUpdateProjectMember();
+  const removeMember = useRemoveProjectMember();
 
   // 辅助函数：将字符串转换为数字（处理空字符串和无效数字）
   const parseNumber = (value: string): number | undefined => {
@@ -122,6 +131,11 @@ export function ProjectEditDialog({
       setProjectGroups([]);
     }
   }, []);
+
+  // 辅助函数:根据用户ID获取用户信息
+  const getUserById = useCallback((userId: string) => {
+    return users.find(u => u.id === userId);
+  }, [users]);
 
   // 重置表单
   const resetForm = useCallback(() => {
@@ -186,36 +200,35 @@ export function ProjectEditDialog({
       risk_register_text: risksText,
     });
 
-    // 加载项目组和成员数据
+    // 加载项目组数据
     loadProjectGroups();
-    loadProjectMembers();
-  }, [project, open]);
+  }, [project, open, loadProjectGroups, resetForm]);
 
-  // 加载项目成员
-  const loadProjectMembers = useCallback(async () => {
-    if (!project) return;
-
-    setIsLoadingMembers(true);
-    try {
-      const store = useMembersStore.getState();
-      if (!store.initialized) {
-        await store.initialize();
-      }
-
-      const existingMembers = store.getProjectMembers(project.id);
-      const membersList = existingMembers.map(member => ({
-        userId: member.user_id,
-        role: member.role,
-      }));
-      setSelectedMembers(membersList);
-    } catch (error) {
-      console.error('加载项目成员失败:', error);
-      toast.error('加载项目成员失败');
-      setSelectedMembers([]);
-    } finally {
-      setIsLoadingMembers(false);
+  // 同步项目成员数据到本地状态
+  useEffect(() => {
+    if (!project || !projectMembers) {
+      return;
     }
-  }, [project]);
+
+    // 将 API 返回的成员数据转换为本地状态格式
+    const membersList = projectMembers.map(member => ({
+      userId: member.user.id,  // ✅ 修复：使用嵌套的 user 对象
+      role: member.role,
+      memberId: member.id,
+    }));
+
+    // 比较内容是否真的变化（避免不必要的状态更新和无限循环）
+    const hasChanged =
+      membersList.length !== selectedMembers.length ||
+      membersList.some((m, idx) =>
+        m.userId !== selectedMembers[idx]?.userId ||
+        m.role !== selectedMembers[idx]?.role
+      );
+
+    if (hasChanged) {
+      setSelectedMembers(membersList);
+    }
+  }, [projectMembers, project, selectedMembers]);
 
   // 处理编辑项目
   const handleSubmit = useCallback(async () => {
@@ -269,9 +282,7 @@ export function ProjectEditDialog({
       await updateProject(project.id, projectData);
 
       // 同步成员列表
-      const { getProjectMembers, removeProjectMember: removeMember, updateMemberRole } = useMembersStore.getState();
-      const existingMembers = getProjectMembers(project.id);
-      const existingUserIds = existingMembers.map(m => m.user_id);
+      const existingMemberIds = projectMembers.map(m => m.user.id);  // ✅ 修复类型访问
       const selectedUserIds = selectedMembers.map(m => m.userId);
 
       let removedCount = 0;
@@ -280,19 +291,14 @@ export function ProjectEditDialog({
       const failedOperations: string[] = [];
 
       // 删除被移除的成员
-      for (const existingMember of existingMembers) {
-        if (!selectedUserIds.includes(existingMember.user_id)) {
+      for (const existingMember of projectMembers) {
+        if (!selectedUserIds.includes(existingMember.user.id)) {  // ✅ 修复类型访问
           try {
-            const success = removeMember(project.id, existingMember.user_id);
-            if (success) {
-              removedCount++;
-            } else {
-              const user = getUserById(existingMember.user_id);
-              failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
-            }
+            await removeMember.mutateAsync(existingMember.id);
+            removedCount++;
           } catch (error) {
             console.error('删除成员失败:', error);
-            const user = getUserById(existingMember.user_id);
+            const user = getUserById(existingMember.user.id);  // ✅ 修复类型访问
             failedOperations.push(`删除 ${user?.name || '未知用户'} 失败`);
           }
         }
@@ -301,27 +307,24 @@ export function ProjectEditDialog({
       // 添加新成员和更新角色
       for (const selectedMember of selectedMembers) {
         try {
-          if (!existingUserIds.includes(selectedMember.userId)) {
-            // 新成员
-            const result = await addProjectMember(project.id, selectedMember.userId, selectedMember.role);
-            if (result) {
-              addedCount++;
-            } else {
-              const user = getUserById(selectedMember.userId);
-              failedOperations.push(`添加 ${user?.name || '未知用户'} 失败（可能已存在）`);
-            }
-          } else {
-            // 现有成员，检查角色是否变化
-            const existingMember = existingMembers.find(m => m.user_id === selectedMember.userId);
-            if (existingMember && existingMember.role !== selectedMember.role) {
-              const result = updateMemberRole(project.id, selectedMember.userId, selectedMember.role);
-              if (result) {
-                updatedCount++;
-              } else {
-                const user = getUserById(selectedMember.userId);
-                failedOperations.push(`更新 ${user?.name || '未知用户'} 角色失败`);
-              }
-            }
+          const existingMember = projectMembers.find(m => m.user.id === selectedMember.userId);  // ✅ 修复类型访问
+
+          if (!existingMember) {
+            // 新成员 - 添加
+            const memberData: ProjectMemberInsert = {
+              project_id: project.id,
+              user_id: selectedMember.userId,
+              role: selectedMember.role,
+            };
+            await addMember.mutateAsync(memberData);
+            addedCount++;
+          } else if (existingMember.role !== selectedMember.role) {
+            // 现有成员 - 角色变化,更新
+            await updateMember.mutateAsync({
+              memberId: existingMember.id,
+              updates: { role: selectedMember.role },
+            });
+            updatedCount++;
           }
         } catch (error) {
           console.error('成员操作失败:', error);
@@ -360,7 +363,19 @@ export function ProjectEditDialog({
     } finally {
       setIsSubmitting(false);
     }
-  }, [project, formData, selectedMembers, addProjectMember, getUserById, resetForm, onSuccess, onOpenChange]);
+  }, [
+    project,
+    formData,
+    selectedMembers,
+    projectMembers,
+    addMember,
+    updateMember,
+    removeMember,
+    getUserById,
+    resetForm,
+    onSuccess,
+    onOpenChange
+  ]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -563,13 +578,12 @@ export function ProjectEditDialog({
                     <UserSelector
                       value={tempUserId}
                       onValueChange={setTempUserId}
-                      projectId={project?.id}
-                      excludeMembers={false}
                       placeholder="选择成员"
                       className="bg-[#0f172a] border-[#475569]"
+                      showFilters={false}
                     />
                   </div>
-                  <Select value={tempUserRole} onValueChange={(value) => setTempUserRole(value as MemberRole)}>
+                  <Select value={tempUserRole} onValueChange={setTempUserRole}>
                     <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
                       <SelectValue />
                     </SelectTrigger>
@@ -618,7 +632,7 @@ export function ProjectEditDialog({
                               value={member.role}
                               onValueChange={(value) => {
                                 const updated = [...selectedMembers];
-                                updated[index] = { ...updated[index], role: value as MemberRole };
+                                updated[index] = { ...updated[index], role: value };
                                 setSelectedMembers(updated);
                               }}
                             >
