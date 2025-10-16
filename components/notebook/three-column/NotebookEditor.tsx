@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { debounce } from 'lodash-es';
 import { Button } from '@/components/ui/button';
-import { TiptapEditor } from '@/components/notebook/TiptapEditor';
+import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import { TagsManager } from '@/components/notebook/TagsManager';
 import { PolishDialog } from '@/components/notebook/PolishDialog';

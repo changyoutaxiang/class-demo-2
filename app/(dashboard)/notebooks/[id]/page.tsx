@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useParams, useRouter } from 'next/navigation';
 import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TiptapEditor } from '@/components/notebook/TiptapEditor';
+import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import type { Editor } from '@tiptap/react';
 import {

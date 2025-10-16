@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TiptapEditor } from '@/components/notebook/TiptapEditor';
+import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { EditorToolbar } from '@/components/notebook/EditorToolbar';
 import { Editor } from '@tiptap/react';
 import { Button } from '@/components/ui/button';

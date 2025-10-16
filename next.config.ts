@@ -39,11 +39,14 @@ const nextConfig: NextConfig = {
 
       // 其他大型库
       // 注意：@dnd-kit 与 optimizePackageImports 不兼容，已移除
+      // 注意：以下 markdown 相关库已移除,改用懒加载优化:
+      // - react-markdown (LazyMarkdownPreview 懒加载)
+      // - remark-gfm (作为 react-markdown 依赖)
+      // - rehype-highlight (作为 react-markdown 依赖)
+      // 注意：@tiptap/* 库未添加到此列表(不兼容 optimizePackageImports)
+      // - 通过 LazyTiptapEditor 懒加载优化
       'date-fns',
       'zustand',
-      'react-markdown',
-      'remark-gfm',
-      'rehype-highlight',
     ],
 
     // 启用 Web Vitals 监控
@@ -193,9 +196,14 @@ const nextConfig: NextConfig = {
             },
 
             // 大型第三方库
+            // 注意: 不包含 markdown 相关库,它们通过 dynamic() 懒加载:
+            // - @tiptap/* → LazyTiptapEditor (编辑器核心)
+            // - react-markdown, remark-gfm, rehype-highlight → LazyMarkdownPreview (渲染引擎)
+            // - lowlight, highlight.js → LazyTiptapEditor (代码高亮)
+            // 这样可以减少初始 bundle 大小,只在需要时加载
             libs: {
               name: 'libs',
-              test: /[\\/]node_modules[\\/](date-fns|zustand|recharts|react-markdown|highlight\.js|html2canvas|jspdf|exceljs)[\\/]/,
+              test: /[\\/]node_modules[\\/](date-fns|zustand|recharts|html2canvas|jspdf|exceljs)[\\/]/,
               priority: 25,
               enforce: true,
               reuseExistingChunk: true,
