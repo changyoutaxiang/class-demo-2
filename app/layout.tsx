@@ -6,6 +6,7 @@ import { TimezoneProvider } from "@/components/providers/timezone-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ClientProviders } from "@/components/providers/client-providers";
 import { PerformanceMonitorProvider } from "@/components/providers/performance-monitor-provider";
+import { WebVitalsMonitor } from "@/components/monitoring/WebVitalsMonitor";
 
 /**
  * 🚀 性能优化方案：移除Google字体依赖
@@ -47,6 +48,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <body className="font-sans antialiased">
         {/* Week 3 Day 5: 性能监控集成 */}
         <PerformanceMonitorProvider>
+          {/* Web Vitals 前端性能监控 */}
+          <WebVitalsMonitor />
           {/* 时区提供者:自动检测并设置用户时区 */}
           <TimezoneProvider />
           <QueryProvider>
