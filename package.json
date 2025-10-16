@@ -28,6 +28,10 @@
     "test:api-perf": "tsx --env-file=.env.local scripts/test-api-performance.ts",
     "benchmark": "tsx scripts/performance-benchmark.ts",
     "create-test-user": "tsx --env-file=.env.local create-test-user.ts",
+    "personnel:check": "tsx --env-file=.env.local scripts/check-personnel-tables.ts",
+    "personnel:inspect": "tsx --env-file=.env.local scripts/inspect-users-data.ts",
+    "personnel:audit": "tsx --env-file=.env.local scripts/audit-personnel-data.ts",
+    "personnel:rollback": "bash scripts/rollback-personnel-system.sh",
     "generate-embeddings": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts",
     "embedding-stats": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts --stats"
   },
