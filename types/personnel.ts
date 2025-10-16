@@ -164,3 +164,39 @@ export interface MemberActivityLog {
   metadata: Record<string, unknown>
   createdAt: string
 }
+
+// ============================================================================
+// 任务责任人相关类型
+// ============================================================================
+
+/** 任务责任人角色 */
+export type TaskAssigneeRole = 'assignee' | 'reviewer' | 'observer'
+
+/** 任务责任人基础类型 */
+export interface TaskAssignee {
+  id: string
+  task_id: string
+  user_id: string
+  role: TaskAssigneeRole
+  assigned_at: string
+  assigned_by?: string
+  created_at: string
+}
+
+/** 任务责任人插入类型 */
+export interface TaskAssigneeInsert {
+  task_id: string
+  user_id: string
+  role?: TaskAssigneeRole
+  assigned_by?: string
+}
+
+/** 任务责任人更新类型 */
+export interface TaskAssigneeUpdate {
+  role?: TaskAssigneeRole
+}
+
+/** 扩展的任务责任人信息(包含用户详情) */
+export interface TaskAssigneeWithUser extends TaskAssignee {
+  user: User
+}

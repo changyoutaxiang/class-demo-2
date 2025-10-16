@@ -14,7 +14,10 @@ import type {
   ProjectMemberInsert,
   ProjectMemberUpdate,
   ProjectMemberWithUser,
-  MemberWorkload
+  MemberWorkload,
+  TaskAssigneeWithUser,
+  TaskAssigneeInsert,
+  TaskAssigneeUpdate,
 } from '@/types/personnel'
 
 // ============================================================================
@@ -335,4 +338,119 @@ export function usePrefetchProjectMembers() {
       staleTime: 2 * 60 * 1000,
     })
   }
+}
+
+// ============================================================================
+// Task Assignees Hooks
+// ============================================================================
+
+/**
+ * 获取任务责任人列表
+ */
+async function fetchTaskAssignees(taskId: string): Promise<TaskAssigneeWithUser[]> {
+  const response = await fetch(`/api/task-assignees?task_id=${taskId}`)
+  if (!response.ok) throw new Error('Failed to fetch task assignees')
+  const data = await response.json()
+  return data.assignees || []
+}
+
+/**
+ * 添加任务责任人
+ */
+async function addTaskAssignee(assigneeData: TaskAssigneeInsert): Promise<TaskAssigneeWithUser> {
+  const response = await fetch('/api/task-assignees', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(assigneeData),
+  })
+  if (!response.ok) throw new Error('Failed to add task assignee')
+  const data = await response.json()
+  return data.assignee
+}
+
+/**
+ * 更新任务责任人角色
+ */
+async function updateTaskAssignee(
+  assigneeId: string,
+  updates: TaskAssigneeUpdate
+): Promise<TaskAssigneeWithUser> {
+  const response = await fetch(`/api/task-assignees/${assigneeId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  })
+  if (!response.ok) throw new Error('Failed to update task assignee')
+  const data = await response.json()
+  return data.assignee
+}
+
+/**
+ * 移除任务责任人
+ */
+async function removeTaskAssignee(assigneeId: string): Promise<void> {
+  const response = await fetch(`/api/task-assignees/${assigneeId}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) throw new Error('Failed to remove task assignee')
+}
+
+/**
+ * 获取任务的责任人列表
+ */
+export function useTaskAssignees(taskId: string | undefined) {
+  return useQuery({
+    queryKey: [...personnelKeys.all, 'task-assignees', taskId],
+    queryFn: () => fetchTaskAssignees(taskId!),
+    enabled: !!taskId,
+    staleTime: 2 * 60 * 1000, // 2 分钟
+  })
+}
+
+/**
+ * 添加任务责任人
+ */
+export function useAddTaskAssignee() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: addTaskAssignee,
+    onSuccess: (_, variables) => {
+      // 使该任务的责任人列表失效
+      queryClient.invalidateQueries({
+        queryKey: [...personnelKeys.all, 'task-assignees', variables.task_id],
+      })
+    },
+  })
+}
+
+/**
+ * 更新任务责任人角色
+ */
+export function useUpdateTaskAssignee() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ assigneeId, updates }: { assigneeId: string; updates: TaskAssigneeUpdate }) =>
+      updateTaskAssignee(assigneeId, updates),
+    onSuccess: () => {
+      // 使所有任务责任人查询失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'task-assignees'] })
+    },
+  })
+}
+
+/**
+ * 移除任务责任人
+ */
+export function useRemoveTaskAssignee() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: removeTaskAssignee,
+    onSuccess: () => {
+      // 使所有任务责任人查询失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'task-assignees'] })
+    },
+  })
 }
