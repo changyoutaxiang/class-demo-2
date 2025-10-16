@@ -1,0 +1,32 @@
+{
+  "timestamp": "2025-10-16T12:26:47.715Z",
+  "chunk": "vendor-8cbd2506",
+  "size": {
+    "bytes": 439505,
+    "kb": "429.20",
+    "mb": "0.42"
+  },
+  "libraries": {
+    "react-hook-form": 3,
+    "date-fns": 6,
+    "zustand": 3
+  },
+  "radixComponents": {},
+  "patterns": {
+    "imports": 3,
+    "exports": 0,
+    "functions": 307,
+    "classes": 64
+  },
+  "recommendations": [
+    {
+      "type": "date-fns 优化",
+      "components": [
+        "date-fns"
+      ],
+      "potential": "~21 KB",
+      "priority": "LOW",
+      "description": "减少导入的日期函数数量"
+    }
+  ]
+}
