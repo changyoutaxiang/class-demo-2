@@ -35,10 +35,10 @@ VALUES
     NOW()
   ),
 
-  -- 管理员2: 付小艺
+  -- 管理员2: 傅肖忆
   (
     '00000000-0000-0000-0000-000000000002'::uuid,
-    '付小艺',
+    '傅肖忆',
     'fuxiaoyi@51talk.com',
     'https://api.dicebear.com/7.x/avataaars/svg?seed=fuxiaoyi',
     'admin',
