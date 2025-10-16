@@ -30,43 +30,6 @@ export type AlertDialogDescriptionProps = React.ComponentPropsWithoutRef<typeof 
 export type AlertDialogActionProps = React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>;
 export type AlertDialogCancelProps = React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>;
 
-// 懒加载 AlertDialog 组件及其子组件
-const AlertDialogComponents = dynamic(
-  () => import('@/components/ui/alert-dialog').then(mod => {
-    // 确保获取所有必要的组件
-    const {
-      AlertDialog,
-      AlertDialogTrigger,
-      AlertDialogContent,
-      AlertDialogHeader,
-      AlertDialogTitle,
-      AlertDialogDescription,
-      AlertDialogFooter,
-      AlertDialogAction,
-      AlertDialogCancel,
-    } = mod;
-
-    return {
-      default: {
-        AlertDialog,
-        AlertDialogTrigger,
-        AlertDialogContent,
-        AlertDialogHeader,
-        AlertDialogTitle,
-        AlertDialogDescription,
-        AlertDialogFooter,
-        AlertDialogAction,
-        AlertDialogCancel,
-      }
-    };
-  }),
-  {
-    loading: () => <AlertDialogLoadingSkeleton />,
-    // AlertDialog 需要客户端渲染（模态对话框需要交互）
-    ssr: false,
-  }
-);
-
 /**
  * AlertDialog 加载骨架屏
  * 显示在 AlertDialog 内容加载过程中
@@ -87,44 +50,90 @@ function AlertDialogLoadingSkeleton() {
   );
 }
 
+// 懒加载各个组件
+const LazyAlertDialogInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialog),
+  { loading: () => <AlertDialogLoadingSkeleton />, ssr: false }
+);
+
+const LazyAlertDialogTriggerInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogTrigger),
+  { ssr: false }
+);
+
+const LazyAlertDialogContentInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogContent),
+  { ssr: false }
+);
+
+const LazyAlertDialogHeaderInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogHeader),
+  { ssr: false }
+);
+
+const LazyAlertDialogTitleInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogTitle),
+  { ssr: false }
+);
+
+const LazyAlertDialogDescriptionInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogDescription),
+  { ssr: false }
+);
+
+const LazyAlertDialogFooterInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogFooter),
+  { ssr: false }
+);
+
+const LazyAlertDialogActionInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogAction),
+  { ssr: false }
+);
+
+const LazyAlertDialogCancelInternal = dynamic(
+  () => import('@/components/ui/alert-dialog').then(mod => mod.AlertDialogCancel),
+  { ssr: false }
+);
+
 /**
  * 懒加载的 AlertDialog 组件
  * API 与原组件完全一致
  */
 export function LazyAlertDialog(props: AlertDialogProps) {
-  return <AlertDialogComponents.AlertDialog {...props} />;
+  return <LazyAlertDialogInternal {...props} />;
 }
 
 export function LazyAlertDialogTrigger(props: AlertDialogTriggerProps) {
-  return <AlertDialogComponents.AlertDialogTrigger {...props} />;
+  return <LazyAlertDialogTriggerInternal {...props} />;
 }
 
 export function LazyAlertDialogContent(props: AlertDialogContentProps) {
-  return <AlertDialogComponents.AlertDialogContent {...props} />;
+  return <LazyAlertDialogContentInternal {...props} />;
 }
 
 export function LazyAlertDialogHeader(props: AlertDialogHeaderProps) {
-  return <AlertDialogComponents.AlertDialogHeader {...props} />;
+  return <LazyAlertDialogHeaderInternal {...props} />;
 }
 
 export function LazyAlertDialogTitle(props: AlertDialogTitleProps) {
-  return <AlertDialogComponents.AlertDialogTitle {...props} />;
+  return <LazyAlertDialogTitleInternal {...props} />;
 }
 
 export function LazyAlertDialogDescription(props: AlertDialogDescriptionProps) {
-  return <AlertDialogComponents.AlertDialogDescription {...props} />;
+  return <LazyAlertDialogDescriptionInternal {...props} />;
 }
 
 export function LazyAlertDialogAction(props: AlertDialogActionProps) {
-  return <AlertDialogComponents.AlertDialogAction {...props} />;
+  return <LazyAlertDialogActionInternal {...props} />;
 }
 
 export function LazyAlertDialogCancel(props: AlertDialogCancelProps) {
-  return <AlertDialogComponents.AlertDialogCancel {...props} />;
+  return <LazyAlertDialogCancelInternal {...props} />;
 }
 
 export function LazyAlertDialogFooter(props: React.HTMLAttributes<HTMLDivElement>) {
-  return <AlertDialogComponents.AlertDialogFooter {...props} />;
+  return <LazyAlertDialogFooterInternal {...props} />;
 }
 
 // 导出所有组件

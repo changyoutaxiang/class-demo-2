@@ -30,27 +30,6 @@ export type SheetHeaderProps = React.HTMLAttributes<HTMLDivElement>;
 export type SheetTitleProps = React.ComponentProps<typeof SheetPrimitive.Title>;
 export type SheetDescriptionProps = React.ComponentProps<typeof SheetPrimitive.Description>;
 
-// 懒加载 Sheet 组件及其子组件
-const SheetComponents = dynamic(
-  () => import('@/components/ui/sheet').then(mod => ({
-    default: {
-      Sheet: mod.Sheet,
-      SheetTrigger: mod.SheetTrigger,
-      SheetContent: mod.SheetContent,
-      SheetHeader: mod.SheetHeader,
-      SheetTitle: mod.SheetTitle,
-      SheetDescription: mod.SheetDescription,
-      SheetFooter: mod.SheetFooter,
-      SheetClose: mod.SheetClose,
-    }
-  })),
-  {
-    loading: () => <SheetLoadingSkeleton />,
-    // Sheet 需要客户端渲染（包含动画和交互）
-    ssr: false,
-  }
-);
-
 /**
  * Sheet 加载骨架屏
  * 显示在 Sheet 内容加载过程中
@@ -71,32 +50,73 @@ function SheetLoadingSkeleton() {
   );
 }
 
+// 懒加载各个组件
+const LazySheetInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.Sheet),
+  { loading: () => <SheetLoadingSkeleton />, ssr: false }
+);
+
+const LazySheetTriggerInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetTrigger),
+  { ssr: false }
+);
+
+const LazySheetContentInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetContent),
+  { ssr: false }
+);
+
+const LazySheetHeaderInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetHeader),
+  { ssr: false }
+);
+
+const LazySheetTitleInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetTitle),
+  { ssr: false }
+);
+
+const LazySheetDescriptionInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetDescription),
+  { ssr: false }
+);
+
+const LazySheetFooterInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetFooter),
+  { ssr: false }
+);
+
+const LazySheetCloseInternal = dynamic(
+  () => import('@/components/ui/sheet').then(mod => mod.SheetClose),
+  { ssr: false }
+);
+
 /**
  * 懒加载的 Sheet 组件
  * API 与原组件完全一致
  */
 export function LazySheet(props: SheetProps) {
-  return <SheetComponents.Sheet {...props} />;
+  return <LazySheetInternal {...props} />;
 }
 
 export function LazySheetTrigger(props: SheetTriggerProps) {
-  return <SheetComponents.SheetTrigger {...props} />;
+  return <LazySheetTriggerInternal {...props} />;
 }
 
 export function LazySheetContent(props: SheetContentProps) {
-  return <SheetComponents.SheetContent {...props} />;
+  return <LazySheetContentInternal {...props} />;
 }
 
 export function LazySheetHeader(props: SheetHeaderProps) {
-  return <SheetComponents.SheetHeader {...props} />;
+  return <LazySheetHeaderInternal {...props} />;
 }
 
 export function LazySheetTitle(props: SheetTitleProps) {
-  return <SheetComponents.SheetTitle {...props} />;
+  return <LazySheetTitleInternal {...props} />;
 }
 
 export function LazySheetDescription(props: SheetDescriptionProps) {
-  return <SheetComponents.SheetDescription {...props} />;
+  return <LazySheetDescriptionInternal {...props} />;
 }
 
 // 导出所有组件

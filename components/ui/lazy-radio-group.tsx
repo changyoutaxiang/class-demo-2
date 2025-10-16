@@ -24,22 +24,6 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 export type RadioGroupProps = React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>;
 export type RadioGroupItemProps = React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>;
 
-// 懒加载 RadioGroup 组件及其子组件
-const RadioGroupComponents = dynamic(
-  () => import('@/components/ui/radio-group').then(mod => ({
-    default: {
-      RadioGroup: mod.RadioGroup,
-      RadioGroupItem: mod.RadioGroupItem,
-    }
-  })),
-  {
-    loading: () => <RadioGroupLoadingSkeleton />,
-    // RadioGroup 可以 SSR（仅展示），但交互需要客户端
-    // 为了保持一致性，关闭 SSR
-    ssr: false,
-  }
-);
-
 /**
  * RadioGroup 加载骨架屏
  * 显示在 RadioGroup 内容加载过程中
@@ -63,16 +47,27 @@ function RadioGroupLoadingSkeleton() {
   );
 }
 
+// 懒加载各个组件
+const LazyRadioGroupInternal = dynamic(
+  () => import('@/components/ui/radio-group').then(mod => mod.RadioGroup),
+  { loading: () => <RadioGroupLoadingSkeleton />, ssr: false }
+);
+
+const LazyRadioGroupItemInternal = dynamic(
+  () => import('@/components/ui/radio-group').then(mod => mod.RadioGroupItem),
+  { ssr: false }
+);
+
 /**
  * 懒加载的 RadioGroup 组件
  * API 与原组件完全一致
  */
 export function LazyRadioGroup(props: RadioGroupProps) {
-  return <RadioGroupComponents.RadioGroup {...props} />;
+  return <LazyRadioGroupInternal {...props} />;
 }
 
 export function LazyRadioGroupItem(props: RadioGroupItemProps) {
-  return <RadioGroupComponents.RadioGroupItem {...props} />;
+  return <LazyRadioGroupItemInternal {...props} />;
 }
 
 // 导出所有组件
