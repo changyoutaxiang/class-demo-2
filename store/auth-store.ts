@@ -111,7 +111,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       })
 
       // 监听认证状态变化
-      supabase.auth.onAuthStateChange((event: string, session) => {
+      supabase.auth.onAuthStateChange((event: string, session: Session | null) => {
         // 忽略 INITIAL_SESSION 事件
         if (event === 'INITIAL_SESSION') {
           return
