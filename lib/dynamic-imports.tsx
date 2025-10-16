@@ -1,86 +1,42 @@
 'use client';
 
 /**
- * 动态导入组件集中管理
+ * 动态导入工具集中管理
  *
- * 📌 添加新组件的标准:
- * 1. 组件体积 > 50KB (压缩后)
- * 2. 非首屏必需组件
- * 3. 低频使用场景(如导出、高级编辑器)
+ * 📌 添加新组件/库的标准:
+ * 1. 体积 > 50KB (压缩后)
+ * 2. 非首屏必需功能
+ * 3. 低频使用场景 (如导出、截图等)
  *
  * 📌 命名规范:
- * - 与原始组件名保持一致
- * - 导出时使用具名导出(便于tree-shaking)
+ * - 与原始库/组件名保持一致
+ * - 导出时使用具名导出 (便于 tree-shaking)
  *
  * 📌 使用方法:
  * ```typescript
- * import { MDEditor } from '@/lib/dynamic-imports';
+ * import { loadExcelExport } from '@/lib/dynamic-imports';
  *
  * // 在组件中使用
- * <MDEditor value={content} onChange={setContent} />
+ * const ExcelJS = await loadExcelExport();
+ * // 使用 ExcelJS 导出数据
  * ```
  *
- * 📊 当前组件列表:
- * - MDEditor: ~100KB (Markdown编辑器,用于AI预览页面)
+ * 📊 当前工具列表:
+ * - loadExcelExport: ~250KB (Excel 导出功能)
+ * - loadScreenshotCapture: ~200KB (截图功能)
+ * - loadPDFExport: ~100KB (PDF 导出功能)
  *
  * 📈 性能收益:
- * - 首屏bundle减少约100KB
- * - AI预览页面按需加载,不影响其他页面
+ * - 首屏 bundle 不包含导出相关库
+ * - 按需加载,用户仅在使用时加载对应功能
  *
- * @performance 可减少首页 bundle 约 40-50%
+ * @performance 减少首页 bundle 约 550KB
  * @see {@link https://nextjs.org/docs/app/building-your-application/optimizing/lazy-loading}
  *
- * 最后更新: 2025-09-30
+ * 最后更新: 2025-10-16
  */
 
 import dynamic from 'next/dynamic';
-
-// ============================================
-// 重度组件动态导入
-// ============================================
-
-/**
- * Markdown 编辑器 - 轻量级MD编辑器 (~100KB)
- *
- * **使用场景**: AI项目预览页面的Markdown编辑和预览
- * **加载时机**: 用户进入AI预览页面时
- * **特性**: 支持实时预览、语法高亮、深色模式
- *
- * @example
- * ```tsx
- * import { MDEditor } from '@/lib/dynamic-imports';
- *
- * <MDEditor
- *   value={markdown}
- *   onChange={setMarkdown}
- *   height="100%"
- * />
- * ```
- */
-export const MDEditor = dynamic(
-  () => import('@uiw/react-md-editor').then(mod => mod.default),
-  {
-    loading: () => (
-      <div
-        className="flex flex-col items-center justify-center gap-3 bg-[#1e293b] rounded-lg border border-[#475569]"
-        style={{ minHeight: '400px' }} // ✅ 固定高度防止布局抖动(CLS)
-      >
-        <div className="relative">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-          {/* 添加脉冲效果增强视觉反馈 */}
-          <div className="absolute inset-0 animate-ping opacity-20">
-            <div className="rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-          </div>
-        </div>
-        <div className="text-center">
-          <p className="text-sm font-medium text-gray-300">加载Markdown编辑器中...</p>
-          <p className="text-xs text-gray-500 mt-1">预计需要 2-3秒</p>
-        </div>
-      </div>
-    ),
-    ssr: false, // 编辑器组件不支持SSR
-  }
-);
 
 // ============================================
 // 导出功能 (按需加载)
@@ -219,21 +175,27 @@ export const withLoadingToast = async <T,>(
  */
 
 /**
- * 示例3: 使用动态导入的组件
+ * 示例3: 结合 toast 通知使用
  *
  * ```typescript
- * import { MonacoEditor } from '@/lib/dynamic-imports';
+ * import { loadPDFExport, withLoadingToast } from '@/lib/dynamic-imports';
+ * import { toast } from 'sonner';
  *
- * export default function NotebookEditor() {
- *   return (
- *     <MonacoEditor
- *       height="500px"
- *       defaultLanguage="markdown"
- *       theme="vs-dark"
- *       value={content}
- *       onChange={handleChange}
- *     />
- *   );
- * }
+ * const handlePDFExport = async () => {
+ *   try {
+ *     const jsPDF = await withLoadingToast(
+ *       loadPDFExport,
+ *       '准备导出 PDF...'
+ *     );
+ *
+ *     const doc = new jsPDF();
+ *     doc.text('Hello World', 10, 10);
+ *     doc.save('document.pdf');
+ *
+ *     toast.success('PDF 导出成功');
+ *   } catch (error) {
+ *     toast.error('PDF 导出失败');
+ *   }
+ * };
  * ```
  */
