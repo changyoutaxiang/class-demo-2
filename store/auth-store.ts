@@ -1,6 +1,18 @@
 import { create } from 'zustand'
 import { User, Session } from '@supabase/supabase-js'
-import { supabase } from '@/lib/supabase/client'
+
+// 延迟导入 supabase client,避免 SSR 问题
+let supabaseClient: any = null
+const getSupabase = () => {
+  if (typeof window === 'undefined') return null
+  if (!supabaseClient) {
+    // @ts-ignore - 动态导入
+    import('@/lib/supabase/client').then(({ supabase }) => {
+      supabaseClient = supabase
+    })
+  }
+  return supabaseClient
+}
 
 interface AuthState {
   user: User | null
@@ -37,6 +49,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   signOut: async () => {
     try {
       set({ loading: true })
+      const supabase = getSupabase()
+      if (!supabase) {
+        console.warn('Supabase not available')
+        set({ loading: false })
+        return
+      }
       const { error } = await supabase.auth.signOut()
       if (error) throw error
 
@@ -58,9 +76,22 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return
     }
 
+    // SSR 环境下直接返回
+    if (typeof window === 'undefined') {
+      set({ initialized: true, loading: false })
+      return
+    }
+
     set({ loading: true })
 
     try {
+      const supabase = getSupabase()
+      if (!supabase) {
+        console.warn('Supabase not available during initialization')
+        set({ initialized: true, loading: false })
+        return
+      }
+
       // 简单地尝试获取会话，不设置超时
       const { data: { session }, error } = await supabase.auth.getSession().catch(() => ({
         data: { session: null },
@@ -80,23 +111,21 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       })
 
       // 监听认证状态变化
-      if (typeof window !== 'undefined') {
-        supabase.auth.onAuthStateChange((event, session) => {
-          // 忽略 INITIAL_SESSION 事件
-          if (event === 'INITIAL_SESSION') {
-            return
-          }
+      supabase.auth.onAuthStateChange((event, session) => {
+        // 忽略 INITIAL_SESSION 事件
+        if (event === 'INITIAL_SESSION') {
+          return
+        }
 
-          console.log('Auth state changed:', event, session?.user?.email)
+        console.log('Auth state changed:', event, session?.user?.email)
 
-          // 直接更新状态
-          set({
-            user: session?.user ?? null,
-            session: session ?? null,
-            loading: false,
-          })
+        // 直接更新状态
+        set({
+          user: session?.user ?? null,
+          session: session ?? null,
+          loading: false,
         })
-      }
+      })
     } catch (error) {
       console.error('Critical auth initialization error:', error)
       // 确保总是设置为已初始化
@@ -111,6 +140,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   refreshUser: async () => {
     try {
+      const supabase = getSupabase()
+      if (!supabase) {
+        console.warn('Supabase not available')
+        return
+      }
+
       const { data: { user }, error } = await supabase.auth.getUser()
       if (error) throw error
 

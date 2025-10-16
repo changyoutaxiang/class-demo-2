@@ -26,7 +26,7 @@ import { toggleFeaturedProject, deleteProject, toggleArchiveProject } from '@/li
 import ProjectCardNeo from '@/components/projects/project-card-neo';
 import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 import type { Project, ProjectKeyResult } from '@/types';
-import { useUser } from '@/store/auth-store';
+import { useUser } from '@/contexts/auth-context';
 import { useFilterStore } from '@/lib/stores/filter-store';
 import { ProjectEditDialog } from '@/components/projects/project-edit-dialog';
 import { TaskDetailDialog } from "@/components/task/task-detail-dialog";

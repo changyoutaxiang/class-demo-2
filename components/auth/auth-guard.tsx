@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAuthStore } from '@/store/auth-store'
+import { useUser, useAuthLoading } from '@/contexts/auth-context'
 
 interface AuthGuardProps {
   children: React.ReactNode
@@ -15,9 +15,8 @@ export function AuthGuard({
   fallback = null,
   requireAuth = true
 }: AuthGuardProps) {
-  const user = useAuthStore((state) => state.user)
-  const loading = useAuthStore((state) => state.loading)
-  const initialized = useAuthStore((state) => state.initialized)
+  const user = useUser()
+  const loading = useAuthLoading()
   const router = useRouter()
   const [isMounted, setIsMounted] = useState(false)
 
@@ -26,14 +25,14 @@ export function AuthGuard({
   }, [])
 
   useEffect(() => {
-    // 只在客户端已挂载、初始化完成、不在加载中、需要认证且无用户时跳转
-    if (isMounted && initialized && !loading && requireAuth && !user) {
+    // 只在客户端已挂载、不在加载中、需要认证且无用户时跳转
+    if (isMounted && !loading && requireAuth && !user) {
       // 使用 requestAnimationFrame 确保在渲染后跳转
       requestAnimationFrame(() => {
         router.push('/login')
       })
     }
-  }, [isMounted, initialized, loading, user, requireAuth, router])
+  }, [isMounted, loading, user, requireAuth, router])
 
   // SSR 或未挂载时的加载状态
   if (!isMounted) {
@@ -48,7 +47,7 @@ export function AuthGuard({
   }
 
   // 认证初始化中
-  if (!initialized || loading) {
+  if (loading) {
     return fallback || (
       <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
         <div className="text-white flex items-center gap-2">

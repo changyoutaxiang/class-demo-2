@@ -13,7 +13,7 @@ import { AIUsageStats } from './components/ai-usage-stats';
 import { TimezoneSettings } from './components/timezone-settings';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
-import { useUser, useAuthStore } from '@/store/auth-store';
+import { useUser, useAuth } from '@/contexts/auth-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase/client';
@@ -49,7 +49,7 @@ import {
 
 export default function SettingsPage() {
   const user = useUser();
-  const refreshUser = useAuthStore((state) => state.refreshUser);
+  const { refreshUser } = useAuth();
 
   const {
     theme,

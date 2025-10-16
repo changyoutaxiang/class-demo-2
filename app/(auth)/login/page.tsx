@@ -25,13 +25,20 @@ export default function LoginPage() {
 
   // 检查是否已经登录
   useEffect(() => {
+    // 只在客户端执行
+    if (typeof window === 'undefined') return
+
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session && !isRedirecting.current) {
-        // 如果已登录，直接跳转
-        isRedirecting.current = true
-        const from = searchParams.get('from') || '/'
-        window.location.href = from // 使用 window.location 确保跳转
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session && !isRedirecting.current) {
+          // 如果已登录，直接跳转
+          isRedirecting.current = true
+          const from = searchParams.get('from') || '/'
+          window.location.href = from // 使用 window.location 确保跳转
+        }
+      } catch (error) {
+        console.error('Error checking session:', error)
       }
     }
     checkSession()

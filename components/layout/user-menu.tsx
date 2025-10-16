@@ -12,13 +12,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { useUser, useAuthStore } from '@/store/auth-store'
+import { useUser, useAuth } from '@/contexts/auth-context'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
 export function UserMenu() {
   const user = useUser()
-  const signOut = useAuthStore((state) => state.signOut)
+  const { signOut } = useAuth()
   const router = useRouter()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -65,7 +65,7 @@ export function UserMenu() {
       .slice(0, 2)
   }
 
-  const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || '用户'
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '用户'
   const initials = getInitials(displayName)
 
   return (

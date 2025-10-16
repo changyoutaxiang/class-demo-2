@@ -4,8 +4,7 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TimezoneProvider } from "@/components/providers/timezone-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
-import AuthProvider from "@/components/auth/auth-provider";
-import { Suspense } from "react";
+import { ClientProviders } from "@/components/providers/client-providers";
 import { PerformanceMonitorProvider } from "@/components/providers/performance-monitor-provider";
 
 /**
@@ -52,19 +51,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <TimezoneProvider />
           <QueryProvider>
             <ThemeProvider>
-              <AuthProvider>
-                {/* ✅ 性能优化:Suspense fallback使用固定高度,减少CLS */}
-                <Suspense fallback={
-                  <div className="h-screen flex items-center justify-center bg-[#0f172a]">
-                    <div className="text-white flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                      <span className="text-sm">加载中...</span>
-                    </div>
-                  </div>
-                }>
-                  {children}
-                </Suspense>
-              </AuthProvider>
+              <ClientProviders>
+                {children}
+              </ClientProviders>
             </ThemeProvider>
           </QueryProvider>
           <Toaster
