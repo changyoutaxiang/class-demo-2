@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useParams, useRouter } from 'next/navigation';
 import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
