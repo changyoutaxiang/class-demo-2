@@ -1,422 +1,278 @@
+/**
+ * 成员 UI 状态管理
+ * 只管理 UI 状态,数据管理由 TanStack Query + API 负责
+ *
+ * 重要说明:
+ * - 数据访问请使用 hooks/useMembers.ts 中的 TanStack Query hooks
+ * - 本 Store 只管理临时 UI 状态(对话框、筛选条件、选中项等)
+ */
+
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import { User, ProjectMember, MemberWorkload, MemberRole } from '@/types/user'
-import { mockUsers } from '@/lib/data/mock-users'
-import { mockProjectMembers } from '@/lib/data/mock-members'
-import {
-  calculateAvailability,
-  validateWorkHours,
-  WORK_HOURS_LIMITS,
-} from '@/lib/constants/workload'
+import type { MemberFilter, ProjectMemberRole } from '@/types/personnel'
 
-interface MembersState {
-  // 状态
-  users: User[]
-  projectMembers: ProjectMember[]
-  initialized: boolean
+// ============================================================================
+// UI 状态类型
+// ============================================================================
 
-  // 用户操作
-  getUsers: () => User[]
-  getUserById: (userId: string) => User | undefined
-  getActiveUsers: () => User[]
+interface MembersUIState {
+  // ========== 对话框状态 ==========
+  /** 成员添加对话框是否打开 */
+  isAddMemberDialogOpen: boolean
+  /** 成员编辑对话框是否打开 */
+  isEditMemberDialogOpen: boolean
+  /** 成员详情对话框是否打开 */
+  isMemberDetailDialogOpen: boolean
 
-  // 项目成员操作
-  getProjectMembers: (projectId: string) => ProjectMember[]
-  addProjectMember: (
-    projectId: string,
-    userId: string,
-    role?: MemberRole
-  ) => ProjectMember | null
-  removeProjectMember: (projectId: string, userId: string) => boolean
-  updateMemberRole: (
-    projectId: string,
-    userId: string,
-    role: MemberRole
-  ) => ProjectMember | null
-  updateMemberWorkload: (
-    projectId: string,
-    userId: string,
-    allocatedHours: number,
-    actualHours?: number
-  ) => ProjectMember | null
+  // ========== 选中状态 ==========
+  /** 当前选中的用户ID */
+  selectedUserId: string | null
+  /** 当前选中的项目ID(用于成员管理) */
+  selectedProjectId: string | null
+  /** 批量选中的成员ID列表 */
+  selectedMemberIds: string[]
 
-  // 工作负载计算
-  calculateUserWorkload: (userId: string, projectId?: string) => MemberWorkload | null
-  getProjectMembersWorkload: (projectId: string) => MemberWorkload[]
+  // ========== 筛选条件 ==========
+  /** 成员筛选条件 */
+  memberFilter: MemberFilter
+  /** 搜索关键词 */
+  searchQuery: string
 
-  // 初始化
-  initialize: () => void
+  // ========== 视图状态 ==========
+  /** 成员列表视图模式 */
+  viewMode: 'grid' | 'list' | 'compact'
+  /** 是否显示工作负载 */
+  showWorkload: boolean
+  /** 排序字段 */
+  sortBy: 'name' | 'role' | 'workload' | 'joinedAt'
+  /** 排序方向 */
+  sortDirection: 'asc' | 'desc'
+
+  // ========== Actions ==========
+
+  // 对话框操作
+  openAddMemberDialog: (projectId: string) => void
+  closeAddMemberDialog: () => void
+  openEditMemberDialog: (userId: string, projectId: string) => void
+  closeEditMemberDialog: () => void
+  openMemberDetailDialog: (userId: string) => void
+  closeMemberDetailDialog: () => void
+
+  // 选中操作
+  selectUser: (userId: string | null) => void
+  selectProject: (projectId: string | null) => void
+  toggleMemberSelection: (memberId: string) => void
+  clearMemberSelection: () => void
+  selectAllMembers: (memberIds: string[]) => void
+
+  // 筛选操作
+  setMemberFilter: (filter: Partial<MemberFilter>) => void
+  clearMemberFilter: () => void
+  setSearchQuery: (query: string) => void
+
+  // 视图操作
+  setViewMode: (mode: 'grid' | 'list' | 'compact') => void
+  toggleWorkloadDisplay: () => void
+  setSortBy: (field: 'name' | 'role' | 'workload' | 'joinedAt') => void
+  toggleSortDirection: () => void
+
+  // 重置
   reset: () => void
 }
 
-export const useMembersStore = create<MembersState>()(
+// ============================================================================
+// 默认值
+// ============================================================================
+
+const defaultFilter: MemberFilter = {
+  roles: undefined,
+  statuses: ['active'], // 默认只显示活跃用户
+  departments: undefined,
+  skills: undefined,
+  minAvailability: undefined,
+  searchQuery: '',
+}
+
+const initialState = {
+  // 对话框状态
+  isAddMemberDialogOpen: false,
+  isEditMemberDialogOpen: false,
+  isMemberDetailDialogOpen: false,
+
+  // 选中状态
+  selectedUserId: null,
+  selectedProjectId: null,
+  selectedMemberIds: [],
+
+  // 筛选条件
+  memberFilter: defaultFilter,
+  searchQuery: '',
+
+  // 视图状态
+  viewMode: 'grid' as const,
+  showWorkload: true,
+  sortBy: 'name' as const,
+  sortDirection: 'asc' as const,
+}
+
+// ============================================================================
+// Store 定义
+// ============================================================================
+
+export const useMembersUIStore = create<MembersUIState>()(
   persist(
     (set, get) => ({
-      // 初始状态
-      users: [],
-      projectMembers: [],
-      initialized: false,
+      ...initialState,
 
-      // 获取所有用户
-      getUsers: () => {
-        const state = get()
-        return state.users
+      // ========== 对话框操作 ==========
+
+      openAddMemberDialog: (projectId: string) => {
+        set({
+          isAddMemberDialogOpen: true,
+          selectedProjectId: projectId,
+        })
       },
 
-      // 根据ID获取用户
-      getUserById: (userId: string) => {
-        const state = get()
-        return state.users.find((user) => user.id === userId)
+      closeAddMemberDialog: () => {
+        set({
+          isAddMemberDialogOpen: false,
+          selectedProjectId: null,
+        })
       },
 
-      // 获取活跃用户
-      getActiveUsers: () => {
-        const state = get()
-        return state.users.filter((user: any) => user.status === 'active')
+      openEditMemberDialog: (userId: string, projectId: string) => {
+        set({
+          isEditMemberDialogOpen: true,
+          selectedUserId: userId,
+          selectedProjectId: projectId,
+        })
       },
 
-      // 获取项目成员
-      getProjectMembers: (projectId: string) => {
-        const state = get()
-        return state.projectMembers
-          .filter((member: any) => member.project_id === projectId)
-          .map((member: any) => ({
-            ...member,
-            user: state.getUserById(member.user_id),
-          }))
-          .filter((member: any) => member.user !== undefined)
+      closeEditMemberDialog: () => {
+        set({
+          isEditMemberDialogOpen: false,
+          selectedUserId: null,
+          selectedProjectId: null,
+        })
       },
 
-      // 添加项目成员
-      addProjectMember: (projectId: string, userId: string, role: MemberRole = 'member') => {
-        const state = get()
-        if (!state.initialized) {
-          state.initialize()
-        }
-
-        // 检查是否已经是成员
-        const exists = state.projectMembers.some(
-          (m) => m.project_id === projectId && m.user_id === userId
-        )
-        if (exists) {
-          console.warn(`用户 ${userId} 已经是项目 ${projectId} 的成员`)
-          return null
-        }
-
-        const newMember: ProjectMember = {
-          id: `member-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          project_id: projectId,
-          user_id: userId,
-          role,
-          joined_at: new Date().toISOString(),
-          allocated_hours: 0,
-          actual_hours: 0,
-        }
-
-        set((state) => ({
-          projectMembers: [...state.projectMembers, newMember],
-        }))
-
-        return {
-          ...newMember,
-          user: state.getUserById(userId),
-        }
+      openMemberDetailDialog: (userId: string) => {
+        set({
+          isMemberDetailDialogOpen: true,
+          selectedUserId: userId,
+        })
       },
 
-      // 移除项目成员
-      removeProjectMember: (projectId: string, userId: string) => {
-        const state = get()
-        const index = state.projectMembers.findIndex(
-          (m) => m.project_id === projectId && m.user_id === userId
-        )
-
-        if (index !== -1) {
-          set((state) => ({
-            projectMembers: state.projectMembers.filter((_, i) => i !== index),
-          }))
-          return true
-        }
-
-        return false
+      closeMemberDetailDialog: () => {
+        set({
+          isMemberDetailDialogOpen: false,
+          selectedUserId: null,
+        })
       },
 
-      // 更新成员角色
-      updateMemberRole: (projectId: string, userId: string, role: MemberRole) => {
-        const state = get()
-        const memberIndex = state.projectMembers.findIndex(
-          (m) => m.project_id === projectId && m.user_id === userId
-        )
+      // ========== 选中操作 ==========
 
-        if (memberIndex !== -1) {
-          const updatedMembers = [...state.projectMembers]
-          updatedMembers[memberIndex] = {
-            ...updatedMembers[memberIndex],
-            role,
-          }
-
-          set({ projectMembers: updatedMembers })
-
-          return {
-            ...updatedMembers[memberIndex],
-            user: state.getUserById(userId),
-          }
-        }
-
-        return null
+      selectUser: (userId: string | null) => {
+        set({ selectedUserId: userId })
       },
 
-      // 更新成员工作负载
-      updateMemberWorkload: (
-        projectId: string,
-        userId: string,
-        allocatedHours: number,
-        actualHours?: number
-      ) => {
-        // 验证工作时长
-        try {
-          validateWorkHours(allocatedHours, 'weekly')
-          if (actualHours !== undefined) {
-            validateWorkHours(actualHours, 'weekly')
-          }
-        } catch (error) {
-          console.error('工作时长验证失败:', error)
-          return null
-        }
-
-        const state = get()
-        const memberIndex = state.projectMembers.findIndex(
-          (m) => m.project_id === projectId && m.user_id === userId
-        )
-
-        if (memberIndex !== -1) {
-          const updatedMembers = [...state.projectMembers]
-          updatedMembers[memberIndex] = {
-            ...updatedMembers[memberIndex],
-            allocated_hours: allocatedHours,
-            actual_hours: actualHours ?? updatedMembers[memberIndex].actual_hours,
-          }
-
-          set({ projectMembers: updatedMembers })
-
-          return {
-            ...updatedMembers[memberIndex],
-            user: state.getUserById(userId),
-          }
-        }
-
-        return null
+      selectProject: (projectId: string | null) => {
+        set({ selectedProjectId: projectId })
       },
 
-      // 计算用户工作负载
-      calculateUserWorkload: (userId: string, projectId?: string) => {
-        const state = get()
-        const user = state.getUserById(userId)
-        if (!user) {
-          return null
-        }
+      toggleMemberSelection: (memberId: string) => {
+        const currentSelection = get().selectedMemberIds
+        const isSelected = currentSelection.includes(memberId)
 
-        // 获取用户所有项目的工作负载
-        const userProjects = state.projectMembers.filter((m: any) => m.user_id === userId)
-        const totalAllocatedHours = userProjects.reduce(
-          (sum, member) => sum + (member.allocated_hours || 0),
-          0
-        )
-        const totalActualHours = userProjects.reduce(
-          (sum, member) => sum + (member.actual_hours || 0),
-          0
-        )
-
-        // 如果指定了项目，获取该项目的工作负载
-        let projectAllocatedHours = 0
-        let projectActualHours = 0
-        if (projectId) {
-          const projectMember = state.projectMembers.find(
-            (m) => m.project_id === projectId && m.user_id === userId
-          )
-          projectAllocatedHours = projectMember?.allocated_hours || 0
-          projectActualHours = projectMember?.actual_hours || 0
-        }
-
-        // 计算工作负载百分比
-        const maxWeeklyHours = user.max_weekly_hours || WORK_HOURS_LIMITS.DEFAULT_WEEKLY_HOURS
-        const workloadPercentage = Math.round((totalAllocatedHours / maxWeeklyHours) * 100)
-
-        // 确定可用性状态
-        const availability = calculateAvailability(workloadPercentage)
-
-        // 计算任务数量（简化版本）
-        const taskCount = userProjects.length * 3
-
-        return {
-          user_id: userId,
-          user_name: user.name,
-          user_avatar: user.avatar,
-          total_allocated_hours: totalAllocatedHours,
-          total_actual_hours: totalActualHours,
-          project_allocated_hours: projectAllocatedHours,
-          project_actual_hours: projectActualHours,
-          workload_percentage: workloadPercentage,
-          availability,
-          task_count: taskCount,
-          weekly_hours: totalAllocatedHours,
-        }
-      },
-
-      // 获取项目成员工作负载列表
-      getProjectMembersWorkload: (projectId: string) => {
-        const state = get()
-        const members = state.getProjectMembers(projectId)
-        return members
-          .map((member: any) => state.calculateUserWorkload(member.user_id, projectId))
-          .filter((workload): workload is MemberWorkload => workload !== null)
-      },
-
-      // 初始化数据
-      initialize: () => {
-        const state = get()
-        if (state.initialized) {
-          return
-        }
-
-        // 如果localStorage中没有数据，使用mock数据初始化
-        if (state.users.length === 0) {
+        if (isSelected) {
           set({
-            users: mockUsers,
-            projectMembers: mockProjectMembers,
-            initialized: true,
+            selectedMemberIds: currentSelection.filter(id => id !== memberId)
           })
         } else {
-          set({ initialized: true })
+          set({
+            selectedMemberIds: [...currentSelection, memberId]
+          })
         }
       },
 
-      // 重置数据
-      reset: () => {
+      clearMemberSelection: () => {
+        set({ selectedMemberIds: [] })
+      },
+
+      selectAllMembers: (memberIds: string[]) => {
+        set({ selectedMemberIds: memberIds })
+      },
+
+      // ========== 筛选操作 ==========
+
+      setMemberFilter: (filter: Partial<MemberFilter>) => {
+        const currentFilter = get().memberFilter
         set({
-          users: mockUsers,
-          projectMembers: mockProjectMembers,
-          initialized: true,
+          memberFilter: {
+            ...currentFilter,
+            ...filter,
+          }
         })
+      },
+
+      clearMemberFilter: () => {
+        set({ memberFilter: defaultFilter })
+      },
+
+      setSearchQuery: (query: string) => {
+        set({ searchQuery: query })
+      },
+
+      // ========== 视图操作 ==========
+
+      setViewMode: (mode: 'grid' | 'list' | 'compact') => {
+        set({ viewMode: mode })
+      },
+
+      toggleWorkloadDisplay: () => {
+        const current = get().showWorkload
+        set({ showWorkload: !current })
+      },
+
+      setSortBy: (field: 'name' | 'role' | 'workload' | 'joinedAt') => {
+        set({ sortBy: field })
+      },
+
+      toggleSortDirection: () => {
+        const current = get().sortDirection
+        set({ sortDirection: current === 'asc' ? 'desc' : 'asc' })
+      },
+
+      // ========== 重置 ==========
+
+      reset: () => {
+        set(initialState)
       },
     }),
     {
-      name: 'members-storage', // localStorage key
+      name: 'members-ui-storage', // localStorage key
       storage: createJSONStorage(() => localStorage),
-      // 只持久化必要的数据
+      // 只持久化视图偏好,不持久化临时状态
       partialize: (state) => ({
-        users: state.users,
-        projectMembers: state.projectMembers,
-        initialized: state.initialized,
+        viewMode: state.viewMode,
+        showWorkload: state.showWorkload,
+        sortBy: state.sortBy,
+        sortDirection: state.sortDirection,
+        memberFilter: {
+          ...state.memberFilter,
+          searchQuery: '', // 不持久化搜索词
+        },
       }),
     }
   )
 )
 
-// 导出兼容的函数接口（用于替换mock-members.ts中的函数）
-export const getProjectMembers = (projectId: string) => {
-  return useMembersStore.getState().getProjectMembers(projectId)
-}
+// ============================================================================
+// 便捷导出(向后兼容)
+// ============================================================================
 
-export const getUserById = (userId: string) => {
-  return useMembersStore.getState().getUserById(userId)
-}
-
-export const getActiveUsers = () => {
-  return useMembersStore.getState().getActiveUsers()
-}
-
-export const calculateUserWorkload = (userId: string, projectId?: string) => {
-  return useMembersStore.getState().calculateUserWorkload(userId, projectId)
-}
-
-export const getProjectMembersWorkload = (projectId: string) => {
-  return useMembersStore.getState().getProjectMembersWorkload(projectId)
-}
-
-export const addProjectMember = (
-  projectId: string,
-  userId: string,
-  role?: MemberRole
-) => {
-  return useMembersStore.getState().addProjectMember(projectId, userId, role)
-}
-
-export const removeProjectMember = (projectId: string, userId: string) => {
-  return useMembersStore.getState().removeProjectMember(projectId, userId)
-}
-
-export const updateMemberRole = (
-  projectId: string,
-  userId: string,
-  role: MemberRole
-) => {
-  return useMembersStore.getState().updateMemberRole(projectId, userId, role)
-}
-
-export const updateMemberWorkload = (
-  projectId: string,
-  userId: string,
-  allocatedHours: number,
-  actualHours?: number
-) => {
-  return useMembersStore.getState().updateMemberWorkload(
-    projectId,
-    userId,
-    allocatedHours,
-    actualHours
-  )
-}
-
-// 获取可分配给项目的用户（包括工作负载信息）
-export const getAvailableUsersForProject = (
-  projectId: string,
-  options?: {
-    excludeMembers?: boolean
-    statusFilter?: string[]
-    maxWorkload?: number
-  }
-) => {
-  const store = useMembersStore.getState()
-  let availableUsers = store.getActiveUsers()
-
-  // 过滤用户状态
-  if (options?.statusFilter && options.statusFilter.length > 0) {
-    availableUsers = availableUsers.filter((user: any) =>
-      options.statusFilter!.includes(user.status)
-    )
-  }
-
-  // 排除已经是成员的用户
-  if (options?.excludeMembers) {
-    const memberIds = store.getProjectMembers(projectId).map((m: any) => m.user_id)
-    availableUsers = availableUsers.filter((user: any) => !memberIds.includes(user.id))
-  }
-
-  // 计算工作负载
-  let usersWithWorkload = availableUsers.map((user: any) => {
-    const workload = store.calculateUserWorkload(user.id, projectId)
-    return {
-      value: user.id,
-      label: user.name,
-      user,
-      workload: workload || undefined,
-    }
-  })
-
-  // 过滤工作负载
-  if (options?.maxWorkload !== undefined) {
-    usersWithWorkload = usersWithWorkload.filter(
-      (option) =>
-        option.workload && option.workload.workload_percentage <= options.maxWorkload!
-    )
-  }
-
-  // 按工作负载排序
-  usersWithWorkload.sort((a, b) => {
-    const aWorkload = a.workload?.workload_percentage ?? 0
-    const bWorkload = b.workload?.workload_percentage ?? 0
-    return aWorkload - bWorkload
-  })
-
-  return usersWithWorkload
-}
+/**
+ * @deprecated 请使用 hooks/useMembers.ts 中的 TanStack Query hooks
+ * 此导出仅用于向后兼容
+ */
+export const useMembersStore = useMembersUIStore

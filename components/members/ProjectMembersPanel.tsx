@@ -27,17 +27,26 @@ import {
   List,
   Users,
   TrendingUp,
+  AlertCircle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MemberCard, MemberCardSkeleton } from './MemberCard'
 import { UserSelector } from './UserSelector'
-import { ProjectMember, MemberRole } from '@/types/user'
-import { useMembersStore } from '@/lib/stores/members-store'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useToast } from '@/hooks/use-toast'
+import { ProjectMemberRole } from '@/types/personnel'
+import { useMembersUIStore } from '@/lib/stores/members-store'
+import {
+  useProjectMembers,
+  useAddProjectMember,
+  useUpdateProjectMember,
+  useRemoveProjectMember,
+} from '@/hooks/use-personnel'
 
 interface ProjectMembersPanelProps {
   projectId: string
   currentUserId?: string
-  currentUserRole?: MemberRole
+  currentUserRole?: ProjectMemberRole
   className?: string
 }
 
@@ -61,71 +70,52 @@ export function ProjectMembersPanel({
   currentUserRole = 'viewer',
   className,
 }: ProjectMembersPanelProps) {
-  // 状态管理
-  const [members, setMembers] = React.useState<ProjectMember[]>([])
-  const [workloads, setWorkloads] = React.useState<ReturnType<typeof getProjectMembersWorkload>>([])
-  const [loading, setLoading] = React.useState(true)
-  const [searchQuery, setSearchQuery] = React.useState('')
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = React.useState('')
-  const [roleFilter, setRoleFilter] = React.useState<MemberRole | 'all'>('all')
-  const [viewMode, setViewMode] = React.useState<ViewMode>('grid')
+  const { toast } = useToast()
 
-  // 添加成员对话框状态
-  const [addMemberOpen, setAddMemberOpen] = React.useState(false)
-  const [selectedUserId, setSelectedUserId] = React.useState<string>('')
-  const [selectedRole, setSelectedRole] = React.useState<MemberRole>('member')
-
-  // 编辑角色对话框状态
-  const [editRoleOpen, setEditRoleOpen] = React.useState(false)
-  const [editingMember, setEditingMember] = React.useState<ProjectMember | null>(null)
-  const [editRole, setEditRole] = React.useState<MemberRole>('member')
-
-  // 编辑工时对话框状态
-  const [editWorkloadOpen, setEditWorkloadOpen] = React.useState(false)
-  const [editingWorkloadMember, setEditingWorkloadMember] = React.useState<ProjectMember | null>(null)
-  const [allocatedHours, setAllocatedHours] = React.useState<string>('0')
-
-  // 获取store方法和状态
+  // ========== UI 状态(从 Store) ==========
   const {
-    getProjectMembers,
-    getProjectMembersWorkload,
-    addProjectMember: addMember,
-    removeProjectMember: removeMember,
-    updateMemberRole: updateRole,
-    updateMemberWorkload: updateWorkload,
-    projectMembers: storeProjectMembers, // 订阅store中的projectMembers
-  } = useMembersStore()
+    searchQuery,
+    setSearchQuery,
+    viewMode,
+    setViewMode,
+    isAddMemberDialogOpen,
+    openAddMemberDialog,
+    closeAddMemberDialog,
+    isEditMemberDialogOpen,
+    openEditMemberDialog,
+    closeEditMemberDialog,
+    selectedUserId,
+    selectUser,
+  } = useMembersUIStore()
+
+  // ========== 本地临时状态 ==========
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = React.useState('')
+  const [roleFilter, setRoleFilter] = React.useState<ProjectMemberRole | 'all'>('all')
+  const [selectedRole, setSelectedRole] = React.useState<ProjectMemberRole>('member')
+  const [editRole, setEditRole] = React.useState<ProjectMemberRole>('member')
+  const [editingMemberId, setEditingMemberId] = React.useState<string | null>(null)
+  const [allocatedHours, setAllocatedHours] = React.useState<string>('0')
+  const [editWorkloadOpen, setEditWorkloadOpen] = React.useState(false)
+
+  // ========== 数据获取(TanStack Query) ==========
+  const {
+    data: membersData,
+    isLoading,
+    error,
+    refetch,
+  } = useProjectMembers(projectId)
+
+  const members = membersData || []
+
+  // ========== Mutations ==========
+  const addMemberMutation = useAddProjectMember()
+  const updateMemberMutation = useUpdateProjectMember()
+  const removeMemberMutation = useRemoveProjectMember()
 
   // 检查当前用户是否有管理权限
   const canManageMembers = React.useMemo(() => {
     return currentUserRole === 'owner' || currentUserRole === 'admin'
   }, [currentUserRole])
-
-  // 加载项目成员数据
-  const loadMembers = React.useCallback(() => {
-    setLoading(true)
-    try {
-      const projectMembers = getProjectMembers(projectId)
-      const membersWorkload = getProjectMembersWorkload(projectId)
-      setMembers(projectMembers)
-      setWorkloads(membersWorkload)
-    } catch (error) {
-      console.error('加载成员数据失败:', error)
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId, getProjectMembers, getProjectMembersWorkload])
-
-  // 初始加载
-  React.useEffect(() => {
-    loadMembers()
-  }, [loadMembers])
-
-  // 监听store变化，自动更新数据
-  React.useEffect(() => {
-    // 当store中的projectMembers发生变化时，重新加载当前项目的成员
-    loadMembers()
-  }, [storeProjectMembers, loadMembers])
 
   // 搜索防抖
   React.useEffect(() => {
@@ -138,7 +128,7 @@ export function ProjectMembersPanel({
 
   // 过滤成员
   const filteredMembers = React.useMemo(() => {
-    return members.filter((member: any) => {
+    return members.filter((member) => {
       const user = member.user
       if (!user) return false
 
@@ -147,7 +137,7 @@ export function ProjectMembersPanel({
         debouncedSearchQuery === '' ||
         user.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
         user.email.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
-        user.department?.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+        (user.department && user.department.toLowerCase().includes(debouncedSearchQuery.toLowerCase()))
 
       // 角色过滤
       const matchesRole = roleFilter === 'all' || member.role === roleFilter
@@ -156,111 +146,180 @@ export function ProjectMembersPanel({
     })
   }, [members, debouncedSearchQuery, roleFilter])
 
-  // 计算团队统计
+  // 计算团队统计(简化版本,workload 数据需要单独获取)
   const teamStats = React.useMemo(() => {
     const totalMembers = members.length
-    const availableCount = workloads.filter(w => w.availability === 'available').length
-    const busyCount = workloads.filter(w => w.availability === 'busy').length
-    const overloadedCount = workloads.filter(w => w.availability === 'overloaded').length
-    const avgWorkload = workloads.length > 0
-      ? Math.round(workloads.reduce((sum, w) => sum + w.workload_percentage, 0) / workloads.length)
-      : 0
+    // TODO: 集成工作负载 API 后计算真实数据
+    const availableCount = 0
+    const busyCount = 0
+    const overloadedCount = 0
+    const avgWorkload = 0
 
     return { totalMembers, availableCount, busyCount, overloadedCount, avgWorkload }
-  }, [members, workloads])
+  }, [members])
+
+  // ========== 事件处理(使用 TanStack Query Mutations) ==========
 
   // 添加成员
-  const handleAddMember = React.useCallback(() => {
+  const handleAddMember = React.useCallback(async () => {
     if (!selectedUserId) return
 
     try {
-      addMember(projectId, selectedUserId, selectedRole)
-      loadMembers()
-      setAddMemberOpen(false)
-      setSelectedUserId('')
+      await addMemberMutation.mutateAsync({
+        project_id: projectId,
+        user_id: selectedUserId,
+        role: selectedRole,
+      })
+
+      toast({
+        title: '成功',
+        description: '成员已添加到项目',
+      })
+
+      closeAddMemberDialog()
+      selectUser(null)
       setSelectedRole('member')
     } catch (error) {
       console.error('添加成员失败:', error)
+      toast({
+        title: '添加失败',
+        description: error instanceof Error ? error.message : '添加成员时发生错误',
+        variant: 'destructive',
+      })
     }
-  }, [projectId, selectedUserId, selectedRole, loadMembers, addMember])
+  }, [projectId, selectedUserId, selectedRole, addMemberMutation, toast, closeAddMemberDialog, selectUser])
 
   // 移除成员
-  const handleRemoveMember = React.useCallback((member: ProjectMember) => {
+  const handleRemoveMember = React.useCallback(async (member: { id: string; user?: { name: string } }) => {
     if (!confirm(`确定要移除成员 ${member.user?.name} 吗？`)) return
 
     try {
-      removeMember(projectId, member.user_id)
-      loadMembers()
+      await removeMemberMutation.mutateAsync({
+        memberId: member.id,
+        projectId,
+      })
+
+      toast({
+        title: '成功',
+        description: '成员已从项目中移除',
+      })
     } catch (error) {
       console.error('移除成员失败:', error)
+      toast({
+        title: '移除失败',
+        description: error instanceof Error ? error.message : '移除成员时发生错误',
+        variant: 'destructive',
+      })
     }
-  }, [projectId, loadMembers, removeMember])
+  }, [projectId, removeMemberMutation, toast])
 
   // 编辑角色
-  const handleEditRole = React.useCallback((member: ProjectMember) => {
-    setEditingMember(member)
+  const handleEditRole = React.useCallback((member: { id: string; role: ProjectMemberRole }) => {
+    setEditingMemberId(member.id)
     setEditRole(member.role)
-    setEditRoleOpen(true)
-  }, [])
+    openEditMemberDialog(member.id, projectId)
+  }, [projectId, openEditMemberDialog])
 
-  const handleSaveRole = React.useCallback(() => {
-    if (!editingMember) return
+  const handleSaveRole = React.useCallback(async () => {
+    if (!editingMemberId) return
 
     try {
-      updateRole(projectId, editingMember.user_id, editRole)
-      loadMembers()
-      setEditRoleOpen(false)
-      setEditingMember(null)
+      await updateMemberMutation.mutateAsync({
+        memberId: editingMemberId,
+        updates: { role: editRole },
+      })
+
+      toast({
+        title: '成功',
+        description: '成员角色已更新',
+      })
+
+      closeEditMemberDialog()
+      setEditingMemberId(null)
     } catch (error) {
       console.error('更新角色失败:', error)
+      toast({
+        title: '更新失败',
+        description: error instanceof Error ? error.message : '更新角色时发生错误',
+        variant: 'destructive',
+      })
     }
-  }, [projectId, editingMember, editRole, loadMembers, updateRole])
+  }, [editingMemberId, editRole, updateMemberMutation, toast, closeEditMemberDialog])
 
   // 编辑工时
-  const handleEditWorkload = React.useCallback((member: ProjectMember) => {
-    setEditingWorkloadMember(member)
+  const handleEditWorkload = React.useCallback((member: { id: string; allocated_hours?: number; user?: { max_weekly_hours?: number } }) => {
+    setEditingMemberId(member.id)
     setAllocatedHours(String(member.allocated_hours || 0))
     setEditWorkloadOpen(true)
   }, [])
 
-  const handleSaveWorkload = React.useCallback(() => {
-    if (!editingWorkloadMember) return
+  const handleSaveWorkload = React.useCallback(async () => {
+    if (!editingMemberId) return
 
     const hours = parseFloat(allocatedHours)
 
     // 验证工时合法性
     if (isNaN(hours) || hours < 0) {
-      alert('请输入有效的工时数（不能为负数）')
+      toast({
+        title: '输入无效',
+        description: '请输入有效的工时数（不能为负数）',
+        variant: 'destructive',
+      })
       return
     }
 
-    // 验证工时不超过物理限制（每周168小时）
     if (hours > 168) {
-      alert('每周工时不能超过168小时')
+      toast({
+        title: '超出限制',
+        description: '每周工时不能超过168小时',
+        variant: 'destructive',
+      })
       return
-    }
-
-    // 验证工时不超过用户的最大每周工时
-    const userMaxHours = editingWorkloadMember.user?.max_weekly_hours || 40
-    if (hours > userMaxHours) {
-      if (!confirm(`分配的工时（${hours}h）超过了该用户的最大每周工时（${userMaxHours}h），是否继续？`)) {
-        return
-      }
     }
 
     try {
-      updateWorkload(projectId, editingWorkloadMember.user_id, hours)
-      loadMembers()
+      await updateMemberMutation.mutateAsync({
+        memberId: editingMemberId,
+        updates: { allocated_hours: hours },
+      })
+
+      toast({
+        title: '成功',
+        description: '工作时长已更新',
+      })
+
       setEditWorkloadOpen(false)
-      setEditingWorkloadMember(null)
+      setEditingMemberId(null)
     } catch (error) {
       console.error('更新工时失败:', error)
-      alert('更新工时失败，请检查输入的工时是否合理')
+      toast({
+        title: '更新失败',
+        description: error instanceof Error ? error.message : '更新工时时发生错误',
+        variant: 'destructive',
+      })
     }
-  }, [projectId, editingWorkloadMember, allocatedHours, loadMembers, updateWorkload])
+  }, [editingMemberId, allocatedHours, updateMemberMutation, toast])
 
   return (
     <div className={cn('space-y-6', className)}>
+      {/* 错误提示 */}
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            加载成员数据失败: {error instanceof Error ? error.message : '未知错误'}
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => refetch()}
+              className="ml-2"
+            >
+              重试
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* 顶部工具栏 */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex items-center gap-2">
@@ -321,7 +380,7 @@ export function ProjectMembersPanel({
 
           {/* 添加成员按钮 */}
           {canManageMembers && (
-            <Dialog open={addMemberOpen} onOpenChange={setAddMemberOpen}>
+            <Dialog open={isAddMemberDialogOpen} onOpenChange={(open) => open ? openAddMemberDialog(projectId) : closeAddMemberDialog()}>
               <DialogTrigger asChild>
                 <Button>
                   <UserPlus className="mr-2 h-4 w-4" />
@@ -340,8 +399,8 @@ export function ProjectMembersPanel({
                   <div className="space-y-2">
                     <Label htmlFor="user-select">选择用户</Label>
                     <UserSelector
-                      value={selectedUserId}
-                      onValueChange={setSelectedUserId}
+                      value={selectedUserId || ''}
+                      onValueChange={(value) => selectUser(value)}
                       projectId={projectId}
                       excludeMembers={true}
                       placeholder="选择用户"
@@ -350,7 +409,7 @@ export function ProjectMembersPanel({
 
                   <div className="space-y-2">
                     <Label htmlFor="role-select">分配角色</Label>
-                    <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as MemberRole)}>
+                    <Select value={selectedRole} onValueChange={(value) => setSelectedRole(value as ProjectMemberRole)}>
                       <SelectTrigger id="role-select" aria-label="选择成员角色">
                         <SelectValue placeholder="选择角色" />
                       </SelectTrigger>
@@ -364,11 +423,14 @@ export function ProjectMembersPanel({
                 </div>
 
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setAddMemberOpen(false)}>
+                  <Button variant="outline" onClick={() => closeAddMemberDialog()}>
                     取消
                   </Button>
-                  <Button onClick={handleAddMember} disabled={!selectedUserId}>
-                    添加
+                  <Button
+                    onClick={handleAddMember}
+                    disabled={!selectedUserId || addMemberMutation.isPending}
+                  >
+                    {addMemberMutation.isPending ? '添加中...' : '添加'}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -419,7 +481,7 @@ export function ProjectMembersPanel({
       </div>
 
       {/* 成员列表 */}
-      {loading ? (
+      {isLoading ? (
         <div className={cn(
           'grid gap-4',
           viewMode === 'grid'
@@ -441,8 +503,9 @@ export function ProjectMembersPanel({
             ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
             : 'grid-cols-1'
         )}>
-          {filteredMembers.map((member: any) => {
-            const workload = workloads.find(w => w.user_id === member.user_id)
+          {filteredMembers.map((member) => {
+            // TODO: 集成 workload API 后获取真实工作负载数据
+            const workload = undefined
             return (
               <MemberCard
                 key={member.id}
@@ -459,19 +522,19 @@ export function ProjectMembersPanel({
       )}
 
       {/* 编辑角色对话框 */}
-      <Dialog open={editRoleOpen} onOpenChange={setEditRoleOpen}>
+      <Dialog open={isEditMemberDialogOpen} onOpenChange={(open) => !open && closeEditMemberDialog()}>
         <DialogContent aria-describedby="edit-role-description">
           <DialogHeader>
             <DialogTitle>编辑成员角色</DialogTitle>
             <DialogDescription id="edit-role-description">
-              修改 {editingMember?.user?.name} 在项目中的角色
+              修改成员在项目中的角色
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="edit-role-select">选择角色</Label>
-              <Select value={editRole} onValueChange={(value) => setEditRole(value as MemberRole)}>
+              <Select value={editRole} onValueChange={(value) => setEditRole(value as ProjectMemberRole)}>
                 <SelectTrigger id="edit-role-select">
                   <SelectValue placeholder="选择角色" />
                 </SelectTrigger>
@@ -488,11 +551,14 @@ export function ProjectMembersPanel({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditRoleOpen(false)}>
+            <Button variant="outline" onClick={() => closeEditMemberDialog()}>
               取消
             </Button>
-            <Button onClick={handleSaveRole}>
-              保存
+            <Button
+              onClick={handleSaveRole}
+              disabled={updateMemberMutation.isPending}
+            >
+              {updateMemberMutation.isPending ? '保存中...' : '保存'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -504,7 +570,7 @@ export function ProjectMembersPanel({
           <DialogHeader>
             <DialogTitle>编辑工作时长</DialogTitle>
             <DialogDescription id="edit-workload-description">
-              设置 {editingWorkloadMember?.user?.name} 在项目中的每周工时
+              设置成员在项目中的每周工时
             </DialogDescription>
           </DialogHeader>
 
@@ -524,7 +590,7 @@ export function ProjectMembersPanel({
                 aria-describedby="allocated-hours-hint"
               />
               <p id="allocated-hours-hint" className="text-xs text-muted-foreground">
-                用户最大每周工时: {editingWorkloadMember?.user?.max_weekly_hours || 40} 小时
+                最大每周工时: 168 小时
               </p>
             </div>
           </div>
@@ -533,8 +599,11 @@ export function ProjectMembersPanel({
             <Button variant="outline" onClick={() => setEditWorkloadOpen(false)}>
               取消
             </Button>
-            <Button onClick={handleSaveWorkload}>
-              保存
+            <Button
+              onClick={handleSaveWorkload}
+              disabled={updateMemberMutation.isPending}
+            >
+              {updateMemberMutation.isPending ? '保存中...' : '保存'}
             </Button>
           </DialogFooter>
         </DialogContent>
