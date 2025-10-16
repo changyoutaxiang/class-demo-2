@@ -14,3 +14,4 @@ export { VersionHistory } from './VersionHistory';
 // 懒加载版本 - 用于性能优化
 export { LazyTiptapEditor } from './LazyTiptapEditor';
 export { LazyMarkdownPreview } from './LazyMarkdownPreview';
+export { LazyEditorToolbar } from './LazyEditorToolbar';

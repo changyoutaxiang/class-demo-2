@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
-import { EditorToolbar } from '@/components/notebook/EditorToolbar';
+import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';
 import { Editor } from '@tiptap/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';

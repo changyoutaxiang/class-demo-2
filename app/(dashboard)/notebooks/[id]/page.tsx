@@ -6,7 +6,7 @@ import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
-import { EditorToolbar } from '@/components/notebook/EditorToolbar';
+import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';
 import type { Editor } from '@tiptap/react';
 import {
   ArrowLeft,
