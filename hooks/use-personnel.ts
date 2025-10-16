@@ -1,0 +1,338 @@
+/**
+ * 人员系统 React Hooks
+ * 基于 TanStack Query,提供数据获取和缓存管理
+ */
+
+'use client'
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import type {
+  User,
+  UserInsert,
+  UserUpdate,
+  ProjectMember,
+  ProjectMemberInsert,
+  ProjectMemberUpdate,
+  ProjectMemberWithUser,
+  MemberWorkload
+} from '@/types/personnel'
+
+// ============================================================================
+// Query Keys
+// ============================================================================
+
+export const personnelKeys = {
+  all: ['personnel'] as const,
+  users: () => [...personnelKeys.all, 'users'] as const,
+  user: (id: string) => [...personnelKeys.users(), id] as const,
+  activeUsers: () => [...personnelKeys.users(), 'active'] as const,
+
+  projectMembers: (projectId: string) =>
+    [...personnelKeys.all, 'project-members', projectId] as const,
+  userMemberships: (userId: string) =>
+    [...personnelKeys.all, 'user-memberships', userId] as const,
+  memberWorkload: (userId: string) =>
+    [...personnelKeys.all, 'workload', userId] as const,
+}
+
+// ============================================================================
+// API 客户端函数 (调用服务层)
+// ============================================================================
+
+async function fetchActiveUsers(): Promise<User[]> {
+  const response = await fetch('/api/users?status=active')
+  if (!response.ok) throw new Error('Failed to fetch users')
+  const data = await response.json()
+  return data.users || []
+}
+
+async function fetchUser(userId: string): Promise<User> {
+  const response = await fetch(`/api/users/${userId}`)
+  if (!response.ok) throw new Error('Failed to fetch user')
+  const data = await response.json()
+  return data.user
+}
+
+async function fetchProjectMembers(projectId: string): Promise<ProjectMemberWithUser[]> {
+  const response = await fetch(`/api/project-members?project_id=${projectId}`)
+  if (!response.ok) throw new Error('Failed to fetch project members')
+  const data = await response.json()
+  return data.members || []
+}
+
+async function fetchUserMemberships(userId: string): Promise<ProjectMember[]> {
+  const response = await fetch(`/api/project-members?user_id=${userId}`)
+  if (!response.ok) throw new Error('Failed to fetch user memberships')
+  const data = await response.json()
+  return data.memberships || []
+}
+
+async function fetchMemberWorkload(userId: string): Promise<MemberWorkload> {
+  const response = await fetch(`/api/users/${userId}/workload`)
+  if (!response.ok) throw new Error('Failed to fetch member workload')
+  const data = await response.json()
+  return data.workload
+}
+
+async function createUser(userData: UserInsert): Promise<User> {
+  const response = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(userData)
+  })
+  if (!response.ok) throw new Error('Failed to create user')
+  const data = await response.json()
+  return data.user
+}
+
+async function updateUserData(userId: string, updates: UserUpdate): Promise<User> {
+  const response = await fetch(`/api/users/${userId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates)
+  })
+  if (!response.ok) throw new Error('Failed to update user')
+  const data = await response.json()
+  return data.user
+}
+
+async function deleteUserData(userId: string): Promise<void> {
+  const response = await fetch(`/api/users/${userId}`, {
+    method: 'DELETE'
+  })
+  if (!response.ok) throw new Error('Failed to delete user')
+}
+
+async function addMember(memberData: ProjectMemberInsert): Promise<ProjectMember> {
+  const response = await fetch('/api/project-members', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(memberData)
+  })
+  if (!response.ok) throw new Error('Failed to add member')
+  const data = await response.json()
+  return data.member
+}
+
+async function updateMemberData(
+  memberId: string,
+  updates: ProjectMemberUpdate
+): Promise<ProjectMember> {
+  const response = await fetch(`/api/project-members/${memberId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates)
+  })
+  if (!response.ok) throw new Error('Failed to update member')
+  const data = await response.json()
+  return data.member
+}
+
+async function removeMember(memberId: string): Promise<void> {
+  const response = await fetch(`/api/project-members/${memberId}`, {
+    method: 'DELETE'
+  })
+  if (!response.ok) throw new Error('Failed to remove member')
+}
+
+// ============================================================================
+// User Hooks
+// ============================================================================
+
+/**
+ * 获取活跃用户列表
+ */
+export function useActiveUsers() {
+  return useQuery({
+    queryKey: personnelKeys.activeUsers(),
+    queryFn: fetchActiveUsers,
+    staleTime: 5 * 60 * 1000, // 5 分钟
+  })
+}
+
+/**
+ * 获取单个用户信息
+ */
+export function useUser(userId: string | undefined) {
+  return useQuery({
+    queryKey: personnelKeys.user(userId!),
+    queryFn: () => fetchUser(userId!),
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/**
+ * 创建用户
+ */
+export function useCreateUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: createUser,
+    onSuccess: () => {
+      // 使所有用户查询失效
+      queryClient.invalidateQueries({ queryKey: personnelKeys.users() })
+    },
+  })
+}
+
+/**
+ * 更新用户
+ */
+export function useUpdateUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ userId, updates }: { userId: string; updates: UserUpdate }) =>
+      updateUserData(userId, updates),
+    onSuccess: (_, variables) => {
+      // 使特定用户查询失效
+      queryClient.invalidateQueries({ queryKey: personnelKeys.user(variables.userId) })
+      // 使用户列表查询失效
+      queryClient.invalidateQueries({ queryKey: personnelKeys.users() })
+    },
+  })
+}
+
+/**
+ * 删除用户
+ */
+export function useDeleteUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteUserData,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: personnelKeys.users() })
+    },
+  })
+}
+
+// ============================================================================
+// Project Members Hooks
+// ============================================================================
+
+/**
+ * 获取项目成员列表
+ */
+export function useProjectMembers(projectId: string | undefined) {
+  return useQuery({
+    queryKey: personnelKeys.projectMembers(projectId!),
+    queryFn: () => fetchProjectMembers(projectId!),
+    enabled: !!projectId,
+    staleTime: 2 * 60 * 1000, // 2 分钟
+  })
+}
+
+/**
+ * 获取用户参与的项目列表
+ */
+export function useUserMemberships(userId: string | undefined) {
+  return useQuery({
+    queryKey: personnelKeys.userMemberships(userId!),
+    queryFn: () => fetchUserMemberships(userId!),
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/**
+ * 添加项目成员
+ */
+export function useAddProjectMember() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: addMember,
+    onSuccess: (_, variables) => {
+      // 使项目成员查询失效
+      queryClient.invalidateQueries({
+        queryKey: personnelKeys.projectMembers(variables.project_id)
+      })
+      // 使用户成员关系查询失效
+      queryClient.invalidateQueries({
+        queryKey: personnelKeys.userMemberships(variables.user_id)
+      })
+    },
+  })
+}
+
+/**
+ * 更新项目成员
+ */
+export function useUpdateProjectMember() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ memberId, updates }: { memberId: string; updates: ProjectMemberUpdate }) =>
+      updateMemberData(memberId, updates),
+    onSuccess: () => {
+      // 使所有项目成员查询失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
+    },
+  })
+}
+
+/**
+ * 移除项目成员
+ */
+export function useRemoveProjectMember() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: removeMember,
+    onSuccess: () => {
+      // 使所有项目成员查询失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
+      // 使所有用户成员关系查询失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'user-memberships'] })
+    },
+  })
+}
+
+// ============================================================================
+// Workload Hooks
+// ============================================================================
+
+/**
+ * 获取成员工作负载
+ */
+export function useMemberWorkload(userId: string | undefined) {
+  return useQuery({
+    queryKey: personnelKeys.memberWorkload(userId!),
+    queryFn: () => fetchMemberWorkload(userId!),
+    enabled: !!userId,
+    staleTime: 1 * 60 * 1000, // 1 分钟
+  })
+}
+
+// ============================================================================
+// 批量操作和实用工具 Hooks
+// ============================================================================
+
+/**
+ * 使所有人员相关查询失效
+ */
+export function useInvalidatePersonnelQueries() {
+  const queryClient = useQueryClient()
+
+  return () => {
+    queryClient.invalidateQueries({ queryKey: personnelKeys.all })
+  }
+}
+
+/**
+ * 预取项目成员数据
+ */
+export function usePrefetchProjectMembers() {
+  const queryClient = useQueryClient()
+
+  return (projectId: string) => {
+    queryClient.prefetchQuery({
+      queryKey: personnelKeys.projectMembers(projectId),
+      queryFn: () => fetchProjectMembers(projectId),
+      staleTime: 2 * 60 * 1000,
+    })
+  }
+}
