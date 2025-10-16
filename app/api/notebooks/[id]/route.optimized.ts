@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { UpdateNotebookInput } from '@/types/notebook';
 
@@ -130,11 +131,11 @@ export async function GET(
       console.error('❌ Error fetching notebook:', {
         notebook_id: id,
         user_id: user.id,
-        error: error.message,
+        error: getErrorMessage(error),
         code: (error as any).code,
       });
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 500 }
       );
     }
@@ -239,11 +240,11 @@ export async function PUT(
       console.error('❌ Error updating notebook:', {
         notebook_id: id,
         user_id: user.id,
-        error: error.message,
+        error: getErrorMessage(error),
         code: (error as any).code,
       });
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 500 }
       );
     }
@@ -319,11 +320,11 @@ export async function DELETE(
       console.error('❌ Error deleting notebook:', {
         notebook_id: id,
         user_id: user.id,
-        error: error.message,
+        error: getErrorMessage(error),
         code: (error as any).code,
       });
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 500 }
       );
     }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -211,7 +212,7 @@ export async function GET(
     
     return NextResponse.json(
       {
-        error: error.message || '查询相关笔记失败',
+        error: getErrorMessage(error) || '查询相关笔记失败',
         execution_time_ms: executionTime,
       },
       { status: 500 }

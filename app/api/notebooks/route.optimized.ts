@@ -11,6 +11,7 @@
  */
 
 import { NextRequest } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { NotebookFilters } from '@/types/notebook';
 import { createNotebookSchema, notebookQuerySchema } from '@/lib/validations/api';
@@ -180,7 +181,7 @@ export const GET = withValidation(
         console.error('❌ Error fetching notebooks:', {
           user_id: user.id,
           filters,
-          error: error.message,
+          error: getErrorMessage(error),
           code: (error as any).code,
         });
         return createErrorResponse(error.message, 500);
@@ -307,7 +308,7 @@ export const POST = withValidation(
       if (error) {
         console.error('❌ Error creating notebook:', {
           user_id: user.id,
-          error: error.message,
+          error: getErrorMessage(error),
           code: (error as any).code,
         });
         return createErrorResponse(error.message, 500);

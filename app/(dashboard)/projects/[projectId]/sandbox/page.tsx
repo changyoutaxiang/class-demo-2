@@ -1,3 +1,5 @@
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 /**
  * 项目沙盘页面
  * 提供项目全景汇报中心,聚合关键指标与叙述

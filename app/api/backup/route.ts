@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { supabase } from '@/lib/supabase/client';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
           results.push({
             table: tableName,
             status: 'error',
-            error: error.message,
+            error: getErrorMessage(error),
           });
         } else {
           results.push({

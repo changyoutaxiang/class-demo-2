@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { FeatureList } from './components/feature-list';
 import { ConfigEditor } from './components/config-editor';
 import type { AIFeatureConfigWithModels } from '@/types/ai-config';

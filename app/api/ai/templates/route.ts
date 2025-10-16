@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { ProjectTemplate } from '@/types/professional';
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('获取模板列表失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data || []);
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('创建模板失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data, { status: 201 });
@@ -100,7 +101,7 @@ export async function PUT(request: NextRequest) {
 
     if (error) {
       console.error('更新模板失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data);
@@ -129,7 +130,7 @@ export async function DELETE(request: NextRequest) {
 
     if (error) {
       console.error('删除模板失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });

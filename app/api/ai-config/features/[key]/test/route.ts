@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { unifiedAIService } from '@/lib/ai/unified-service';
 import type { TestConfigRequest, TestConfigResponse } from '@/types/ai-config';
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { clearCategoriesCache } from '@/lib/services/notebook-categories';
 
@@ -31,7 +32,7 @@ export async function PUT(
 
     if (error) {
       console.error('更新项目组失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     if (!data) {
@@ -82,7 +83,7 @@ export async function DELETE(
 
     if (error) {
       console.error('删除项目组失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json({ message: '项目组删除成功' });

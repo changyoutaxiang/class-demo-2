@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
 import { withAuth } from '@/lib/middleware/with-auth';
 import type { SupabaseClient } from '@supabase/supabase-js';

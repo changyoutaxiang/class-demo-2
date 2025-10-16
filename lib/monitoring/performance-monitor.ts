@@ -10,6 +10,7 @@
 interface PerformanceMetric {
   timestamp: number;
   endpoint: string;
+  path?: string; // 添加可选的 path 属性
   method: string;
   duration: number;
   statusCode: number;

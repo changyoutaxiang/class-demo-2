@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
-import { MemoryCache } from '@/lib/cache/memory-cache';
+import globalCache, { MemoryCache } from '@/lib/cache/memory-cache';
 
 // =====================================================
 // 缓存配置
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('[Budgets API] 获取预算列表失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 6. 缓存结果
@@ -181,7 +182,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('[Budgets API] 创建预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 7. 清除缓存
@@ -261,7 +262,7 @@ export async function PUT(request: NextRequest) {
 
     if (error) {
       console.error('[Budgets API] 更新预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 7. 清除缓存
@@ -319,7 +320,7 @@ export async function DELETE(request: NextRequest) {
 
     if (error) {
       console.error('[Budgets API] 删除预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 5. 清除缓存

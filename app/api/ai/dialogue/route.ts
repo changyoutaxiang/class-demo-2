@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { dialogueOrchestrator } from '@/lib/ai/dialogue';
 import { AIDialogueRequest } from '@/types/ai-dialogue';
 import { withAuth } from '@/lib/middleware/with-auth';

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 
 // GET /api/notebooks/templates - 获取模板列表
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Error fetching templates:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data || []);

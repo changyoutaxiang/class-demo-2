@@ -1,4 +1,5 @@
 import { NextRequest} from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { NotebookFilters, NotebookType } from '@/types/notebook';
 import { createNotebookSchema, notebookQuerySchema } from '@/lib/validations/api';
@@ -16,7 +17,7 @@ export const GET = withValidation(
       const filters: NotebookFilters = {
         project_id: project_id || undefined,
         task_id: task_id || undefined,
-        type: (type as NotebookType) || undefined,
+        type: type as NotebookType | undefined,
         tags: tags?.split(',').filter(Boolean),
         is_archived: is_archived,
         is_favorite: is_favorite,

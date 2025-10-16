@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
+import { getErrorMessage, isProjectWithTasks } from '@/lib/utils/type-guards';
+import { Tables } from '@/lib/supabase/database.types';
+
+// 定义项目查询结果类型
+type ProjectWithTasksData = Tables<'projects'> & {
+  project_groups?: { name: string } | null;
+  tasks?: Array<
+    Tables<'tasks'> & {
+      subtasks?: Array<
+        Tables<'subtasks'> & {
+          subtask_dependencies?: Tables<'subtask_dependencies'>[];
+        }
+      >;
+    }
+  >;
+};
 
 interface RiskAlert {
   riskType: 'timeline' | 'resource' | 'quality' | 'scope' | 'dependency' | 'communication';
@@ -62,7 +78,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Risk alert error:', error);
+    console.error('Risk alert error:', getErrorMessage(error));
     return NextResponse.json(
       { error: '风险分析失败' },
       { status: 500 }
@@ -70,12 +86,19 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function analyzeProjectRisks(project: any): Promise<RiskAnalysis> {
+async function analyzeProjectRisks(projectData: unknown): Promise<RiskAnalysis> {
+  // 验证项目数据类型
+  if (!isProjectWithTasks(projectData)) {
+    throw new Error('Invalid project data structure');
+  }
+
+  const project = projectData as ProjectWithTasksData;
+
   // 计算项目统计数据
   const totalTasks = project.tasks?.length || 0;
-  const completedTasks = project.tasks?.filter((t: any) => t.status === 'done').length || 0;
-  const blockedTasks = project.tasks?.filter((t: any) => t.status === 'blocked').length || 0;
-  const overdueTasks = project.tasks?.filter((t: any) =>
+  const completedTasks = project.tasks?.filter(t => t.status === 'done').length || 0;
+  const blockedTasks = project.tasks?.filter(t => t.status === 'blocked').length || 0;
+  const overdueTasks = project.tasks?.filter(t =>
     t.due_date && new Date(t.due_date) < new Date() && t.status !== 'done'
   ).length || 0;
 
@@ -190,8 +213,15 @@ ${project.tasks?.map((task: any) =>
 }
 
 function generateRuleBasedRiskAnalysis(
-  project: any,
-  stats: any
+  project: ProjectWithTasksData,
+  stats: {
+    totalTasks: number;
+    completedTasks: number;
+    blockedTasks: number;
+    overdueTasks: number;
+    completionRate: number;
+    blockageRate: number;
+  }
 ): RiskAnalysis {
   const alerts: RiskAlert[] = [];
   let riskScore = 0;
@@ -239,7 +269,7 @@ function generateRuleBasedRiskAnalysis(
       impact: '严重影响项目进度',
       likelihood: 100,
       mitigation: ['识别并解决阻塞原因', '重新分配资源', '调整任务依赖'],
-      affectedTasks: project.tasks?.filter((t: any) => t.status === 'blocked').map((t: any) => t.name),
+      affectedTasks: project.tasks?.filter(t => t.status === 'blocked').map(t => t.name),
       recommendedAction: '立即召开会议解决阻塞问题'
     });
     riskScore += stats.blockageRate;

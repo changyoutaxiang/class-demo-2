@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
@@ -38,7 +39,7 @@ export async function GET(
 
     if (error) {
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 404 }
       );
     }
@@ -118,7 +119,7 @@ export async function PUT(
 
     if (error) {
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 500 }
       );
     }
@@ -196,7 +197,7 @@ export async function DELETE(
 
     if (error) {
       return NextResponse.json(
-        { error: error.message },
+        { error: getErrorMessage(error) },
         { status: 500 }
       );
     }

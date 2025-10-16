@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 
 // GET /api/notebooks/[id]/versions - 获取记事本的版本历史
@@ -18,7 +19,7 @@ export async function GET(
 
     if (error) {
       console.error('Error fetching versions:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data || []);
@@ -71,7 +72,7 @@ export async function POST(
 
     if (error) {
       console.error('Error creating version:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data, { status: 201 });

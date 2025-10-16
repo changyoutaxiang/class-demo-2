@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
-import { debounce } from 'lodash-es';
+import { debounce } from '@/lib/utils/debounce';
 import { Button } from '@/components/ui/button';
 import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { extractKeywords, generateTagSuggestions } from '@/lib/ai/keywords';
 
@@ -151,7 +152,7 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error: error.message || '生成标签建议失败',
+        error: getErrorMessage(error) || '生成标签建议失败',
         success: false,
         execution_time_ms: executionTime,
       },
@@ -178,7 +179,7 @@ export async function GET(
   } catch (error: any) {
     console.error('[Suggest Tags API GET] Error:', error);
     return NextResponse.json(
-      { error: error.message || '获取标签建议失败' },
+      { error: getErrorMessage(error) || '获取标签建议失败' },
       { status: 500 }
     );
   }
@@ -276,7 +277,7 @@ export async function PATCH(
   } catch (error: any) {
     console.error('[Suggest Tags API PATCH] Error:', error);
     return NextResponse.json(
-      { error: error.message || '应用标签失败' },
+      { error: getErrorMessage(error) || '应用标签失败' },
       { status: 500 }
     );
   }

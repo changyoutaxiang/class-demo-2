@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import globalCache from '@/lib/cache/memory-cache';
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
           return NextResponse.json({ error: '预算不存在' }, { status: 404 });
         }
         console.error('获取预算失败:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
       }
 
       // 返回enriched数据
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('获取预算列表失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 计算派生字段
@@ -265,7 +266,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('创建预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 返回enriched数据
@@ -344,7 +345,7 @@ export async function PUT(request: NextRequest) {
 
     if (error) {
       console.error('更新预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 返回enriched数据
@@ -418,7 +419,7 @@ export async function PATCH(request: NextRequest) {
 
     if (error) {
       console.error('增量更新预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 返回enriched数据
@@ -476,7 +477,7 @@ export async function DELETE(request: NextRequest) {
 
     if (error) {
       console.error('删除预算失败:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     // 清除缓存

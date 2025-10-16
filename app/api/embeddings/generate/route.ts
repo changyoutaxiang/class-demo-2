@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { DashScopeClient } from '@/lib/ai/dashscope-client';
 import { NextRequest, NextResponse } from 'next/server';
 

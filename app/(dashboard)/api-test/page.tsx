@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
@@ -95,7 +96,7 @@ export default function APITestPage() {
       return {
         name: test.name,
         status: 'error',
-        error: error.message,
+        error: getErrorMessage(error),
       };
     }
   };

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { 
   generateEmbedding, 
@@ -208,7 +209,7 @@ export async function POST(
         .upsert({
           notebook_id: id,
           success: false,
-          error_message: error.message,
+          error_message: getErrorMessage(error),
         }, {
           onConflict: 'notebook_id',
         });
@@ -218,7 +219,7 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error: error.message || '生成嵌入失败',
+        error: getErrorMessage(error) || '生成嵌入失败',
         success: false,
         execution_time_ms: executionTime,
       },
@@ -293,7 +294,7 @@ export async function GET(
   } catch (error: any) {
     console.error('[Embedding API GET] Error:', error);
     return NextResponse.json(
-      { error: error.message || '获取状态失败' },
+      { error: getErrorMessage(error) || '获取状态失败' },
       { status: 500 }
     );
   }

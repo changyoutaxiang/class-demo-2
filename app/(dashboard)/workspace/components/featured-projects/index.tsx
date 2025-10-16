@@ -16,6 +16,7 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useState, useCallback, useTransition, useMemo } from 'react';
 import type { MouseEvent } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

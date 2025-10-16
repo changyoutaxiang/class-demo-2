@@ -1,6 +1,7 @@
 "use client";
 
 import { FileManager } from "@/components/files/file-manager";
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { Card } from "@/components/ui/card";
 import { FolderOpen, HardDrive } from "lucide-react";
 import { useEffect, useState } from "react";

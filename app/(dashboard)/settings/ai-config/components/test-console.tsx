@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { X, Play, Loader2, Check, XCircle, Clock, DollarSign } from 'lucide-react';
 import type { TestConfigResponse } from '@/types/ai-config';
 interface TestConsoleProps {

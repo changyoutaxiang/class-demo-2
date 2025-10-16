@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, Suspense } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useSearchParams } from 'next/navigation';
 import { useBudgetStore } from '@/store/budgetStore';
 import { useProjectStore } from '@/store/project-store';

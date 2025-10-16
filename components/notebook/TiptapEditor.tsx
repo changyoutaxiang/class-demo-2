@@ -11,7 +11,7 @@ import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Markdown } from 'tiptap-markdown';
 import { createLowlight } from 'lowlight';
 import { useEffect, useCallback, useRef, useState } from 'react';
-import { debounce } from 'lodash-es';
+import { debounce } from '@/lib/utils/debounce';
 
 // 导入常用语言的语法高亮
 import typescript from 'highlight.js/lib/languages/typescript';

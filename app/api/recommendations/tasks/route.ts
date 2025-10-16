@@ -9,6 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { generateEmbedding } from '@/lib/ai/embeddings';
 
@@ -240,7 +241,7 @@ async function findSimilarTasks(
 
     if (error) {
       console.error('[Find Similar Tasks] Database error:', error);
-      throw new Error(`Failed to search tasks: ${error.message}`);
+      throw new Error(`Failed to search tasks: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {
@@ -326,7 +327,7 @@ async function recommendAssignees(
 
     if (error) {
       console.error('[Recommend Assignees] Database error:', error);
-      throw new Error(`Failed to recommend assignees: ${error.message}`);
+      throw new Error(`Failed to recommend assignees: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Info } from 'lucide-react';

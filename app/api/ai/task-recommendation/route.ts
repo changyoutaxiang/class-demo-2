@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isProjectWithTasks } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
+import { Tables } from '@/lib/supabase/database.types';
+
+// 定义项目查询结果类型
+type ProjectWithTasksData = Tables<'projects'> & {
+  project_groups?: { name: string } | null;
+  tasks?: Tables<'tasks'>[];
+};
 
 interface TaskRecommendation {
   title: string;
@@ -56,7 +64,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function generateTaskRecommendations(project: any): Promise<TaskRecommendation[]> {
+async function generateTaskRecommendations(project: ProjectWithTasksData): Promise<TaskRecommendation[]> {
   const prompt = `
 作为一名专业的项目管理专家，请根据以下项目信息生成智能任务推荐。
 
@@ -133,7 +141,7 @@ ${project.tasks?.map((task: any) => `- ${task.name} (${task.status})`).join('\n'
   }
 }
 
-function getDefaultRecommendations(project: any): TaskRecommendation[] {
+function getDefaultRecommendations(project: ProjectWithTasksData): TaskRecommendation[] {
   const recommendations: TaskRecommendation[] = [];
 
   // 根据项目状态提供默认推荐

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { UpdateNotebookInput } from '@/types/notebook';
 
@@ -39,7 +40,7 @@ export async function GET(
         return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
       }
       console.error('Error fetching notebook:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data);
@@ -116,7 +117,7 @@ export async function PUT(
 
     if (error) {
       console.error('Error updating notebook:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data);
@@ -154,7 +155,7 @@ export async function DELETE(
         return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
       }
       console.error('Error deleting notebook:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json({ success: true }, { status: 200 });

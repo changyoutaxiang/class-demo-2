@@ -1,3 +1,5 @@
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 /**
  * 项目沙盘 API 路由
  * GET /api/projects/[id]/sandbox - 获取项目沙盘数据
@@ -63,7 +65,7 @@ export async function GET(
       if (error.message.includes('不存在') || error.message.includes('无权访问')) {
         return NextResponse.json(
           {
-            error: error.message,
+            error: getErrorMessage(error),
             status: 'error',
           } as ProjectSandboxResponse,
           { status: 404 }

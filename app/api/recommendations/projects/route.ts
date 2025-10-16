@@ -9,6 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { generateEmbedding } from '@/lib/ai/embeddings';
 
@@ -195,7 +196,7 @@ async function findSimilarProjects(
 
     if (error) {
       console.error('[Find Similar Projects] Database error:', error);
-      throw new Error(`Failed to search projects: ${error.message}`);
+      throw new Error(`Failed to search projects: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {

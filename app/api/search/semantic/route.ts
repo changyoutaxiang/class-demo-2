@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { generateQueryEmbedding } from '@/lib/ai/embeddings';
 
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
 
       if (error) {
         console.error('Hybrid search error:', error);
-        throw new Error(`混合搜索失败: ${error.message}`);
+        throw new Error(`混合搜索失败: ${getErrorMessage(error)}`);
       }
 
       results = data || [];
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
 
       if (error) {
         console.error('Semantic search error:', error);
-        throw new Error(`语义搜索失败: ${error.message}`);
+        throw new Error(`语义搜索失败: ${getErrorMessage(error)}`);
       }
 
       results = data || [];

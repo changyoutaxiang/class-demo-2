@@ -13,6 +13,7 @@
 'use client';
 
 import React from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useRouter } from 'next/navigation';
 import { UnifiedTaskCard } from '@/components/task/unified-task-card';
 import { adaptTaskWithQuadrant } from '@/lib/adapters/task-adapter';

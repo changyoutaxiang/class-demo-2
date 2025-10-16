@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { supabase } from "@/lib/supabase/client";
 
 export async function POST(req: NextRequest) {
@@ -61,7 +62,7 @@ async function batchUpdateStatus(taskIds: string[], status: string) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -90,7 +91,7 @@ async function batchUpdatePriority(taskIds: string[], priority: string) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -114,7 +115,7 @@ async function batchUpdateAssignee(taskIds: string[], assignee: string) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -152,7 +153,7 @@ async function batchMoveToProject(taskIds: string[], projectId: string) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -204,7 +205,7 @@ async function batchDelete(taskIds: string[]) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -234,7 +235,7 @@ async function batchAddTags(taskIds: string[], tags: string[]) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -254,7 +255,7 @@ async function batchRemoveTags(taskIds: string[], tags: string[]) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: getErrorMessage(error) },
       { status: 500 }
     );
   }

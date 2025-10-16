@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';

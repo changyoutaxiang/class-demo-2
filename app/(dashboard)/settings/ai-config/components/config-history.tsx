@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { X, RotateCcw, Loader2, Clock, User } from 'lucide-react';
 import type { AIConfigHistory } from '@/types/ai-config';
 

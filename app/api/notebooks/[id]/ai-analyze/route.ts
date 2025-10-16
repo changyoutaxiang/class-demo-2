@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { callOpenRouter } from '@/lib/openrouter/client';
 import {
@@ -192,7 +193,7 @@ export async function POST(
   } catch (error: any) {
     console.error('AI 分析失败:', error);
     return NextResponse.json(
-      { error: error.message || 'AI 分析失败' },
+      { error: getErrorMessage(error) || 'AI 分析失败' },
       { status: 500 }
     );
   }
