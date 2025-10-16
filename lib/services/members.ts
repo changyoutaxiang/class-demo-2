@@ -1,0 +1,721 @@
+/**
+ * 项目成员服务层
+ * 封装所有项目成员相关的业务逻辑和数据库操作
+ */
+
+import { createClient } from '@/lib/supabase/server'
+import type {
+  ProjectMember,
+  ProjectMemberInsert,
+  ProjectMemberUpdate,
+  ProjectMemberWithUser,
+  ProjectMemberRole,
+  MemberWorkload
+} from '@/types/personnel'
+import { getUsersByIds } from './users'
+
+// ============================================================================
+// 错误码定义
+// ============================================================================
+
+export const MemberErrorCodes = {
+  // 通用错误
+  UNKNOWN_ERROR: 'MEMBER_UNKNOWN_ERROR',
+  UNAUTHORIZED: 'MEMBER_UNAUTHORIZED',
+  FORBIDDEN: 'MEMBER_FORBIDDEN',
+
+  // 数据验证错误
+  INVALID_ROLE: 'MEMBER_INVALID_ROLE',
+  INVALID_HOURS: 'MEMBER_INVALID_HOURS',
+
+  // 业务逻辑错误
+  MEMBER_NOT_FOUND: 'MEMBER_NOT_FOUND',
+  MEMBER_ALREADY_EXISTS: 'MEMBER_ALREADY_EXISTS',
+  PROJECT_NOT_FOUND: 'MEMBER_PROJECT_NOT_FOUND',
+  USER_NOT_FOUND: 'MEMBER_USER_NOT_FOUND',
+  CANNOT_REMOVE_OWNER: 'MEMBER_CANNOT_REMOVE_OWNER',
+  CANNOT_CHANGE_OWNER_ROLE: 'MEMBER_CANNOT_CHANGE_OWNER_ROLE',
+  NOT_PROJECT_ADMIN: 'MEMBER_NOT_PROJECT_ADMIN',
+
+  // 数据库错误
+  DATABASE_ERROR: 'MEMBER_DATABASE_ERROR',
+  RLS_VIOLATION: 'MEMBER_RLS_VIOLATION'
+} as const
+
+export type MemberErrorCode = typeof MemberErrorCodes[keyof typeof MemberErrorCodes]
+
+// ============================================================================
+// 服务响应类型
+// ============================================================================
+
+export interface ServiceResponse<T> {
+  data: T | null
+  error: {
+    code: MemberErrorCode
+    message: string
+    details?: unknown
+  } | null
+}
+
+// ============================================================================
+// 项目成员查询服务
+// ============================================================================
+
+/**
+ * 获取项目的所有成员
+ */
+export async function getProjectMembers(
+  projectId: string
+): Promise<ServiceResponse<ProjectMemberWithUser[]>> {
+  try {
+    const supabase = await createClient()
+
+    const { data: members, error } = await supabase
+      .from('project_members')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('role', { ascending: true }) // owner > admin > member > viewer
+      .order('joined_at', { ascending: true })
+
+    if (error) {
+      console.error('[getProjectMembers] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询项目成员失败',
+          details: error
+        }
+      }
+    }
+
+    if (!members || members.length === 0) {
+      return { data: [], error: null }
+    }
+
+    // 批量获取用户信息
+    const userIds = members.map(m => m.user_id)
+    const usersResponse = await getUsersByIds(userIds)
+
+    if (usersResponse.error) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '获取成员用户信息失败',
+          details: usersResponse.error
+        }
+      }
+    }
+
+    const users = usersResponse.data || []
+    const userMap = new Map(users.map(u => [u.id, u]))
+
+    // 合并成员和用户信息
+    const membersWithUser: ProjectMemberWithUser[] = members
+      .map(member => {
+        const user = userMap.get(member.user_id)
+        if (!user) return null
+        return { ...member, user }
+      })
+      .filter((m): m is ProjectMemberWithUser => m !== null)
+
+    return { data: membersWithUser, error: null }
+  } catch (err) {
+    console.error('[getProjectMembers] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '查询项目成员时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+/**
+ * 获取用户参与的所有项目成员关系
+ */
+export async function getUserProjectMemberships(
+  userId: string
+): Promise<ServiceResponse<ProjectMember[]>> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('project_members')
+      .select('*')
+      .eq('user_id', userId)
+      .order('joined_at', { ascending: false })
+
+    if (error) {
+      console.error('[getUserProjectMemberships] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询用户项目成员关系失败',
+          details: error
+        }
+      }
+    }
+
+    return { data: data || [], error: null }
+  } catch (err) {
+    console.error('[getUserProjectMemberships] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '查询用户项目成员关系时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+/**
+ * 检查用户是否是项目成员
+ */
+export async function isProjectMember(
+  projectId: string,
+  userId: string
+): Promise<ServiceResponse<boolean>> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('project_members')
+      .select('id')
+      .eq('project_id', projectId)
+      .eq('user_id', userId)
+      .single()
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return { data: false, error: null }
+      }
+
+      console.error('[isProjectMember] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '检查成员关系失败',
+          details: error
+        }
+      }
+    }
+
+    return { data: !!data, error: null }
+  } catch (err) {
+    console.error('[isProjectMember] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '检查成员关系时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+/**
+ * 获取用户在项目中的角色
+ */
+export async function getUserRoleInProject(
+  projectId: string,
+  userId: string
+): Promise<ServiceResponse<ProjectMemberRole | null>> {
+  try {
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('project_members')
+      .select('role')
+      .eq('project_id', projectId)
+      .eq('user_id', userId)
+      .single()
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return { data: null, error: null }
+      }
+
+      console.error('[getUserRoleInProject] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询用户角色失败',
+          details: error
+        }
+      }
+    }
+
+    return { data: data.role as ProjectMemberRole, error: null }
+  } catch (err) {
+    console.error('[getUserRoleInProject] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '查询用户角色时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 项目成员管理服务
+// ============================================================================
+
+/**
+ * 添加项目成员
+ */
+export async function addProjectMember(
+  memberData: ProjectMemberInsert
+): Promise<ServiceResponse<ProjectMember>> {
+  try {
+    const supabase = await createClient()
+
+    // 获取当前用户
+    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    if (!currentUser) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.UNAUTHORIZED,
+          message: '未授权操作',
+          details: null
+        }
+      }
+    }
+
+    // 检查当前用户是否有权限添加成员 (必须是项目 owner 或 admin)
+    const currentUserRole = await getUserRoleInProject(
+      memberData.project_id,
+      currentUser.id
+    )
+
+    if (
+      !currentUserRole.data ||
+      !['owner', 'admin'].includes(currentUserRole.data)
+    ) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.NOT_PROJECT_ADMIN,
+          message: '只有项目管理员可以添加成员',
+          details: null
+        }
+      }
+    }
+
+    // 检查是否已是成员
+    const isMember = await isProjectMember(memberData.project_id, memberData.user_id)
+    if (isMember.data) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.MEMBER_ALREADY_EXISTS,
+          message: '该用户已是项目成员',
+          details: { userId: memberData.user_id }
+        }
+      }
+    }
+
+    // 验证数据
+    const validationError = validateMemberData(memberData)
+    if (validationError) {
+      return { data: null, error: validationError }
+    }
+
+    const { data, error } = await supabase
+      .from('project_members')
+      .insert(memberData)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('[addProjectMember] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '添加项目成员失败',
+          details: error
+        }
+      }
+    }
+
+    return { data, error: null }
+  } catch (err) {
+    console.error('[addProjectMember] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '添加项目成员时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+/**
+ * 更新项目成员信息
+ */
+export async function updateProjectMember(
+  memberId: string,
+  updates: ProjectMemberUpdate
+): Promise<ServiceResponse<ProjectMember>> {
+  try {
+    const supabase = await createClient()
+
+    // 获取当前用户
+    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    if (!currentUser) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.UNAUTHORIZED,
+          message: '未授权操作',
+          details: null
+        }
+      }
+    }
+
+    // 获取要更新的成员信息
+    const { data: existingMember, error: fetchError } = await supabase
+      .from('project_members')
+      .select('*')
+      .eq('id', memberId)
+      .single()
+
+    if (fetchError || !existingMember) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.MEMBER_NOT_FOUND,
+          message: '成员不存在',
+          details: { memberId }
+        }
+      }
+    }
+
+    // 检查当前用户权限
+    const currentUserRole = await getUserRoleInProject(
+      existingMember.project_id,
+      currentUser.id
+    )
+
+    if (
+      !currentUserRole.data ||
+      !['owner', 'admin'].includes(currentUserRole.data)
+    ) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.NOT_PROJECT_ADMIN,
+          message: '只有项目管理员可以更新成员信息',
+          details: null
+        }
+      }
+    }
+
+    // 不能修改 owner 的角色
+    if (existingMember.role === 'owner' && updates.role && updates.role !== 'owner') {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
+          message: '不能修改项目所有者的角色',
+          details: null
+        }
+      }
+    }
+
+    // 验证数据
+    const validationError = validateMemberData(updates)
+    if (validationError) {
+      return { data: null, error: validationError }
+    }
+
+    const { data, error } = await supabase
+      .from('project_members')
+      .update(updates)
+      .eq('id', memberId)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('[updateProjectMember] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '更新项目成员失败',
+          details: error
+        }
+      }
+    }
+
+    return { data, error: null }
+  } catch (err) {
+    console.error('[updateProjectMember] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '更新项目成员时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+/**
+ * 移除项目成员
+ */
+export async function removeProjectMember(
+  memberId: string
+): Promise<ServiceResponse<void>> {
+  try {
+    const supabase = await createClient()
+
+    // 获取当前用户
+    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    if (!currentUser) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.UNAUTHORIZED,
+          message: '未授权操作',
+          details: null
+        }
+      }
+    }
+
+    // 获取要删除的成员信息
+    const { data: existingMember, error: fetchError } = await supabase
+      .from('project_members')
+      .select('*')
+      .eq('id', memberId)
+      .single()
+
+    if (fetchError || !existingMember) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.MEMBER_NOT_FOUND,
+          message: '成员不存在',
+          details: { memberId }
+        }
+      }
+    }
+
+    // 不能移除 owner
+    if (existingMember.role === 'owner') {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.CANNOT_REMOVE_OWNER,
+          message: '不能移除项目所有者',
+          details: null
+        }
+      }
+    }
+
+    // 检查当前用户权限
+    const currentUserRole = await getUserRoleInProject(
+      existingMember.project_id,
+      currentUser.id
+    )
+
+    if (
+      !currentUserRole.data ||
+      !['owner', 'admin'].includes(currentUserRole.data)
+    ) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.NOT_PROJECT_ADMIN,
+          message: '只有项目管理员可以移除成员',
+          details: null
+        }
+      }
+    }
+
+    const { error } = await supabase
+      .from('project_members')
+      .delete()
+      .eq('id', memberId)
+
+    if (error) {
+      console.error('[removeProjectMember] Database error:', error)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '移除项目成员失败',
+          details: error
+        }
+      }
+    }
+
+    return { data: null, error: null }
+  } catch (err) {
+    console.error('[removeProjectMember] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '移除项目成员时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 工作负载计算服务
+// ============================================================================
+
+/**
+ * 计算成员的工作负载
+ */
+export async function calculateMemberWorkload(
+  userId: string
+): Promise<ServiceResponse<MemberWorkload>> {
+  try {
+    const supabase = await createClient()
+
+    // 获取用户信息
+    const { data: user, error: userError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', userId)
+      .single()
+
+    if (userError || !user) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.USER_NOT_FOUND,
+          message: '用户不存在',
+          details: { userId }
+        }
+      }
+    }
+
+    // 获取用户的所有项目成员关系
+    const membershipResponse = await getUserProjectMemberships(userId)
+    if (membershipResponse.error) {
+      return {
+        data: null,
+        error: membershipResponse.error
+      }
+    }
+
+    const memberships = membershipResponse.data || []
+
+    // 计算总工时
+    let totalAllocatedHours = 0
+    let totalActualHours = 0
+
+    const projects = await Promise.all(
+      memberships.map(async (membership) => {
+        const allocatedHours = membership.allocated_hours || 0
+        const actualHours = membership.actual_hours || 0
+
+        totalAllocatedHours += allocatedHours
+        totalActualHours += actualHours
+
+        // 获取项目名称
+        const { data: project } = await supabase
+          .from('projects')
+          .select('name')
+          .eq('id', membership.project_id)
+          .single()
+
+        return {
+          projectId: membership.project_id,
+          projectName: project?.name || '未知项目',
+          allocatedHours,
+          actualHours,
+          role: membership.role as ProjectMemberRole
+        }
+      })
+    )
+
+    const maxWeeklyHours = user.max_weekly_hours || 40
+    const utilizationRate = maxWeeklyHours > 0
+      ? (totalAllocatedHours / maxWeeklyHours) * 100
+      : 0
+
+    const workload: MemberWorkload = {
+      userId: user.id,
+      userName: user.name,
+      totalAllocatedHours,
+      totalActualHours,
+      maxWeeklyHours,
+      utilizationRate,
+      projects
+    }
+
+    return { data: workload, error: null }
+  } catch (err) {
+    console.error('[calculateMemberWorkload] Unexpected error:', err)
+    return {
+      data: null,
+      error: {
+        code: MemberErrorCodes.UNKNOWN_ERROR,
+        message: '计算工作负载时发生未知错误',
+        details: err
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 数据验证辅助函数
+// ============================================================================
+
+function validateMemberData(
+  data: Partial<ProjectMemberInsert | ProjectMemberUpdate>
+): ServiceResponse<never>['error'] | null {
+  // 角色验证
+  if (data.role) {
+    const validRoles: ProjectMemberRole[] = ['owner', 'admin', 'member', 'viewer']
+    if (!validRoles.includes(data.role as ProjectMemberRole)) {
+      return {
+        code: MemberErrorCodes.INVALID_ROLE,
+        message: '角色无效',
+        details: { role: data.role }
+      }
+    }
+  }
+
+  // 工时验证
+  if (data.allocated_hours !== undefined && data.allocated_hours !== null && data.allocated_hours < 0) {
+    return {
+      code: MemberErrorCodes.INVALID_HOURS,
+      message: '分配工时不能为负数',
+      details: { allocated_hours: data.allocated_hours }
+    }
+  }
+
+  if (data.actual_hours !== undefined && data.actual_hours !== null && data.actual_hours < 0) {
+    return {
+      code: MemberErrorCodes.INVALID_HOURS,
+      message: '实际工时不能为负数',
+      details: { actual_hours: data.actual_hours }
+    }
+  }
+
+  return null
+}
