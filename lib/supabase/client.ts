@@ -28,6 +28,9 @@ export function createSupabaseClient() {
     throw new Error('createSupabaseClient can only be called on the client side.')
   }
 
-  const { url, key } = getSupabaseConfig()
-  return createBrowserClient<Database>(url, key)
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Missing Supabase environment variables')
+  }
+
+  return createBrowserClient<Database>(supabaseUrl, supabaseAnonKey)
 }
