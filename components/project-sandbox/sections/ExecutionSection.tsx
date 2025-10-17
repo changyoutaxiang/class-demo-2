@@ -41,7 +41,7 @@ export function ExecutionSection({ data }: ExecutionSectionProps) {
           label="逾期"
           value={data.taskStats.overdue}
           icon={<AlertCircle className="h-5 w-5 text-yellow-500" />}
-          trend={data.taskStats.overdue > 0 ? 'warning' : 'normal'}
+          trend={data.taskStats.overdue > 0 ? 'warning' : undefined}
         />
       </div>
 
