@@ -425,7 +425,7 @@ const UserOption = React.memo(function UserOption({
   return (
     <div className="flex items-center gap-2 w-full">
       <Avatar className="h-6 w-6">
-        <AvatarImage src={user.avatar} alt={user.name} />
+        <AvatarImage src={user.avatar || undefined} alt={user.name} />
         <AvatarFallback>
           {user.name.slice(0, 2)}
         </AvatarFallback>
@@ -468,7 +468,7 @@ export const UserAvatar = React.memo(function UserAvatar({
 }: UserAvatarProps) {
   return (
     <Avatar className={cn(SIZE_CLASSES[size], className)}>
-      <AvatarImage src={user.avatar} alt={user.name} />
+      <AvatarImage src={user.avatar || undefined} alt={user.name} />
       <AvatarFallback>
         {user.name.slice(0, 2)}
       </AvatarFallback>

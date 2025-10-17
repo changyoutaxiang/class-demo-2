@@ -96,8 +96,8 @@ export function ProjectTemplateSelectorNew({
   const [tempUserId, setTempUserId] = useState<string>('');
   const [tempUserRole, setTempUserRole] = useState<"admin" | "member" | "viewer">('member');
 
-  // 获取 members store 方法
-  const { addProjectMember, getUserById } = useMembersStore();
+  // TODO: 重新实现成员管理逻辑
+  // const { addProjectMember, getUserById } = useMembersStore();
 
   // 生成唯一ID的辅助函数
   const generateUniqueId = (prefix: string) =>
@@ -408,21 +408,22 @@ export function ProjectTemplateSelectorNew({
         let successCount = 0;
         const failedMembers: string[] = [];
 
-        for (const member of selectedMembers) {
-          try {
-            const result = await addProjectMember(project.id, member.userId, member.role);
-            if (result) {
-              successCount++;
-            } else {
-              const user = getUserById(member.userId);
-              failedMembers.push(user?.name || '未知用户');
-            }
-          } catch (error) {
-            console.error('添加成员失败:', error);
-            const user = getUserById(member.userId);
-            failedMembers.push(user?.name || '未知用户');
-          }
-        }
+        // TODO: 重新实现成员添加逻辑
+        // for (const member of selectedMembers) {
+        //   try {
+        //     const result = await addProjectMember(project.id, member.userId, member.role);
+        //     if (result) {
+        //       successCount++;
+        //     } else {
+        //       const user = getUserById(member.userId);
+        //       failedMembers.push(user?.name || '未知用户');
+        //     }
+        //   } catch (error) {
+        //     console.error('添加成员失败:', error);
+        //     const user = getUserById(member.userId);
+        //     failedMembers.push(user?.name || '未知用户');
+        //   }
+        // }
 
         // 根据结果显示不同的提示
         if (successCount > 0 && failedMembers.length === 0) {
@@ -882,12 +883,13 @@ export function ProjectTemplateSelectorNew({
                   <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569]">
                     <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
                     {selectedMembers.map((member, index) => {
-                      const user = getUserById(member.userId);
-                      if (!user) return null;
+                      // TODO: 重新实现用户信息获取逻辑
+                      // const user = getUserById(member.userId);
+                      // if (!user) return null;
                       return (
                         <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="text-sm truncate text-white">{user.name}</span>
+                            <span className="text-sm truncate text-white">{member.userId}</span>
                             <Badge variant="outline" className="text-xs">
                               {member.role === 'admin' ? '管理员' : member.role === 'member' ? '成员' : '观察者'}
                             </Badge>

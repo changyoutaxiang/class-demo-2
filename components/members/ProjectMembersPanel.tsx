@@ -34,7 +34,7 @@ import { MemberCard, MemberCardSkeleton } from './MemberCard'
 import { UserSelector } from './UserSelector'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useToast } from '@/hooks/use-toast'
-import { ProjectMemberRole } from '@/types/personnel'
+import { ProjectMemberRole, ProjectMemberWithUser } from '@/types/personnel'
 import { useMembersUIStore } from '@/lib/stores/members-store'
 import {
   useProjectMembers,
@@ -211,9 +211,9 @@ export function ProjectMembersPanel({
   }, [projectId, removeMemberMutation, toast])
 
   // 编辑角色
-  const handleEditRole = React.useCallback((member: { id: string; role: ProjectMemberRole }) => {
+  const handleEditRole = React.useCallback((member: ProjectMemberWithUser) => {
     setEditingMemberId(member.id)
-    setEditRole(member.role)
+    setEditRole(member.role as ProjectMemberRole)
     openEditMemberDialog(member.id, projectId)
   }, [projectId, openEditMemberDialog])
 
@@ -244,7 +244,7 @@ export function ProjectMembersPanel({
   }, [editingMemberId, editRole, updateMemberMutation, toast, closeEditMemberDialog])
 
   // 编辑工时
-  const handleEditWorkload = React.useCallback((member: { id: string; allocated_hours?: number; user?: { max_weekly_hours?: number } }) => {
+  const handleEditWorkload = React.useCallback((member: ProjectMemberWithUser) => {
     setEditingMemberId(member.id)
     setAllocatedHours(String(member.allocated_hours || 0))
     setEditWorkloadOpen(true)
