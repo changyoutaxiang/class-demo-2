@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
+import { getUsersByIds } from './users'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
 import type { Json } from '@/lib/supabase/database.types'
 
@@ -139,19 +140,19 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
 
   // 获取所有唯一的 owner ID
   const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+  console.log('📊 [getProjects] Owner IDs:', ownerIds);
 
   // 批量查询用户信息
   const usersMap = new Map<string, any>();
   if (ownerIds.length > 0) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('id, name, email, avatar')
-      .in('id', ownerIds);
+    const usersResponse = await getUsersByIds(ownerIds);
+    console.log('👥 [getProjects] Users query result:', usersResponse);
 
-    if (users) {
-      users.forEach(user => usersMap.set(user.id, user));
+    if (usersResponse.data) {
+      usersResponse.data.forEach(user => usersMap.set(user.id, user));
     }
   }
+  console.log('🗺️ [getProjects] UsersMap:', Array.from(usersMap.entries()));
 
   // 计算项目进度和预算信息
   const projectsWithProgress = (data || []).map((project: any) => {
@@ -201,6 +202,8 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
       project_documents: parseProjectDocuments(project.notebooks || []),
     }
   })
+
+  console.log('✅ [getProjects] Final data sample:', projectsWithProgress.slice(0, 1).map(p => ({ name: p.name, owner: p.owner })));
 
   return projectsWithProgress
 }
