@@ -98,12 +98,6 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     .from('projects')
     .select(`
       *,
-      owner_user:users!projects_owner_fkey(
-        id,
-        name,
-        email,
-        avatar
-      ),
       project_groups!inner(
         id,
         name,
@@ -143,6 +137,22 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     return []
   }
 
+  // 获取所有唯一的 owner ID
+  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+
+  // 批量查询用户信息
+  const usersMap = new Map<string, any>();
+  if (ownerIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, name, email, avatar')
+      .in('id', ownerIds);
+
+    if (users) {
+      users.forEach(user => usersMap.set(user.id, user));
+    }
+  }
+
   // 计算项目进度和预算信息
   const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
@@ -162,9 +172,11 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
+    const ownerUser = project.owner ? usersMap.get(project.owner) : null
 
     return {
       ...project,
+      owner: ownerUser || project.owner,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
@@ -719,6 +731,22 @@ export async function getFeaturedProjects() {
     return []
   }
 
+  // 获取所有唯一的 owner ID
+  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+
+  // 批量查询用户信息
+  const usersMap = new Map<string, any>();
+  if (ownerIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, name, email, avatar')
+      .in('id', ownerIds);
+
+    if (users) {
+      users.forEach(user => usersMap.set(user.id, user));
+    }
+  }
+
   // 计算项目进度和预算信息
   const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
@@ -738,9 +766,11 @@ export async function getFeaturedProjects() {
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
+    const ownerUser = project.owner ? usersMap.get(project.owner) : null
 
     return {
       ...project,
+      owner: ownerUser || project.owner,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
@@ -875,6 +905,22 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     return []
   }
 
+  // 获取所有唯一的 owner ID
+  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+
+  // 批量查询用户信息
+  const usersMap = new Map<string, any>();
+  if (ownerIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, name, email, avatar')
+      .in('id', ownerIds);
+
+    if (users) {
+      users.forEach(user => usersMap.set(user.id, user));
+    }
+  }
+
   // 计算项目进度和预算信息
   const projectsWithProgress = (data || []).map((project: any) => {
     const tasks = project.tasks || []
@@ -894,9 +940,11 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
+    const ownerUser = project.owner ? usersMap.get(project.owner) : null
 
     return {
       ...project,
+      owner: ownerUser || project.owner,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
