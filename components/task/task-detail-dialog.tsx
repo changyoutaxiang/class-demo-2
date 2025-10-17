@@ -65,6 +65,7 @@ import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { useRouter } from "next/navigation";
 import { TaskTransferDialog } from "@/components/task/task-transfer-dialog";
+import { TaskAssigneeSelector } from "@/components/task/TaskAssigneeSelector";
 
 interface TaskDetailDialogProps {
   open: boolean;
@@ -591,72 +592,90 @@ export function TaskDetailDialog({
         </DialogHeader>
 
         {/* 任务信息 */}
-        <div className="grid grid-cols-2 gap-4 py-4 border-b border-gray-700">
+        <div className="py-4 border-b border-gray-700">
           {isEditingTask ? (
-            <>
+            <div className="space-y-4">
+              {/* 责任人管理区域 */}
               <div>
-                <Label className="text-sm text-gray-300">负责人</Label>
-                <Input
-                  value={taskForm.owner}
-                  onChange={(e) => setTaskForm({ ...taskForm, owner: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
-                  placeholder="负责人"
+                <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
+                <TaskAssigneeSelector
+                  taskId={taskId}
+                  projectId={task.project_id}
+                  onUpdate={() => {
+                    loadTaskDetails();
+                    onUpdate?.();
+                  }}
                 />
               </div>
-              <div>
-                <Label className="text-sm text-gray-300">完成日期</Label>
-                <Input
-                  type="date"
-                  value={taskForm.due_date}
-                  onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
-                />
+
+              {/* 日期和工时信息 */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm text-gray-300">完成日期</Label>
+                  <Input
+                    type="date"
+                    value={taskForm.due_date}
+                    onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
+                    className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-300">开始日期</Label>
+                  <Input
+                    type="date"
+                    value={taskForm.start_date}
+                    onChange={(e) => setTaskForm({ ...taskForm, start_date: e.target.value })}
+                    className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-300">预估工时</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={taskForm.estimated_hours}
+                    onChange={(e) => setTaskForm({ ...taskForm, estimated_hours: Number(e.target.value) })}
+                    className="bg-[#0f172a] border-[#475569] text-white mt-1"
+                    placeholder="小时"
+                  />
+                </div>
               </div>
-              <div>
-                <Label className="text-sm text-gray-300">预估工时</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={taskForm.estimated_hours}
-                  onChange={(e) => setTaskForm({ ...taskForm, estimated_hours: Number(e.target.value) })}
-                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
-                  placeholder="小时"
-                />
-              </div>
-              <div>
-                <Label className="text-sm text-gray-300">开始日期</Label>
-                <Input
-                  type="date"
-                  value={taskForm.start_date}
-                  onChange={(e) => setTaskForm({ ...taskForm, start_date: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569] text-white mt-1"
-                />
-              </div>
-            </>
+            </div>
           ) : (
-            <>
-              <div className="flex items-center gap-2 text-sm">
-                <User className="h-4 w-4 text-gray-400" />
-                <span className="text-gray-400">负责人:</span>
-                <span>{task.owner || "未分配"}</span>
+            <div className="space-y-4">
+              {/* 责任人显示 */}
+              <div>
+                <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
+                <TaskAssigneeSelector
+                  taskId={taskId}
+                  projectId={task.project_id}
+                  onUpdate={() => {
+                    loadTaskDetails();
+                    onUpdate?.();
+                  }}
+                />
               </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Calendar className="h-4 w-4 text-gray-400" />
-                <span className="text-gray-400">完成日期:</span>
-                <span>{task.due_date || "未设置"}</span>
+
+              {/* 日期和工时信息 */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center gap-2 text-sm">
+                  <Calendar className="h-4 w-4 text-gray-400" />
+                  <span className="text-gray-400">完成日期:</span>
+                  <span>{task.due_date || "未设置"}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="h-4 w-4 text-gray-400" />
+                  <span className="text-gray-400">预估工时:</span>
+                  <span>{task.estimated_hours || 0} 小时</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Target className="h-4 w-4 text-gray-400" />
+                  <span className="text-gray-400">实际工时:</span>
+                  <span>{task.actual_hours || 0} 小时</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Clock className="h-4 w-4 text-gray-400" />
-                <span className="text-gray-400">预估工时:</span>
-                <span>{task.estimated_hours || 0} 小时</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Target className="h-4 w-4 text-gray-400" />
-                <span className="text-gray-400">实际工时:</span>
-                <span>{task.actual_hours || 0} 小时</span>
-              </div>
-            </>
+            </div>
           )}
         </div>
 

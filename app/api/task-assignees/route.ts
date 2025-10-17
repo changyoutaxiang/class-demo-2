@@ -5,6 +5,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
+import { createAPIError, handleAPIError } from '@/lib/errors/api-errors'
 
 // ============================================================================
 // GET - 获取任务的所有责任人
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     } = await supabase.auth.getUser()
 
     if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      throw createAPIError.unauthorized('请先登录')
     }
 
     // 获取查询参数
@@ -28,10 +29,34 @@ export async function GET(req: NextRequest) {
     const taskId = searchParams.get('task_id')
 
     if (!taskId) {
-      return NextResponse.json(
-        { error: 'task_id is required' },
-        { status: 400 }
-      )
+      throw createAPIError.missingField('task_id')
+    }
+
+    // 验证用户是否有权限访问该任务 (通过项目成员关系)
+    const { data: taskData, error: taskError } = await supabase
+      .from('tasks')
+      .select('project_id')
+      .eq('id', taskId)
+      .maybeSingle()
+
+    if (taskError) {
+      throw createAPIError.database('查询任务失败', { error: taskError.message })
+    }
+
+    if (!taskData) {
+      throw createAPIError.notFound('task', taskId)
+    }
+
+    // 检查用户是否是项目成员
+    const { data: memberData } = await supabase
+      .from('project_members')
+      .select('user_id')
+      .eq('project_id', taskData.project_id)
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (!memberData) {
+      throw createAPIError.forbidden('您没有权限访问该任务')
     }
 
     // 查询任务责任人
@@ -61,19 +86,15 @@ export async function GET(req: NextRequest) {
 
     if (error) {
       console.error('Error fetching task assignees:', error)
-      return NextResponse.json(
-        { error: 'Failed to fetch task assignees' },
-        { status: 500 }
-      )
+      throw createAPIError.database('获取责任人列表失败', { error: error.message })
     }
 
-    return NextResponse.json({ assignees: data || [] })
+    return NextResponse.json({
+      success: true,
+      assignees: data || []
+    })
   } catch (error) {
-    console.error('Task assignees GET error:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    return handleAPIError(error)
   }
 }
 
@@ -91,18 +112,76 @@ export async function POST(req: NextRequest) {
     } = await supabase.auth.getUser()
 
     if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      throw createAPIError.unauthorized('请先登录')
     }
 
     // 解析请求体
     const body = await req.json()
     const { task_id, user_id, role = 'assignee' } = body
 
-    if (!task_id || !user_id) {
-      return NextResponse.json(
-        { error: 'task_id and user_id are required' },
-        { status: 400 }
-      )
+    // 验证必填字段
+    if (!task_id) {
+      throw createAPIError.missingField('task_id')
+    }
+    if (!user_id) {
+      throw createAPIError.missingField('user_id')
+    }
+
+    // 验证角色值
+    const validRoles = ['assignee', 'reviewer', 'observer']
+    if (!validRoles.includes(role)) {
+      throw createAPIError.invalidInput('role', `必须是 ${validRoles.join(', ')} 之一`)
+    }
+
+    // 验证用户是否有权限访问该任务
+    const { data: taskData, error: taskError } = await supabase
+      .from('tasks')
+      .select('project_id')
+      .eq('id', task_id)
+      .maybeSingle()
+
+    if (taskError) {
+      throw createAPIError.database('查询任务失败', { error: taskError.message })
+    }
+
+    if (!taskData) {
+      throw createAPIError.notFound('task', task_id)
+    }
+
+    // 检查当前用户是否是项目成员
+    const { data: memberData } = await supabase
+      .from('project_members')
+      .select('user_id')
+      .eq('project_id', taskData.project_id)
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (!memberData) {
+      throw createAPIError.forbidden('您没有权限管理该任务的责任人')
+    }
+
+    // 验证要添加的用户是否也是项目成员
+    const { data: targetMemberData } = await supabase
+      .from('project_members')
+      .select('user_id')
+      .eq('project_id', taskData.project_id)
+      .eq('user_id', user_id)
+      .maybeSingle()
+
+    if (!targetMemberData) {
+      throw createAPIError.invalidInput('user_id', '该用户不是项目成员')
+    }
+
+    // 检查是否已存在
+    const { data: existing } = await supabase
+      .from('task_assignees')
+      .select('id')
+      .eq('task_id', task_id)
+      .eq('user_id', user_id)
+      .maybeSingle()
+
+    if (existing) {
+      throw createAPIError.duplicate('该用户已被分配到此任务')
     }
 
     // 插入任务责任人
@@ -136,18 +215,14 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error('Error adding task assignee:', error)
-      return NextResponse.json(
-        { error: 'Failed to add task assignee' },
-        { status: 500 }
-      )
+      throw createAPIError.database('添加责任人失败', { error: error.message })
     }
 
-    return NextResponse.json({ assignee: data }, { status: 201 })
+    return NextResponse.json({
+      success: true,
+      assignee: data
+    }, { status: 201 })
   } catch (error) {
-    console.error('Task assignees POST error:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    return handleAPIError(error)
   }
 }
