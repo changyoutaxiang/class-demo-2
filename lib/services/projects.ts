@@ -98,6 +98,12 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     .from('projects')
     .select(`
       *,
+      owner_user:users!projects_owner_fkey(
+        id,
+        name,
+        email,
+        avatar
+      ),
       project_groups!inner(
         id,
         name,
