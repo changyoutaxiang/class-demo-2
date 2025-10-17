@@ -43,7 +43,6 @@ export interface SandboxExecution {
     completed: number
     inProgress: number
     overdue: number
-    blocked: number
   }
 
   /** 状态分布 */
@@ -56,7 +55,7 @@ export interface SandboxExecution {
   /** 即将到期的任务 */
   upcomingTasks: SandboxTaskSummary[]
 
-  /** 阻塞/风险任务 */
+  /** 高风险任务 (紧急优先级、逾期、或有阻塞原因) */
   riskyTasks: SandboxTaskSummary[]
 
   /** 近期进展 */
@@ -73,7 +72,20 @@ export interface SandboxTaskSummary {
   assignee: string | null
   tags?: string[]
   isOverdue?: boolean
-  isBlocked?: boolean
+  isUrgent?: boolean // 是否为紧急任务
+  blockedReason?: string | null // 阻塞原因(如果有)
+}
+
+/**
+ * 判断任务是否有风险
+ * 风险条件: 逾期、紧急、或有阻塞原因
+ */
+export function isTaskRisky(task: SandboxTaskSummary): boolean {
+  return (
+    !!task.isOverdue ||
+    !!task.isUrgent ||
+    (!!task.blockedReason && task.blockedReason.trim() !== '')
+  )
 }
 
 // ============ 节奏与里程碑 ============

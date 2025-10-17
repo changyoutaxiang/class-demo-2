@@ -8,7 +8,7 @@
 import { AlertCircle, Clock, CheckCircle2, Zap } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import type { SandboxExecution, SandboxTaskSummary } from '@/types/project-sandbox'
+import { type SandboxExecution, type SandboxTaskSummary, isTaskRisky } from '@/types/project-sandbox'
 
 interface ExecutionSectionProps {
   data: SandboxExecution
@@ -20,7 +20,7 @@ export function ExecutionSection({ data }: ExecutionSectionProps) {
       <h3 className="mb-6 text-xl font-bold text-white">执行脉搏</h3>
 
       {/* 任务统计 */}
-      <div className="mb-6 grid grid-cols-5 gap-4">
+      <div className="mb-6 grid grid-cols-4 gap-4">
         <StatCard
           label="总任务"
           value={data.taskStats.total}
@@ -41,13 +41,7 @@ export function ExecutionSection({ data }: ExecutionSectionProps) {
           label="逾期"
           value={data.taskStats.overdue}
           icon={<AlertCircle className="h-5 w-5 text-yellow-500" />}
-          trend="warning"
-        />
-        <StatCard
-          label="阻塞"
-          value={data.taskStats.blocked}
-          icon={<AlertCircle className="h-5 w-5 text-red-500" />}
-          trend="danger"
+          trend={data.taskStats.overdue > 0 ? 'warning' : 'normal'}
         />
       </div>
 
@@ -75,12 +69,12 @@ export function ExecutionSection({ data }: ExecutionSectionProps) {
           emptyText="暂无即将到期的任务"
         />
 
-        {/* 阻塞/风险 */}
+        {/* 高风险任务 */}
         <TaskColumn
-          title="阻塞/风险"
+          title="高风险任务"
           tasks={data.riskyTasks}
           icon={<AlertCircle className="h-5 w-5 text-red-500" />}
-          emptyText="暂无阻塞或高风险任务"
+          emptyText="暂无高风险任务"
         />
 
         {/* 近期进展 */}
@@ -159,34 +153,49 @@ function TaskColumn({
   )
 }
 
-// 任务卡片
-function TaskCard({ task }: { task: SandboxTaskSummary }) {
-  const priorityColor = {
+// 获取优先级颜色
+function getPriorityColor(priority: string): string {
+  const priorityColorMap: Record<string, string> = {
     urgent: 'border-red-500/30 bg-red-500/10',
     high: 'border-orange-500/30 bg-orange-500/10',
     medium: 'border-yellow-500/30 bg-yellow-500/10',
     low: 'border-blue-500/30 bg-blue-500/10',
   }
+  return priorityColorMap[priority] || 'border-white/10 bg-white/5'
+}
+
+// 任务卡片
+function TaskCard({ task }: { task: SandboxTaskSummary }) {
+  const hasRisk = isTaskRisky(task)
 
   return (
     <div
-      className={`cursor-pointer rounded border p-3 transition-all hover:scale-[1.02] ${
-        priorityColor[task.priority as keyof typeof priorityColor] || 'border-white/10 bg-white/5'
-      }`}
+      className={`cursor-pointer rounded border p-3 transition-all hover:scale-[1.02] ${getPriorityColor(task.priority)}`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <h5 className="text-sm font-medium text-white line-clamp-2">{task.title}</h5>
-        {(task.isOverdue || task.isBlocked) && (
-          <AlertCircle className={`h-4 w-4 flex-shrink-0 ${task.isBlocked ? 'text-red-500' : 'text-yellow-500'}`} />
+        {hasRisk && (
+          <AlertCircle
+            className={`h-4 w-4 flex-shrink-0 ${
+              task.isUrgent || task.blockedReason ? 'text-red-500' : 'text-yellow-500'
+            }`}
+          />
         )}
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-slate-500">
-        <Badge variant="outline" className="border-white/10 text-xs">
-          {getStatusLabel(task.status)}
-        </Badge>
-        {task.dueDate && <span>{new Date(task.dueDate).toLocaleDateString('zh-CN')}</span>}
-        {task.assignee && <span>· {task.assignee}</span>}
+      <div className="flex flex-col gap-1 text-xs text-slate-500">
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="border-white/10 text-xs">
+            {getStatusLabel(task.status)}
+          </Badge>
+          {task.dueDate && <span>{new Date(task.dueDate).toLocaleDateString('zh-CN')}</span>}
+          {task.assignee && <span>· {task.assignee}</span>}
+        </div>
+        {task.blockedReason && (
+          <div className="text-red-400 italic">
+            阻塞原因: {task.blockedReason}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -199,8 +208,8 @@ function getStatusLabel(status: string): string {
     todo: '待办',
     in_progress: '进行中',
     done: '已完成',
-    blocked: '阻塞',
     pending: '待定',
+    cancelled: '已取消',
   }
   return labels[status] || status
 }

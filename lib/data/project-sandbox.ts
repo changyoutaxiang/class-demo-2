@@ -165,6 +165,7 @@ function buildOverview(project: any, tasks: any[]): SandboxOverview {
   }
 
   // 构建核心指标
+  const urgentTasks = tasks.filter((t) => t.priority === 'urgent' && t.status !== 'done').length
   const metrics: SandboxMetricHighlight[] = [
     {
       key: 'progress',
@@ -187,10 +188,10 @@ function buildOverview(project: any, tasks: any[]): SandboxOverview {
       status: 'warning',
     },
     {
-      key: 'blocked',
-      label: '阻塞任务',
-      value: tasks.filter((t) => t.status === 'blocked').length,
-      status: 'danger',
+      key: 'urgent',
+      label: '紧急任务',
+      value: urgentTasks,
+      status: urgentTasks > 0 ? 'danger' : 'success',
     },
   ]
 
@@ -222,7 +223,6 @@ function buildExecution(tasks: any[]): SandboxExecution {
     overdue: tasks.filter(
       (t) => t.due_date && new Date(t.due_date) < now && t.status !== 'done'
     ).length,
-    blocked: tasks.filter((t) => t.status === 'blocked').length,
   }
 
   // 状态分布
@@ -250,9 +250,26 @@ function buildExecution(tasks: any[]): SandboxExecution {
     .slice(0, 5)
     .map(mapToTaskSummary)
 
-  // 阻塞/风险任务
+  // 高风险任务 (紧急优先级、逾期、或有阻塞原因)
   const riskyTasks = tasks
-    .filter((t) => t.status === 'blocked' || t.priority === 'urgent' || t.priority === 'high')
+    .filter((t) => {
+      if (t.status === 'done') return false
+      const isUrgent = t.priority === 'urgent'
+      const isOverdue = t.due_date && new Date(t.due_date) < now
+      const hasBlockedReason = t.blocked_reason && t.blocked_reason.trim() !== ''
+      return isUrgent || isOverdue || hasBlockedReason
+    })
+    .sort((a, b) => {
+      // 计算风险分数,优先显示最高风险任务
+      const getRiskScore = (task: any) => {
+        let score = 0
+        if (task.blocked_reason && task.blocked_reason.trim() !== '') score += 3 // 有阻塞原因
+        if (task.priority === 'urgent') score += 2 // 紧急任务
+        if (task.due_date && new Date(task.due_date) < now) score += 2 // 逾期
+        return score
+      }
+      return getRiskScore(b) - getRiskScore(a) // 按风险分数降序
+    })
     .slice(0, 5)
     .map(mapToTaskSummary)
 
@@ -559,6 +576,12 @@ function buildDocuments(notebooks: any[]): SandboxDocuments {
  * 构建 AI 场景顾问
  */
 function buildAI(project: any, tasks: any[], budget: any, risks: any[]): SandboxAI {
+  const now = new Date()
+  const overdueTasks = tasks.filter(
+    (t: any) => t.due_date && new Date(t.due_date) < now && t.status !== 'done'
+  ).length
+  const urgentTasks = tasks.filter((t: any) => t.priority === 'urgent' && t.status !== 'done').length
+
   // 构建上下文摘要
   const context = `
 项目名称: ${project.name}
@@ -567,7 +590,8 @@ function buildAI(project: any, tasks: any[], budget: any, risks: any[]): Sandbox
 任务总数: ${tasks.length}
 已完成: ${tasks.filter((t: any) => t.status === 'done').length}
 进行中: ${tasks.filter((t: any) => t.status === 'in_progress').length}
-阻塞中: ${tasks.filter((t: any) => t.status === 'blocked').length}
+逾期任务: ${overdueTasks}
+紧急任务: ${urgentTasks}
 预算状态: ${budget ? `已使用 ${budget.used_budget}/${budget.total_budget}` : '未配置'}
 风险数量: ${risks.length}
   `.trim()
@@ -615,7 +639,8 @@ function buildAI(project: any, tasks: any[], budget: any, risks: any[]): Sandbox
 function mapToTaskSummary(task: any): SandboxTaskSummary {
   const now = new Date()
   const isOverdue = task.due_date ? new Date(task.due_date) < now && task.status !== 'done' : false
-  const isBlocked = task.status === 'blocked'
+  const isUrgent = task.priority === 'urgent'
+  const blockedReason = task.blocked_reason || null
 
   return {
     id: task.id,
@@ -625,7 +650,8 @@ function mapToTaskSummary(task: any): SandboxTaskSummary {
     dueDate: task.due_date,
     assignee: task.owner,
     isOverdue,
-    isBlocked,
+    isUrgent,
+    blockedReason,
   }
 }
 
@@ -638,8 +664,8 @@ function getStatusColor(status: string): string {
     todo: '#3b82f6',
     in_progress: '#8b5cf6',
     done: '#10b981',
-    blocked: '#ef4444',
     pending: '#f59e0b',
+    cancelled: '#94a3b8',
   }
   return colorMap[status] || '#6b7280'
 }
