@@ -104,8 +104,8 @@ export interface QualityScore {
   confidence: number;
 }
 
-export function formatQualityScore(quality: QualityScore | null | undefined): QualityScore | null {
-  if (!quality) return null;
+export function formatQualityScore(quality: QualityScore | null | undefined): QualityScore | undefined {
+  if (!quality) return undefined;
   return {
     clarity: quality.clarity ?? 0,
     depth: quality.depth ?? 0,
