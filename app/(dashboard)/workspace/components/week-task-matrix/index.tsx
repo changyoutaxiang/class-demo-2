@@ -1,18 +1,4 @@
-/**
- * 艾森豪威尔矩阵组件 (Week Task Matrix)
- *
- * 功能:
- * - 显示今天+未来7天的任务(滚动时间窗口)
- * - 根据紧急性和重要性自动分配到4个象限
- * - 支持象限间拖拽移动任务
- * - 自动更新任务的优先级和紧急性设置
- *
- * 象限说明:
- * - do-first (重要且紧急): 立即处理
- * - schedule (重要不紧急): 安排时间
- * - delegate (不重要但紧急): 考虑委托
- * - eliminate (不重要不紧急): 考虑取消
- */
+"use client";
 
 import dynamic from 'next/dynamic';
 import type { QuadrantTasks } from '@/types/workspace';
@@ -32,7 +18,6 @@ interface WeekTaskMatrixProps {
 }
 
 export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
-  // 空状态处理
   const totalTasks = Object.values(initialData).reduce(
     (sum, tasks) => sum + tasks.length,
     0
@@ -44,8 +29,6 @@ export function WeekTaskMatrix({ initialData }: WeekTaskMatrixProps) {
         className="bg-[#1e293b] border border-[#475569] rounded-lg p-8"
         aria-labelledby="task-matrix-title"
       >
-
-
         <div className="text-center py-12">
           <div className="text-6xl mb-4">🎯</div>
           <p className="text-gray-400 mb-2">未来7天没有待办任务</p>
