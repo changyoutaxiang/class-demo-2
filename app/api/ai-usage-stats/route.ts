@@ -204,7 +204,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 按使用量排序模型统计
-    let sortedModelStats = Array.from(modelStats.values())
+    const sortedModelStats = Array.from(modelStats.values())
       .sort((a, b) => b.tokens - a.tokens);
 
     console.log(`📊 最终统计结果:`);
