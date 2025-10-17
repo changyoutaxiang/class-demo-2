@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
-import { getUsersByIds } from './users'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
 import type { Json } from '@/lib/supabase/database.types'
 
@@ -145,11 +144,15 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
   // 批量查询用户信息
   const usersMap = new Map<string, any>();
   if (ownerIds.length > 0) {
-    const usersResponse = await getUsersByIds(ownerIds);
-    console.log('👥 [getProjects] Users query result:', usersResponse);
+    const { data: users, error: usersError } = await supabase
+      .from('users')
+      .select('id, name, email, avatar')
+      .in('id', ownerIds);
 
-    if (usersResponse.data) {
-      usersResponse.data.forEach(user => usersMap.set(user.id, user));
+    console.log('👥 [getProjects] Users query result:', { users, usersError });
+
+    if (users) {
+      users.forEach(user => usersMap.set(user.id, user));
     }
   }
   console.log('🗺️ [getProjects] UsersMap:', Array.from(usersMap.entries()));
