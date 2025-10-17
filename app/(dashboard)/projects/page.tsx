@@ -229,6 +229,7 @@ function ProjectsContent() {
         start_date: item.start_date,
         estimated_end_date: item.estimated_end_date,
         owner: item.owner,
+        owner_profile: (item as any).owner_profile || null,
         budget: item.budget,
         okr_objective: item.okr_objective,
         okr_key_results: item.okr_key_results,
