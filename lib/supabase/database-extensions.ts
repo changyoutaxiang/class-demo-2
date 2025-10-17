@@ -16,10 +16,9 @@ type AIConversationInsert = Database['public']['Tables']['ai_conversations']['In
 /**
  * AI 消息扩展类型
  * 包含 token 统计和模型信息
+ * 注意: token_count 和 model_used 字段已在基类中定义,这里只扩展 metadata
  */
 export interface ExtendedAIMessage extends Omit<AIMessage, 'metadata'> {
-  token_count?: number | null;
-  model_used?: string | null;
   metadata?: {
     usage?: {
       promptTokens: number;
@@ -32,8 +31,6 @@ export interface ExtendedAIMessage extends Omit<AIMessage, 'metadata'> {
 }
 
 export interface ExtendedAIMessageInsert extends Omit<AIMessageInsert, 'metadata'> {
-  token_count?: number | null;
-  model_used?: string | null;
   metadata?: {
     usage?: {
       promptTokens: number;
@@ -48,9 +45,9 @@ export interface ExtendedAIMessageInsert extends Omit<AIMessageInsert, 'metadata
 /**
  * AI 对话扩展类型
  * 包含累计 token 数和质量评分
+ * 注意: total_tokens_used 字段已在基类中定义,这里只扩展 metadata
  */
 export interface ExtendedAIConversation extends Omit<AIConversation, 'metadata'> {
-  total_tokens_used?: number | null;
   metadata?: {
     conversation_type?: string;
     status?: 'active' | 'generating' | 'completed' | 'paused';
@@ -72,7 +69,6 @@ export interface ExtendedAIConversation extends Omit<AIConversation, 'metadata'>
 }
 
 export interface ExtendedAIConversationInsert extends Omit<AIConversationInsert, 'metadata'> {
-  total_tokens_used?: number | null;
   metadata?: {
     conversation_type?: string;
     status?: 'active' | 'generating' | 'completed' | 'paused';
