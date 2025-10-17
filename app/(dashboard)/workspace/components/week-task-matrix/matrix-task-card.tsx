@@ -13,12 +13,9 @@
 'use client';
 
 import React from 'react';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
-import { useRouter } from 'next/navigation';
 import { UnifiedTaskCard } from '@/components/task/unified-task-card';
 import { adaptTaskWithQuadrant } from '@/lib/adapters/task-adapter';
 import type { TaskWithQuadrant } from '@/types/workspace';
-import { QuickCompleteButton } from './quick-complete-button';
 import { canQuickComplete } from './utils';
 
 interface MatrixTaskCardProps {
@@ -37,8 +34,6 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
   onUpdate,
   isDragging = false,
 }: MatrixTaskCardProps) {
-  const router = useRouter();
-
   /**
    * 处理快速完成（真正的乐观更新）
    */
@@ -59,10 +54,6 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
       }
 
       // ✅ API 成功后才刷新服务器数据，确保数据库已更新
-      // 延迟 500ms 刷新，给数据库足够的时间完成事务
-      setTimeout(() => {
-        router.refresh();
-      }, 500);
     } catch (error) {
       console.error('快速完成任务失败:', error);
       // API失败时刷新数据恢复状态

@@ -14,8 +14,18 @@
  * - eliminate (不重要不紧急): 考虑取消
  */
 
+import dynamic from 'next/dynamic';
 import type { QuadrantTasks } from '@/types/workspace';
-import { DraggableMatrix } from './draggable-matrix';
+
+const DraggableMatrix = dynamic(
+  () => import('./draggable-matrix').then(mod => mod.DraggableMatrix),
+  {
+    ssr: false,
+    loading: () => (
+      <section className="bg-[#1e293b] border border-[#475569] rounded-lg p-6 min-h-[320px] animate-pulse" />
+    ),
+  }
+);
 
 interface WeekTaskMatrixProps {
   initialData: QuadrantTasks;

@@ -16,22 +16,17 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+import dynamic from 'next/dynamic';
 import { useState, useCallback, useTransition, useMemo } from 'react';
 import type { MouseEvent } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { toast } from 'sonner';
-import { toggleFeaturedProject, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
-import ProjectCardNeo from '@/components/projects/project-card-neo';
-import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
+import { toggleFeaturedProject } from '@/lib/services/projects';
 import type { Project, ProjectKeyResult } from '@/types';
 import { useUser } from '@/contexts/auth-context';
 import { useFilterStore } from '@/lib/stores/filter-store';
-import { ProjectEditDialog } from '@/components/projects/project-edit-dialog';
-import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
-import { useMembersStore } from "@/lib/stores/members-store";
+import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
 
 interface FeaturedProjectsProps {
   initialData: Project[];
@@ -40,37 +35,25 @@ interface FeaturedProjectsProps {
 // 常量定义 - 最多显示 10 个重点项目（支持多用户场景）
 const MAX_FEATURED_PROJECTS = 10;
 
-// 优先级颜色映射（与项目管理页面保持一致）
-const getPriorityColor = (priority: string | null) => {
-  switch (priority) {
-    case "urgent":
-      return "bg-red-500/10 text-red-400 border-red-500/20";
-    case "high":
-      return "bg-orange-500/10 text-orange-400 border-orange-500/20";
-    case "medium":
-      return "bg-blue-500/10 text-blue-400 border-blue-500/20";
-    case "low":
-      return "bg-gray-500/10 text-gray-400 border-gray-500/20";
-    default:
-      return "bg-gray-500/10 text-gray-400 border-gray-500/20";
+const ProjectCardNeo = dynamic(
+  () => import('@/components/projects/project-card-neo').then((mod) => mod.default),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full min-h-[220px] rounded-xl border border-[#334155] bg-[#0f172a] animate-pulse" />
+    ),
   }
-};
+);
 
-// 状态颜色映射（与项目管理页面保持一致）
-const getStatusColor = (status: string | null) => {
-  switch (status) {
-    case "planning":
-      return "bg-gray-500";
-    case "in_progress":
-      return "bg-blue-500";
-    case "completed":
-      return "bg-green-500";
-    case "archived":
-      return "bg-yellow-500";
-    default:
-      return "bg-gray-500";
-  }
-};
+const ProjectEditDialog = dynamic(
+  () => import('@/components/projects/project-edit-dialog').then((mod) => mod.ProjectEditDialog),
+  { ssr: false }
+);
+
+const TaskDetailDialog = dynamic(
+  () => import('@/components/task/task-detail-dialog').then((mod) => mod.TaskDetailDialog),
+  { ssr: false }
+);
 
 export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const router = useRouter();
@@ -81,12 +64,14 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
   // 获取当前用户和过滤状态
   const user = useUser();
+  const userId = user?.id;
+  const isAuthenticated = Boolean(user);
   const { showOnlyMyProjects, setShowOnlyMyProjects } = useFilterStore();
 
   // 客户端过滤项目 - 使用 useMemo 避免不必要的重新计算
   const projects = useMemo(() => {
     // 如果用户未登录,返回空数组(安全考虑)
-    if (!user) {
+    if (!isAuthenticated || !userId) {
       console.warn('[工作台] 用户未登录,无法显示重点项目');
       return [];
     }
@@ -97,9 +82,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
 
     // 过滤出当前用户创建的项目(通过 created_by 字段)
-    const userId = user.id;
     return allProjects.filter(project => project.created_by === userId);
-  }, [allProjects, showOnlyMyProjects, user?.id]); // 只依赖 user.id,避免不必要的重新计算
+  }, [allProjects, showOnlyMyProjects, userId, isAuthenticated]);
 
   // 编辑对话框相关状态
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -108,9 +92,6 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   // 任务详情对话框状态
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-
-  // TODO: 重新实现用户信息获取逻辑
-  // const { getUserById } = useMembersStore();
 
   // 处理任务点击
   const handleTaskClick = useCallback((taskId: string) => {
@@ -166,10 +147,13 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
       await toggleFeaturedProject(projectId, !isFeatured);
       toast.success(isFeatured ? "已取消重点项目" : "已设为重点项目");
 
-      // 刷新数据
-      startTransition(() => {
-        router.refresh();
-      });
+      if (!isFeatured) {
+        setAllProjects(prev =>
+          prev.map(project =>
+            project.id === projectId ? { ...project, is_featured: true } : project
+          )
+        );
+      }
     } catch (error) {
       console.error('切换重点项目状态失败:', error);
 
@@ -182,35 +166,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     } finally {
       setTogglingFeaturedId(null);
     }
-  }, [togglingFeaturedId, router, startTransition]);
-
-  // 删除项目
-  const handleDelete = useCallback(async (projectId: string) => {
-    if (!confirm('确定要删除这个项目吗？此操作不可撤销。')) {
-      return;
-    }
-
-    try {
-      await deleteProject(projectId);
-      toast.success('项目已删除');
-      refreshProjects();
-    } catch (error) {
-      console.error('删除项目失败:', error);
-      toast.error((error as Error)?.message || '删除失败，请重试');
-    }
-  }, [refreshProjects]);
-
-  // 归档/恢复项目
-  const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
-    try {
-      await toggleArchiveProject(projectId, !isArchived);
-      toast.success(isArchived ? '项目已恢复' : '项目已归档');
-      refreshProjects();
-    } catch (error) {
-      console.error('归档/恢复项目失败:', error);
-      toast.error((error as Error)?.message || '操作失败，请重试');
-    }
-  }, [refreshProjects]);
+  }, [togglingFeaturedId]);
 
   // 处理新建任务
   const handleCreateTask = useCallback((projectId: string) => {
@@ -267,6 +223,16 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
   }, []);
 
+  const projectSummaries = useMemo(() => {
+    return projects.map(project => ({
+      project,
+      summary: projectToCardSummary(project as Project, {
+        href: `/kanban?projectId=${project.id}`,
+        documents: (project as any).project_documents || [],
+      }),
+    }));
+  }, [projects]);
+
   // 空状态处理 - 使用本地状态
   if (projects.length === 0) {
     // 检查是否是过滤导致的空状态
@@ -322,26 +288,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
             role="list"
             aria-label="重点项目列表"
           >
-            {projects.map((project: any) => {
-              // TODO: 重新实现负责人信息获取逻辑
-              // const ownerUser = project.owner ? getUserById(project.owner) : null;
-
-              const summary = projectToCardSummary(project as Project, {
-                href: `/kanban?projectId=${project.id}`,
-                documents: (project as any).project_documents || [],
-                // TODO: 重新实现 ownerOverride 逻辑
-                // ownerOverride: ownerUser
-                //   ? {
-                //       id: ownerUser.id,
-                //       name: ownerUser.name || ownerUser.email || project.owner,
-                //       avatar: ownerUser.avatar || null,
-                //     }
-                //   : undefined,
-              });
-
-              return (
-                <div key={project.id} role="listitem">
-                  <ProjectCardNeo
+            {projectSummaries.map(({ project, summary }) => (
+              <div key={project.id} role="listitem">
+                <ProjectCardNeo
                   data={summary}
                   onClick={() => router.push(`/kanban?projectId=${project.id}`)}
                   onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
@@ -358,10 +307,9 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                     void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
                   }
                   isTogglingFeatured={togglingFeaturedId === project.id}
-                  />
-                </div>
-              );
-            })}
+                />
+              </div>
+            ))}
           </div>
 
           {/* 提示：最多显示数量 */}

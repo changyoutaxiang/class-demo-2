@@ -558,22 +558,34 @@ export function initPerformanceMonitoring(options?: {
   enabled?: boolean;
   autoReport?: boolean;
   reportInterval?: number;
+  registerUnloadListener?: boolean;
 }) {
-  const { enabled = process.env.NODE_ENV === 'development', autoReport = false, reportInterval = 60000 } = options || {};
+  const {
+    enabled = process.env.NODE_ENV === 'development',
+    autoReport = false,
+    reportInterval = 60000,
+    registerUnloadListener = process.env.NODE_ENV === 'development',
+  } = options || {};
 
   performanceMonitor.setEnabled(enabled);
 
-  if (autoReport && enabled) {
+  if (enabled && autoReport) {
     setInterval(() => {
       performanceMonitor.printReport();
     }, reportInterval);
   }
 
   // 在卸载时打印最终报告
-  if (typeof window !== 'undefined' && enabled) {
-    window.addEventListener('beforeunload', () => {
+  if (typeof window !== 'undefined' && enabled && registerUnloadListener) {
+    const handleBeforeUnload = () => {
       console.log('📊 最终性能报告:');
       performanceMonitor.printReport();
-    });
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }
 }

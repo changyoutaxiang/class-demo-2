@@ -18,17 +18,22 @@ export function PerformanceMonitorProvider({ children }: { children: React.React
   // 初始化性能监控
   useEffect(() => {
     const isDevelopment = process.env.NODE_ENV === 'development';
+    const enableOverride = process.env.NEXT_PUBLIC_ENABLE_PERF_MONITOR === 'true';
+    const shouldEnable = isDevelopment || enableOverride;
 
-    initPerformanceMonitoring({
-      enabled: true, // 开发和生产都启用
-      autoReport: isDevelopment, // 仅开发环境自动报告
-      reportInterval: 60000, // 每分钟打印一次报告
+    const cleanup = initPerformanceMonitoring({
+      enabled: shouldEnable,
+      autoReport: isDevelopment,
+      reportInterval: isDevelopment ? 60000 : 120000,
+      registerUnloadListener: isDevelopment,
     });
 
-    if (isDevelopment) {
+    if (isDevelopment && shouldEnable) {
       console.log('🔍 [Performance] 性能监控已启用');
       console.log('📊 [Performance] 使用 window.__PERFORMANCE__.report() 查看性能报告');
     }
+
+    return cleanup;
   }, []);
 
   // 开发工具集成

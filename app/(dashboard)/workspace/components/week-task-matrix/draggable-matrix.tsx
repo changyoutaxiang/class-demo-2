@@ -11,8 +11,7 @@
  * - 项目组筛选
  */
 
-import { useState, useMemo, useEffect } from 'react';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+import { useState, useMemo, useEffect, useCallback, useTransition } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -44,7 +43,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState<QuadrantTasks>(initialData);
   const [activeTask, setActiveTask] = useState<TaskWithQuadrant | null>(null);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [, startTransition] = useTransition();
 
   // 筛选状态
   const [timeRange, setTimeRange] = useState<TimeRange>(7); // 默认7天
@@ -68,13 +67,11 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
     const taskId = active.id as string;
-    console.log('🎯 拖拽开始:', taskId);
 
     // 找到被拖拽的任务
     for (const quadrant in tasks) {
       const task = tasks[quadrant as Quadrant].find((t) => t.id === taskId);
       if (task) {
-        console.log('✅ 找到任务:', task.name);
         setActiveTask(task);
         break;
       }
@@ -84,11 +81,9 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   // 拖拽结束
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
-    console.log('🏁 拖拽结束:', { active: active.id, over: over?.id });
     setActiveTask(null);
 
     if (!over) {
-      console.log('⚠️ 没有放置目标');
       return;
     }
 
@@ -98,11 +93,8 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
     // 验证目标象限是否有效
     const validQuadrants: Quadrant[] = ['do-first', 'schedule', 'delegate', 'eliminate'];
     if (!validQuadrants.includes(targetQuadrant)) {
-      console.log('⚠️ 无效的目标象限:', targetQuadrant);
       return;
     }
-
-    console.log('✅ 有效的象限移动:', targetQuadrant);
 
     // 找到原始任务和象限
     let sourceQuadrant: Quadrant | null = null;
@@ -128,7 +120,6 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
     setTasks(newTasks);
 
     // 更新数据库
-    setIsUpdating(true);
     try {
       const response = await fetch('/api/tasks/update-quadrant', {
         method: 'POST',
@@ -146,8 +137,6 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       toast.success('任务已移动', {
         description: `已移动到${getQuadrantLabel(targetQuadrant)}`,
       });
-
-      router.refresh();
     } catch (error) {
       // 回滚UI
       console.error('移动任务失败:', error);
@@ -155,8 +144,6 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       toast.error('移动失败', {
         description: error instanceof Error ? error.message : '请稍后重试',
       });
-    } finally {
-      setIsUpdating(false);
     }
   };
 
@@ -214,7 +201,7 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
   const totalTasks = Object.values(filteredTasks).reduce((sum, taskList) => sum + taskList.length, 0);
 
   // 刷新数据的回调 - 支持乐观更新
-  const handleUpdate = (completedTaskId?: string) => {
+  const handleUpdate = useCallback((completedTaskId?: string) => {
     // 如果提供了 taskId，立即从本地状态中移除（乐观更新）
     if (completedTaskId) {
       setTasks(prevTasks => {
@@ -229,9 +216,11 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       // router.refresh() 会导致 useEffect 用服务器数据覆盖本地乐观更新
     } else {
       // 只有在需要完整刷新时（如错误恢复）才调用 refresh
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     }
-  };
+  }, [router, startTransition]);
 
   return (
     <DndContext
