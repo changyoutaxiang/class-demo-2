@@ -247,6 +247,40 @@ describe('projectToCardSummary', () => {
     expect(result.owner?.name).toBe('张三');
   });
 
+  it('应该解析 JSON 字符串形式的 owner 数据', () => {
+    const project: Partial<Project> = {
+      id: 'test-12-json',
+      name: '测试项目',
+      owner: JSON.stringify({ id: 'user-789', name: '李四', avatar: 'avatar.png' }),
+    };
+
+    const result = projectToCardSummary(project as Project);
+
+    expect(result.owner?.id).toBe('user-789');
+    expect(result.owner?.name).toBe('李四');
+    expect(result.owner?.avatar).toBe('avatar.png');
+  });
+
+  it('应该优先使用 project.owner_profile 提供的负责人信息', () => {
+    const project: Partial<Project> = {
+      id: 'test-12-profile',
+      name: '测试项目',
+      owner: 'user-uuid-1234',
+    };
+
+    (project as any).owner_profile = {
+      id: 'user-uuid-1234',
+      name: '王五',
+      avatar: 'profile.png',
+    };
+
+    const result = projectToCardSummary(project as Project);
+
+    expect(result.owner?.id).toBe('user-uuid-1234');
+    expect(result.owner?.name).toBe('王五');
+    expect(result.owner?.avatar).toBe('profile.png');
+  });
+
   it('应该支持自定义 href 生成器', () => {
     const project: Partial<Project> = {
       id: 'test-13',

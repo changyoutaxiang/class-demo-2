@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
+import { prepareOwnerLookup, buildOwnerProfile } from '@/lib/utils/project-owner'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
 import type { Json } from '@/lib/supabase/database.types'
 
@@ -137,28 +138,53 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     return []
   }
 
-  // 获取所有唯一的 owner ID
-  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
-  console.log('📊 [getProjects] Owner IDs:', ownerIds);
+  const projectsData = data || [];
 
-  // 批量查询用户信息
-  const usersMap = new Map<string, any>();
-  if (ownerIds.length > 0) {
-    const { data: users, error: usersError } = await supabase
-      .from('users')
-      .select('id, name, email, avatar')
-      .in('id', ownerIds);
+  // 解析 owner 字段，准备查询 users 表
+  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
+  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
 
-    console.log('👥 [getProjects] Users query result:', { users, usersError });
+  const registerUser = (user: any) => {
+    const summary = {
+      id: user.id,
+      name: user.name ?? null,
+      email: user.email ?? null,
+      avatar: user.avatar ?? null,
+    };
 
-    if (users) {
-      users.forEach(user => usersMap.set(user.id, user));
+    usersMap.set(user.id, summary);
+    if (summary.name) usersMap.set(summary.name, summary);
+    if (summary.email) usersMap.set(summary.email, summary);
+  };
+
+  if (uuidOwners.length > 0) {
+    const { data: uuidUsers, error: uuidError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("id", uuidOwners);
+
+    if (uuidError) {
+      console.error("[getProjects] 获取负责人信息失败（按 UUID）:", uuidError);
+    } else if (uuidUsers) {
+      uuidUsers.forEach(registerUser);
     }
   }
-  console.log('🗺️ [getProjects] UsersMap:', Array.from(usersMap.entries()));
+
+  if (nameOwners.length > 0) {
+    const { data: nameUsers, error: nameError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("name", nameOwners);
+
+    if (nameError) {
+      console.error("[getProjects] 获取负责人信息失败（按姓名）:", nameError);
+    } else if (nameUsers) {
+      nameUsers.forEach(registerUser);
+    }
+  }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map((project: any) => {
+  const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
@@ -173,14 +199,18 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     const projectActualCost = budget?.actual_cost ?? null
 
     // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
-    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
-    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
-    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
-    const ownerUser = project.owner ? usersMap.get(project.owner) : null
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
+    const ownerMeta = metaMap.get(project.id);
+    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
+    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
+    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
 
     return {
       ...project,
-      owner: ownerUser || project.owner,
+      owner: project.owner,
+      owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
@@ -206,7 +236,11 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     }
   })
 
-  console.log('✅ [getProjects] Final data sample:', projectsWithProgress.slice(0, 1).map(p => ({ name: p.name, owner: p.owner })));
+  console.log("✅ [getProjects] Final data sample:", projectsWithProgress.slice(0, 1).map(p => ({
+    name: p.name,
+    owner: p.owner,
+    ownerProfile: p.owner_profile,
+  })));
 
   return projectsWithProgress
 }
@@ -737,24 +771,50 @@ export async function getFeaturedProjects() {
     return []
   }
 
-  // 获取所有唯一的 owner ID
-  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+  const projectsData = data || [];
+  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
+  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
 
-  // 批量查询用户信息
-  const usersMap = new Map<string, any>();
-  if (ownerIds.length > 0) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('id, name, email, avatar')
-      .in('id', ownerIds);
+  const registerUser = (user: any) => {
+    const summary = {
+      id: user.id,
+      name: user.name ?? null,
+      email: user.email ?? null,
+      avatar: user.avatar ?? null,
+    };
+    usersMap.set(user.id, summary);
+    if (summary.name) usersMap.set(summary.name, summary);
+    if (summary.email) usersMap.set(summary.email, summary);
+  };
 
-    if (users) {
-      users.forEach(user => usersMap.set(user.id, user));
+  if (uuidOwners.length > 0) {
+    const { data: uuidUsers, error: uuidError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("id", uuidOwners);
+
+    if (uuidError) {
+      console.error("[getFeaturedProjects] 获取负责人信息失败（按 UUID）:", uuidError);
+    } else if (uuidUsers) {
+      uuidUsers.forEach(registerUser);
+    }
+  }
+
+  if (nameOwners.length > 0) {
+    const { data: nameUsers, error: nameError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("name", nameOwners);
+
+    if (nameError) {
+      console.error("[getFeaturedProjects] 获取负责人信息失败（按姓名）:", nameError);
+    } else if (nameUsers) {
+      nameUsers.forEach(registerUser);
     }
   }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map((project: any) => {
+  const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
@@ -769,14 +829,18 @@ export async function getFeaturedProjects() {
     const projectActualCost = budget?.actual_cost ?? null
 
     // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
-    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
-    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
-    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
-    const ownerUser = project.owner ? usersMap.get(project.owner) : null
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
+    const ownerMeta = metaMap.get(project.id);
+    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
+    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
+    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
 
     return {
       ...project,
-      owner: ownerUser || project.owner,
+      owner: project.owner,
+      owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,
@@ -911,24 +975,50 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     return []
   }
 
-  // 获取所有唯一的 owner ID
-  const ownerIds = [...new Set((data || []).map((p: any) => p.owner).filter(Boolean))] as string[];
+  const projectsData = data || [];
+  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
+  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
 
-  // 批量查询用户信息
-  const usersMap = new Map<string, any>();
-  if (ownerIds.length > 0) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('id, name, email, avatar')
-      .in('id', ownerIds);
+  const registerUser = (user: any) => {
+    const summary = {
+      id: user.id,
+      name: user.name ?? null,
+      email: user.email ?? null,
+      avatar: user.avatar ?? null,
+    };
+    usersMap.set(user.id, summary);
+    if (summary.name) usersMap.set(summary.name, summary);
+    if (summary.email) usersMap.set(summary.email, summary);
+  };
 
-    if (users) {
-      users.forEach(user => usersMap.set(user.id, user));
+  if (uuidOwners.length > 0) {
+    const { data: uuidUsers, error: uuidError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("id", uuidOwners);
+
+    if (uuidError) {
+      console.error("[getArchivedProjects] 获取负责人信息失败（按 UUID）:", uuidError);
+    } else if (uuidUsers) {
+      uuidUsers.forEach(registerUser);
+    }
+  }
+
+  if (nameOwners.length > 0) {
+    const { data: nameUsers, error: nameError } = await supabase
+      .from("users")
+      .select("id, name, email, avatar")
+      .in("name", nameOwners);
+
+    if (nameError) {
+      console.error("[getArchivedProjects] 获取负责人信息失败（按姓名）:", nameError);
+    } else if (nameUsers) {
+      nameUsers.forEach(registerUser);
     }
   }
 
   // 计算项目进度和预算信息
-  const projectsWithProgress = (data || []).map((project: any) => {
+  const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
@@ -943,14 +1033,18 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     const projectActualCost = budget?.actual_cost ?? null
 
     // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
-    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks)
-    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results)
-    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register)
-    const ownerUser = project.owner ? usersMap.get(project.owner) : null
+    const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
+    const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
+    const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
+    const ownerMeta = metaMap.get(project.id);
+    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
+    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
+    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
 
     return {
       ...project,
-      owner: ownerUser || project.owner,
+      owner: project.owner,
+      owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
       completed_tasks: completedTasks,

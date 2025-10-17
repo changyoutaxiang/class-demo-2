@@ -115,6 +115,12 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   // OKR 与风险
   okr_key_results?: ProjectKeyResult[]
   risk_register?: ProjectRiskEntry[]
+  // 负责人展示信息（服务端解析 owner 字段后提供）
+  owner_profile?: {
+    id?: string | null
+    name: string
+    avatar?: string | null
+  } | null
   // 项目文档（用于卡片文档区域显示）
   project_documents?: Array<{
     id: string

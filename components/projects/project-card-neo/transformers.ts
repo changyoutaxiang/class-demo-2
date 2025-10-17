@@ -1,5 +1,7 @@
 import { differenceInCalendarDays, isAfter, isBefore } from "date-fns";
 import type { Project, ProjectKeyResult, ProjectRiskEntry, Task } from "@/types";
+import type { FeaturedProject } from "@/types/workspace";
+import { parseOwnerMeta, UUID_REGEX } from "@/lib/utils/project-owner";
 import type { ProjectCardSummary } from "./index";
 
 interface BaseTransformOptions {
@@ -123,27 +125,62 @@ const selectInProgressTasks = (tasks?: Task[] | null): ProjectCardSummary["inPro
   }));
 };
 
+const normalizeOwnerProfile = (value: unknown): ProjectCardSummary["owner"] | null => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const meta = parseOwnerMeta(value);
+  let id = typeof meta.id === "string" ? meta.id.trim() : undefined;
+  let name = typeof meta.name === "string" ? meta.name.trim() : undefined;
+  const avatar = typeof meta.avatar === "string" ? meta.avatar : null;
+
+  if (!name && id && !UUID_REGEX.test(id)) {
+    name = id;
+  }
+
+  if (!name && typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed) {
+      name = trimmed;
+      if (!id && UUID_REGEX.test(trimmed)) {
+        id = trimmed;
+      }
+    }
+  }
+
+  if (!name && !id) {
+    return null;
+  }
+
+  return {
+    id: id ?? null,
+    name: name ?? id ?? "",
+    avatar,
+  };
+};
+
 const deriveOwner = (
   ownerRaw: Project["owner"],
   override?: ProjectCardSummary["owner"]
 ): ProjectCardSummary["owner"] => {
-  if (override) return override;
-  if (!ownerRaw) return null;
-
-  if (typeof ownerRaw === "string") {
-    return {
-      id: ownerRaw,
-      name: ownerRaw,
-    };
+  const overrideProfile = normalizeOwnerProfile(override);
+  if (overrideProfile) {
+    return overrideProfile;
   }
 
-  return ownerRaw as ProjectCardSummary["owner"];
+  return normalizeOwnerProfile(ownerRaw);
 };
 
 export const projectToCardSummary = (
   project: Project,
   options: ProjectTransformOptions = {}
 ): ProjectCardSummary => {
+  const ownerProfileOverride =
+    options.ownerOverride ??
+    normalizeOwnerProfile((project as any)?.owner_profile ?? null) ??
+    undefined;
+
   const taskTotal =
     project.active_task_count ??
     project.task_count ??
@@ -178,7 +215,7 @@ export const projectToCardSummary = (
     priority: (project.priority as ProjectCardSummary["priority"]) ?? "medium",
     status: project.status ?? "planning",
     projectGroupName: (project as any).group_name ?? null,
-    owner: deriveOwner(project.owner, options.ownerOverride),
+    owner: deriveOwner(project.owner, ownerProfileOverride),
     isFeatured: Boolean((project as any).is_featured),
     isCategoryPinned: Boolean((project as any).is_category_pinned),
     okrObjective: project.okr_objective ?? null,
@@ -196,5 +233,49 @@ export const projectToCardSummary = (
     risks: ensureRisks(project.risk_register),
     updatedAt: project.updated_at ?? null,
     href,
+  };
+};
+
+export const featuredProjectToCardSummary = (
+  project: FeaturedProject,
+  options: BaseTransformOptions = {}
+): ProjectCardSummary => {
+  const taskStats = project.taskStats ?? { total: 0, completed: 0, active: 0 };
+  const taskTotal =
+    typeof taskStats.active === "number" ? taskStats.active :
+    typeof taskStats.total === "number" ? taskStats.total :
+    0;
+  const taskCompleted = typeof taskStats.completed === "number" ? taskStats.completed : 0;
+  const taskProgress = taskTotal > 0 ? clamp((taskCompleted / taskTotal) * 100) : 0;
+
+  const ownerProfile =
+    normalizeOwnerProfile(options.ownerOverride) ??
+    normalizeOwnerProfile(project.owner);
+
+  return {
+    id: project.id,
+    name: project.name,
+    description: project.description ?? null,
+    priority: (project.priority as ProjectCardSummary["priority"]) ?? "medium",
+    status: project.status ?? "planning",
+    projectGroupName: project.projectGroup?.name ?? null,
+    owner: ownerProfile,
+    isFeatured: true,
+    isCategoryPinned: false,
+    okrObjective: project.okrObjective ?? null,
+    okrKeyResults: ensureKeyResults(project.okrKeyResults),
+    documents: options.documents ?? [],
+    progress: {
+      timeProgress: 0,
+      taskProgress,
+      taskCompleted,
+      taskTotal,
+      budgetTotal: null,
+      budgetUsed: null,
+    },
+    inProgressTasks: [],
+    risks: ensureRisks(project.riskRegister),
+    updatedAt: project.updatedAt ?? null,
+    href: options.href ?? undefined,
   };
 };
