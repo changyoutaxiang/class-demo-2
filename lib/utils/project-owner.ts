@@ -70,7 +70,8 @@ export function parseOwnerMeta(owner: unknown): OwnerMeta {
     for (const item of owner) {
       const candidate = parseOwnerMeta(item);
       if (candidate.id || candidate.name) {
-        return { raw: owner, ...candidate };
+        const { raw: _raw, ...rest } = candidate;
+        return { raw: owner, ...rest };
       }
     }
     return { raw: owner };
