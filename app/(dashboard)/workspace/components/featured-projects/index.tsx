@@ -109,8 +109,8 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
-  // 获取store方法
-  const { getUserById } = useMembersStore();
+  // TODO: 重新实现用户信息获取逻辑
+  // const { getUserById } = useMembersStore();
 
   // 处理任务点击
   const handleTaskClick = useCallback((taskId: string) => {
@@ -323,19 +323,20 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
             aria-label="重点项目列表"
           >
             {projects.map((project: any) => {
-              // 获取负责人信息（与项目管理页面保持一致）
-              const ownerUser = project.owner ? getUserById(project.owner) : null;
+              // TODO: 重新实现负责人信息获取逻辑
+              // const ownerUser = project.owner ? getUserById(project.owner) : null;
 
               const summary = projectToCardSummary(project as Project, {
                 href: `/kanban?projectId=${project.id}`,
                 documents: (project as any).project_documents || [],
-                ownerOverride: ownerUser
-                  ? {
-                      id: ownerUser.id,
-                      name: ownerUser.name || ownerUser.email || project.owner,
-                      avatar: ownerUser.avatar || null,
-                    }
-                  : undefined,
+                // TODO: 重新实现 ownerOverride 逻辑
+                // ownerOverride: ownerUser
+                //   ? {
+                //       id: ownerUser.id,
+                //       name: ownerUser.name || ownerUser.email || project.owner,
+                //       avatar: ownerUser.avatar || null,
+                //     }
+                //   : undefined,
               });
 
               return (

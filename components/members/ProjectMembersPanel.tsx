@@ -194,10 +194,7 @@ export function ProjectMembersPanel({
     if (!confirm(`确定要移除成员 ${member.user?.name} 吗？`)) return
 
     try {
-      await removeMemberMutation.mutateAsync({
-        memberId: member.id,
-        projectId,
-      })
+      await removeMemberMutation.mutateAsync(member.id)
 
       toast({
         title: '成功',
@@ -341,7 +338,7 @@ export function ProjectMembersPanel({
           </div>
 
           {/* 角色过滤 */}
-          <Select value={roleFilter} onValueChange={(value) => setRoleFilter(value as MemberRole | 'all')}>
+          <Select value={roleFilter} onValueChange={(value) => setRoleFilter(value as ProjectMemberRole | 'all')}>
             <SelectTrigger className="w-32">
               <SelectValue placeholder="角色" />
             </SelectTrigger>
@@ -401,8 +398,6 @@ export function ProjectMembersPanel({
                     <UserSelector
                       value={selectedUserId || ''}
                       onValueChange={(value) => selectUser(value)}
-                      projectId={projectId}
-                      excludeMembers={true}
                       placeholder="选择用户"
                     />
                   </div>

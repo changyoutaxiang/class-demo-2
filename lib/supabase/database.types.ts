@@ -1,5 +1,3 @@
-npm warn exec The following package was not found and will be installed: supabase@2.51.0
-npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
 export type Json =
   | string
   | number
@@ -508,6 +506,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subtasks"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
           },
           {
             foreignKeyName: "attachments_task_id_fkey"
@@ -1055,6 +1060,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "notebooks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
           },
           {
             foreignKeyName: "notebooks_task_id_fkey"
@@ -2039,6 +2051,13 @@ export type Database = {
             foreignKeyName: "resource_allocations_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
+          },
+          {
+            foreignKeyName: "resource_allocations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
             referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
@@ -2309,6 +2328,13 @@ export type Database = {
             foreignKeyName: "subtasks_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
+          },
+          {
+            foreignKeyName: "subtasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
             referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
@@ -2342,6 +2368,72 @@ export type Database = {
         }
         Relationships: []
       }
+      task_assignees: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          created_at: string | null
+          id: string
+          role: string | null
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string | null
+          id?: string
+          role?: string | null
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string | null
+          id?: string
+          role?: string | null
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
+          },
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks_with_creator"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_tags: {
         Row: {
           tag_id: string
@@ -2362,6 +2454,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tags"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_tags_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
           },
           {
             foreignKeyName: "task_tags_task_id_fkey"
@@ -2540,6 +2639,13 @@ export type Database = {
           task_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "time_entries_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
+          },
           {
             foreignKeyName: "time_entries_task_id_fkey"
             columns: ["task_id"]
@@ -2823,6 +2929,13 @@ export type Database = {
             foreignKeyName: "notebooks_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
+            referencedRelation: "task_assignees_view"
+            referencedColumns: ["task_id"]
+          },
+          {
+            foreignKeyName: "notebooks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
             referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
@@ -2931,6 +3044,30 @@ export type Database = {
           total_feedbacks: number | null
         }
         Relationships: []
+      }
+      task_assignees_view: {
+        Row: {
+          assigned_at: string | null
+          assignee_id: string | null
+          created_at: string | null
+          role: string | null
+          task_id: string | null
+          task_name: string | null
+          task_status: string | null
+          user_avatar: string | null
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       task_embedding_stats: {
         Row: {
@@ -3142,6 +3279,15 @@ export type Database = {
           unique_queries: number
         }[]
       }
+      assign_users_to_task: {
+        Args: {
+          p_assigned_by?: string
+          p_role?: string
+          p_task_id: string
+          p_user_ids: string[]
+        }
+        Returns: number
+      }
       binary_quantize: {
         Args: { "": string } | { "": unknown }
         Returns: unknown
@@ -3350,6 +3496,17 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      get_task_assignees: {
+        Args: { p_task_id: string }
+        Returns: {
+          assigned_at: string
+          role: string
+          user_avatar: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }[]
       }
       get_user_feedback_history: {
         Args: { p_limit?: number; p_offset?: number; p_user_id: string }

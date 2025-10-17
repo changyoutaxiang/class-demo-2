@@ -91,8 +91,6 @@ function ProjectsContent() {
   const [allExpanded, setAllExpanded] = useState(false);
   // 归档视图切换
   const [showArchived, setShowArchived] = useState(false);
-  // 获取store方法
-  const { getUserById, initialize, addProjectMember } = useMembersStore();
 
   // 新建项目表单状态
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -270,11 +268,9 @@ function ProjectsContent() {
   }, [showArchived, showOnlyMyProjects]); // ✅ 依赖showArchived和showOnlyMyProjects
   // ✅ 合并useEffect，避免重复调用
   useEffect(() => {
-    // 初始化 members store
-    initialize();
     loadExpandedState();
     loadData();
-  }, [loadData, loadExpandedState, initialize]); // ✅ 依赖稳定的函数引用
+  }, [loadData, loadExpandedState]);
   // ✅ 使用useMemo缓存项目分组计算,避免每次渲染都重新计算
   const projectsByGroup = useMemo(() => {
     const grouped: Record<string, Project[]> = {};
@@ -510,33 +506,32 @@ function ProjectsContent() {
       const newProject = await createProject(projectData);
       // 如果创建成功且有选中的成员，添加成员到项目
       if (newProject?.id && selectedMembers.length > 0) {
-        let successCount = 0;
-        const failedMembers: string[] = [];
-        for (const member of selectedMembers) {
-          try {
-            const result = await addProjectMember(newProject.id, member.userId, member.role);
-            if (result) {
-              successCount++;
-            } else {
-              // addProjectMember返回null表示用户已经是成员
-              const user = getUserById(member.userId);
-              failedMembers.push(user?.name || '未知用户');
-            }
-          } catch (error) {
-            console.error('添加成员失败:', error);
-            const user = getUserById(member.userId);
-            failedMembers.push(user?.name || '未知用户');
-          }
-        }
+        // TODO: 使用新的 API 添加项目成员
+        // const successCount = 0;
+        // const failedMembers: string[] = [];
+        // for (const member of selectedMembers) {
+        //   try {
+        //     const result = await addProjectMember(newProject.id, member.userId, member.role);
+        //     if (result) {
+        //       successCount++;
+        //     } else {
+        //       failedMembers.push('未知用户');
+        //     }
+        //   } catch (error) {
+        //     console.error('添加成员失败:', error);
+        //     failedMembers.push('未知用户');
+        //   }
+        // }
         // 根据结果显示不同的提示
-        if (successCount > 0 && failedMembers.length === 0) {
-          toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
-        } else if (successCount > 0 && failedMembers.length > 0) {
-          toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
-          toast.error(`以下成员添加失败: ${failedMembers.join(', ')}`);
-        } else if (successCount === 0) {
-          toast.warning(`项目创建成功，但所有成员添加失败`);
-        }
+        // TODO: 恢复成员添加功能后取消注释
+        // if (successCount > 0 && failedMembers.length === 0) {
+        //   toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
+        // } else if (successCount > 0 && failedMembers.length > 0) {
+        //   toast.success(`项目创建成功，已添加 ${successCount} 名成员`);
+        //   toast.error(`以下成员添加失败: ${failedMembers.join(', ')}`);
+        // } else if (successCount === 0) {
+        //   toast.warning(`项目创建成功，但所有成员添加失败`);
+        // }
       } else {
         toast.success("项目创建成功");
       }
@@ -931,17 +926,9 @@ function ProjectsContent() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                         {groupProjects.map((project: any) => {
-                          const ownerUser = project.owner ? getUserById(project.owner) : null;
                           const summary = projectToCardSummary(project as Project, {
                             href: `/kanban?projectId=${project.id}`,
                             documents: (project as any).project_documents || [],
-                            ownerOverride: ownerUser
-                              ? {
-                                  id: ownerUser.id,
-                                  name: ownerUser.name || ownerUser.email || project.owner,
-                                  avatar: ownerUser.avatar || null,
-                                }
-                              : undefined,
                           });
 
                           return (
@@ -1188,12 +1175,10 @@ function ProjectsContent() {
                   <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569]">
                     <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
                     {selectedMembers.map((member, index) => {
-                      const user = getUserById(member.userId);
-                      if (!user) return null;
                       return (
                         <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="text-sm truncate">{user.name}</span>
+                            <span className="text-sm truncate">成员 {index + 1}</span>
                             <Badge variant="outline" className="text-xs">
                               {member.role === 'admin' ? '管理员' : member.role === 'member' ? '成员' : '观察者'}
                             </Badge>

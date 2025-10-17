@@ -22,7 +22,7 @@ import {
   Briefcase,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ProjectMember, MemberWorkload } from '@/types/user'
+import { ProjectMemberWithUser, MemberWorkload } from '@/types/personnel'
 
 // 角色显示配置
 const ROLE_CONFIG = {
@@ -71,11 +71,11 @@ const WORKLOAD_CONFIG = {
 } as const
 
 interface MemberCardProps {
-  member: ProjectMember
+  member: ProjectMemberWithUser
   workload?: MemberWorkload
-  onEditRole?: (member: ProjectMember) => void
-  onRemove?: (member: ProjectMember) => void
-  onEditWorkload?: (member: ProjectMember) => void
+  onEditRole?: (member: ProjectMemberWithUser) => void
+  onRemove?: (member: ProjectMemberWithUser) => void
+  onEditWorkload?: (member: ProjectMemberWithUser) => void
   className?: string
   variant?: 'default' | 'compact'
 }
@@ -126,11 +126,17 @@ export const MemberCard = React.memo(function MemberCard({
   }
 
   // 获取角色配置
-  const roleConfig = ROLE_CONFIG[member.role]
+  const roleConfig = ROLE_CONFIG[member.role as keyof typeof ROLE_CONFIG]
 
-  // 获取工作负载配置
+  // 获取工作负载配置(根据利用率计算状态)
+  const getWorkloadStatus = (rate: number): keyof typeof WORKLOAD_CONFIG => {
+    if (rate >= 90) return 'overloaded'
+    if (rate >= 70) return 'busy'
+    return 'available'
+  }
+
   const workloadConfig = workload
-    ? WORKLOAD_CONFIG[workload.availability]
+    ? WORKLOAD_CONFIG[getWorkloadStatus(workload.utilizationRate)]
     : null
 
   // 紧凑模式
@@ -142,7 +148,7 @@ export const MemberCard = React.memo(function MemberCard({
             {/* 左侧：头像和基本信息 */}
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Avatar className="h-10 w-10 flex-shrink-0">
-                <AvatarImage src={user.avatar} alt={user.name} />
+                <AvatarImage src={user.avatar || undefined} alt={user.name} />
                 <AvatarFallback>{user.name.slice(0, 2)}</AvatarFallback>
               </Avatar>
 
@@ -177,7 +183,7 @@ export const MemberCard = React.memo(function MemberCard({
                         {workloadConfig.label}
                       </span>
                       <span className="text-muted-foreground">
-                        {workload.workload_percentage}%
+                        {Math.round(workload.utilizationRate)}%
                       </span>
                     </div>
                   </div>
@@ -245,7 +251,7 @@ export const MemberCard = React.memo(function MemberCard({
           {/* 头像和基本信息 */}
           <div className="flex items-start gap-3 flex-1 min-w-0">
             <Avatar className="h-12 w-12 flex-shrink-0">
-              <AvatarImage src={user.avatar} alt={user.name} />
+              <AvatarImage src={user.avatar || undefined} alt={user.name} />
               <AvatarFallback>{user.name.slice(0, 2)}</AvatarFallback>
             </Avatar>
 
@@ -356,13 +362,13 @@ export const MemberCard = React.memo(function MemberCard({
                 </span>
               </div>
               <span className={cn('text-sm font-semibold', workloadConfig.textColor)}>
-                {workload.workload_percentage}%
+                {Math.round(workload.utilizationRate)}%
               </span>
             </div>
 
             {/* 工作负载进度条 */}
             <Progress
-              value={workload.workload_percentage}
+              value={workload.utilizationRate}
               className="h-2"
               indicatorClassName={workloadConfig.color}
             />
@@ -370,27 +376,27 @@ export const MemberCard = React.memo(function MemberCard({
             {/* 工时统计 */}
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <div className="text-muted-foreground mb-0.5">本项目工时</div>
+                <div className="text-muted-foreground mb-0.5">分配工时</div>
                 <div className="font-medium">
-                  {workload.project_allocated_hours || 0}h / 周
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground mb-0.5">总工时</div>
-                <div className="font-medium">
-                  {workload.total_allocated_hours}h / 周
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground mb-0.5">任务数量</div>
-                <div className="font-medium">
-                  {workload.task_count} 个
+                  {workload.totalAllocatedHours}h
                 </div>
               </div>
               <div>
                 <div className="text-muted-foreground mb-0.5">实际工时</div>
                 <div className="font-medium">
-                  {workload.total_actual_hours}h
+                  {workload.totalActualHours}h
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground mb-0.5">每周上限</div>
+                <div className="font-medium">
+                  {workload.maxWeeklyHours}h / 周
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground mb-0.5">项目数量</div>
+                <div className="font-medium">
+                  {workload.projects.length} 个
                 </div>
               </div>
             </div>
@@ -398,11 +404,11 @@ export const MemberCard = React.memo(function MemberCard({
         )}
 
         {/* 技能标签 */}
-        {user.skills && user.skills.length > 0 && (
+        {user.skills && Array.isArray(user.skills) && user.skills.length > 0 && (
           <div>
             <div className="text-xs text-muted-foreground mb-2">技能</div>
             <div className="flex flex-wrap gap-1.5">
-              {user.skills.map((skill, index) => (
+              {user.skills.map((skill: any, index: number) => (
                 <Badge
                   key={index}
                   variant="outline"
@@ -417,9 +423,11 @@ export const MemberCard = React.memo(function MemberCard({
         )}
 
         {/* 加入时间 */}
-        <div className="text-xs text-muted-foreground pt-2 border-t">
-          加入时间: {formatDate(member.joined_at)}
-        </div>
+        {member.joined_at && (
+          <div className="text-xs text-muted-foreground pt-2 border-t">
+            加入时间: {formatDate(member.joined_at)}
+          </div>
+        )}
       </CardContent>
     </Card>
   )
