@@ -123,7 +123,7 @@ export function ProjectSandboxView({ data: initialData }: ProjectSandboxViewProp
 
       {/* 快速导航栏 */}
       <nav className="sticky top-[73px] z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-6xl px-6 py-3">
+        <div className="mx-auto max-w-7xl px-6 py-3">
           <div className="flex items-center gap-2 overflow-x-auto">
             <NavLink href="#overview" icon={<LayoutDashboard className="h-4 w-4" />} label="总览" />
             <NavLink href="#execution-overview" icon={<Activity className="h-4 w-4" />} label="执行态势" />
@@ -135,7 +135,7 @@ export function ProjectSandboxView({ data: initialData }: ProjectSandboxViewProp
       </nav>
 
       {/* 主内容区: 单列信息流 */}
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto max-w-7xl px-6 py-8">
         <div className="space-y-10">
           {/* 项目总览 */}
           <section id="overview">
@@ -239,7 +239,7 @@ export function ProjectSandboxViewSkeleton() {
           <Skeleton className="h-16 w-full bg-white/5" />
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto max-w-7xl px-6 py-8">
         <div className="space-y-10">
           {/* 模拟各个分组的骨架 */}
           {[1, 2, 3, 4, 5].map((i) => (
