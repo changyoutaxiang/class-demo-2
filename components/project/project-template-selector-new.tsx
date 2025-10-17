@@ -405,7 +405,7 @@ export function ProjectTemplateSelectorNew({
 
       // 如果创建成功且有选中的成员，添加成员到项目
       if (project?.id && selectedMembers.length > 0) {
-        let successCount = 0;
+        const successCount = 0; // TODO: 重新实现后改为 let
         const failedMembers: string[] = [];
 
         // TODO: 重新实现成员添加逻辑

@@ -600,7 +600,7 @@ export function TaskDetailDialog({
                 <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
                 <TaskAssigneeSelector
                   taskId={taskId}
-                  projectId={task.project_id}
+                  projectId={task.project_id || ''}
                   onUpdate={() => {
                     loadTaskDetails();
                     onUpdate?.();
@@ -649,7 +649,7 @@ export function TaskDetailDialog({
                 <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
                 <TaskAssigneeSelector
                   taskId={taskId}
-                  projectId={task.project_id}
+                  projectId={task.project_id || ''}
                   onUpdate={() => {
                     loadTaskDetails();
                     onUpdate?.();
