@@ -47,6 +47,7 @@ interface UsageStats {
   modelStats: ModelStats[];
   featureStats: FeatureStats[];
   currency: string;
+  hasData?: boolean; // 新增：标记是否有真实数据
 }
 
 type TimePeriod = 'day' | 'week' | 'month' | 'ytd';
@@ -66,9 +67,10 @@ export function AIUsageStats() {
 
   // 缓存API响应，避免重复请求
   const statsCache = useRef<Map<string, { data: UsageStats; timestamp: number }>>(new Map());
-  const CACHE_DURATION = 5 * 60 * 1000; // 5分钟缓存
+  const CACHE_DURATION_WITH_DATA = 5 * 60 * 1000; // 有数据时缓存5分钟
+  const CACHE_DURATION_NO_DATA = 30 * 1000; // 无数据时仅缓存30秒
 
-  const loadStats = async (period: TimePeriod) => {
+  const loadStats = async (period: TimePeriod, forceRefresh = false) => {
     setLoading(true);
     setError(null);
 
@@ -78,10 +80,17 @@ export function AIUsageStats() {
       const cacheKey = period;
       const cached = statsCache.current.get(cacheKey);
 
-      if (cached && (now - cached.timestamp) < CACHE_DURATION) {
-        setStats(cached.data);
-        setLoading(false);
-        return;
+      if (!forceRefresh && cached) {
+        // 根据是否有数据使用不同的缓存时间
+        const cacheDuration = cached.data.hasData
+          ? CACHE_DURATION_WITH_DATA
+          : CACHE_DURATION_NO_DATA;
+
+        if ((now - cached.timestamp) < cacheDuration) {
+          setStats(cached.data);
+          setLoading(false);
+          return;
+        }
       }
 
       // 获取用户信息 - 使用Supabase客户端
@@ -203,6 +212,16 @@ export function AIUsageStats() {
               {period.label}
             </Button>
           ))}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadStats(selectedPeriod, true)}
+            disabled={loading}
+            className="bg-gray-700 text-gray-300 hover:bg-gray-600"
+            title="强制刷新数据"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
         </div>
       </div>
 
@@ -212,6 +231,28 @@ export function AIUsageStats() {
             <div className="text-center">
               <Loader2 className="h-8 w-8 animate-spin text-blue-400 mx-auto mb-4" />
               <p className="text-gray-400">正在加载统计数据...</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : stats && !stats.hasData ? (
+        // 空状态显示
+        <Card className="bg-gray-800 border-gray-700">
+          <CardContent className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <Brain className="h-16 w-16 text-gray-600 mx-auto mb-4" />
+              <p className="text-gray-400 text-lg mb-2">当前时间范围内没有AI使用数据</p>
+              <p className="text-gray-500 text-sm mb-4">
+                尝试使用AI功能后刷新查看统计信息
+              </p>
+              <Button
+                onClick={() => loadStats(selectedPeriod, true)}
+                variant="outline"
+                size="sm"
+                className="bg-gray-700 text-white hover:bg-gray-600"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                刷新数据
+              </Button>
             </div>
           </CardContent>
         </Card>

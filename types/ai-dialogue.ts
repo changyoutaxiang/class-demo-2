@@ -113,6 +113,8 @@ export interface AIDialogueResponse {
   terminationAnalysis: TerminationAnalysis;
   suggestedQuestions?: string[];
   canGenerateProject: boolean;
+  usage?: TokenUsage; // AI 调用的 token 使用情况
+  modelUsed?: string; // 使用的模型 ID
 }
 
 export interface TokenUsage {
@@ -120,6 +122,24 @@ export interface TokenUsage {
   completionTokens: number;
   totalTokens: number;
   estimatedCost: number;
+}
+
+// 数据库 tokens_used 字段的格式(用于 ai_generation_logs 表)
+export interface TokensUsedFormat {
+  input: number;
+  output: number;
+  total: number;
+  cost: number;
+}
+
+// 转换函数: TokenUsage -> TokensUsedFormat
+export function convertTokenUsageToTokensUsed(usage: TokenUsage | null | undefined): TokensUsedFormat {
+  return {
+    input: usage?.promptTokens ?? 0,
+    output: usage?.completionTokens ?? 0,
+    total: usage?.totalTokens ?? 0,
+    cost: usage?.estimatedCost ?? 0,
+  };
 }
 
 export interface AIGenerationLog {
@@ -135,7 +155,7 @@ export interface AIGenerationLog {
   createdProjectId?: string;
   errorMessage?: string;
   modelUsed: string;
-  tokensUsed: TokenUsage;
+  tokensUsed: TokensUsedFormat; // 使用数据库格式
   generationTimeMs: number;
   createdAt: Date;
 }

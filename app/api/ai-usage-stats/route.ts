@@ -139,34 +139,9 @@ export async function GET(request: NextRequest) {
     let totalTokens = 0;
     let totalCost = 0;
 
-    // 处理对话统计
-    if (conversations) {
-      conversations.forEach(conv => {
-        const modelName = conv.metadata?.model_used || 'Unknown';
-        const tokenCount = conv.total_tokens_used || 0;
-
-        if (!modelStats.has(modelName)) {
-          modelStats.set(modelName, {
-            model: modelName,
-            tokens: 0,
-            cost: 0,
-            calls: 0
-          });
-        }
-
-        const stats = modelStats.get(modelName);
-        stats.tokens += tokenCount;
-        stats.calls += 1;
-
-        // 估算成本 (基于Gemini 2.5 Flash的定价)
-        const estimatedCost = calculateCost(tokenCount, 0, modelName);
-        stats.cost += estimatedCost;
-        totalCost += estimatedCost;
-        totalTokens += tokenCount;
-      });
-    }
-
-    // 处理消息统计
+    // 【重要】只处理消息级别统计,避免重复计数
+    // ai_conversations.total_tokens_used 是对话级别的累计值,会与 ai_messages 重复
+    // 我们以 ai_messages 为主要统计口径,因为它记录了每条消息的 token 和 model
     if (messages) {
       messages.forEach(msg => {
         const modelName = msg.model_used || 'Unknown';
@@ -185,9 +160,13 @@ export async function GET(request: NextRequest) {
         stats.tokens += tokenCount;
         stats.calls += 1;
 
-        const estimatedCost = calculateCost(tokenCount, 0, modelName);
-        stats.cost += estimatedCost;
-        totalCost += estimatedCost;
+        // 使用 metadata 中的 usage 信息获取更准确的成本
+        const usage = msg.metadata?.usage;
+        if (usage) {
+          const estimatedCost = calculateCost(usage.promptTokens || 0, usage.completionTokens || 0, modelName);
+          stats.cost += estimatedCost;
+          totalCost += estimatedCost;
+        }
         totalTokens += tokenCount;
       });
     }
@@ -248,45 +227,9 @@ export async function GET(request: NextRequest) {
 
     console.log(`  - 功能统计数量: ${featureStats.length}`);
 
-    // 🔧 临时修复：如果没有找到真实数据，添加模拟数据用于测试
+    // 🔧 数据为空时的处理 - 不再使用模拟数据，而是返回真实的空结果
     if (totalTokens === 0 && sortedModelStats.length === 0) {
-      console.log(`⚠️ 没有找到真实AI使用数据，添加模拟数据用于测试`);
-
-      const mockData = [
-        {
-          model: 'deepseek/deepseek-chat-v3.1',
-          tokens: 1250,
-          cost: 0.00034,
-          calls: 2
-        },
-        {
-          model: 'google/gemini-2.5-flash-preview-09-2025',
-          tokens: 890,
-          cost: 0.00027,
-          calls: 1
-        }
-      ];
-
-      mockData.forEach(mock => {
-        if (!modelStats.has(mock.model)) {
-          modelStats.set(mock.model, mock);
-        } else {
-          const existing = modelStats.get(mock.model)!;
-          existing.tokens += mock.tokens;
-          existing.calls += mock.calls;
-          existing.cost += mock.cost;
-        }
-        totalTokens += mock.tokens;
-        totalCost += mock.cost;
-      });
-
-      // 重新计算排序后的统计
-      sortedModelStats = Array.from(modelStats.values()).sort((a, b) => b.tokens - a.tokens);
-
-      console.log(`📊 添加模拟数据后:`);
-      console.log(`  - 总Token数: ${totalTokens}`);
-      console.log(`  - 总成本: $${totalCost.toFixed(4)}`);
-      console.log(`  - 总调用次数: ${sortedModelStats.reduce((sum, stat) => sum + stat.calls, 0)}`);
+      console.log(`ℹ️ 当前时间范围内没有AI使用数据 (period=${period})`);
     }
 
     // 返回统计数据
@@ -304,7 +247,8 @@ export async function GET(request: NextRequest) {
       },
       modelStats: sortedModelStats,
       featureStats: featureStats.slice(0, 10), // 只返回前10个最常用的功能
-      currency: 'USD'
+      currency: 'USD',
+      hasData: totalTokens > 0 || featureStats.length > 0 // 新增：标记是否有真实数据
     };
 
     // 添加CORS头

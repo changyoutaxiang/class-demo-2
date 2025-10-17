@@ -34,15 +34,19 @@ const INTENT_ANALYSIS_PROMPT = `你是专业的项目意图分析专家，精准
 - ✅ confidence基于信息完整度`;
 
 export class IntentAnalyzer {
-  async analyzeIntent(messages: ConversationMessage[]): Promise<ProjectIntent> {
+  async analyzeIntent(messages: ConversationMessage[]): Promise<{ intent: ProjectIntent; usage: any; modelUsed: string }> {
     if (messages.length === 0) {
       return {
-        understood: false,
-        projectType: 'unknown',
-        mainGoal: '',
-        keyAspects: [],
-        uncertainties: ['项目的基本描述', '项目的主要目标', '预期成果'],
-        confidence: 0,
+        intent: {
+          understood: false,
+          projectType: 'unknown',
+          mainGoal: '',
+          keyAspects: [],
+          uncertainties: ['项目的基本描述', '项目的主要目标', '预期成果'],
+          confidence: 0,
+        },
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCost: 0 },
+        modelUsed: 'none',
       };
     }
 
@@ -51,7 +55,7 @@ export class IntentAnalyzer {
 
     try {
       const client = new OpenRouterClient();
-      const { result } = await client.analyzeWithRetry<ProjectIntent>(
+      const { result, usage, modelUsed } = await client.analyzeWithRetry<ProjectIntent>(
         INTENT_ANALYSIS_PROMPT,
         userPrompt,
         {
@@ -61,16 +65,20 @@ export class IntentAnalyzer {
         }
       );
 
-      return this.validateIntent(result);
+      return { intent: this.validateIntent(result), usage, modelUsed };
     } catch (error) {
       console.error('Intent analysis failed:', error);
       return {
-        understood: false,
-        projectType: 'unknown',
-        mainGoal: '分析失败',
-        keyAspects: [],
-        uncertainties: ['需要重新描述项目'],
-        confidence: 0,
+        intent: {
+          understood: false,
+          projectType: 'unknown',
+          mainGoal: '分析失败',
+          keyAspects: [],
+          uncertainties: ['需要重新描述项目'],
+          confidence: 0,
+        },
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCost: 0 },
+        modelUsed: 'error',
       };
     }
   }

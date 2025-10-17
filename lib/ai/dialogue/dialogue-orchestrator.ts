@@ -17,7 +17,11 @@ export class DialogueOrchestrator {
 
     const messages = this.buildMessageHistory(request);
 
-    const [intent, quality] = await Promise.all([
+    // 并行执行 intent 和 quality 分析,并获取 usage 数据
+    const [
+      { intent, usage: intentUsage, modelUsed: intentModel },
+      { quality, usage: qualityUsage, modelUsed: qualityModel },
+    ] = await Promise.all([
       intentAnalyzer.analyzeIntent(messages),
       qualityAnalyzer.analyzeQuality(messages),
     ]);
@@ -46,6 +50,19 @@ export class DialogueOrchestrator {
     const canGenerateProject = terminationAnalysis.decision === 'ready' ||
       terminationAnalyzer.canForceGenerate(quality, intent);
 
+    // 合并所有 AI 调用的 usage 数据(使用 ?? 而非 ||,避免 0 值被误判)
+    const totalUsage = {
+      promptTokens: (intentUsage?.promptTokens ?? 0) + (qualityUsage?.promptTokens ?? 0),
+      completionTokens: (intentUsage?.completionTokens ?? 0) + (qualityUsage?.completionTokens ?? 0),
+      totalTokens: (intentUsage?.totalTokens ?? 0) + (qualityUsage?.totalTokens ?? 0),
+      estimatedCost: (intentUsage?.estimatedCost ?? 0) + (qualityUsage?.estimatedCost ?? 0),
+    };
+
+    // 使用实际调用的模型(优先使用 intent 模型,因为它通常是第一个调用)
+    const modelUsed = intentModel !== 'none' && intentModel !== 'error'
+      ? intentModel
+      : (qualityModel !== 'none' && qualityModel !== 'error' ? qualityModel : 'unknown');
+
     return {
       conversationId,
       assistantMessage,
@@ -54,6 +71,8 @@ export class DialogueOrchestrator {
       terminationAnalysis,
       suggestedQuestions,
       canGenerateProject,
+      usage: totalUsage,
+      modelUsed,
     };
   }
 

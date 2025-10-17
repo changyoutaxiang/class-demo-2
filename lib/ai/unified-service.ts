@@ -208,25 +208,31 @@ export class UnifiedAIService {
 
   private async logUsage(
     featureKey: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     modelUsed: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     usage: unknown,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     executionTimeMs: number,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     success: boolean,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     errorMessage?: string
   ): Promise<void> {
     try {
       const supabase = await createClient();
-      await supabase.from('ai_feature_configs')
-        .update({
-          usage_count: supabase.rpc('increment', { row_id: featureKey }),
-          last_used_at: new Date().toISOString(),
-        })
-        .eq('feature_key', featureKey);
+
+      // 使用 RPC 函数原子性递增 usage_count
+      const { error } = await supabase.rpc('increment_ai_feature_usage_with_stats', {
+        p_feature_key: featureKey,
+        p_tokens_used: (usage as any)?.totalTokens ?? 0,
+        p_model_used: modelUsed,
+        p_execution_time_ms: executionTimeMs,
+        p_success: success,
+        p_error_message: errorMessage ?? null,
+      });
+
+      if (error) {
+        logger.error('UnifiedAIService调用increment_ai_feature_usage_with_stats失败', {
+          featureKey,
+          error
+        });
+      }
     } catch (error) {
       logger.error('UnifiedAIService记录使用情况失败', { error });
     }

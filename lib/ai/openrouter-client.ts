@@ -55,6 +55,7 @@ export class OpenRouterClient {
       temperature?: AIConfigKey;
       maxTokens?: number;
       responseFormat?: 'text' | 'json';
+      model?: string; // 允许指定模型,默认使用 primary
     } = {}
   ): Promise<{
     content: string;
@@ -64,8 +65,9 @@ export class OpenRouterClient {
       totalTokens: number;
       estimatedCost: number;
     };
+    modelUsed: string; // 返回实际使用的模型
   }> {
-    const model = AI_CONFIG.model.primary;
+    const model = options.model || AI_CONFIG.model.primary;
     const temperature = options.temperature
       ? AI_CONFIG.temperature[options.temperature]
       : AI_CONFIG.temperature.default;
@@ -134,6 +136,7 @@ export class OpenRouterClient {
         totalTokens: data.usage.total_tokens,
         estimatedCost,
       },
+      modelUsed: data.model || model, // 优先使用响应中的 model,否则使用请求的 model
     };
   }
 
@@ -158,8 +161,9 @@ export class OpenRouterClient {
       maxTokens?: number;
       parseJson?: boolean;
       maxRetries?: number;
+      model?: string; // 允许指定模型
     } = {}
-  ): Promise<{ result: T; usage: any }> {
+  ): Promise<{ result: T; usage: any; modelUsed: string }> {
     const maxRetries = options.maxRetries || 2;
     let lastError: Error | null = null;
 
@@ -174,12 +178,13 @@ export class OpenRouterClient {
           temperature: options.temperature,
           maxTokens: options.maxTokens,
           responseFormat: options.parseJson ? 'json' : 'text',
+          model: options.model,
         });
 
         if (options.parseJson) {
           try {
             const result = this.extractAndParseJson<T>(response.content);
-            return { result, usage: response.usage };
+            return { result, usage: response.usage, modelUsed: response.modelUsed };
           } catch (parseError) {
             const preview = response.content.substring(0, 200);
             logger.error('OpenRouterClient JSON解析失败', {
@@ -193,7 +198,7 @@ export class OpenRouterClient {
           }
         }
 
-        return { result: response.content as T, usage: response.usage };
+        return { result: response.content as T, usage: response.usage, modelUsed: response.modelUsed };
       } catch (error) {
         lastError = error as Error;
         if (attempt < maxRetries) {

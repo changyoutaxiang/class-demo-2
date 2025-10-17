@@ -5,7 +5,7 @@ import { structureGenerator } from '@/lib/ai/generation/structure-generator';
 import { projectGroupMatcher } from '@/lib/ai/generation/project-group-matcher';
 import { projectCreator } from '@/lib/ai/generation/project-creator';
 import { AI_CONFIG } from '@/lib/ai/config';
-import { ConversationMessage, ConversationQuality, ProjectIntent } from '@/types/ai-dialogue';
+import { ConversationMessage, ConversationQuality, ProjectIntent, convertTokenUsageToTokensUsed } from '@/types/ai-dialogue';
 
 interface GenerateProjectRequest {
   conversationId: string;
@@ -93,13 +93,14 @@ export const POST = withAuth(async (request, { user, supabase }) => {
 
     console.log(`[Generate Project] Starting for conversation ${conversationId}`);
 
-    const { structure, generationTimeMs } = await structureGenerator.generateStructure(
+    const { structure, generationTimeMs, usage, modelUsed } = await structureGenerator.generateStructure(
       conversationHistory,
       quality,
       intent
     );
 
     console.log(`[Generate Project] Structure generated: ${structureGenerator.getStructureSummary(structure)}`);
+    console.log(`[Generate Project] Model used: ${modelUsed}`);
 
     let finalProjectGroupId = projectGroupIdOverride;
     let matchConfidence = 100;
@@ -120,6 +121,9 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       );
     }
 
+    // 将 usage 转换为 tokens_used 格式
+    const tokensUsed = convertTokenUsageToTokensUsed(usage);
+
     await projectCreator.saveGenerationLog(supabase, {
       conversationId,
       userId: user.id,
@@ -130,8 +134,8 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       matchConfidence,
       matchReasoning,
       executionStatus: 'pending',
-      modelUsed: AI_CONFIG.model.primary,
-      tokensUsed: {},
+      modelUsed, // 使用实际调用的模型
+      tokensUsed,
       generationTimeMs,
     });
 

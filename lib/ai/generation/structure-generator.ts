@@ -61,14 +61,14 @@ export class StructureGenerator {
     conversationHistory: ConversationMessage[],
     quality: ConversationQuality,
     intent: ProjectIntent
-  ): Promise<{ structure: AIGeneratedStructure; generationTimeMs: number }> {
+  ): Promise<{ structure: AIGeneratedStructure; generationTimeMs: number; usage: any; modelUsed: string }> {
     const startTime = Date.now();
 
     const userPrompt = this.buildUserPrompt(conversationHistory, quality, intent);
 
     try {
       const client = this.getClient();
-      const { result } = await client.analyzeWithRetry<AIGeneratedStructure>(
+      const { result, usage, modelUsed } = await client.analyzeWithRetry<AIGeneratedStructure>(
         SYSTEM_PROMPT,
         userPrompt,
         {
@@ -86,6 +86,8 @@ export class StructureGenerator {
       return {
         structure: validatedStructure,
         generationTimeMs,
+        usage,
+        modelUsed,
       };
     } catch (error) {
       console.error('Structure generation failed:', error);

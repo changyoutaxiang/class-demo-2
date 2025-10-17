@@ -68,9 +68,13 @@ const QUALITY_ANALYSIS_PROMPT = `你是一个专业的对话质量评估专家�
 - improvements要给出当前还缺少的信息（最多3条）`;
 
 export class QualityAnalyzer {
-  async analyzeQuality(messages: ConversationMessage[]): Promise<ConversationQuality> {
+  async analyzeQuality(messages: ConversationMessage[]): Promise<{ quality: ConversationQuality; usage: any; modelUsed: string }> {
     if (messages.length === 0) {
-      return this.getInitialQuality();
+      return {
+        quality: this.getInitialQuality(),
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCost: 0 },
+        modelUsed: 'none',
+      };
     }
 
     const conversationText = this.formatConversation(messages);
@@ -87,7 +91,7 @@ ${conversationText}
 
     try {
       const client = new OpenRouterClient();
-      const { result } = await client.analyzeWithRetry<{
+      const { result, usage, modelUsed } = await client.analyzeWithRetry<{
         clarity: QualityDetail;
         depth: QualityDetail;
         readiness: QualityDetail;
@@ -98,10 +102,14 @@ ${conversationText}
         maxRetries: 2,
       });
 
-      return this.calculateOverallQuality(result);
+      return { quality: this.calculateOverallQuality(result), usage, modelUsed };
     } catch (error) {
       console.error('Quality analysis failed:', error);
-      return this.getInitialQuality();
+      return {
+        quality: this.getInitialQuality(),
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCost: 0 },
+        modelUsed: 'error',
+      };
     }
   }
 
