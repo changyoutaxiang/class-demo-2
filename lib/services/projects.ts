@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
-import { prepareOwnerLookup, buildOwnerProfile } from '@/lib/utils/project-owner'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
 import type { Json } from '@/lib/supabase/database.types'
 
@@ -88,7 +87,7 @@ export async function getProjectGroups() {
 
 // 获取所有项目
 export async function getProjects(options?: { filterByCreatedBy?: boolean }): Promise<any[]> {
-  // 获取当前用户（如果需要过滤）
+  // 获取当前用户(如果需要过滤)
   let currentUserId: string | undefined;
   if (options?.filterByCreatedBy) {
     const { data: { user } } = await supabase.auth.getUser();
@@ -122,6 +121,17 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
         id,
         title,
         document_type
+      ),
+      project_members(
+        id,
+        user_id,
+        role,
+        users(
+          id,
+          name,
+          email,
+          avatar
+        )
       )
     `)
     .eq('is_archived', false);  // 默认不显示已归档的项目
@@ -140,76 +150,37 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
 
   const projectsData = data || [];
 
-  // 解析 owner 字段，准备查询 users 表
-  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
-  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
-
-  const registerUser = (user: any) => {
-    const summary = {
-      id: user.id,
-      name: user.name ?? null,
-      email: user.email ?? null,
-      avatar: user.avatar ?? null,
-    };
-
-    usersMap.set(user.id, summary);
-    if (summary.name) usersMap.set(summary.name, summary);
-    if (summary.email) usersMap.set(summary.email, summary);
-  };
-
-  if (uuidOwners.length > 0) {
-    const { data: uuidUsers, error: uuidError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("id", uuidOwners);
-
-    if (uuidError) {
-      console.error("[getProjects] 获取负责人信息失败（按 UUID）:", uuidError);
-    } else if (uuidUsers) {
-      uuidUsers.forEach(registerUser);
-    }
-  }
-
-  if (nameOwners.length > 0) {
-    const { data: nameUsers, error: nameError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("name", nameOwners);
-
-    if (nameError) {
-      console.error("[getProjects] 获取负责人信息失败（按姓名）:", nameError);
-    } else if (nameUsers) {
-      nameUsers.forEach(registerUser);
-    }
-  }
-
   // 计算项目进度和预算信息
   const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)的任务
+    // 正确的进度计算:排除规划中(planning)的任务
     const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    // ✅ 修复:保留 null 值,不要默认为 0,这样可以区分"未设置"和"设置为0"
     const totalBudget = budget?.total_budget ?? null
     const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    // 计算预算汇总信息(calculateBudgetSummary 需要 number,所以传入时转换 null 为 0)
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
-    const ownerMeta = metaMap.get(project.id);
-    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
-    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
-    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
+
+    // 从 project_members 中获取负责人信息
+    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const ownerProfile = ownerMember?.users ? {
+      id: ownerMember.users.id,
+      name: ownerMember.users.name || ownerMember.users.email,
+      avatar: ownerMember.users.avatar
+    } : null;
 
     return {
       ...project,
-      owner: project.owner,
+      owner: ownerProfile,  // ✅ 使用从 project_members 提取的 ownerProfile
       owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
@@ -219,7 +190,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
-      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      // ✅ 关键:保留完整的 budget_detail 对象(用于编辑对话框回显)
       budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
@@ -231,7 +202,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
       okr_objective: project.okr_objective || null,
       okr_key_results: okrKeyResults,
       risk_register: riskRegister,
-      // 项目文档（用于卡片展示）
+      // 项目文档(用于卡片展示)
       project_documents: parseProjectDocuments(project.notebooks || []),
     }
   })
@@ -545,6 +516,17 @@ export async function getProject(id: string) {
       ),
       project_budgets(
         *
+      ),
+      project_members(
+        id,
+        user_id,
+        role,
+        users(
+          id,
+          name,
+          email,
+          avatar
+        )
       )
     `)
     .eq('id', id)
@@ -556,13 +538,23 @@ export async function getProject(id: string) {
   }
 
   // 添加预算信息到项目对象
-  // 注意: 返回的数据包含is_archived字段，前端应据此显示归档状态
+  // 注意: 返回的数据包含is_archived字段,前端应据此显示归档状态
   const budget = data.project_budgets?.[0]
   const okrKeyResults = parseJsonArray<ProjectKeyResult>(data.okr_key_results)
   const riskRegister = parseJsonArray<ProjectRiskEntry>(data.risk_register)
 
+  // 从 project_members 中获取负责人信息
+  const ownerMember = data.project_members?.find((m: any) => m.role === 'owner');
+  const ownerProfile = ownerMember?.users ? {
+    id: ownerMember.users.id,
+    name: ownerMember.users.name || ownerMember.users.email,
+    avatar: ownerMember.users.avatar
+  } : null;
+
   return {
     ...data,
+    owner: ownerProfile,  // ✅ 使用从 project_members 提取的 ownerProfile
+    owner_profile: ownerProfile,
     budget: budget?.total_budget || null,
     total_budget: budget?.total_budget || null,
     actual_cost: budget?.actual_cost || null,
@@ -759,6 +751,17 @@ export async function getFeaturedProjects() {
         id,
         title,
         document_type
+      ),
+      project_members(
+        id,
+        user_id,
+        role,
+        users(
+          id,
+          name,
+          email,
+          avatar
+        )
       )
     `)
     .eq('is_featured', true)
@@ -772,74 +775,38 @@ export async function getFeaturedProjects() {
   }
 
   const projectsData = data || [];
-  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
-  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
-
-  const registerUser = (user: any) => {
-    const summary = {
-      id: user.id,
-      name: user.name ?? null,
-      email: user.email ?? null,
-      avatar: user.avatar ?? null,
-    };
-    usersMap.set(user.id, summary);
-    if (summary.name) usersMap.set(summary.name, summary);
-    if (summary.email) usersMap.set(summary.email, summary);
-  };
-
-  if (uuidOwners.length > 0) {
-    const { data: uuidUsers, error: uuidError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("id", uuidOwners);
-
-    if (uuidError) {
-      console.error("[getFeaturedProjects] 获取负责人信息失败（按 UUID）:", uuidError);
-    } else if (uuidUsers) {
-      uuidUsers.forEach(registerUser);
-    }
-  }
-
-  if (nameOwners.length > 0) {
-    const { data: nameUsers, error: nameError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("name", nameOwners);
-
-    if (nameError) {
-      console.error("[getFeaturedProjects] 获取负责人信息失败（按姓名）:", nameError);
-    } else if (nameUsers) {
-      nameUsers.forEach(registerUser);
-    }
-  }
 
   // 计算项目进度和预算信息
   const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)的任务
+    // 正确的进度计算:排除规划中(planning)的任务
     const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    // ✅ 修复:保留 null 值,不要默认为 0,这样可以区分"未设置"和"设置为0"
     const totalBudget = budget?.total_budget ?? null
     const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    // 计算预算汇总信息(calculateBudgetSummary 需要 number,所以传入时转换 null 为 0)
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
-    const ownerMeta = metaMap.get(project.id);
-    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
-    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
-    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
+
+    // 从 project_members 中获取负责人信息
+    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const ownerProfile = ownerMember?.users ? {
+      id: ownerMember.users.id,
+      name: ownerMember.users.name || ownerMember.users.email,
+      avatar: ownerMember.users.avatar
+    } : null;
 
     return {
       ...project,
-      owner: project.owner,
+      owner: ownerProfile,  // ✅ 使用从 project_members 提取的 ownerProfile
       owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
@@ -849,7 +816,7 @@ export async function getFeaturedProjects() {
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
-      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      // ✅ 关键:保留完整的 budget_detail 对象(用于编辑对话框回显)
       budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
@@ -861,7 +828,7 @@ export async function getFeaturedProjects() {
       okr_objective: project.okr_objective || null,
       okr_key_results: okrKeyResults,
       risk_register: riskRegister,
-      // 项目文档（用于卡片展示）
+      // 项目文档(用于卡片展示)
       project_documents: parseProjectDocuments(project.notebooks || []),
     }
   })
@@ -930,7 +897,7 @@ export async function toggleArchiveProject(projectId: string, isArchived: boolea
  * ```
  */
 export async function getArchivedProjects(options?: { filterByCreatedBy?: boolean }) {
-  // 获取当前用户（如果需要过滤）
+  // 获取当前用户(如果需要过滤)
   let currentUserId: string | undefined;
   if (options?.filterByCreatedBy) {
     const { data: { user } } = await supabase.auth.getUser();
@@ -959,6 +926,17 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
         total_budget,
         currency,
         actual_cost
+      ),
+      project_members(
+        id,
+        user_id,
+        role,
+        users(
+          id,
+          name,
+          email,
+          avatar
+        )
       )
     `)
     .eq('is_archived', true);  // 只查询已归档的项目
@@ -976,74 +954,38 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
   }
 
   const projectsData = data || [];
-  const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
-  const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
-
-  const registerUser = (user: any) => {
-    const summary = {
-      id: user.id,
-      name: user.name ?? null,
-      email: user.email ?? null,
-      avatar: user.avatar ?? null,
-    };
-    usersMap.set(user.id, summary);
-    if (summary.name) usersMap.set(summary.name, summary);
-    if (summary.email) usersMap.set(summary.email, summary);
-  };
-
-  if (uuidOwners.length > 0) {
-    const { data: uuidUsers, error: uuidError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("id", uuidOwners);
-
-    if (uuidError) {
-      console.error("[getArchivedProjects] 获取负责人信息失败（按 UUID）:", uuidError);
-    } else if (uuidUsers) {
-      uuidUsers.forEach(registerUser);
-    }
-  }
-
-  if (nameOwners.length > 0) {
-    const { data: nameUsers, error: nameError } = await supabase
-      .from("users")
-      .select("id, name, email, avatar")
-      .in("name", nameOwners);
-
-    if (nameError) {
-      console.error("[getArchivedProjects] 获取负责人信息失败（按姓名）:", nameError);
-    } else if (nameUsers) {
-      nameUsers.forEach(registerUser);
-    }
-  }
 
   // 计算项目进度和预算信息
   const projectsWithProgress = projectsData.map((project: any) => {
     const tasks = project.tasks || []
     const totalTasks = tasks.length
     const completedTasks = tasks.filter((t: any) => t.status === 'done').length
-    // 正确的进度计算：排除规划中(planning)的任务
+    // 正确的进度计算:排除规划中(planning)的任务
     const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length
     const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0
 
     // 获取预算信息
     const budget = project.project_budgets?.[0]
-    // ✅ 修复：保留 null 值，不要默认为 0，这样可以区分"未设置"和"设置为0"
+    // ✅ 修复:保留 null 值,不要默认为 0,这样可以区分"未设置"和"设置为0"
     const totalBudget = budget?.total_budget ?? null
     const projectActualCost = budget?.actual_cost ?? null
 
-    // 计算预算汇总信息（calculateBudgetSummary 需要 number，所以传入时转换 null 为 0）
+    // 计算预算汇总信息(calculateBudgetSummary 需要 number,所以传入时转换 null 为 0)
     const budgetSummary = calculateBudgetSummary(totalBudget ?? 0, tasks);
     const okrKeyResults = parseJsonArray<ProjectKeyResult>(project.okr_key_results);
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
-    const ownerMeta = metaMap.get(project.id);
-    const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
-    const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
-    const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
+
+    // 从 project_members 中获取负责人信息
+    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const ownerProfile = ownerMember?.users ? {
+      id: ownerMember.users.id,
+      name: ownerMember.users.name || ownerMember.users.email,
+      avatar: ownerMember.users.avatar
+    } : null;
 
     return {
       ...project,
-      owner: project.owner,
+      owner: ownerProfile,  // ✅ 使用从 project_members 提取的 ownerProfile
       owner_profile: ownerProfile,
       task_count: totalTasks,
       active_task_count: activeTasks,  // 添加活动任务数
@@ -1053,7 +995,7 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
       budget: totalBudget,
       total_budget: totalBudget,
       actual_cost: projectActualCost,
-      // ✅ 关键：保留完整的 budget_detail 对象（用于编辑对话框回显）
+      // ✅ 关键:保留完整的 budget_detail 对象(用于编辑对话框回显)
       budget_detail: budget || null,
       // 预算汇总信息
       allocated_budget: budgetSummary.allocatedBudget,
