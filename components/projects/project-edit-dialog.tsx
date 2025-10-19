@@ -381,9 +381,9 @@ export function ProjectEditDialog({
             修改项目信息
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-12 gap-6 py-4">
-          {/* 左栏 - 基础信息 (5列 ≈ 40%) */}
-          <div className="col-span-5 space-y-4">
+        <div className="grid grid-cols-2 gap-6 py-4">
+          {/* 左栏 - 选择区 (50%) */}
+          <div className="space-y-4">
             {/* 项目名称 + 项目组 */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -502,10 +502,165 @@ export function ProjectEditDialog({
                 />
               </div>
             </div>
+
+            {/* 项目成员区域 */}
+            <div className="space-y-3 pt-4 border-t border-[#475569]">
+              <Label>项目成员 ({selectedMembers.length})</Label>
+
+              {isLoadingMembers ? (
+                <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span className="text-sm">加载成员中...</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-0 border border-[#475569] rounded-lg overflow-hidden bg-[#0f172a]">
+                  {/* 已有成员列表 */}
+                  {selectedMembers.map((member, index) => {
+                    const user = getUserById(member.userId);
+                    if (!user) return null;
+
+                    return (
+                      <div key={index} className="flex flex-col gap-2 p-3 border-b border-[#475569] last:border-b-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium truncate">{user.name}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              if (member.memberId) {
+                                try {
+                                  await removeMember.mutateAsync(member.memberId);
+                                  toast.success("成员已移除");
+                                  setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
+                                } catch (error) {
+                                  console.error('删除成员失败:', error);
+                                  toast.error("删除成员失败，请重试");
+                                }
+                              } else {
+                                setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
+                                toast.success("成员已移除");
+                              }
+                            }}
+                            disabled={removeMember.isPending}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-white disabled:opacity-50"
+                          >
+                            {removeMember.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-4 w-4" />}
+                          </Button>
+                        </div>
+                        <Select
+                          value={member.role}
+                          onValueChange={async (value) => {
+                            const updated = [...selectedMembers];
+                            updated[index] = { ...updated[index], role: value };
+                            setSelectedMembers(updated);
+
+                            if (member.memberId) {
+                              try {
+                                await updateMember.mutateAsync({
+                                  memberId: member.memberId,
+                                  updates: { role: value },
+                                });
+                                toast.success("角色已更新");
+                              } catch (error) {
+                                console.error('更新角色失败:', error);
+                                toast.error("更新角色失败，请重试");
+                                setSelectedMembers(selectedMembers);
+                              }
+                            }
+                          }}
+                          disabled={updateMember.isPending}
+                        >
+                          <SelectTrigger className="w-full h-8 bg-[#1e293b] border-[#475569] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-[#1e293b] border-[#475569]">
+                            <SelectItem value="owner" className="text-white text-xs">负责人</SelectItem>
+                            <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
+                            <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
+                            <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    );
+                  })}
+
+                  {/* 添加成员行 */}
+                  <div className="flex flex-col gap-2 p-3 bg-[#1e293b]">
+                    <UserSelector
+                      value={tempUserId}
+                      onValueChange={setTempUserId}
+                      placeholder="选择成员..."
+                      className="bg-[#0f172a] border-[#475569]"
+                      showFilters={false}
+                    />
+                    <div className="flex gap-2">
+                      <Select value={tempUserRole} onValueChange={setTempUserRole} disabled={!tempUserId}>
+                        <SelectTrigger className="flex-1 h-8 bg-[#0f172a] border-[#475569] text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1e293b] border-[#475569]">
+                          <SelectItem value="owner" className="text-white text-xs">负责人</SelectItem>
+                          <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
+                          <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
+                          <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        onClick={async () => {
+                          if (!tempUserId) {
+                            toast.warning("请先选择用户");
+                            return;
+                          }
+                          if (selectedMembers.some(m => m.userId === tempUserId)) {
+                            toast.warning("该用户已添加");
+                            return;
+                          }
+
+                          if (project) {
+                            try {
+                              const memberData: ProjectMemberInsert = {
+                                project_id: project.id,
+                                user_id: tempUserId,
+                                role: tempUserRole,
+                              };
+                              await addMember.mutateAsync(memberData);
+
+                              setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                              setTempUserId('');
+                              setTempUserRole('member');
+                              toast.success("成员已添加并保存");
+                            } catch (error) {
+                              console.error('添加成员失败:', error);
+                              toast.error("添加成员失败，请重试");
+                            }
+                          }
+                        }}
+                        disabled={!tempUserId || addMember.isPending}
+                        className="h-8 px-3 bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50"
+                      >
+                        {addMember.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* 空状态 */}
+                  {selectedMembers.length === 0 && (
+                    <div className="py-8 text-center border-b border-[#475569]">
+                      <Users className="h-8 w-8 text-gray-500 mx-auto mb-2" />
+                      <p className="text-sm text-gray-400">暂无成员</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* 右栏 - 详细信息 (7列 ≈ 60%) */}
-          <div className="col-span-7 space-y-4">
+          {/* 右栏 - 输入区 (50%) */}
+          <div className="space-y-4">
             {/* OKR 目标 */}
             <div className="space-y-2">
               <Label htmlFor="edit-okr-objective">OKR 目标</Label>
@@ -543,169 +698,6 @@ export function ProjectEditDialog({
             </div>
           </div>
 
-          {/* 成员管理区域 - 横跨全宽 (12列) */}
-          <div className="col-span-12 space-y-3 pt-2 border-t border-[#475569]">
-            <Label>项目成员</Label>
-
-            {isLoadingMembers ? (
-              <div className="flex items-center justify-center py-8 bg-[#0f172a] rounded-lg border border-[#475569]">
-                <div className="flex items-center gap-2 text-gray-400">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm">加载成员中...</span>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {/* 添加成员 */}
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <UserSelector
-                      value={tempUserId}
-                      onValueChange={setTempUserId}
-                      placeholder="选择成员"
-                      className="bg-[#0f172a] border-[#475569]"
-                      showFilters={false}
-                    />
-                  </div>
-                  <Select value={tempUserRole} onValueChange={setTempUserRole}>
-                    <SelectTrigger className="w-32 bg-[#0f172a] border-[#475569]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#1e293b] border-[#475569]">
-                      <SelectItem value="admin" className="text-white">管理员</SelectItem>
-                      <SelectItem value="member" className="text-white">成员</SelectItem>
-                      <SelectItem value="viewer" className="text-white">观察者</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    onClick={async () => {
-                      if (!tempUserId) {
-                        toast.warning("请先选择用户");
-                        return;
-                      }
-                      if (selectedMembers.some(m => m.userId === tempUserId)) {
-                        toast.warning("该用户已添加");
-                        return;
-                      }
-
-                      // 立即保存到数据库
-                      if (project) {
-                        try {
-                          const memberData: ProjectMemberInsert = {
-                            project_id: project.id,
-                            user_id: tempUserId,
-                            role: tempUserRole,
-                          };
-                          await addMember.mutateAsync(memberData);
-
-                          // 更新本地状态
-                          setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
-                          setTempUserId('');
-                          setTempUserRole('member');
-                          toast.success("成员已添加并保存");
-                        } catch (error) {
-                          console.error('添加成员失败:', error);
-                          toast.error("添加成员失败，请重试");
-                        }
-                      }
-                    }}
-                    disabled={!tempUserId || addMember.isPending}
-                    className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {addMember.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                  </Button>
-                </div>
-
-                {/* 已选成员列表 */}
-                {selectedMembers.length > 0 ? (
-                  <div className="space-y-1 p-3 bg-[#0f172a] rounded-lg border border-[#475569] max-h-64 overflow-y-auto">
-                    <div className="text-xs text-gray-400 mb-2">已选成员 ({selectedMembers.length})</div>
-                    {selectedMembers.map((member, index) => {
-                      const user = getUserById(member.userId);
-                      if (!user) return null;
-
-                      return (
-                        <div key={index} className="flex items-center justify-between p-2 bg-[#1e293b] rounded">
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="text-sm truncate">{user.name}</span>
-                            <Select
-                              value={member.role}
-                              onValueChange={async (value) => {
-                                // 立即更新本地状态
-                                const updated = [...selectedMembers];
-                                updated[index] = { ...updated[index], role: value };
-                                setSelectedMembers(updated);
-
-                                // 如果是现有成员（有 memberId），立即调用 API 更新
-                                if (member.memberId) {
-                                  try {
-                                    await updateMember.mutateAsync({
-                                      memberId: member.memberId,
-                                      updates: { role: value },
-                                    });
-                                    toast.success("角色已更新");
-                                  } catch (error) {
-                                    console.error('更新角色失败:', error);
-                                    toast.error("更新角色失败，请重试");
-                                    // 恢复原状态
-                                    setSelectedMembers(selectedMembers);
-                                  }
-                                }
-                              }}
-                              disabled={updateMember.isPending}
-                            >
-                              <SelectTrigger className="h-6 w-24 bg-[#0f172a] border-[#475569] text-xs">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent className="bg-[#1e293b] border-[#475569]">
-                                <SelectItem value="owner" className="text-white text-xs">负责人</SelectItem>
-                                <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
-                                <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
-                                <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={async () => {
-                              // 如果是现有成员（有 memberId），立即调用 API 删除
-                              if (member.memberId) {
-                                try {
-                                  await removeMember.mutateAsync(member.memberId);
-                                  toast.success("成员已移除");
-                                  // API 删除成功后，更新本地状态
-                                  setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
-                                } catch (error) {
-                                  console.error('删除成员失败:', error);
-                                  toast.error("删除成员失败，请重试");
-                                }
-                              } else {
-                                // 新添加但未保存的成员，直接从本地状态删除
-                                setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
-                                toast.success("成员已移除");
-                              }
-                            }}
-                            disabled={removeMember.isPending}
-                            className="h-6 w-6 p-0 text-gray-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {removeMember.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-4 w-4" />}
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="p-4 bg-[#0f172a] rounded-lg border border-[#475569] text-center">
-                    <Users className="h-8 w-8 text-gray-500 mx-auto mb-2" />
-                    <p className="text-sm text-gray-400">暂无成员，请添加项目成员</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
         </div>
         <DialogFooter>
           <Button
