@@ -424,12 +424,6 @@ const UserOption = React.memo(function UserOption({
 }: UserOptionProps) {
   return (
     <div className="flex items-center gap-2 w-full">
-      <Avatar className="h-6 w-6">
-        <AvatarImage src={user.avatar || undefined} alt={user.name} />
-        <AvatarFallback>
-          {user.name.slice(0, 2)}
-        </AvatarFallback>
-      </Avatar>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium truncate">{user.name}</span>
