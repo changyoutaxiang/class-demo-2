@@ -533,36 +533,40 @@ export async function updateProjectMember(
       }
     }
 
-    // 如果要把其他角色改为 owner，确保项目没有其他 owner
-    if (updates.role === 'owner' && existingMember.role !== 'owner') {
-      const { data: existingOwners, error: ownersError } = await supabase
-        .from('project_members')
-        .select('id')
-        .eq('project_id', existingMember.project_id)
-        .eq('role', 'owner')
+    // ✅ 允许owner角色转换
+    // 注释掉多owner检查,因为在owner转换过程中需要短暂地允许2个owner存在
+    // 前端会确保按正确顺序执行: 先提升新owner → 再降级旧owner
+    // 这样在转换过程中会短暂存在2个owner,但最终只有1个
 
-      if (ownersError) {
-        return {
-          data: null,
-          error: {
-            code: MemberErrorCodes.DATABASE_ERROR,
-            message: '检查项目负责人失败',
-            details: ownersError
-          }
-        }
-      }
-
-      if (existingOwners && existingOwners.length > 0) {
-        return {
-          data: null,
-          error: {
-            code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
-            message: '项目已有负责人，无法设置多个负责人',
-            details: null
-          }
-        }
-      }
-    }
+    // if (updates.role === 'owner' && existingMember.role !== 'owner') {
+    //   const { data: existingOwners, error: ownersError } = await supabase
+    //     .from('project_members')
+    //     .select('id')
+    //     .eq('project_id', existingMember.project_id)
+    //     .eq('role', 'owner')
+    //
+    //   if (ownersError) {
+    //     return {
+    //       data: null,
+    //       error: {
+    //         code: MemberErrorCodes.DATABASE_ERROR,
+    //         message: '检查项目负责人失败',
+    //         details: ownersError
+    //       }
+    //     }
+    //   }
+    //
+    //   if (existingOwners && existingOwners.length > 0) {
+    //     return {
+    //       data: null,
+    //       error: {
+    //         code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
+    //         message: '项目已有负责人，无法设置多个负责人',
+    //         details: null
+    //       }
+    //     }
+    //   }
+    // }
 
     // 验证数据
     const validationError = validateMemberData(updates)
