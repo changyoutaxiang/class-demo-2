@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { UpdateNotebookInput } from '@/types/notebook';
+import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 // GET /api/notebooks/[id] - 获取单个记事本
 export async function GET(
@@ -107,6 +108,12 @@ export async function PUT(
     }
     */
 
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: '用户未认证' }, { status: 401 });
+    }
+
     // 更新记事本
     const { data, error } = await supabase
       .from('notebooks')
@@ -119,6 +126,18 @@ export async function PUT(
       console.error('Error updating notebook:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
+
+    // 异步入队向量生成任务 (不阻塞响应)
+    insertEmbeddingJob({
+      entityType: 'notebook',
+      entityId: data.id,
+      content: buildEntityContent('notebook', data),
+      priority: getPriorityByOperation('update'),
+      userId: user.id,
+    }).catch(err => {
+      console.error('[Notebooks API] 入队失败:', err);
+      // 不影响主业务流程,仅记录错误
+    });
 
     return NextResponse.json(data);
   } catch (error) {

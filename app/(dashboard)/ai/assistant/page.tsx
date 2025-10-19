@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+import dynamic from "next/dynamic";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,17 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { QuickCreateResultEditor } from "@/components/ai/quick-create-result-editor";
 import type { ContentType, QuickAnalyzeResponse, QuickAnalyzeSuccessResponse } from "@/types/quick-create";
 import { MobileRedirectGuide } from "@/components/assistant/MobileRedirectGuide";
+
+// 懒加载 AI 编辑器组件（739行代码）
+const QuickCreateResultEditor = dynamic(
+  () => import("@/components/ai/quick-create-result-editor").then(mod => ({ default: mod.QuickCreateResultEditor })),
+  {
+    loading: () => <div className="flex items-center justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>,
+    ssr: false
+  }
+);
 
 type PanelStage = "input" | "analyzing" | "result";
 

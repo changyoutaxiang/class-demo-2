@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, Suspense, Fragment } from "react";
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+import { useState, useEffect, useCallback, useMemo, Fragment, Suspense } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,10 +25,19 @@ import {
   Pin,
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
-import { ProjectTemplateSelectorNew } from "@/components/project/project-template-selector-new";
 import ProjectCardNeo from "@/components/projects/project-card-neo";
 import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
-import { ProjectEditDialog } from "@/components/projects/project-edit-dialog";
+
+// 懒加载大型对话框组件以优化首屏性能
+const ProjectTemplateSelectorNew = dynamic(
+  () => import("@/components/project/project-template-selector-new").then(mod => ({ default: mod.ProjectTemplateSelectorNew })),
+  { loading: () => <div className="flex items-center justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>, ssr: false }
+);
+
+const ProjectEditDialog = dynamic(
+  () => import("@/components/projects/project-edit-dialog").then(mod => ({ default: mod.ProjectEditDialog })),
+  { loading: () => <div className="flex items-center justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>, ssr: false }
+);
 import {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   DropdownMenu,
@@ -70,10 +79,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UserSelector } from "@/components/members/UserSelector";
-import { useMembersStore } from "@/lib/stores/members-store";
 // 已移除：项目过滤按钮组件
 import { useFilterStore } from "@/lib/stores/filter-store";
-import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
+
+// 懒加载最大的组件（1068行代码）
+const TaskDetailDialog = dynamic(
+  () => import("@/components/task/task-detail-dialog").then(mod => ({ default: mod.TaskDetailDialog })),
+  { loading: () => <div className="flex items-center justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>, ssr: false }
+);
 // 内部组件
 function ProjectsContent() {
   const router = useRouter();

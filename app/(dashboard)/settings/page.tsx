@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import { Loader2 } from 'lucide-react';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,10 +10,23 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/lazy-radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BackupManagerUI } from '@/components/backup/backup-manager-ui';
 import { ProjectGroupManager } from '@/components/project-group/ProjectGroupManager';
+
+// ✅ 懒加载备份管理组件 (521行)
+const BackupManagerUI = dynamic(
+  () => import('@/components/backup/backup-manager-ui').then(mod => ({ default: mod.BackupManagerUI })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false
+  }
+);
 import { AIUsageStats } from './components/ai-usage-stats';
 import { TimezoneSettings } from './components/timezone-settings';
+import { EmbeddingQueueMonitor } from './components/embedding-queue-monitor';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
 import { useUser, useAuth } from '@/contexts/auth-context';
@@ -45,7 +60,8 @@ import {
   Folder,
   User,
   Camera,
-  Globe
+  Globe,
+  Activity
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -238,6 +254,11 @@ export default function SettingsPage() {
               <Brain className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">AI统计</span>
               <span className="hidden sm:inline">AI使用统计</span>
+            </TabsTrigger>
+            <TabsTrigger value="vector-queue" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
+              <Activity className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="sm:hidden">向量队列</span>
+              <span className="hidden sm:inline">向量队列</span>
             </TabsTrigger>
             <TabsTrigger value="about" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Info className="h-4 w-4 mr-1 sm:mr-2" />
@@ -602,6 +623,11 @@ export default function SettingsPage() {
         {/* AI使用统计 */}
         <TabsContent value="ai-stats">
           <AIUsageStats />
+        </TabsContent>
+
+        {/* 向量队列监控 */}
+        <TabsContent value="vector-queue">
+          <EmbeddingQueueMonitor />
         </TabsContent>
 
         {/* 关于 */}

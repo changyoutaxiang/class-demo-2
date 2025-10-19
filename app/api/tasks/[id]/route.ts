@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from "@/lib/supabase/server";
+import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 export async function GET(
   req: NextRequest,
@@ -144,6 +145,24 @@ export async function PUT(
 
     if (data.project_id) {
       await updateProjectProgress(data.project_id);
+    }
+
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error('[Tasks API] 用户未认证,跳过向量生成');
+    } else {
+      // 异步入队向量生成任务 (不阻塞响应)
+      insertEmbeddingJob({
+        entityType: 'task',
+        entityId: id,
+        content: buildEntityContent('task', data),
+        priority: getPriorityByOperation('update'),
+        userId: user.id,
+      }).catch(err => {
+        console.error('[Tasks API] 入队失败:', err);
+        // 不影响主业务流程,仅记录错误
+      });
     }
 
     return NextResponse.json(data);

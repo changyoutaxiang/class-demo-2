@@ -34,7 +34,14 @@
     "personnel:rollback": "bash scripts/rollback-personnel-system.sh",
     "generate-embeddings": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts",
     "embedding-stats": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts --stats",
-    "verify:ai-stats": "tsx --env-file=.env.local scripts/verify-ai-usage-stats.ts"
+    "verify:ai-stats": "tsx --env-file=.env.local scripts/verify-ai-usage-stats.ts",
+    "backfill-embeddings": "tsx --env-file=.env.local scripts/backfill-embeddings.ts",
+    "process-embeddings": "tsx --env-file=.env.local scripts/process-embedding-jobs.ts",
+    "process-embeddings:continuous": "tsx --env-file=.env.local scripts/process-embedding-jobs.ts --continuous",
+    "test:embedding-jobs": "tsx --env-file=.env.local scripts/test-embedding-jobs.ts",
+    "test:p1-fixes": "tsx --env-file=.env.local scripts/test-p1-fixes.ts",
+    "fix:null-created-by": "tsx --env-file=.env.local scripts/fix-null-created-by.ts",
+    "db:generate-deploy-sql": "bash scripts/generate-deploy-sql.sh"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

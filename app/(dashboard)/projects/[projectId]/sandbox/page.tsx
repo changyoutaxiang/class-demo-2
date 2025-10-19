@@ -1,5 +1,3 @@
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
-
 /**
  * 项目沙盘页面
  * 提供项目全景汇报中心,聚合关键指标与叙述
@@ -7,8 +5,20 @@ import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from 
 
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { getProjectSandboxData } from '@/lib/data/project-sandbox'
-import { ProjectSandboxView } from '@/components/project-sandbox/ProjectSandboxView'
+
+// 懒加载大型组件以优化首屏加载
+const ProjectSandboxView = dynamic(
+  () => import('@/components/project-sandbox/ProjectSandboxView').then(mod => ({ default: mod.ProjectSandboxView })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-muted-foreground">加载中...</div>
+      </div>
+    )
+  }
+)
 
 export const metadata: Metadata = {
   title: '项目沙盘',

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { NotebookFilters, NotebookType } from '@/types/notebook';
 import { createNotebookSchema, notebookQuerySchema } from '@/lib/validations/api';
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
+import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 // GET /api/notebooks - 获取记事本列表
 export const GET = withValidation(
@@ -118,6 +119,12 @@ export const POST = withValidation(
         insertData.project_id = project_id;
       }
 
+      // 获取当前用户
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        return createErrorResponse('用户未认证', 401);
+      }
+
       // 创建记事本
       const { data, error } = await supabase
         .from('notebooks')
@@ -129,6 +136,18 @@ export const POST = withValidation(
         console.error('Error creating notebook:', error);
         return createErrorResponse(error.message, 500);
       }
+
+      // 异步入队向量生成任务 (不阻塞响应)
+      insertEmbeddingJob({
+        entityType: 'notebook',
+        entityId: data.id,
+        content: buildEntityContent('notebook', data),
+        priority: getPriorityByOperation('create'),
+        userId: user.id,
+      }).catch(err => {
+        console.error('[Notebooks API] 入队失败:', err);
+        // 不影响主业务流程,仅记录错误
+      });
 
       return createSuccessResponse(data, '笔记本创建成功', 201);
     } catch (error) {

@@ -7,6 +7,7 @@ import { withValidation, createSuccessResponse, createErrorResponse } from '@/li
 import { withAuth } from '@/lib/middleware/with-auth';
 import globalCache, { CacheKeys, CacheInvalidation } from '@/lib/cache/memory-cache';
 import { createAPIError, handleAPIError } from '@/lib/errors/api-errors';
+import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 const statusMap: Record<string, string> = {
   '规划中': 'planning',
@@ -202,6 +203,18 @@ export const POST = withAuth(async (req, { user, supabase }) => {
 
     // 清除相关缓存
     CacheInvalidation.invalidateTask(task.id, project_id);
+
+    // 异步入队向量生成任务 (不阻塞响应)
+    insertEmbeddingJob({
+      entityType: 'task',
+      entityId: task.id,
+      content: buildEntityContent('task', task),
+      priority: getPriorityByOperation('create'),
+      userId: user!.id,
+    }).catch(err => {
+      console.error('[Tasks API] 入队失败:', err);
+      // 不影响主业务流程,仅记录错误
+    });
 
     return createSuccessResponse(task, "任务创建成功", 201);
   } catch (error) {

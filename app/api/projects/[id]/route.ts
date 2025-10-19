@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from "@/lib/supabase/server";
+import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 export async function GET(
   req: NextRequest,
@@ -140,6 +141,24 @@ export async function PUT(
         budget_detail: budgetDetail
       })
     };
+
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error('[Projects API] 用户未认证,跳过向量生成');
+    } else {
+      // 异步入队向量生成任务 (不阻塞响应)
+      insertEmbeddingJob({
+        entityType: 'project',
+        entityId: id,
+        content: buildEntityContent('project', projectWithBudget),
+        priority: getPriorityByOperation('update'),
+        userId: user.id,
+      }).catch(err => {
+        console.error('[Projects API] 入队失败:', err);
+        // 不影响主业务流程,仅记录错误
+      });
+    }
 
     return NextResponse.json(projectWithBudget);
   } catch (error) {

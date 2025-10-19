@@ -1,13 +1,38 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import { Loader2 } from 'lucide-react';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
-import { NotebookEditor } from '@/components/notebook/three-column/NotebookEditor';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
 // import { AIToggleButton } from '@/components/notebook/AIToggleButton'; // Unused
-import { GalleryView } from '@/components/notebook/GalleryView';
+
+// ✅ 懒加载大型组件
+const NotebookEditor = dynamic(
+  () => import('@/components/notebook/three-column/NotebookEditor').then(mod => ({ default: mod.NotebookEditor })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false
+  }
+);
+
+const GalleryView = dynamic(
+  () => import('@/components/notebook/GalleryView').then(mod => ({ default: mod.GalleryView })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false
+  }
+);
 import {
   ProjectTreeSidebar,
   AIAssistantSidebar,
