@@ -564,12 +564,18 @@ export function ProjectEditDialog({
                               const currentOwnerIndex = selectedMembers.findIndex(m => m.role === 'owner');
 
                               if (currentOwnerIndex !== -1 && currentOwnerIndex !== index) {
-                                // 有其他人是负责人，需要先降级他
+                                // 有其他人是负责人，需要先提升新负责人，再降级旧负责人
                                 const currentOwner = selectedMembers[currentOwnerIndex];
 
-                                if (currentOwner.memberId) {
+                                if (member.memberId && currentOwner.memberId) {
                                   try {
-                                    // 先把旧负责人降为管理员
+                                    // ✅ 关键修复：先提升新负责人
+                                    await updateMember.mutateAsync({
+                                      memberId: member.memberId,
+                                      updates: { role: 'owner' },
+                                    });
+
+                                    // 再降级旧负责人为管理员
                                     await updateMember.mutateAsync({
                                       memberId: currentOwner.memberId,
                                       updates: { role: 'admin' },
@@ -581,14 +587,6 @@ export function ProjectEditDialog({
                                     updated[index] = { ...updated[index], role: 'owner' };
                                     setSelectedMembers(updated);
 
-                                    // 再设置新负责人
-                                    if (member.memberId) {
-                                      await updateMember.mutateAsync({
-                                        memberId: member.memberId,
-                                        updates: { role: 'owner' },
-                                      });
-                                    }
-
                                     toast.success("项目负责人已更换");
                                   } catch (error) {
                                     console.error('更换负责人失败:', error);
@@ -596,7 +594,7 @@ export function ProjectEditDialog({
                                     setSelectedMembers(selectedMembers);
                                   }
                                 } else {
-                                  toast.error("无法降级当前负责人");
+                                  toast.error("无法更换负责人");
                                 }
                               } else {
                                 // 没有其他负责人，直接设置
