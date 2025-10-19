@@ -32,6 +32,7 @@
     "personnel:inspect": "tsx --env-file=.env.local scripts/inspect-users-data.ts",
     "personnel:audit": "tsx --env-file=.env.local scripts/audit-personnel-data.ts",
     "personnel:rollback": "bash scripts/rollback-personnel-system.sh",
+    "fix:project-members": "tsx --env-file=.env.local scripts/fix-project-members-smart.ts",
     "generate-embeddings": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts",
     "embedding-stats": "tsx --env-file=.env.local scripts/generate-embeddings-direct.ts --stats",
     "verify:ai-stats": "tsx --env-file=.env.local scripts/verify-ai-usage-stats.ts",

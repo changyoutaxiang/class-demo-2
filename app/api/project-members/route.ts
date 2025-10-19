@@ -22,9 +22,15 @@ export async function GET(req: NextRequest) {
       const result = await getProjectMembers(projectId)
 
       if (result.error) {
+        // 根据错误类型返回正确的HTTP状态码
+        const status =
+          result.error.code === 'MEMBER_UNAUTHORIZED' ? 401 :
+          result.error.code === 'MEMBER_FORBIDDEN' ? 403 :
+          400
+
         return NextResponse.json(
           { error: result.error.message },
-          { status: 400 }
+          { status }
         )
       }
 
