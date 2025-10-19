@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { supabase } from '@/lib/supabase/client'
 
 export default function DebugUserPage() {
   const [userInfo, setUserInfo] = useState<any>(null)
@@ -10,7 +10,6 @@ export default function DebugUserPage() {
 
   useEffect(() => {
     async function loadUserInfo() {
-      const supabase = createClient()
 
       // 获取当前用户
       const { data: { user } } = await supabase.auth.getUser()
