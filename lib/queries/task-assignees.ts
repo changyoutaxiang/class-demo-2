@@ -125,6 +125,15 @@ export function useTaskAssignees(taskId: string | null) {
     enabled: !!taskId, // 仅当 taskId 存在时才执行查询
     staleTime: 30 * 1000, // 30秒内认为数据是新鲜的
     gcTime: 5 * 60 * 1000, // 5分钟后清理缓存 (原 cacheTime)
+    retry: (failureCount, error: any) => {
+      // 403/401 错误不重试(权限问题)
+      if (error?.message?.includes('403') || error?.message?.includes('401')) {
+        return false
+      }
+      // 其他错误最多重试1次
+      return failureCount < 1
+    },
+    refetchOnWindowFocus: false, // 防止窗口聚焦时触发重新请求
   });
 }
 
