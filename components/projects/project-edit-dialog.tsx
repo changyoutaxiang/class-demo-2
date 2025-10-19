@@ -58,7 +58,6 @@ export interface ProjectFormData {
   priority: ProjectPriority;
   start_date: string;
   end_date: string;
-  owner: string;
   budget: string;
   actual_cost: string;
   okr_objective: string;
@@ -90,7 +89,6 @@ export function ProjectEditDialog({
     priority: "medium" as ProjectPriority,
     start_date: "",
     end_date: "",
-    owner: "",
     budget: "",
     actual_cost: "",
     okr_objective: "",
@@ -146,7 +144,6 @@ export function ProjectEditDialog({
       priority: "medium" as ProjectPriority,
       start_date: "",
       end_date: "",
-      owner: "",
       budget: "",
       actual_cost: "",
       okr_objective: "",
@@ -192,7 +189,6 @@ export function ProjectEditDialog({
       priority: (project.priority || "medium") as ProjectPriority,
       start_date: project.start_date || "",
       end_date: project.estimated_end_date || "",
-      owner: project.owner || "",
       budget: budgetValue !== null && budgetValue !== undefined ? budgetValue.toString() : "",
       actual_cost: actualCostValue !== null && actualCostValue !== undefined ? actualCostValue.toString() : "",
       okr_objective: project.okr_objective || "",
@@ -271,7 +267,6 @@ export function ProjectEditDialog({
         priority: formData.priority,
         start_date: formData.start_date || undefined,
         end_date: formData.end_date || undefined,
-        owner: formData.owner || undefined,
         budget: parseNumber(formData.budget),
         actual_cost: parseNumber(formData.actual_cost),
         okr_objective: formData.okr_objective || undefined,
@@ -482,17 +477,8 @@ export function ProjectEditDialog({
               </div>
             </div>
 
-            {/* 项目负责人 + 项目预算 */}
+            {/* 项目预算 + 实际成本 */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-owner">项目负责人</Label>
-                <UserSelector
-                  value={formData.owner}
-                  onValueChange={(value) => setFormData({ ...formData, owner: value })}
-                  placeholder="选择项目负责人"
-                  className="bg-[#0f172a] border-[#475569]"
-                />
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-budget">项目预算 (元)</Label>
                 <Input
@@ -504,19 +490,17 @@ export function ProjectEditDialog({
                   className="bg-[#0f172a] border-[#475569]"
                 />
               </div>
-            </div>
-
-            {/* 实际成本 */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
-              <Input
-                id="edit-actual-cost"
-                type="number"
-                placeholder="0"
-                value={formData.actual_cost}
-                onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
-                className="bg-[#0f172a] border-[#475569]"
-              />
+              <div className="space-y-2">
+                <Label htmlFor="edit-actual-cost">实际成本 (元)</Label>
+                <Input
+                  id="edit-actual-cost"
+                  type="number"
+                  placeholder="0"
+                  value={formData.actual_cost}
+                  onChange={(e) => setFormData({ ...formData, actual_cost: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569]"
+                />
+              </div>
             </div>
           </div>
 
