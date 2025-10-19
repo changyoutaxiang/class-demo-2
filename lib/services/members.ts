@@ -73,6 +73,7 @@ export async function getProjectMembers(
     // 验证用户权限
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
+      console.log('[getProjectMembers] Unauthorized: No user session')
       return {
         data: null,
         error: {
@@ -82,6 +83,8 @@ export async function getProjectMembers(
         }
       }
     }
+
+    console.log('[getProjectMembers] User:', user.id, 'Project:', projectId)
 
     // 先查询所有成员(优化:减少1次数据库查询)
     const { data: members, error } = await supabase
@@ -103,19 +106,26 @@ export async function getProjectMembers(
       }
     }
 
+    console.log('[getProjectMembers] Found members:', members?.length || 0)
+
     if (!members || members.length === 0) {
+      console.log('[getProjectMembers] No members found, returning empty array')
       return { data: [], error: null }
     }
 
     // 在已有数据中检查当前用户是否是成员(优化:无需额外查询)
     const isCurrentUserMember = members.some(m => m.user_id === user.id)
+    console.log('[getProjectMembers] Is current user a member?', isCurrentUserMember)
+    console.log('[getProjectMembers] Member user IDs:', members.map(m => m.user_id))
+
     if (!isCurrentUserMember) {
+      console.log('[getProjectMembers] Forbidden: User is not a project member')
       return {
         data: null,
         error: {
           code: MemberErrorCodes.FORBIDDEN,
           message: '您不是该项目的成员,无法查看成员列表',
-          details: { projectId }
+          details: { projectId, userId: user.id, members: members.map(m => m.user_id) }
         }
       }
     }

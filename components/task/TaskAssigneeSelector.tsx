@@ -204,7 +204,7 @@ export function TaskAssigneeSelector({
       {/* 错误提示 */}
       {error && (
         <div className="text-sm text-red-400 bg-red-950/20 border border-red-900 rounded-lg p-2">
-          {error instanceof Error ? error.message : '加载失败'}
+          获取项目成员失败: {error instanceof Error ? error.message : String(error)}
         </div>
       )}
 
