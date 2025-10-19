@@ -94,7 +94,7 @@ export function EmbeddingQueueMonitor() {
       setLoading(true)
 
       // 1. 加载任务统计
-      // @ts-ignore - embedding_jobs 表待数据库迁移完成后添加到类型定义
+      // @ts-expect-error - embedding_jobs 表待数据库迁移完成后添加到类型定义
       const { data: jobs, error: jobsError } = await supabase
         .from('embedding_jobs')
         .select('entity_type, status')
@@ -127,7 +127,7 @@ export function EmbeddingQueueMonitor() {
       setStats(newStats)
 
       // 3. 加载失败任务
-      // @ts-ignore - embedding_jobs 表待数据库迁移完成后添加到类型定义
+      // @ts-expect-error - embedding_jobs 表待数据库迁移完成后添加到类型定义
       const { data: failed, error: failedError } = await supabase
         .from('embedding_jobs')
         .select('*')
