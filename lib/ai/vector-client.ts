@@ -155,8 +155,8 @@ export class VectorClient {
       // 记录批量处理结果
       console.log('[VectorClient] Batch generation completed:', {
         totalTexts: texts.length,
-        successful: result.results.filter(r => r.success).length,
-        failed: result.results.filter(r => !r.success).length,
+        successful: result.success_count,
+        failed: result.error_count,
         provider: options?.provider || this.getDefaultProvider(),
       });
 

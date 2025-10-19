@@ -12,6 +12,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase/client'
+import type { Database } from '@/lib/supabase/database.types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -34,17 +35,8 @@ import {
   Zap
 } from 'lucide-react'
 
-// 临时类型定义（等待数据库 schema 更新后使用正式的 Database 类型）
-interface EmbeddingJob {
-  id: string
-  entity_type: 'notebook' | 'project' | 'task'
-  entity_id: string
-  status: 'pending' | 'processing' | 'completed' | 'failed'
-  error_message?: string
-  created_at: string
-  updated_at: string
-  retry_count?: number
-}
+// 使用数据库生成的类型
+type EmbeddingJob = Database['public']['Tables']['embedding_jobs']['Row']
 
 interface QueueStats {
   total: number
@@ -94,7 +86,6 @@ export function EmbeddingQueueMonitor() {
       setLoading(true)
 
       // 1. 加载任务统计
-      // @ts-expect-error - embedding_jobs 表待数据库迁移完成后添加到类型定义
       const { data: jobs, error: jobsError } = await supabase
         .from('embedding_jobs')
         .select('entity_type, status')
@@ -127,7 +118,6 @@ export function EmbeddingQueueMonitor() {
       setStats(newStats)
 
       // 3. 加载失败任务
-      // @ts-expect-error - embedding_jobs 表待数据库迁移完成后添加到类型定义
       const { data: failed, error: failedError } = await supabase
         .from('embedding_jobs')
         .select('*')
@@ -171,7 +161,7 @@ export function EmbeddingQueueMonitor() {
         .update({
           status: 'pending',
           retry_count: 0,
-          error_message: null,
+          last_error: null,
           updated_at: new Date().toISOString()
         })
         .eq('id', jobId)
@@ -202,7 +192,7 @@ export function EmbeddingQueueMonitor() {
         .update({
           status: 'pending',
           retry_count: 0,
-          error_message: null,
+          last_error: null,
           updated_at: new Date().toISOString()
         })
         .eq('status', 'failed')
@@ -447,9 +437,9 @@ export function EmbeddingQueueMonitor() {
                           {job.entity_id}
                         </span>
                       </div>
-                      {job.error_message && (
+                      {job.last_error && (
                         <p className="text-xs text-red-400 mt-1 line-clamp-2">
-                          {job.error_message}
+                          {job.last_error}
                         </p>
                       )}
                       <div className="text-xs text-gray-500 mt-1">

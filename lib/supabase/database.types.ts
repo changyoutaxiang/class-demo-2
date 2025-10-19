@@ -184,7 +184,15 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ai_conversations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       ai_feature_configs: {
         Row: {
@@ -381,6 +389,13 @@ export type Database = {
             referencedRelation: "v_project_stats"
             referencedColumns: ["project_group_id"]
           },
+          {
+            foreignKeyName: "ai_generation_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       ai_messages: {
@@ -527,6 +542,68 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_creator"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      embedding_jobs: {
+        Row: {
+          content: string
+          content_hash: string
+          created_at: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id: string
+          last_error: string | null
+          max_retries: number
+          priority: number
+          processed_at: string | null
+          processing_time_ms: number | null
+          retry_count: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          content_hash: string
+          created_at?: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          last_error?: string | null
+          max_retries?: number
+          priority?: number
+          processed_at?: string | null
+          processing_time_ms?: number | null
+          retry_count?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          content_hash?: string
+          created_at?: string
+          created_by?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          last_error?: string | null
+          max_retries?: number
+          priority?: number
+          processed_at?: string | null
+          processing_time_ms?: number | null
+          retry_count?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "embedding_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -1027,6 +1104,13 @@ export type Database = {
             referencedColumns: ["project_group_id"]
           },
           {
+            foreignKeyName: "notebooks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "notebooks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -1102,6 +1186,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "notebooks_with_creator"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notebooks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -1491,6 +1582,13 @@ export type Database = {
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
+          {
+            foreignKeyName: "project_milestones_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       project_risks: {
@@ -1687,7 +1785,15 @@ export type Database = {
           structure?: Json
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -1799,6 +1905,20 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_projects_user"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "projects_project_group_id_fkey"
             columns: ["project_group_id"]
@@ -1920,7 +2040,15 @@ export type Database = {
           source_entity_type?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_feedbacks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       recommendation_quality_metrics: {
         Row: {
@@ -2325,6 +2453,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "subtasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "subtasks_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
@@ -2344,6 +2479,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_creator"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subtasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -2571,6 +2713,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_tasks_user"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "tasks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -2720,7 +2876,15 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       users: {
         Row: {
@@ -2771,7 +2935,59 @@ export type Database = {
           status?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_auth_user_id_fkey"
+            columns: ["auth_user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      vector_embeddings: {
+        Row: {
+          content_hash: string
+          created_at: string
+          created_by: string
+          embedding: string
+          entity_id: string
+          entity_type: string
+          id: string
+          model: string
+          updated_at: string
+        }
+        Insert: {
+          content_hash: string
+          created_at?: string
+          created_by: string
+          embedding: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          model?: string
+          updated_at?: string
+        }
+        Update: {
+          content_hash?: string
+          created_at?: string
+          created_by?: string
+          embedding?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          model?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vector_embeddings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
     }
     Views: {
@@ -2891,6 +3107,13 @@ export type Database = {
             referencedColumns: ["project_group_id"]
           },
           {
+            foreignKeyName: "notebooks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "notebooks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -2967,6 +3190,13 @@ export type Database = {
             referencedRelation: "notebooks_with_creator"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "notebooks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       popular_searches: {
@@ -3013,6 +3243,13 @@ export type Database = {
           updated_at: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "projects_project_group_id_fkey"
             columns: ["project_group_id"]
@@ -3107,6 +3344,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "tasks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -3143,6 +3387,24 @@ export type Database = {
           },
         ]
       }
+      user_ai_usage_summary: {
+        Row: {
+          email: string | null
+          estimated_cost_usd: number | null
+          first_ai_usage: string | null
+          grand_total_tokens: number | null
+          last_ai_usage: string | null
+          model_distribution: Json | null
+          total_conversation_tokens: number | null
+          total_conversations: number | null
+          total_generation_tokens: number | null
+          total_generations: number | null
+          total_message_tokens: number | null
+          total_messages: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       v_project_statistics: {
         Row: {
           actual_completed_count: number | null
@@ -3171,7 +3433,15 @@ export type Database = {
           total_projects: number | null
           urgent_projects: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       v_project_trends: {
         Row: {
@@ -3181,7 +3451,15 @@ export type Database = {
           new_projects: number | null
           user_id: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       v_resource_workload: {
         Row: {
@@ -3196,7 +3474,15 @@ export type Database = {
           total_tasks: number | null
           user_id: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       v_risk_projects: {
         Row: {
@@ -3216,6 +3502,13 @@ export type Database = {
           status: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "projects_project_group_id_fkey"
             columns: ["project_group_id"]
@@ -3251,6 +3544,13 @@ export type Database = {
           total_tasks: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "projects_project_group_id_fkey"
             columns: ["project_group_id"]
@@ -3304,6 +3604,14 @@ export type Database = {
         Args: { days_threshold?: number }
         Returns: number
       }
+      complete_embedding_job: {
+        Args: { p_job_id: string; p_processing_time_ms?: number }
+        Returns: undefined
+      }
+      fail_embedding_job: {
+        Args: { p_error_message?: string; p_job_id: string }
+        Returns: undefined
+      }
       find_related_projects_for_notebook_v4: {
         Args: {
           match_count?: number
@@ -3351,12 +3659,42 @@ export type Database = {
           tags: string[]
         }[]
       }
+      find_similar_entities: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_limit?: number
+          p_similarity_threshold?: number
+        }
+        Returns: {
+          entity_id: string
+          entity_type: string
+          similarity_score: number
+        }[]
+      }
       get_co_occurring_tags: {
         Args: { p_existing_tags: string[]; p_limit?: number; p_user_id: string }
         Returns: {
           co_occurrence_count: number
           confidence: number
           tag: string
+        }[]
+      }
+      get_embedding_coverage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          coverage_percentage: number
+          entities_with_embeddings: number
+          entity_type: string
+          total_entities: number
+        }[]
+      }
+      get_embedding_queue_stats: {
+        Args: { p_user_id?: string }
+        Returns: {
+          avg_processing_time_ms: number
+          count: number
+          status: string
         }[]
       }
       get_knowledge_graph_data: {
@@ -3377,6 +3715,18 @@ export type Database = {
           progress_percent: number
           success_count: number
           total_notebooks: number
+        }[]
+      }
+      get_next_embedding_job: {
+        Args: { p_user_id?: string }
+        Returns: {
+          content: string
+          content_hash: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id: string
+          priority: number
         }[]
       }
       get_notebook_embedding_dimension: {
@@ -3508,6 +3858,19 @@ export type Database = {
           user_name: string
         }[]
       }
+      get_user_ai_usage_stats: {
+        Args: { p_end_date?: string; p_start_date?: string; p_user_id: string }
+        Returns: {
+          conversation_count: number
+          conversation_tokens: number
+          estimated_cost: number
+          generation_count: number
+          generation_tokens: number
+          message_count: number
+          model_stats: Json
+          total_tokens: number
+        }[]
+      }
       get_user_feedback_history: {
         Args: { p_limit?: number; p_offset?: number; p_user_id: string }
         Returns: {
@@ -3599,6 +3962,21 @@ export type Database = {
           type: string
           updated_at: string
         }[]
+      }
+      increment_ai_feature_usage: {
+        Args: { p_feature_key: string }
+        Returns: undefined
+      }
+      increment_ai_feature_usage_with_stats: {
+        Args: {
+          p_error_message?: string
+          p_execution_time_ms?: number
+          p_feature_key: string
+          p_model_used?: string
+          p_success?: boolean
+          p_tokens_used?: number
+        }
+        Returns: undefined
       }
       ivfflat_bit_support: {
         Args: { "": unknown }
