@@ -647,16 +647,35 @@ export function ProjectEditDialog({
                             <span className="text-sm truncate">{user.name}</span>
                             <Select
                               value={member.role}
-                              onValueChange={(value) => {
+                              onValueChange={async (value) => {
+                                // 立即更新本地状态
                                 const updated = [...selectedMembers];
                                 updated[index] = { ...updated[index], role: value };
                                 setSelectedMembers(updated);
+
+                                // 如果是现有成员（有 memberId），立即调用 API 更新
+                                if (member.memberId) {
+                                  try {
+                                    await updateMember.mutateAsync({
+                                      memberId: member.memberId,
+                                      updates: { role: value },
+                                    });
+                                    toast.success("角色已更新");
+                                  } catch (error) {
+                                    console.error('更新角色失败:', error);
+                                    toast.error("更新角色失败，请重试");
+                                    // 恢复原状态
+                                    setSelectedMembers(selectedMembers);
+                                  }
+                                }
                               }}
+                              disabled={updateMember.isPending}
                             >
                               <SelectTrigger className="h-6 w-24 bg-[#0f172a] border-[#475569] text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent className="bg-[#1e293b] border-[#475569]">
+                                <SelectItem value="owner" className="text-white text-xs">负责人</SelectItem>
                                 <SelectItem value="admin" className="text-white text-xs">管理员</SelectItem>
                                 <SelectItem value="member" className="text-white text-xs">成员</SelectItem>
                                 <SelectItem value="viewer" className="text-white text-xs">观察者</SelectItem>
@@ -667,10 +686,28 @@ export function ProjectEditDialog({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => setSelectedMembers(selectedMembers.filter((_, i) => i !== index))}
-                            className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                            onClick={async () => {
+                              // 如果是现有成员（有 memberId），立即调用 API 删除
+                              if (member.memberId) {
+                                try {
+                                  await removeMember.mutateAsync(member.memberId);
+                                  toast.success("成员已移除");
+                                  // API 删除成功后，更新本地状态
+                                  setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
+                                } catch (error) {
+                                  console.error('删除成员失败:', error);
+                                  toast.error("删除成员失败，请重试");
+                                }
+                              } else {
+                                // 新添加但未保存的成员，直接从本地状态删除
+                                setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
+                                toast.success("成员已移除");
+                              }
+                            }}
+                            disabled={removeMember.isPending}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <X className="h-4 w-4" />
+                            {removeMember.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-4 w-4" />}
                           </Button>
                         </div>
                       );
