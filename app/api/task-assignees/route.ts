@@ -32,10 +32,10 @@ export async function GET(req: NextRequest) {
       throw createAPIError.missingField('task_id')
     }
 
-    // 验证用户是否有权限访问该任务 (通过项目成员关系)
+    // 一次查询获取任务的project_id和created_by(优化:减少1次数据库查询)
     const { data: taskData, error: taskError } = await supabase
       .from('tasks')
-      .select('project_id')
+      .select('project_id, created_by')
       .eq('id', taskId)
       .maybeSingle()
 
@@ -56,7 +56,9 @@ export async function GET(req: NextRequest) {
       .maybeSingle()
 
     if (!memberData) {
-      throw createAPIError.forbidden('您没有权限访问该任务')
+      throw createAPIError.forbidden(
+        '您不是该项目成员,无法访问任务责任人信息'
+      )
     }
 
     // 查询任务责任人

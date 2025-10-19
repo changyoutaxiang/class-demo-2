@@ -70,6 +70,20 @@ export async function getProjectMembers(
   try {
     const supabase = await createClient()
 
+    // 验证用户权限
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.UNAUTHORIZED,
+          message: '请先登录',
+          details: null
+        }
+      }
+    }
+
+    // 先查询所有成员(优化:减少1次数据库查询)
     const { data: members, error } = await supabase
       .from('project_members')
       .select('*')
@@ -91,6 +105,19 @@ export async function getProjectMembers(
 
     if (!members || members.length === 0) {
       return { data: [], error: null }
+    }
+
+    // 在已有数据中检查当前用户是否是成员(优化:无需额外查询)
+    const isCurrentUserMember = members.some(m => m.user_id === user.id)
+    if (!isCurrentUserMember) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.FORBIDDEN,
+          message: '您不是该项目的成员,无法查看成员列表',
+          details: { projectId }
+        }
+      }
     }
 
     // 批量获取用户信息
