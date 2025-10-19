@@ -368,6 +368,37 @@ export async function addProjectMember(
       }
     }
 
+    // 如果要添加的是 owner，确保项目没有其他 owner
+    if (memberData.role === 'owner') {
+      const { data: existingOwners, error: ownersError } = await supabase
+        .from('project_members')
+        .select('id')
+        .eq('project_id', memberData.project_id)
+        .eq('role', 'owner')
+
+      if (ownersError) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.DATABASE_ERROR,
+            message: '检查项目负责人失败',
+            details: ownersError
+          }
+        }
+      }
+
+      if (existingOwners && existingOwners.length > 0) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
+            message: '项目已有负责人，请先将现有负责人降级',
+            details: null
+          }
+        }
+      }
+    }
+
     // 验证数据
     const validationError = validateMemberData(memberData)
     if (validationError) {
@@ -467,14 +498,68 @@ export async function updateProjectMember(
       }
     }
 
-    // 不能修改 owner 的角色
+    // 允许修改 owner 角色(用于负责人变更场景)
+    // 但如果要把 owner 改为其他角色，需要确保项目有新的 owner
     if (existingMember.role === 'owner' && updates.role && updates.role !== 'owner') {
-      return {
-        data: null,
-        error: {
-          code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
-          message: '不能修改项目所有者的角色',
-          details: null
+      // 检查项目是否有其他 owner
+      const { data: owners, error: ownersError } = await supabase
+        .from('project_members')
+        .select('id')
+        .eq('project_id', existingMember.project_id)
+        .eq('role', 'owner')
+        .neq('id', memberId)
+
+      if (ownersError) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.DATABASE_ERROR,
+            message: '检查项目负责人失败',
+            details: ownersError
+          }
+        }
+      }
+
+      // 如果没有其他 owner，不允许降级
+      if (!owners || owners.length === 0) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
+            message: '不能修改唯一的项目负责人角色，请先指定新的负责人',
+            details: null
+          }
+        }
+      }
+    }
+
+    // 如果要把其他角色改为 owner，确保项目没有其他 owner
+    if (updates.role === 'owner' && existingMember.role !== 'owner') {
+      const { data: existingOwners, error: ownersError } = await supabase
+        .from('project_members')
+        .select('id')
+        .eq('project_id', existingMember.project_id)
+        .eq('role', 'owner')
+
+      if (ownersError) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.DATABASE_ERROR,
+            message: '检查项目负责人失败',
+            details: ownersError
+          }
+        }
+      }
+
+      if (existingOwners && existingOwners.length > 0) {
+        return {
+          data: null,
+          error: {
+            code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
+            message: '项目已有负责人，无法设置多个负责人',
+            details: null
+          }
         }
       }
     }
