@@ -595,7 +595,7 @@ export function ProjectEditDialog({
                   </Select>
                   <Button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       if (!tempUserId) {
                         toast.warning("请先选择用户");
                         return;
@@ -604,15 +604,32 @@ export function ProjectEditDialog({
                         toast.warning("该用户已添加");
                         return;
                       }
-                      setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
-                      setTempUserId('');
-                      setTempUserRole('member');
-                      toast.success("成员已添加");
+
+                      // 立即保存到数据库
+                      if (project) {
+                        try {
+                          const memberData: ProjectMemberInsert = {
+                            project_id: project.id,
+                            user_id: tempUserId,
+                            role: tempUserRole,
+                          };
+                          await addMember.mutateAsync(memberData);
+
+                          // 更新本地状态
+                          setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
+                          setTempUserId('');
+                          setTempUserRole('member');
+                          toast.success("成员已添加并保存");
+                        } catch (error) {
+                          console.error('添加成员失败:', error);
+                          toast.error("添加成员失败，请重试");
+                        }
+                      }
                     }}
-                    disabled={!tempUserId}
+                    disabled={!tempUserId || addMember.isPending}
                     className="bg-[#3b82f6] hover:bg-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Plus className="h-4 w-4" />
+                    {addMember.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   </Button>
                 </div>
 
