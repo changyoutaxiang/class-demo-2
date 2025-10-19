@@ -530,6 +530,12 @@ export function ProjectEditDialog({
                             variant="ghost"
                             size="sm"
                             onClick={async () => {
+                              // 如果是负责人，提示用户先改变角色
+                              if (member.role === 'owner') {
+                                toast.warning("无法直接删除负责人，请先将其角色改为其他角色");
+                                return;
+                              }
+
                               if (member.memberId) {
                                 try {
                                   await removeMember.mutateAsync(member.memberId);
@@ -553,21 +559,83 @@ export function ProjectEditDialog({
                         <Select
                           value={member.role}
                           onValueChange={async (value) => {
-                            const updated = [...selectedMembers];
-                            updated[index] = { ...updated[index], role: value };
-                            setSelectedMembers(updated);
+                            // 如果要设置为负责人，需要检查并降级旧负责人
+                            if (value === 'owner') {
+                              const currentOwnerIndex = selectedMembers.findIndex(m => m.role === 'owner');
 
-                            if (member.memberId) {
-                              try {
-                                await updateMember.mutateAsync({
-                                  memberId: member.memberId,
-                                  updates: { role: value },
-                                });
-                                toast.success("角色已更新");
-                              } catch (error) {
-                                console.error('更新角色失败:', error);
-                                toast.error("更新角色失败，请重试");
-                                setSelectedMembers(selectedMembers);
+                              if (currentOwnerIndex !== -1 && currentOwnerIndex !== index) {
+                                // 有其他人是负责人，需要先降级他
+                                const currentOwner = selectedMembers[currentOwnerIndex];
+
+                                if (currentOwner.memberId) {
+                                  try {
+                                    // 先把旧负责人降为管理员
+                                    await updateMember.mutateAsync({
+                                      memberId: currentOwner.memberId,
+                                      updates: { role: 'admin' },
+                                    });
+
+                                    // 更新本地状态
+                                    const updated = [...selectedMembers];
+                                    updated[currentOwnerIndex] = { ...updated[currentOwnerIndex], role: 'admin' };
+                                    updated[index] = { ...updated[index], role: 'owner' };
+                                    setSelectedMembers(updated);
+
+                                    // 再设置新负责人
+                                    if (member.memberId) {
+                                      await updateMember.mutateAsync({
+                                        memberId: member.memberId,
+                                        updates: { role: 'owner' },
+                                      });
+                                    }
+
+                                    toast.success("项目负责人已更换");
+                                  } catch (error) {
+                                    console.error('更换负责人失败:', error);
+                                    toast.error("更换负责人失败，请重试");
+                                    setSelectedMembers(selectedMembers);
+                                  }
+                                } else {
+                                  toast.error("无法降级当前负责人");
+                                }
+                              } else {
+                                // 没有其他负责人，直接设置
+                                const updated = [...selectedMembers];
+                                updated[index] = { ...updated[index], role: 'owner' };
+                                setSelectedMembers(updated);
+
+                                if (member.memberId) {
+                                  try {
+                                    await updateMember.mutateAsync({
+                                      memberId: member.memberId,
+                                      updates: { role: 'owner' },
+                                    });
+                                    toast.success("角色已更新为负责人");
+                                  } catch (error) {
+                                    console.error('更新角色失败:', error);
+                                    toast.error("更新角色失败，请重试");
+                                    setSelectedMembers(selectedMembers);
+                                  }
+                                }
+                              }
+                            } else {
+                              // 普通角色变更
+                              const updated = [...selectedMembers];
+                              updated[index] = { ...updated[index], role: value };
+                              setSelectedMembers(updated);
+
+                              if (member.memberId) {
+                                try {
+                                  await updateMember.mutateAsync({
+                                    memberId: member.memberId,
+                                    updates: { role: value },
+                                  });
+                                  toast.success("角色已更新");
+                                } catch (error) {
+                                  console.error('更新角色失败:', error);
+                                  toast.error("更新角色失败，请重试");
+                                  setSelectedMembers(selectedMembers);
+                                }
                               }
                             }
                           }}
@@ -620,6 +688,34 @@ export function ProjectEditDialog({
                             return;
                           }
 
+                          // 如果要添加的是负责人，需要先降级现有负责人
+                          if (tempUserRole === 'owner') {
+                            const currentOwnerIndex = selectedMembers.findIndex(m => m.role === 'owner');
+
+                            if (currentOwnerIndex !== -1) {
+                              const currentOwner = selectedMembers[currentOwnerIndex];
+
+                              if (currentOwner.memberId) {
+                                try {
+                                  // 先降级现有负责人
+                                  await updateMember.mutateAsync({
+                                    memberId: currentOwner.memberId,
+                                    updates: { role: 'admin' },
+                                  });
+
+                                  // 更新本地状态
+                                  const updatedMembers = [...selectedMembers];
+                                  updatedMembers[currentOwnerIndex] = { ...updatedMembers[currentOwnerIndex], role: 'admin' };
+                                  setSelectedMembers(updatedMembers);
+                                } catch (error) {
+                                  console.error('降级现有负责人失败:', error);
+                                  toast.error("无法添加新负责人，请先手动降级现有负责人");
+                                  return;
+                                }
+                              }
+                            }
+                          }
+
                           if (project) {
                             try {
                               const memberData: ProjectMemberInsert = {
@@ -632,7 +728,12 @@ export function ProjectEditDialog({
                               setSelectedMembers([...selectedMembers, { userId: tempUserId, role: tempUserRole }]);
                               setTempUserId('');
                               setTempUserRole('member');
-                              toast.success("成员已添加并保存");
+
+                              if (tempUserRole === 'owner') {
+                                toast.success("新负责人已添加，原负责人已降为管理员");
+                              } else {
+                                toast.success("成员已添加并保存");
+                              }
                             } catch (error) {
                               console.error('添加成员失败:', error);
                               toast.error("添加成员失败，请重试");
