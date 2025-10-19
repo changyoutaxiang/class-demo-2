@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
         role,
         assigned_at,
         created_at,
-        user:users (
+        user:user_id (
           id,
           name,
           email,
@@ -203,7 +203,7 @@ export async function POST(req: NextRequest) {
         role,
         assigned_at,
         created_at,
-        user:users (
+        user:user_id (
           id,
           name,
           email,
