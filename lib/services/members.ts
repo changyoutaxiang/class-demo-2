@@ -116,16 +116,19 @@ export async function getProjectMembers(
     // 在已有数据中检查当前用户是否是成员(优化:无需额外查询)
     const isCurrentUserMember = members.some(m => m.user_id === user.id)
     console.log('[getProjectMembers] Is current user a member?', isCurrentUserMember)
-    console.log('[getProjectMembers] Member user IDs:', members.map(m => m.user_id))
+    console.log('[getProjectMembers] Member count:', members.length)
 
     if (!isCurrentUserMember) {
+      // 只在服务端日志记录完整信息(不发送到客户端)
       console.log('[getProjectMembers] Forbidden: User is not a project member')
+      console.log('[getProjectMembers] DEBUG - Project:', projectId, 'User:', user.id)
+
       return {
         data: null,
         error: {
           code: MemberErrorCodes.FORBIDDEN,
           message: '您不是该项目的成员,无法查看成员列表',
-          details: { projectId, userId: user.id, members: members.map(m => m.user_id) }
+          details: { projectId } // 安全修复:只返回项目ID,不暴露成员列表
         }
       }
     }
