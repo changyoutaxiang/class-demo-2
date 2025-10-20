@@ -65,7 +65,7 @@ import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { useRouter } from "next/navigation";
 import { TaskTransferDialog } from "@/components/task/task-transfer-dialog";
-import { TaskAssigneeSelector } from "@/components/task/TaskAssigneeSelector";
+import { SimpleAssigneeSelector } from "@/components/task/SimpleAssigneeSelector";
 
 interface TaskDetailDialogProps {
   open: boolean;
@@ -116,9 +116,10 @@ export function TaskDetailDialog({
     status: "todo" as TaskStatus,
     priority: "medium" as Priority,
     owner: "",
+    assigned_to: null as string | null,
     start_date: "",
     due_date: "",
-    estimated_hours: 0,  // ✅ 添加缺失的字段
+    estimated_hours: 0,
   });
 
   // 协作功能
@@ -159,9 +160,10 @@ export function TaskDetailDialog({
         status: (task.status || "todo") as TaskStatus,
         priority: (task.priority || "medium") as Priority,
         owner: task.owner || "",
+        assigned_to: task.assigned_to || null,
         start_date: task.start_date || "",
         due_date: task.due_date || "",
-        estimated_hours: task.estimated_hours || 0,  // ✅ 添加缺失的字段
+        estimated_hours: task.estimated_hours || 0,
       });
     }
   }, [task, isEditingTask]);
@@ -334,6 +336,40 @@ export function TaskDetailDialog({
     }
   };
 
+  // 快速更新任务字段（用于只读模式下修改负责人）
+  const handleUpdateTask = async (updates: Partial<typeof taskForm>) => {
+    // 保存旧值用于回滚
+    const oldTask = task ? { ...task } : null;
+
+    try {
+      // 乐观更新 UI
+      if (task) {
+        setTask({ ...task, ...updates } as Task);
+      }
+
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...taskForm, ...updates })
+      });
+
+      if (!response.ok) {
+        // 回滚 UI
+        if (oldTask) {
+          setTask(oldTask);
+        }
+        throw new Error('更新失败');
+      }
+
+      toast.success('任务更新成功');
+      loadTaskDetails(); // 同步最新数据
+      onUpdate?.(); // 通知父组件刷新
+    } catch (error) {
+      console.error('更新任务失败:', error);
+      toast.error('更新任务失败');
+    }
+  };
+
   // 取消任务编辑
   const handleCancelEdit = () => {
     setIsEditingTask(false);
@@ -350,9 +386,10 @@ export function TaskDetailDialog({
         status: (task.status || "todo") as TaskStatus,
         priority: (task.priority || "medium") as Priority,
         owner: task.owner || "",
+        assigned_to: task.assigned_to || null,
         start_date: task.start_date || "",
         due_date: task.due_date || "",
-        estimated_hours: task.estimated_hours || 0,  // ✅ 添加缺失的字段
+        estimated_hours: task.estimated_hours || 0,
       });
     }
   };
@@ -597,14 +634,11 @@ export function TaskDetailDialog({
             <div className="space-y-4">
               {/* 责任人管理区域 */}
               <div>
-                <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
-                <TaskAssigneeSelector
-                  taskId={taskId}
+                <Label className="text-sm text-gray-300 mb-2 block">任务负责人</Label>
+                <SimpleAssigneeSelector
                   projectId={task.project_id || ''}
-                  onUpdate={() => {
-                    loadTaskDetails();
-                    onUpdate?.();
-                  }}
+                  assignedTo={taskForm.assigned_to}
+                  onChange={(userId) => setTaskForm({ ...taskForm, assigned_to: userId })}
                 />
               </div>
 
@@ -646,13 +680,13 @@ export function TaskDetailDialog({
             <div className="space-y-4">
               {/* 责任人显示 */}
               <div>
-                <Label className="text-sm text-gray-300 mb-2 block">任务责任人</Label>
-                <TaskAssigneeSelector
-                  taskId={taskId}
+                <Label className="text-sm text-gray-300 mb-2 block">任务负责人</Label>
+                <SimpleAssigneeSelector
                   projectId={task.project_id || ''}
-                  onUpdate={() => {
-                    loadTaskDetails();
-                    onUpdate?.();
+                  assignedTo={task.assigned_to}
+                  onChange={(userId) => {
+                    // 在只读模式下也允许快速修改负责人
+                    handleUpdateTask({ assigned_to: userId });
                   }}
                 />
               </div>

@@ -39,6 +39,8 @@ export type Task = Tables<'tasks'> & {
   subtasks?: Subtask[]
   // 任务类型标识
   type?: TaskType
+  // 任务负责人（单一负责人）
+  assigned_to?: string | null
 }
 
 // ✅ 任务（带UI字段映射）- 用于组件显示
