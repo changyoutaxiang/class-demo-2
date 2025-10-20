@@ -131,6 +131,21 @@ async function updateMemberData(
   return data.member
 }
 
+/**
+ * 批量更新成员(并行执行)
+ * 用于负责人变更等需要同时更新多个成员的场景
+ */
+async function batchUpdateMembers(
+  updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>
+): Promise<ProjectMember[]> {
+  const results = await Promise.all(
+    updates.map(({ memberId, updates: memberUpdates }) =>
+      updateMemberData(memberId, memberUpdates)
+    )
+  )
+  return results
+}
+
 async function removeMember(memberId: string): Promise<void> {
   const response = await fetch(`/api/project-members/${memberId}`, {
     method: 'DELETE'
@@ -276,6 +291,25 @@ export function useUpdateProjectMember() {
       // 使所有项目成员查询失效
       queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
       // ✅ 关键修复: 使项目列表查询失效,确保项目卡片显示的负责人名字更新
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
+}
+
+/**
+ * 批量更新项目成员
+ * 并行执行多个更新,只触发一次缓存失效
+ * 用于负责人变更等需要同时更新多个成员的场景
+ */
+export function useBatchUpdateProjectMembers() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>) =>
+      batchUpdateMembers(updates),
+    onSuccess: () => {
+      // 批量操作完成后,只触发一次缓存失效
+      queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
       queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })

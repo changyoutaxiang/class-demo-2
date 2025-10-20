@@ -35,6 +35,7 @@ import {
   useProjectMembers,
   useAddProjectMember,
   useUpdateProjectMember,
+  useBatchUpdateProjectMembers,
   useRemoveProjectMember,
   useActiveUsers,
 } from '@/hooks/use-personnel';
@@ -106,6 +107,7 @@ export function ProjectEditDialog({
   const { data: projectMembers = [], isLoading: isLoadingMembers } = useProjectMembers(project?.id);
   const addMember = useAddProjectMember();
   const updateMember = useUpdateProjectMember();
+  const batchUpdateMembers = useBatchUpdateProjectMembers();
   const removeMember = useRemoveProjectMember();
 
   // 辅助函数：将字符串转换为数字（处理空字符串和无效数字）
@@ -569,17 +571,11 @@ export function ProjectEditDialog({
 
                                 if (member.memberId && currentOwner.memberId) {
                                   try {
-                                    // ✅ 关键修复：先提升新负责人
-                                    await updateMember.mutateAsync({
-                                      memberId: member.memberId,
-                                      updates: { role: 'owner' },
-                                    });
-
-                                    // 再降级旧负责人为管理员
-                                    await updateMember.mutateAsync({
-                                      memberId: currentOwner.memberId,
-                                      updates: { role: 'admin' },
-                                    });
+                                    // ✅ 性能优化:使用批量更新hook,并行执行+单次缓存失效
+                                    await batchUpdateMembers.mutateAsync([
+                                      { memberId: member.memberId, updates: { role: 'owner' } },
+                                      { memberId: currentOwner.memberId, updates: { role: 'admin' } },
+                                    ]);
 
                                     // 更新本地状态
                                     const updated = [...selectedMembers];
