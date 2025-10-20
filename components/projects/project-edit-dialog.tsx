@@ -38,6 +38,8 @@ import {
   useRemoveProjectMember,
   useActiveUsers,
 } from '@/hooks/use-personnel';
+import { useQueryClient } from '@tanstack/react-query';
+import { updateProjectMember } from '@/lib/services/members';
 import { ProjectStatus as DBProjectStatus } from "@/types";
 import { Priority as ProjectPriority } from "@/types";
 import type { Project } from '@/types';
@@ -102,6 +104,7 @@ export function ProjectEditDialog({
   const [tempUserRole, setTempUserRole] = useState<string>('member');
 
   // TanStack Query hooks
+  const queryClient = useQueryClient();
   const { data: users = [] } = useActiveUsers();
   const { data: projectMembers = [], isLoading: isLoadingMembers } = useProjectMembers(project?.id);
   const addMember = useAddProjectMember();
@@ -569,23 +572,27 @@ export function ProjectEditDialog({
 
                                 if (member.memberId && currentOwner.memberId) {
                                   try {
-                                    // ✅ 关键修复：先提升新负责人
-                                    await updateMember.mutateAsync({
-                                      memberId: member.memberId,
-                                      updates: { role: 'owner' },
-                                    });
+                                    // ✅ 性能优化：直接调用 API 函数,避免中间缓存失效
+                                    // 并行执行两次 API 调用
+                                    const [result1, result2] = await Promise.all([
+                                      updateProjectMember(member.memberId, { role: 'owner' }),
+                                      updateProjectMember(currentOwner.memberId, { role: 'admin' }),
+                                    ]);
 
-                                    // 再降级旧负责人为管理员
-                                    await updateMember.mutateAsync({
-                                      memberId: currentOwner.memberId,
-                                      updates: { role: 'admin' },
-                                    });
+                                    // 检查是否都成功
+                                    if (result1.error || result2.error) {
+                                      throw new Error(result1.error?.message || result2.error?.message || '更新失败');
+                                    }
 
                                     // 更新本地状态
                                     const updated = [...selectedMembers];
                                     updated[currentOwnerIndex] = { ...updated[currentOwnerIndex], role: 'admin' };
                                     updated[index] = { ...updated[index], role: 'owner' };
                                     setSelectedMembers(updated);
+
+                                    // 手动触发一次缓存失效(而不是两次)
+                                    queryClient.invalidateQueries({ queryKey: ['personnel', 'project-members'] });
+                                    queryClient.invalidateQueries({ queryKey: ['projects'] });
 
                                     toast.success("项目负责人已更换");
                                   } catch (error) {
