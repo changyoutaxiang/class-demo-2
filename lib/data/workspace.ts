@@ -92,7 +92,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       currentUserId = user?.id;
     }
 
-    // Step 1: 查询项目数据（包含 owner VARCHAR 字段和预算信息）
+    // Step 1: 查询项目数据（包含 project_members 关系和预算信息）
     let query = supabase
       .from('projects')
       .select(
@@ -110,10 +110,22 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         estimated_end_date,
         updated_at,
         is_featured,
+        created_by,
         owner,
         project_group:project_groups!inner(
           id,
           name
+        ),
+        project_members(
+          id,
+          user_id,
+          role,
+          users(
+            id,
+            name,
+            email,
+            avatar
+          )
         ),
         tasks:tasks(
           id,
@@ -152,54 +164,6 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
     }
 
     const projectsData = projects || [];
-
-    // Step 2: 批量获取用户信息
-    const { metaMap, uuidOwners, nameOwners } = prepareOwnerLookup(projectsData);
-    const usersMap = new Map<string, { id: string; name?: string | null; email?: string | null; avatar?: string | null }>();
-
-    const registerUser = (user: any) => {
-      const userData = {
-        id: user.id,
-        name: user.name ?? null,
-        email: user.email ?? null,
-        avatar: user.avatar ?? null,
-      };
-      usersMap.set(user.id, userData);
-      if (userData.name) usersMap.set(userData.name, userData);
-      if (userData.email) usersMap.set(userData.email, userData);
-    };
-
-    if (uuidOwners.length > 0) {
-      const { data: uuidUsers, error: uuidError } = await supabase
-        .from("users")
-        .select("id, name, email, avatar")
-        .in("id", uuidOwners);
-
-      if (uuidError) {
-        logError(uuidError, "getFeaturedProjects:users:uuid", {
-          context: "Failed to fetch users by UUID",
-          uuidOwners,
-        });
-      } else if (uuidUsers) {
-        uuidUsers.forEach(registerUser);
-      }
-    }
-
-    if (nameOwners.length > 0) {
-      const { data: nameUsers, error: nameError } = await supabase
-        .from("users")
-        .select("id, name, email, avatar")
-        .in("name", nameOwners);
-
-      if (nameError) {
-        logError(nameError, "getFeaturedProjects:users:name", {
-          context: "Failed to fetch users by name",
-          nameOwners,
-        });
-      } else if (nameUsers) {
-        nameUsers.forEach(registerUser);
-      }
-    }
 
     // Step 3: 计算每个项目的任务统计和真实进度，合并用户信息
     const result = projectsData.map((project: any) => {
@@ -260,11 +224,14 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
             })()
           : [];
 
-      // 从 Map 中获取用户信息（支持通过 UUID 或姓名查找）
-      const ownerMeta = metaMap.get(project.id);
-      const ownerLookupKey = ownerMeta?.id ?? ownerMeta?.name ?? (typeof project.owner === "string" ? project.owner : undefined);
-      const ownerUser = ownerLookupKey ? usersMap.get(ownerLookupKey) : null;
-      const ownerProfile = buildOwnerProfile(ownerMeta, ownerUser, project.owner);
+      // ✅ 从 project_members 中获取负责人信息(与项目管理页面逻辑一致)
+      const members = project.project_members || [];
+      const ownerMember = members.find((m: any) => m.role === 'owner');
+      const ownerProfile = ownerMember?.users ? {
+        id: ownerMember.users.id,
+        name: ownerMember.users.name || ownerMember.users.email,
+        avatar: ownerMember.users.avatar
+      } : null;
 
       // ✅ 处理 project_group - Supabase !inner 查询返回单个对象，但类型推断为数组
       const projectGroup = Array.isArray(project.project_group)
