@@ -257,6 +257,8 @@ export function useAddProjectMember() {
       queryClient.invalidateQueries({
         queryKey: personnelKeys.userMemberships(variables.user_id)
       })
+      // ✅ 关键修复: 使项目列表查询失效,确保项目卡片显示的成员信息更新
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })
 }
@@ -273,6 +275,8 @@ export function useUpdateProjectMember() {
     onSuccess: () => {
       // 使所有项目成员查询失效
       queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
+      // ✅ 关键修复: 使项目列表查询失效,确保项目卡片显示的负责人名字更新
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })
 }
@@ -290,6 +294,8 @@ export function useRemoveProjectMember() {
       queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
       // 使所有用户成员关系查询失效
       queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'user-memberships'] })
+      // ✅ 关键修复: 使项目列表查询失效,确保项目卡片显示的成员信息更新
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })
 }
