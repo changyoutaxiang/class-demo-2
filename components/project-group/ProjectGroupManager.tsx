@@ -38,11 +38,23 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
     try {
       const response = await fetch("/api/project-groups");
       if (!response.ok) throw new Error("获取项目组失败");
-      const data = await response.json();
-      setProjectGroups(data);
+      const result = await response.json();
+
+      // ✅ 严格验证 API 返回格式
+      if (!result.success) {
+        throw new Error(result.error || "API 返回 success: false");
+      }
+
+      if (!result.data?.groups || !Array.isArray(result.data.groups)) {
+        console.error("API 返回格式异常:", result);
+        throw new Error("API 返回数据格式错误");
+      }
+
+      setProjectGroups(result.data.groups);
     } catch (error) {
       console.error("获取项目组失败:", error);
-      toast.error("获取项目组失败");
+      toast.error(error instanceof Error ? error.message : "获取项目组失败");
+      setProjectGroups([]); // ✅ 确保出错时也设置为空数组
     } finally {
       setIsLoading(false);
     }
@@ -166,7 +178,7 @@ export function ProjectGroupManager({ onProjectGroupsChange }: ProjectGroupManag
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {projectGroups.map((group: any) => (
+            {projectGroups.map((group) => (
               <div
                 key={group.id}
                 className="flex items-center justify-between p-4 border rounded-lg"
