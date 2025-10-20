@@ -618,6 +618,12 @@ export function ProjectEditDialog({
                               }
                             } else {
                               // 普通角色变更
+                              // ✅ 特殊处理: 如果当前是owner要降级,需要先有其他owner
+                              if (member.role === 'owner') {
+                                toast.error("无法直接降级负责人，请先将其他成员设为负责人");
+                                return;
+                              }
+
                               const updated = [...selectedMembers];
                               updated[index] = { ...updated[index], role: value };
                               setSelectedMembers(updated);
