@@ -568,30 +568,31 @@ export function ProjectEditDialog({
                                 const currentOwner = selectedMembers[currentOwnerIndex];
 
                                 if (member.memberId && currentOwner.memberId) {
+                                  // ✅ 性能优化: 乐观更新 - 立即更新 UI,不等待 API 响应
+                                  const previousMembers = [...selectedMembers];
+                                  const updated = [...selectedMembers];
+                                  updated[currentOwnerIndex] = { ...updated[currentOwnerIndex], role: 'admin' };
+                                  updated[index] = { ...updated[index], role: 'owner' };
+                                  setSelectedMembers(updated);
+                                  toast.success("项目负责人已更换");
+
                                   try {
-                                    // ✅ 关键修复：先提升新负责人
-                                    await updateMember.mutateAsync({
-                                      memberId: member.memberId,
-                                      updates: { role: 'owner' },
-                                    });
-
-                                    // 再降级旧负责人为管理员
-                                    await updateMember.mutateAsync({
-                                      memberId: currentOwner.memberId,
-                                      updates: { role: 'admin' },
-                                    });
-
-                                    // 更新本地状态
-                                    const updated = [...selectedMembers];
-                                    updated[currentOwnerIndex] = { ...updated[currentOwnerIndex], role: 'admin' };
-                                    updated[index] = { ...updated[index], role: 'owner' };
-                                    setSelectedMembers(updated);
-
-                                    toast.success("项目负责人已更换");
+                                    // 后台并行执行两次 API 调用(不阻塞 UI)
+                                    await Promise.all([
+                                      updateMember.mutateAsync({
+                                        memberId: member.memberId,
+                                        updates: { role: 'owner' },
+                                      }),
+                                      updateMember.mutateAsync({
+                                        memberId: currentOwner.memberId,
+                                        updates: { role: 'admin' },
+                                      }),
+                                    ]);
                                   } catch (error) {
+                                    // 如果失败,回滚 UI 状态
                                     console.error('更换负责人失败:', error);
-                                    toast.error("更换负责人失败，请重试");
-                                    setSelectedMembers(selectedMembers);
+                                    toast.error("更换负责人失败，已回滚");
+                                    setSelectedMembers(previousMembers);
                                   }
                                 } else {
                                   toast.error("无法更换负责人");
