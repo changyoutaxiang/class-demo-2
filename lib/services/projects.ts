@@ -171,7 +171,27 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
 
     // 从 project_members 中获取负责人信息
-    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const members = project.project_members || [];
+
+    // 调试: 打印所有成员
+    if (members.length > 0) {
+      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+        role: m.role,
+        userName: m.users?.name || m.users?.email,
+      })));
+    }
+
+    const ownerMember = members.find((m: any) => m.role === 'owner');
+
+    if (ownerMember) {
+      console.log(`✅ 找到负责人:`, {
+        role: ownerMember.role,
+        name: ownerMember.users?.name || ownerMember.users?.email,
+      });
+    } else {
+      console.log(`❌ 未找到负责人`);
+    }
+
     const ownerProfile = ownerMember?.users ? {
       id: ownerMember.users.id,
       name: ownerMember.users.name || ownerMember.users.email,
@@ -797,7 +817,27 @@ export async function getFeaturedProjects() {
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
 
     // 从 project_members 中获取负责人信息
-    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const members = project.project_members || [];
+
+    // 调试: 打印所有成员
+    if (members.length > 0) {
+      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+        role: m.role,
+        userName: m.users?.name || m.users?.email,
+      })));
+    }
+
+    const ownerMember = members.find((m: any) => m.role === 'owner');
+
+    if (ownerMember) {
+      console.log(`✅ 找到负责人:`, {
+        role: ownerMember.role,
+        name: ownerMember.users?.name || ownerMember.users?.email,
+      });
+    } else {
+      console.log(`❌ 未找到负责人`);
+    }
+
     const ownerProfile = ownerMember?.users ? {
       id: ownerMember.users.id,
       name: ownerMember.users.name || ownerMember.users.email,
@@ -976,7 +1016,27 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     const riskRegister = parseJsonArray<ProjectRiskEntry>(project.risk_register);
 
     // 从 project_members 中获取负责人信息
-    const ownerMember = project.project_members?.find((m: any) => m.role === 'owner');
+    const members = project.project_members || [];
+
+    // 调试: 打印所有成员
+    if (members.length > 0) {
+      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+        role: m.role,
+        userName: m.users?.name || m.users?.email,
+      })));
+    }
+
+    const ownerMember = members.find((m: any) => m.role === 'owner');
+
+    if (ownerMember) {
+      console.log(`✅ 找到负责人:`, {
+        role: ownerMember.role,
+        name: ownerMember.users?.name || ownerMember.users?.email,
+      });
+    } else {
+      console.log(`❌ 未找到负责人`);
+    }
+
     const ownerProfile = ownerMember?.users ? {
       id: ownerMember.users.id,
       name: ownerMember.users.name || ownerMember.users.email,
