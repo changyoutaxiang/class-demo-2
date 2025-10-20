@@ -17,7 +17,7 @@
 
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { useState, useCallback, useTransition, useMemo } from 'react';
+import { useState, useCallback, useTransition, useMemo, useEffect } from 'react';
 import type { MouseEvent } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,11 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
   const [isPending, startTransition] = useTransition();
   const [allProjects, setAllProjects] = useState(initialData);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
+
+  // ✅ 关键修复: 当 initialData 变化时(比如 router.refresh() 后),同步更新本地 state
+  useEffect(() => {
+    setAllProjects(initialData);
+  }, [initialData]);
 
   // 获取当前用户和过滤状态
   const user = useUser();
