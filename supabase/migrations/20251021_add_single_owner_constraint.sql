@@ -76,8 +76,8 @@ BEGIN
     IF v_owner_count = 0 THEN
       -- 尝试将 created_by 设为 owner
       IF NEW.created_by IS NOT NULL THEN
-        INSERT INTO project_members (project_id, user_id, role, created_by)
-        VALUES (NEW.id, NEW.created_by, 'owner', NEW.created_by)
+        INSERT INTO project_members (project_id, user_id, role, joined_at)
+        VALUES (NEW.id, NEW.created_by, 'owner', NOW())
         ON CONFLICT (project_id, user_id) DO UPDATE
         SET role = 'owner';
 
