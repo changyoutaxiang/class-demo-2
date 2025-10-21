@@ -15,6 +15,8 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { TaskHeader } from './TaskHeader';
@@ -162,6 +164,11 @@ export function TaskDetailDialog({
           <>
             {/* 头部 */}
             <DialogHeader>
+              {/* 添加无障碍标题和描述 */}
+              <DialogTitle className="sr-only">任务详情: {task.name}</DialogTitle>
+              <DialogDescription className="sr-only">
+                查看和编辑任务的详细信息、子任务和关联笔记本
+              </DialogDescription>
               <TaskHeader
                 task={task}
                 isEditing={isEditing}

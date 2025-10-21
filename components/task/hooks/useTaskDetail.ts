@@ -198,11 +198,16 @@ export function useTaskDetail({
       setError(null);
 
       try {
-        // 过滤掉undefined值,避免无效更新
+        // 过滤掉undefined值,避免无效更新,并处理 UUID 字段
         const cleanUpdates = Object.entries(updates).reduce(
           (acc, [key, value]) => {
             if (value !== undefined) {
-              acc[key as keyof TaskEditFormData] = value;
+              // 将空字符串转换为 null,特别是对 UUID 字段
+              if (value === '' && (key === 'assigned_to' || key === 'created_by')) {
+                acc[key as keyof TaskEditFormData] = null;
+              } else {
+                acc[key as keyof TaskEditFormData] = value;
+              }
             }
             return acc;
           },
