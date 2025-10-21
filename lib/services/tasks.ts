@@ -50,15 +50,19 @@ export const taskService = {
       throw new Error('用户未登录')
     }
 
+    // 清理空字符串: PostgreSQL UUID 字段不接受空字符串,必须转换为 null
+    const cleanedTask = {
+      ...task,
+      assigned_to: task.assigned_to === '' ? null : task.assigned_to,
+      status: task.status || 'todo',
+      priority: task.priority || 'medium',
+      user_id: user.id,
+      created_by: user.id
+    }
+
     const { data, error } = await (supabase
       .from('tasks') as any)
-      .insert([{
-        ...task,
-        status: task.status || 'todo',
-        priority: task.priority || 'medium',
-        user_id: user.id,
-        created_by: user.id
-      }])
+      .insert([cleanedTask])
       .select()
       .single()
 
@@ -68,9 +72,15 @@ export const taskService = {
 
   // 更新任务
   async updateTask(taskId: string, updates: Partial<Task>) {
+    // 清理空字符串: PostgreSQL UUID 字段不接受空字符串,必须转换为 null
+    const cleanedUpdates = { ...updates }
+    if ('assigned_to' in cleanedUpdates && cleanedUpdates.assigned_to === '') {
+      cleanedUpdates.assigned_to = null as any
+    }
+
     const { data, error } = await (supabase
       .from('tasks') as any)
-      .update(updates)
+      .update(cleanedUpdates)
       .eq('id', taskId)
       .select()
       .single()
