@@ -69,11 +69,14 @@ END $$;
 -- 第二部分：删除依赖视图
 -- ===========================================
 
--- 1. 删除依赖 tasks.owner 的视图
-DROP VIEW IF EXISTS tasks_with_creator CASCADE;
-DROP VIEW IF EXISTS v_resource_workload CASCADE;
+DO $$
+BEGIN
+  -- 1. 删除依赖 tasks.owner 的视图
+  DROP VIEW IF EXISTS tasks_with_creator CASCADE;
+  DROP VIEW IF EXISTS v_resource_workload CASCADE;
 
-RAISE NOTICE '✅ 已删除依赖视图: tasks_with_creator, v_resource_workload';
+  RAISE NOTICE '✅ 已删除依赖视图: tasks_with_creator, v_resource_workload';
+END $$;
 
 -- ===========================================
 -- 第三部分：删除 tasks.owner 字段
