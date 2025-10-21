@@ -11,7 +11,7 @@
 
 import { memo } from 'react';
 import { Label } from '@/components/ui/label';
-import { Calendar, Clock, Target } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { SimpleAssigneeSelector } from '@/components/task/SimpleAssigneeSelector';
 import type { Task, TaskEditFormData } from '../types';
 
@@ -40,7 +40,7 @@ export const TaskDisplayView = memo(function TaskDisplayView({
         />
       </div>
 
-      {/* 日期和工时信息 */}
+      {/* 日期信息 */}
       <div className="grid grid-cols-2 gap-4">
         <div className="flex items-center gap-2 text-sm">
           <Calendar className="h-4 w-4 text-gray-400" />
@@ -55,16 +55,6 @@ export const TaskDisplayView = memo(function TaskDisplayView({
           <span className="text-white">
             {task.due_date ? new Date(task.due_date).toLocaleDateString('zh-CN') : "未设置"}
           </span>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Clock className="h-4 w-4 text-gray-400" />
-          <span className="text-gray-400">预估工时:</span>
-          <span className="text-white">{task.estimated_hours || 0} 小时</span>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Target className="h-4 w-4 text-gray-400" />
-          <span className="text-gray-400">实际工时:</span>
-          <span className="text-white">{task.actual_hours || 0} 小时</span>
         </div>
       </div>
 

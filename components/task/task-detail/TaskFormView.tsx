@@ -133,7 +133,7 @@ export const TaskFormView = memo(function TaskFormView({
         />
       </div>
 
-      {/* 日期和工时 */}
+      {/* 日期 */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="task-start-date" className="text-sm text-gray-300">
@@ -157,21 +157,6 @@ export const TaskFormView = memo(function TaskFormView({
             value={formData.due_date || ''}
             onChange={(e) => onChange?.('due_date', e.target.value)}
             className="bg-[#0f172a] border-[#475569] text-white mt-1"
-          />
-        </div>
-        <div>
-          <Label htmlFor="task-estimated-hours" className="text-sm text-gray-300">
-            预估工时
-          </Label>
-          <Input
-            id="task-estimated-hours"
-            type="number"
-            min="0"
-            step="0.5"
-            value={formData.estimated_hours || 0}
-            onChange={(e) => onChange?.('estimated_hours', Number(e.target.value))}
-            className="bg-[#0f172a] border-[#475569] text-white mt-1"
-            placeholder="小时"
           />
         </div>
       </div>
