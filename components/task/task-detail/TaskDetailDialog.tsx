@@ -156,6 +156,14 @@ export function TaskDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gray-900 text-gray-100 border-gray-800">
+        {/* 无障碍标题 - 必须始终存在以支持屏幕阅读器 */}
+        <DialogTitle className="sr-only">
+          {loading ? '加载任务详情' : task ? `任务详情: ${task.name}` : '任务详情'}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          查看和编辑任务的详细信息、子任务和关联笔记本
+        </DialogDescription>
+
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
@@ -164,11 +172,6 @@ export function TaskDetailDialog({
           <>
             {/* 头部 */}
             <DialogHeader>
-              {/* 添加无障碍标题和描述 */}
-              <DialogTitle className="sr-only">任务详情: {task.name}</DialogTitle>
-              <DialogDescription className="sr-only">
-                查看和编辑任务的详细信息、子任务和关联笔记本
-              </DialogDescription>
               <TaskHeader
                 task={task}
                 isEditing={isEditing}
