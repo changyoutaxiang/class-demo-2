@@ -32,9 +32,9 @@ export default function LoginPage() {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         if (session && !isRedirecting.current) {
-          // 如果已登录，直接跳转
+          // 如果已登录，直接跳转到工作台
           isRedirecting.current = true
-          const from = searchParams.get('from') || '/'
+          const from = searchParams.get('from') || '/workspace'
           window.location.href = from // 使用 window.location 确保跳转
         }
       } catch (error) {
@@ -75,8 +75,8 @@ export default function LoginPage() {
         toast.success('登录成功！')
         isRedirecting.current = true
 
-        // 获取跳转目标
-        const from = searchParams.get('from') || '/'
+        // 获取跳转目标,默认跳转到工作台
+        const from = searchParams.get('from') || '/workspace'
 
         // 使用 window.location.href 强制页面刷新和跳转
         // 这确保中间件能正确识别新的认证状态

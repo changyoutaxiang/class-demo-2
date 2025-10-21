@@ -33,7 +33,7 @@ export const TaskDisplayView = memo(function TaskDisplayView({
         <Label className="text-sm text-gray-300 mb-2 block">任务负责人</Label>
         <SimpleAssigneeSelector
           projectId={task.project_id || ''}
-          assignedTo={task.assigned_to || task.user_id || undefined}
+          assignedTo={task.assigned_to ?? undefined}
           onChange={(userId) => {
             // 只更新 assigned_to，user_id 不应该被修改
             onQuickUpdate?.({ assigned_to: userId || null });
