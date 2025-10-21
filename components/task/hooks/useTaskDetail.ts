@@ -201,12 +201,15 @@ export function useTaskDetail({
       setError(null);
 
       try {
+        // UUID 字段列表（这些字段如果是空字符串需要转换为 null）
+        const uuidFields = ['assigned_to', 'created_by', 'project_id'];
+
         // 过滤掉undefined值,避免无效更新,并处理 UUID 字段
         const cleanUpdates = Object.entries(updates).reduce(
           (acc, [key, value]) => {
             if (value !== undefined) {
               // 将空字符串转换为 null,特别是对 UUID 字段
-              if (value === '' && (key === 'assigned_to' || key === 'created_by')) {
+              if (value === '' && uuidFields.includes(key)) {
                 acc[key as keyof TaskEditFormData] = null;
               } else {
                 acc[key as keyof TaskEditFormData] = value;
