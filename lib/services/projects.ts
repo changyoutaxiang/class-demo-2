@@ -271,7 +271,7 @@ export async function createProject(project: {
         priority: project.priority,
         start_date: project.start_date || null,
         estimated_end_date: project.end_date || null,  // 修正字段名为estimated_end_date
-        owner: project.owner || null,
+        // owner 字段已在阶段三迁移中删除，现通过 project_members 表管理
         okr_objective: project.okr_objective || null,
         okr_key_results:
           project.okr_key_results && project.okr_key_results.length > 0
@@ -290,6 +290,23 @@ export async function createProject(project: {
     if (projectError) {
       console.error('创建项目失败:', projectError.message)
       throw projectError
+    }
+
+    // 创建项目所有者记录到 project_members 表
+    const { error: memberError } = await (supabase
+      .from('project_members') as any)
+      .insert({
+        project_id: projectData.id,
+        user_id: user.id,
+        role: 'owner',
+        created_by: user.id,
+      })
+
+    if (memberError) {
+      console.error('创建项目成员失败:', memberError.message)
+      // 如果创建成员失败，删除已创建的项目（回滚）
+      await supabase.from('projects').delete().eq('id', projectData.id)
+      throw new Error('创建项目所有者失败: ' + memberError.message)
     }
 
     // 如果有预算信息，创建项目预算记录
