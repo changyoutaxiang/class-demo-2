@@ -299,7 +299,7 @@ export async function createProject(project: {
         project_id: projectData.id,
         user_id: user.id,
         role: 'owner',
-        created_by: user.id,
+        joined_at: new Date().toISOString(),
       })
 
     if (memberError) {
