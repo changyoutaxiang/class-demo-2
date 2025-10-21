@@ -27,7 +27,7 @@ interface MatrixTaskCardProps {
 /**
  * 矩阵任务卡片组件（适配器）
  *
- * 将 TaskWithQuadrant 数据适配为 StandardTask，并使用统一组件渲染
+ * 将 TaskWithQuadrant 数据适配为 TaskCardData，并使用统一组件渲染
  */
 export const MatrixTaskCard = React.memo(function MatrixTaskCard({
   task,
@@ -68,12 +68,12 @@ export const MatrixTaskCard = React.memo(function MatrixTaskCard({
     onUpdate();
   };
 
-  // 适配数据格式
-  const standardTask = adaptTaskWithQuadrant(task);
+  // 适配数据格式为 TaskCardData
+  const cardData = adaptTaskWithQuadrant(task);
 
   return (
     <UnifiedTaskCard
-      task={standardTask}
+      task={cardData}
       variant="matrix"
       isDragging={isDragging}
       onUpdate={handleUpdate}

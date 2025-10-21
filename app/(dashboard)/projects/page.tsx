@@ -82,9 +82,9 @@ import { UserSelector } from "@/components/members/UserSelector";
 // 已移除：项目过滤按钮组件
 import { useFilterStore } from "@/lib/stores/filter-store";
 
-// 懒加载最大的组件（1068行代码）
+// 懒加载任务详情对话框组件
 const TaskDetailDialog = dynamic(
-  () => import("@/components/task/task-detail-dialog").then(mod => ({ default: mod.TaskDetailDialog })),
+  () => import("@/components/task/task-detail").then(mod => ({ default: mod.TaskDetailDialog })),
   { loading: () => <div className="flex items-center justify-center p-8"><Loader2 className="h-6 w-6 animate-spin" /></div>, ssr: false }
 );
 // 内部组件
@@ -1297,7 +1297,7 @@ function ProjectsContent() {
           }
         }}
         taskId={selectedTaskId || ''}
-        onUpdate={handleTaskUpdate}
+        onTaskUpdate={handleTaskUpdate}
       />
     </div>
   );

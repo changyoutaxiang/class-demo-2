@@ -1,24 +1,24 @@
 /**
  * 任务数据适配器
  *
- * 统一不同数据源的任务数据格式，适配到 StandardTask 接口
+ * 统一不同数据源的任务数据格式，适配到 TaskCardData 接口
  */
 
-import type { StandardTask } from '@/components/task/unified-task-card';
+import type { TaskCardData } from '@/components/task/types';
 import type { TaskWithQuadrant } from '@/types/workspace';
 
 /**
  * 适配艾森豪威尔矩阵的任务数据
  */
-export function adaptTaskWithQuadrant(task: TaskWithQuadrant): StandardTask {
+export function adaptTaskWithQuadrant(task: TaskWithQuadrant): TaskCardData {
   return {
     id: task.id,
     name: task.name,
     description: task.description,
     status: task.status,
     priority: task.priority,
-    dueDate: task.dueDate,
-    owner: undefined, // TaskWithQuadrant 没有 owner 字段
+    due_date: task.dueDate, // 字段名从dueDate改为due_date
+    assignee: undefined, // TaskWithQuadrant 没有 assignee 字段
     project: {
       id: task.project.id,
       name: task.project.name,
@@ -35,7 +35,7 @@ export function adaptTaskWithQuadrant(task: TaskWithQuadrant): StandardTask {
 /**
  * 适配看板视图的任务数据
  */
-export function adaptKanbanTask(task: any): StandardTask {
+export function adaptKanbanTask(task: any): TaskCardData {
   return {
     id: task.id,
     // 兼容 name/title 字段
@@ -43,9 +43,16 @@ export function adaptKanbanTask(task: any): StandardTask {
     description: task.description,
     status: task.status || 'todo',
     priority: task.priority || 'medium',
-    dueDate: task.due_date,
-    // 兼容 owner/assignee 字段
-    owner: task.owner || task.assignee,
+    due_date: task.due_date,
+    // assignee对象格式
+    assignee: task.assignee
+      ? {
+          id: task.assignee.id || task.owner,
+          name: task.assignee.name || task.assignee.email,
+          email: task.assignee.email,
+          avatar: task.assignee.avatar_url,
+        }
+      : undefined,
     project: {
       id: task.project_id || '',
       name: task.project || '',
@@ -62,10 +69,10 @@ export function adaptKanbanTask(task: any): StandardTask {
 /**
  * 通用适配器：自动检测数据格式并适配
  */
-export function adaptTask(task: any): StandardTask {
-  // 如果已经是 StandardTask 格式，直接返回
+export function adaptTask(task: any): TaskCardData {
+  // 如果已经是 TaskCardData 格式，直接返回
   if (task.project && typeof task.project === 'object') {
-    return task as StandardTask;
+    return task as TaskCardData;
   }
 
   // 如果有 quadrant 字段，说明是 TaskWithQuadrant

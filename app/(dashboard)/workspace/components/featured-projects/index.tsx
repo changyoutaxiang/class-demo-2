@@ -51,7 +51,7 @@ const ProjectEditDialog = dynamic(
 );
 
 const TaskDetailDialog = dynamic(
-  () => import('@/components/task/task-detail-dialog').then((mod) => mod.TaskDetailDialog),
+  () => import('@/components/task/task-detail').then((mod) => mod.TaskDetailDialog),
   { ssr: false }
 );
 
@@ -345,7 +345,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
           }
         }}
         taskId={selectedTaskId || ''}
-        onUpdate={() => {
+        onTaskUpdate={() => {
           // 刷新项目数据
           refreshProjects();
         }}

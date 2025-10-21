@@ -31,7 +31,7 @@ interface UnifiedKanbanCardProps {
 /**
  * 看板任务卡片组件（适配器）
  *
- * 将看板任务数据适配为 StandardTask，并使用统一组件渲染
+ * 将看板任务数据适配为 TaskCardData，并使用统一组件渲染
  * 同时集成 @dnd-kit/sortable 的拖拽功能
  */
 export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
@@ -85,8 +85,8 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
     onNotebook?.(task.id);
   };
 
-  // 适配数据格式
-  const standardTask = adaptKanbanTask(task);
+  // 适配数据格式为 TaskCardData
+  const cardData = adaptKanbanTask(task);
 
   return (
     <div
@@ -96,7 +96,7 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
       {...listeners}
     >
       <UnifiedTaskCard
-        task={standardTask}
+        task={cardData}
         variant="kanban"
         isDragging={isDragging}
         onClick={handleClick}

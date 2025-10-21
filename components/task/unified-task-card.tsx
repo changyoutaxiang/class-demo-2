@@ -15,7 +15,7 @@
 
 import React, { useState } from 'react';
 import { Clock, GripVertical, MoreVertical } from 'lucide-react';
-import { TaskDetailDialog } from '@/components/task/task-detail-dialog';
+import { TaskDetailDialog } from '@/components/task/task-detail';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -25,38 +25,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useTimezone } from '@/lib/hooks/useTimezone';
-
-/**
- * 标准任务接口
- */
-export interface StandardTask {
-  id: string;
-  name: string;
-  description?: string | null;
-  status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending' | 'cancelled';
-  priority: 'urgent' | 'high' | 'medium' | 'low';
-  dueDate?: string | null;
-  owner?: string | null;
-
-  // 项目信息
-  project: {
-    id: string;
-    name: string;
-    color?: string | null;
-    groupName?: string;
-  };
-
-  // 可选：子任务
-  subtask_count?: number | null;
-  completed_subtasks?: number | null;
-
-  // 可选：预算
-  estimated_cost?: number | null;
-  actual_cost?: number | null;
-}
+import type { TaskCardData } from '@/components/task/types';
 
 interface UnifiedTaskCardProps {
-  task: StandardTask;
+  task: TaskCardData;
   variant: 'matrix' | 'kanban';
   isDragging?: boolean;
 
@@ -142,7 +114,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
   const { currentTimezone } = useTimezone();
 
   const priorityConfig = getPriorityConfig(task.priority);
-  const urgencyLabel = getUrgencyLabel(task.dueDate, currentTimezone);
+  const urgencyLabel = getUrgencyLabel(task.due_date, currentTimezone);
 
   // 判断是否有子任务和预算
   const hasSubtasks = task.subtask_count && task.subtask_count > 0;
@@ -328,9 +300,9 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
             </div>
 
             {/* 负责人 */}
-            {task.owner && (
+            {task.assignee && (
               <span className="text-gray-400 truncate">
-                👤 {task.owner}
+                👤 {task.assignee.name}
               </span>
             )}
           </div>
@@ -418,7 +390,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         taskId={task.id}
-        onUpdate={handleTaskUpdate}
+        onTaskUpdate={handleTaskUpdate}
       />
     </>
   );
@@ -429,9 +401,9 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
     prevProps.task.name === nextProps.task.name &&
     prevProps.task.status === nextProps.task.status &&
     prevProps.task.priority === nextProps.task.priority &&
-    prevProps.task.dueDate === nextProps.task.dueDate &&
+    prevProps.task.due_date === nextProps.task.due_date &&
     prevProps.task.description === nextProps.task.description &&
-    prevProps.task.owner === nextProps.task.owner &&
+    prevProps.task.assignee?.id === nextProps.task.assignee?.id &&
     prevProps.task.project.name === nextProps.task.project.name &&
     prevProps.task.project.groupName === nextProps.task.project.groupName &&
     prevProps.task.project.color === nextProps.task.project.color &&

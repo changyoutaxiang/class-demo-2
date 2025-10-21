@@ -25,7 +25,7 @@ import { UnifiedKanbanCard } from "@/components/kanban/unified-kanban-card";
 import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
-import { TaskDetailDialog } from "@/components/task/task-detail-dialog";
+import { TaskDetailDialog } from "@/components/task/task-detail";
 import { TaskStatus } from "@/types";
 import { useKanbanTasks } from "@/hooks/use-tasks";
 import { toast } from "sonner";
@@ -545,7 +545,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
             open={isDetailDialogOpen}
             onOpenChange={setIsDetailDialogOpen}
             taskId={detailTaskId}
-            onUpdate={() => {
+            onTaskUpdate={() => {
               reload();
             }}
           />
