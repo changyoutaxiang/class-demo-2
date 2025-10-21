@@ -111,7 +111,6 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         updated_at,
         is_featured,
         created_by,
-        owner,
         project_group:project_groups!inner(
           id,
           name
@@ -257,7 +256,6 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         // 用户关联字段
         user_id: project.user_id,
         created_by: project.created_by,
-        owner: project.owner,
         owner_profile: ownerProfile,
 
         // 项目组字段
