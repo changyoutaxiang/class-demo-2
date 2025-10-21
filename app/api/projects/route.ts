@@ -81,7 +81,6 @@ export const GET = withValidation(
           start_date,
           estimated_end_date,
           actual_end_date,
-          owner,
           task_count,
           completed_task_count,
           progress_auto,
@@ -91,6 +90,15 @@ export const GET = withValidation(
           project_budgets (
             total_budget,
             actual_cost
+          ),
+          project_members (
+            user_id,
+            role,
+            users:user_id (
+              id,
+              email,
+              raw_user_meta_data
+            )
           )
         `, { count: 'exact' });
 
@@ -122,6 +130,18 @@ export const GET = withValidation(
           ? project.project_budgets[0]
           : null;
 
+        // 从 project_members 中找到 owner 角色的成员
+        const ownerMember = Array.isArray(project.project_members)
+          ? project.project_members.find((m: any) => m.role === 'owner')
+          : null;
+
+        // 构建 owner_profile 对象
+        const ownerProfile = ownerMember && ownerMember.users ? {
+          id: ownerMember.users.id,
+          name: ownerMember.users.raw_user_meta_data?.full_name || ownerMember.users.email,
+          avatar: ownerMember.users.raw_user_meta_data?.avatar_url || null
+        } : null;
+
         return {
           ...project,
           status: reverseStatusMap[project.status] || project.status,
@@ -132,8 +152,11 @@ export const GET = withValidation(
           // 添加预算字段
           total_budget: budgets?.total_budget || null,
           actual_cost: budgets?.actual_cost || null,
-          // 移除嵌套的 project_budgets
-          project_budgets: undefined
+          // 添加 owner_profile 字段（新的标准字段）
+          owner_profile: ownerProfile,
+          // 移除嵌套的 project_budgets 和 project_members
+          project_budgets: undefined,
+          project_members: undefined
         };
       });
 
@@ -189,7 +212,6 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       progress_auto: 0
     };
 
-    if (projectBody.owner) dbData.owner = projectBody.owner;
     if (projectBody.start_date) dbData.start_date = projectBody.start_date;
     if (projectBody.estimated_end_date) dbData.estimated_end_date = projectBody.estimated_end_date;
 

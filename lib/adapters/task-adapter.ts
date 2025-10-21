@@ -44,13 +44,20 @@ export function adaptKanbanTask(task: any): TaskCardData {
     status: task.status || 'todo',
     priority: task.priority || 'medium',
     due_date: task.due_date,
-    // assignee对象格式
+    // assignee对象格式 - 优先使用 assignee 对象,否则使用 assigned_to UUID
     assignee: task.assignee
       ? {
-          id: task.assignee.id || task.owner,
+          id: task.assignee.id || task.assigned_to,
           name: task.assignee.name || task.assignee.email,
           email: task.assignee.email,
           avatar: task.assignee.avatar_url,
+        }
+      : task.assigned_to
+      ? {
+          id: task.assigned_to,
+          name: '加载中...',
+          email: '',
+          avatar: null,
         }
       : undefined,
     project: {

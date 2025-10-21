@@ -161,7 +161,7 @@ const normalizeOwnerProfile = (value: unknown): ProjectCardSummary["owner"] | nu
 };
 
 const deriveOwner = (
-  ownerRaw: Project["owner"],
+  ownerProfile: any,
   override?: ProjectCardSummary["owner"]
 ): ProjectCardSummary["owner"] => {
   const overrideProfile = normalizeOwnerProfile(override);
@@ -169,7 +169,7 @@ const deriveOwner = (
     return overrideProfile;
   }
 
-  return normalizeOwnerProfile(ownerRaw);
+  return normalizeOwnerProfile(ownerProfile);
 };
 
 export const projectToCardSummary = (
@@ -215,7 +215,7 @@ export const projectToCardSummary = (
     priority: (project.priority as ProjectCardSummary["priority"]) ?? "medium",
     status: project.status ?? "planning",
     projectGroupName: (project as any).group_name ?? null,
-    owner: deriveOwner(project.owner, ownerProfileOverride),
+    owner: deriveOwner((project as any).owner_profile, ownerProfileOverride),
     isFeatured: Boolean((project as any).is_featured),
     isCategoryPinned: Boolean((project as any).is_category_pinned),
     okrObjective: project.okr_objective ?? null,
@@ -250,7 +250,7 @@ export const featuredProjectToCardSummary = (
 
   const ownerProfile =
     normalizeOwnerProfile(options.ownerOverride) ??
-    normalizeOwnerProfile(project.owner);
+    normalizeOwnerProfile((project as any).owner_profile);
 
   return {
     id: project.id,
