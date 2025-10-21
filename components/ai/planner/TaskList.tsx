@@ -97,11 +97,11 @@ export function TaskList() {
 
                 {/* 任务元数据 */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 text-sm">
-                  {task.owner && (
+                  {task.assigned_to && (
                     <div className="flex items-center gap-2 text-gray-400">
                       <User className="h-4 w-4 text-purple-400" />
                       <span className="text-gray-500">负责人:</span>
-                      <span className="text-gray-300">{task.owner}</span>
+                      <span className="text-gray-300">{task.assigned_to}</span>
                     </div>
                   )}
                   {task.estimate && (

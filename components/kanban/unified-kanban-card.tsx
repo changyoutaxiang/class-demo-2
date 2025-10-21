@@ -114,7 +114,7 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
     prevProps.task.name === nextProps.task.name &&
     prevProps.task.title === nextProps.task.title &&
     prevProps.task.priority === nextProps.task.priority &&
-    prevProps.task.owner === nextProps.task.owner &&
+    prevProps.task.assigned_to === nextProps.task.assigned_to &&
     prevProps.task.assignee === nextProps.task.assignee &&
     prevProps.task.due_date === nextProps.task.due_date &&
     prevProps.task.description === nextProps.task.description &&

@@ -123,7 +123,7 @@ export function useTaskDetail({
       description: task.description,
       status: task.status,
       priority: task.priority,
-      owner: task.owner,
+      assigned_to: task.assigned_to,
       user_id: task.user_id,
       start_date: task.start_date,
       due_date: task.due_date,

@@ -65,7 +65,7 @@ export function SubtaskForm({
         name: subtask.name,
         description: subtask.description || null,
         status: subtask.status || 'todo',
-        owner: subtask.owner || null,
+        assigned_to: subtask.assigned_to || null,
         user_id: subtask.user_id || null,
         due_date: subtask.due_date || null,
         estimated_cost: subtask.estimated_cost || null,

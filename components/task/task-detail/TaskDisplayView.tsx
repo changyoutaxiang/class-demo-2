@@ -33,9 +33,9 @@ export const TaskDisplayView = memo(function TaskDisplayView({
         <Label className="text-sm text-gray-300 mb-2 block">任务负责人</Label>
         <SimpleAssigneeSelector
           projectId={task.project_id || ''}
-          assignedTo={task.owner || task.user_id || undefined}
+          assignedTo={task.assigned_to || task.user_id || undefined}
           onChange={(userId) => {
-            onQuickUpdate?.({ owner: userId || null, user_id: userId || '' });
+            onQuickUpdate?.({ assigned_to: userId || null, user_id: userId || '' });
           }}
         />
       </div>

@@ -216,7 +216,7 @@ export function useSubtaskManagement({
       name: subtask.name,
       description: subtask.description,
       status: subtask.status,
-      owner: subtask.owner,
+      assigned_to: subtask.assigned_to,
       user_id: subtask.user_id,
       due_date: subtask.due_date,
       estimated_cost: subtask.estimated_cost,

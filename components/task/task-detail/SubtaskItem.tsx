@@ -145,10 +145,10 @@ export const SubtaskItem = memo(function SubtaskItem({
               </div>
             )}
 
-            {subtask.owner && (
+            {subtask.assigned_to && (
               <div className="text-sm text-gray-400">
                 <span className="font-medium text-gray-300">负责人: </span>
-                {subtask.owner}
+                {subtask.assigned_to}
               </div>
             )}
 

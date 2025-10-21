@@ -22,8 +22,8 @@ interface KanbanCardProps {
     title?: string;  // 兼容旧代码
     project?: string;  // 项目名称（可选）
     priority: string | null;  // ✅ 允许 null（与数据库类型一致）
-    owner?: string | null;  // ✅ 数据库中使用owner字段，允许 null
-    assignee?: string;  // 兼容旧代码
+    assigned_to?: string | null;  // ✅ 任务负责人 UUID
+    assignee?: string;  // 兼容旧代码（显示名称）
     due_date?: string | null;  // ✅ 允许 null
     description?: string | null;  // ✅ 允许 null
     subtask_count?: number | null;  // ✅ 修复: 允许 null (与数据库类型一致)
@@ -215,10 +215,10 @@ export const KanbanCard = memo(function KanbanCard({
           {/* 底部信息 */}
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between">
-              {(task.owner || task.assignee) && (
+              {(task.assignee || task.assigned_to) && (
                 <div className="flex items-center gap-1 text-xs text-gray-400">
                   <User className="h-3 w-3" />
-                  <span>{task.owner || task.assignee || '未分配'}</span>
+                  <span>{task.assignee || (task.assigned_to ? '加载中...' : '未分配')}</span>
                 </div>
               )}
 
@@ -288,7 +288,7 @@ export const KanbanCard = memo(function KanbanCard({
     prevProps.task.name === nextProps.task.name &&
     prevProps.task.title === nextProps.task.title &&
     prevProps.task.priority === nextProps.task.priority &&
-    prevProps.task.owner === nextProps.task.owner &&
+    prevProps.task.assigned_to === nextProps.task.assigned_to &&
     prevProps.task.assignee === nextProps.task.assignee &&
     prevProps.task.due_date === nextProps.task.due_date &&
     prevProps.task.description === nextProps.task.description &&
