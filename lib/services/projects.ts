@@ -229,7 +229,6 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
 
   console.log("✅ [getProjects] Final data sample:", projectsWithProgress.slice(0, 1).map(p => ({
     name: p.name,
-    owner: p.owner,
     ownerProfile: p.owner_profile,
   })));
 

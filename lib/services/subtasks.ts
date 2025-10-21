@@ -26,7 +26,10 @@ export const subtaskService = {
     description?: string
     status?: TaskStatus
     priority?: Priority
+    /** @deprecated 使用 assigned_to 代替 */
     owner?: string
+    /** 子任务负责人 UUID，关联 auth.users.id */
+    assigned_to?: string | null
     start_date?: string
     due_date?: string
   }) {
@@ -41,7 +44,8 @@ export const subtaskService = {
         description: subtask.description || '',
         status: subtask.status || 'todo',
         priority: subtask.priority || 'medium',
-        owner: subtask.owner || '',
+        // owner 字段已在阶段三迁移中删除，现使用 assigned_to UUID 字段
+        assigned_to: subtask.assigned_to || null,
         position: 0, // 将在下面更新
         user_id: user?.id,
         created_by: user?.id,
@@ -258,7 +262,8 @@ export const subtaskService = {
         description: (subtask as any).description,
         status: (subtask as any).status,
         priority: (subtask as any).priority,
-        owner: (subtask as any).owner,
+        // owner 字段已在阶段三迁移中删除，现使用 assigned_to UUID 字段
+        assigned_to: (subtask as any).assigned_to || null,
         start_date: (subtask as any).start_date,
         due_date: (subtask as any).due_date,
         user_id: user.id,
