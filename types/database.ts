@@ -18,6 +18,7 @@ export interface Project {
   /** @deprecated 已被 OKR 目标（okr_objective）替代，前端不再使用 */
   description?: string;
   goals?: string;
+  /** @deprecated 已废弃！已迁移到 project_members 表，使用 role='owner' 管理项目所有者 */
   owner?: string;
   status: 'planning' | 'in_progress' | 'completed' | 'archived';
   priority: 'low' | 'medium' | 'high' | 'urgent';
@@ -42,7 +43,10 @@ export interface Task {
   description?: string;
   status: 'planning' | 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'urgent';
+  /** @deprecated 已废弃！已迁移到 assigned_to (UUID) 字段，关联 auth.users 表 */
   owner?: string;
+  /** 任务负责人 UUID，关联 auth.users.id，必须是项目成员 */
+  assigned_to?: string | null;
   estimated_hours: number;
   actual_hours: number;
   budget?: number;
@@ -62,7 +66,10 @@ export interface Subtask {
   description?: string;
   status: 'planning' | 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'urgent';
+  /** @deprecated 已废弃！已迁移到 assigned_to (UUID) 字段，关联 auth.users 表 */
   owner?: string;
+  /** 子任务负责人 UUID，关联 auth.users.id，必须是项目成员（通过父任务获取项目） */
+  assigned_to?: string | null;
   estimated_hours: number;
   actual_hours: number;
   budget?: number;
