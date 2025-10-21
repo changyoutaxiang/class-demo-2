@@ -97,8 +97,12 @@ export interface TaskEditFormData {
   description?: string | null;
   status: string | null; // 数据库中是string类型
   priority: string | null; // 数据库中是string类型
-  owner?: string | null; // tasks表使用owner
-  user_id?: string; // tasks表使用user_id (必填)
+  /** @deprecated 使用 assigned_to 代替 */
+  owner?: string | null;
+  /** @deprecated 使用 assigned_to 代替 */
+  user_id?: string;
+  /** 任务负责人 UUID，关联 auth.users.id，必须是项目成员 */
+  assigned_to?: string | null;
   start_date?: string | null;
   due_date?: string | null;
   estimated_hours?: number | null;

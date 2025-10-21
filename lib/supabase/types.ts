@@ -156,9 +156,10 @@ export type QAConversationInsert = TablesInsert<'qa_conversations'>
 export type QAConversationUpdate = TablesUpdate<'qa_conversations'>
 
 // 视图类型
-export type ProjectWithCreator = Views<'projects_with_creator'>
-export type TaskWithCreator = Views<'tasks_with_creator'>
-export type NotebookWithCreator = Views<'notebooks_with_creator'>
+// 注意：以下视图已在阶段三迁移中删除（依赖废弃的 owner 字段）
+// export type ProjectWithCreator = Views<'projects_with_creator'> // ❌ 已删除
+// export type TaskWithCreator = Views<'tasks_with_creator'> // ❌ 已删除
+// export type NotebookWithCreator = Views<'notebooks_with_creator'> // ❌ 可能已删除
 // export type SubtaskWithDependencies = Views<'subtask_with_dependencies'> // ❌ 视图不存在于数据库中
 
 // ==========================================

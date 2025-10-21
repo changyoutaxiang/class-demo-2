@@ -232,35 +232,15 @@ function ProjectsContent() {
         });
       }
 
-      // 类型安全的数据转换 - 保留 tasks 和统计字段
+      // 类型安全的数据转换 - 保留所有字段，只覆盖必要的扩展字段
       setProjects(projectList.map(item => ({
-        id: item.id,
-        name: item.name,
-        project_group_id: item.project_group_id,
-        status: item.status,
-        priority: item.priority,
-        start_date: item.start_date,
-        estimated_end_date: item.estimated_end_date,
-        owner: item.owner,
+        ...item,  // 保留所有原始字段
         owner_profile: (item as any).owner_profile || null,
-        budget: item.budget,
-        okr_objective: item.okr_objective,
-        okr_key_results: item.okr_key_results,
-        risk_register: item.risk_register,
-        is_featured: item.is_featured,
-        is_category_pinned: item.is_category_pinned, // ✅ 关键：保留迷你卡片固定状态
-        is_archived: item.is_archived,
-        progress: item.progress,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        created_by: item.created_by,
-        // 保留 tasks 数组和统计字段（用于任务进度计算）
         tasks: item.tasks || [],
         task_count: item.task_count || 0,
         active_task_count: item.active_task_count || 0,
         completed_tasks: item.completed_tasks || 0,
-        // 保留预算相关字段（用于卡片显示和编辑回显）
-        budget_detail: item.budget_detail,  // ✅ 关键: 保留budget_detail对象(来自project_budgets表)
+        budget_detail: item.budget_detail,
         total_budget: item.total_budget,
         actual_cost: item.actual_cost,
         tasks_actual_cost: item.tasks_actual_cost,
@@ -268,7 +248,6 @@ function ProjectsContent() {
         unallocated_budget: item.unallocated_budget,
         budget_utilization: item.budget_utilization,
         cost_performance: item.cost_performance,
-        // ✅ 关键：保留项目文档数据（用于卡片文档区域显示）
         project_documents: item.project_documents || []
       } as Project)));
       // 默认状态：所有项目组都折叠
