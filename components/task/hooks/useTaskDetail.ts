@@ -153,20 +153,23 @@ export function useTaskDetail({
     setError(null);
 
     try {
+      // 处理 UUID 字段：将空字符串转换为 null
+      const cleanFormData = {
+        name: formData.name,
+        description: formData.description,
+        status: formData.status,
+        priority: formData.priority,
+        assigned_to: formData.assigned_to === '' ? null : formData.assigned_to,
+        user_id: formData.user_id === '' ? null : formData.user_id,
+        start_date: formData.start_date,
+        due_date: formData.due_date,
+        estimated_hours: formData.estimated_hours,
+        updated_at: new Date().toISOString(),
+      };
+
       const { data, error: updateError } = await supabase
         .from('tasks')
-        .update({
-          name: formData.name,
-          description: formData.description,
-          status: formData.status,
-          priority: formData.priority,
-          owner: formData.owner,
-          user_id: formData.user_id,
-          start_date: formData.start_date,
-          due_date: formData.due_date,
-          estimated_hours: formData.estimated_hours,
-          updated_at: new Date().toISOString(),
-        })
+        .update(cleanFormData)
         .eq('id', task.id)
         .select('*')
         .single();

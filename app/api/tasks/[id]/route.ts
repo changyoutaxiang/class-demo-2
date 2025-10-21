@@ -109,6 +109,14 @@ export async function PUT(
     delete updateData.attachments;
     delete updateData.time_entries;
 
+    // 将 UUID 字段的空字符串转换为 null，避免数据库错误
+    const uuidFields = ['assigned_to', 'created_by', 'user_id', 'project_id'];
+    uuidFields.forEach(field => {
+      if (updateData[field] === '') {
+        updateData[field] = null;
+      }
+    });
+
     updateData.updated_at = new Date().toISOString();
 
     const { data, error } = await supabase

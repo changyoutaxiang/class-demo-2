@@ -174,7 +174,7 @@ export const POST = withAuth(async (req, { user, supabase }) => {
         status: dbStatus,
         start_date,
         due_date,
-        assigned_to: assigned_to || null,  // 使用 assigned_to UUID 字段
+        assigned_to: assigned_to === '' ? null : (assigned_to || null),  // 将空字符串转换为 null
         created_by: user?.id,
         user_id: user?.id,
         subtask_count: 0,
