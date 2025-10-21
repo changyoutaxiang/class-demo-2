@@ -206,6 +206,16 @@ export const POST = withAuth(async (req, { user, supabase }) => {
 
     const projectData = data as any;
 
+    // 自动添加创建者为项目 owner 成员
+    await supabase
+      .from("project_members")
+      .insert({
+        project_id: projectData.id,
+        user_id: user!.id,
+        role: 'owner',
+        joined_at: new Date().toISOString()
+      });
+
     // 如果有预算数据，创建 project_budgets 记录
     if (budget !== undefined || actual_cost !== undefined) {
       await (supabase
