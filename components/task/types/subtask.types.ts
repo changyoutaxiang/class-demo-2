@@ -40,8 +40,12 @@ export interface SubtaskEditFormData {
   name: string;
   description?: string | null;
   status: string | null; // 数据库中是string类型,不是严格的SubtaskStatus
-  owner?: string | null; // 使用 owner 而不是 assignee_id
-  user_id?: string | null; // 或者 user_id
+  /** @deprecated 使用 assigned_to 代替 */
+  owner?: string | null;
+  /** @deprecated 使用 assigned_to 代替 */
+  user_id?: string | null;
+  /** 子任务负责人 UUID，关联 auth.users.id */
+  assigned_to?: string | null;
   due_date?: string | null;
   estimated_cost?: number | null; // 使用 estimated_cost 而不是 estimated_hours
   position?: number | null; // 使用 position 而不是 order_index

@@ -30,7 +30,10 @@ interface TaskEditDialogProps {
     description: string;
     status: TaskStatus;
     priority: "urgent" | "high" | "medium" | "low";
-    owner: string;
+    /** @deprecated 使用 assigned_to 代替 */
+    owner?: string;
+    /** 任务负责人 UUID */
+    assigned_to?: string;
     estimated_hours: number;
     due_date: string;
     doc_url: string;

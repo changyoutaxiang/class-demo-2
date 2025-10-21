@@ -351,13 +351,6 @@ export type Database = {
             foreignKeyName: "ai_generation_logs_created_project_id_fkey"
             columns: ["created_project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_generation_logs_created_project_id_fkey"
-            columns: ["created_project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -491,13 +484,6 @@ export type Database = {
             foreignKeyName: "attachments_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "attachments_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -542,13 +528,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "attachments_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -845,13 +824,6 @@ export type Database = {
             foreignKeyName: "notebook_tag_stats_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notebook_tag_stats_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -1128,13 +1100,6 @@ export type Database = {
             foreignKeyName: "notebooks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notebooks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -1172,13 +1137,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "notebooks_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "notebooks_template_id_fkey"
@@ -1250,13 +1208,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_baselines_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -1337,13 +1288,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_budgets_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -1487,13 +1431,6 @@ export type Database = {
             foreignKeyName: "project_members_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_members_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -1566,13 +1503,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_milestones_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -1675,13 +1605,6 @@ export type Database = {
             foreignKeyName: "project_risks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_risks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -1720,13 +1643,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_tags_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -1834,7 +1750,6 @@ export type Database = {
           name: string
           okr_key_results: Json
           okr_objective: string | null
-          owner: string | null
           priority: string | null
           progress_auto: number | null
           progress_percentage: number | null
@@ -1870,7 +1785,6 @@ export type Database = {
           name: string
           okr_key_results?: Json
           okr_objective?: string | null
-          owner?: string | null
           priority?: string | null
           progress_auto?: number | null
           progress_percentage?: number | null
@@ -1906,7 +1820,6 @@ export type Database = {
           name?: string
           okr_key_results?: Json
           okr_objective?: string | null
-          owner?: string | null
           priority?: string | null
           progress_auto?: number | null
           progress_percentage?: number | null
@@ -2158,13 +2071,6 @@ export type Database = {
             foreignKeyName: "resource_allocations_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "resource_allocations_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -2209,13 +2115,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "resource_allocations_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -2304,13 +2203,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "schedule_alerts_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -2417,6 +2309,7 @@ export type Database = {
       subtasks: {
         Row: {
           actual_cost: number | null
+          assigned_to: string | null
           budget: number | null
           created_at: string | null
           created_by: string | null
@@ -2425,7 +2318,6 @@ export type Database = {
           estimated_cost: number | null
           id: string
           name: string
-          owner: string | null
           position: number | null
           priority: string | null
           start_date: string | null
@@ -2436,6 +2328,7 @@ export type Database = {
         }
         Insert: {
           actual_cost?: number | null
+          assigned_to?: string | null
           budget?: number | null
           created_at?: string | null
           created_by?: string | null
@@ -2444,7 +2337,6 @@ export type Database = {
           estimated_cost?: number | null
           id?: string
           name: string
-          owner?: string | null
           position?: number | null
           priority?: string | null
           start_date?: string | null
@@ -2455,6 +2347,7 @@ export type Database = {
         }
         Update: {
           actual_cost?: number | null
+          assigned_to?: string | null
           budget?: number | null
           created_at?: string | null
           created_by?: string | null
@@ -2463,7 +2356,6 @@ export type Database = {
           estimated_cost?: number | null
           id?: string
           name?: string
-          owner?: string | null
           position?: number | null
           priority?: string | null
           start_date?: string | null
@@ -2473,6 +2365,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "subtasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "user_ai_usage_summary"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "subtasks_created_by_fkey"
             columns: ["created_by"]
@@ -2500,13 +2399,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "subtasks_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "subtasks_user_id_fkey"
@@ -2596,13 +2488,6 @@ export type Database = {
             referencedColumns: ["task_id"]
           },
           {
-            foreignKeyName: "task_assignees_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "task_assignees_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -2686,13 +2571,6 @@ export type Database = {
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
           },
-          {
-            foreignKeyName: "task_tags_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
-          },
         ]
       }
       tasks: {
@@ -2716,7 +2594,6 @@ export type Database = {
           id: string
           manual_urgency: boolean | null
           name: string
-          owner: string | null
           position: number | null
           priority: string | null
           project_id: string | null
@@ -2747,7 +2624,6 @@ export type Database = {
           id?: string
           manual_urgency?: boolean | null
           name: string
-          owner?: string | null
           position?: number | null
           priority?: string | null
           project_id?: string | null
@@ -2778,7 +2654,6 @@ export type Database = {
           id?: string
           manual_urgency?: boolean | null
           name?: string
-          owner?: string | null
           position?: number | null
           priority?: string | null
           project_id?: string | null
@@ -2816,13 +2691,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
             referencedColumns: ["id"]
           },
           {
@@ -2900,13 +2768,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "time_entries_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -3216,13 +3077,6 @@ export type Database = {
             foreignKeyName: "notebooks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notebooks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
           },
@@ -3260,13 +3114,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks_with_assignee"
             referencedColumns: ["task_id"]
-          },
-          {
-            foreignKeyName: "notebooks_task_id_fkey"
-            columns: ["task_id"]
-            isOneToOne: false
-            referencedRelation: "tasks_with_creator"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "notebooks_template_id_fkey"
@@ -3316,54 +3163,6 @@ export type Database = {
           total_projects: number | null
         }
         Relationships: []
-      }
-      projects_with_creator: {
-        Row: {
-          actual_end_date: string | null
-          budget: number | null
-          created_at: string | null
-          created_by: string | null
-          creator_email: string | null
-          creator_name: string | null
-          currency: string | null
-          description: string | null
-          doc_url: string | null
-          end_date: string | null
-          estimated_end_date: string | null
-          goals: string | null
-          id: string | null
-          name: string | null
-          owner: string | null
-          priority: string | null
-          progress_percentage: number | null
-          project_group_id: string | null
-          start_date: string | null
-          status: string | null
-          updated_at: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "projects_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "user_ai_usage_summary"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "projects_project_group_id_fkey"
-            columns: ["project_group_id"]
-            isOneToOne: false
-            referencedRelation: "project_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "projects_project_group_id_fkey"
-            columns: ["project_group_id"]
-            isOneToOne: false
-            referencedRelation: "v_project_stats"
-            referencedColumns: ["project_group_id"]
-          },
-        ]
       }
       recommendation_quality_dashboard: {
         Row: {
@@ -3437,76 +3236,6 @@ export type Database = {
           },
         ]
       }
-      tasks_with_creator: {
-        Row: {
-          actual_cost: number | null
-          actual_hours: number | null
-          budget: number | null
-          created_at: string | null
-          created_by: string | null
-          creator_email: string | null
-          creator_name: string | null
-          description: string | null
-          doc_url: string | null
-          due_date: string | null
-          end_date: string | null
-          estimated_cost: number | null
-          estimated_hours: number | null
-          id: string | null
-          name: string | null
-          owner: string | null
-          position: number | null
-          priority: string | null
-          project_id: string | null
-          start_date: string | null
-          status: string | null
-          updated_at: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tasks_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "user_ai_usage_summary"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_with_creator"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_project_statistics"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_task_stats"
-            referencedColumns: ["project_id"]
-          },
-        ]
-      }
       user_ai_usage_summary: {
         Row: {
           email: string | null
@@ -3569,29 +3298,6 @@ export type Database = {
           completed_projects: number | null
           date: string | null
           new_projects: number | null
-          user_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "projects_created_by_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_ai_usage_summary"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
-      v_resource_workload: {
-        Row: {
-          active_tasks: number | null
-          blocked_tasks: number | null
-          owner_name: string | null
-          project_count: number | null
-          time_utilization_rate: number | null
-          todo_tasks: number | null
-          total_actual_hours: number | null
-          total_estimated_hours: number | null
-          total_tasks: number | null
           user_id: string | null
         }
         Relationships: [

@@ -136,10 +136,15 @@ export const GET = withValidation(
           : null;
 
         // 构建 owner_profile 对象
-        const ownerProfile = ownerMember && ownerMember.users ? {
-          id: ownerMember.users.id,
-          name: ownerMember.users.raw_user_meta_data?.full_name || ownerMember.users.email,
-          avatar: ownerMember.users.raw_user_meta_data?.avatar_url || null
+        // Supabase 关联查询返回的 users 是数组，需要取第一个元素
+        const ownerUser = ownerMember && Array.isArray(ownerMember.users) && ownerMember.users.length > 0
+          ? ownerMember.users[0]
+          : null;
+
+        const ownerProfile = ownerUser ? {
+          id: ownerUser.id,
+          name: ownerUser.raw_user_meta_data?.full_name || ownerUser.email,
+          avatar: ownerUser.raw_user_meta_data?.avatar_url || null
         } : null;
 
         return {

@@ -33,7 +33,10 @@ export const taskService = {
     description?: string
     status?: TaskStatus
     priority?: Priority
+    /** @deprecated 使用 assigned_to 代替 */
     owner?: string
+    /** 任务负责人 UUID，关联 auth.users.id */
+    assigned_to?: string | null
     estimated_hours?: number
     start_date?: string
     due_date?: string

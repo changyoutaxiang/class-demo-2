@@ -110,7 +110,7 @@ export function PreviewPanel() {
     tasks.forEach((task, index) => {
       md += `### ${index + 1}. ${task.title}\n\n`;
       md += `${task.description}\n\n`;
-      if (task.assigned_to) md += `- **负责人**: ${task.assigned_to}\n`;
+      if (task.owner) md += `- **负责人**: ${task.owner}\n`;
       if (task.estimate) md += `- **预估工期**: ${task.estimate}\n`;
       if (task.dependencies && task.dependencies.length > 0) {
         md += `- **依赖**: ${task.dependencies.join(', ')}\n`;
