@@ -62,7 +62,7 @@ export const GET = withValidation(
           priority,
           start_date,
           due_date,
-          owner,
+          assigned_to,
           subtask_count,
           completed_subtask_count,
           total_time_minutes,
@@ -174,7 +174,7 @@ export const POST = withAuth(async (req, { user, supabase }) => {
         status: dbStatus,
         start_date,
         due_date,
-        owner: assigned_to,
+        assigned_to: assigned_to || null,  // 使用 assigned_to UUID 字段
         created_by: user?.id,
         user_id: user?.id,
         subtask_count: 0,

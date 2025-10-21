@@ -276,11 +276,12 @@ async function createTask(params: any, projectId: string | undefined, supabase: 
         description: params.description || '',
         status: 'todo',
         priority: params.priority || 'medium',
-        owner: params.owner || null,
+        assigned_to: params.assigned_to || params.owner || null, // 使用 assigned_to UUID,兼容旧的 owner 参数
         due_date: params.due_date || null,
         estimated_hours: 0,
         actual_hours: 0,
         user_id: userId, // P0 修复：添加 user_id
+        created_by: userId, // 添加 created_by
       } as any) // 临时保留：待 P1 类型定义完成后移除
       .select()
       .single();
