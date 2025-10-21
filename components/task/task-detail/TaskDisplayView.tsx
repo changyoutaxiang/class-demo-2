@@ -35,7 +35,8 @@ export const TaskDisplayView = memo(function TaskDisplayView({
           projectId={task.project_id || ''}
           assignedTo={task.assigned_to || task.user_id || undefined}
           onChange={(userId) => {
-            onQuickUpdate?.({ assigned_to: userId || null, user_id: userId || '' });
+            // 只更新 assigned_to，user_id 不应该被修改
+            onQuickUpdate?.({ assigned_to: userId || null });
           }}
         />
       </div>
