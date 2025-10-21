@@ -4,6 +4,7 @@
  * 职责:
  * - 根据编辑状态切换显示/编辑模式
  * - 协调TaskDisplayView和TaskFormView
+ * - TaskDisplayView 只读展示，TaskFormView 可编辑
  */
 
 'use client';
@@ -18,7 +19,6 @@ interface TaskInfoPanelProps {
   isEditing: boolean;
   formData?: TaskEditFormData | null;
   onFormChange?: (field: keyof TaskEditFormData, value: unknown) => void;
-  onQuickUpdate?: (updates: Partial<TaskEditFormData>) => void;
 }
 
 export const TaskInfoPanel = memo(function TaskInfoPanel({
@@ -26,7 +26,6 @@ export const TaskInfoPanel = memo(function TaskInfoPanel({
   isEditing,
   formData,
   onFormChange,
-  onQuickUpdate,
 }: TaskInfoPanelProps) {
   if (!task) return null;
 
@@ -41,7 +40,6 @@ export const TaskInfoPanel = memo(function TaskInfoPanel({
       ) : (
         <TaskDisplayView
           task={task}
-          onQuickUpdate={onQuickUpdate}
         />
       )}
     </div>

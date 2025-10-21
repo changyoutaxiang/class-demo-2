@@ -537,6 +537,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
           onFormDataChange={setFormData}
           onSubmit={handleEditTask}
           isSubmitting={isSubmitting}
+          projectId={selectedProject}
         />
 
         {/* 任务详情对话框 */}

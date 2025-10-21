@@ -37,6 +37,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { TaskStatus } from "@/types";
+import { SimpleAssigneeSelector } from "@/components/task/SimpleAssigneeSelector";
 
 interface TaskEditDialogProps {
   open: boolean;
@@ -46,8 +47,6 @@ interface TaskEditDialogProps {
     description: string;
     status: TaskStatus;
     priority: "urgent" | "high" | "medium" | "low";
-    /** @deprecated 使用 assigned_to 代替 */
-    owner?: string;
     /** 任务负责人 UUID */
     assigned_to?: string;
     estimated_hours: number;
@@ -59,6 +58,8 @@ interface TaskEditDialogProps {
   onFormDataChange: (updates: any) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  /** 项目 ID，用于获取项目成员列表 */
+  projectId: string;
 }
 
 export const TaskEditDialog = memo(function TaskEditDialog({
@@ -68,6 +69,7 @@ export const TaskEditDialog = memo(function TaskEditDialog({
   onFormDataChange,
   onSubmit,
   isSubmitting,
+  projectId,
 }: TaskEditDialogProps) {
   // 使用 useCallback 缓存表单更新函数，避免不必要的重渲染
   const updateFormData = useCallback((field: string, value: unknown) => {
@@ -143,12 +145,13 @@ export const TaskEditDialog = memo(function TaskEditDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-owner">负责人</Label>
-              <Input
-                id="edit-owner"
-                value={formData.owner}
-                onChange={(e) => updateFormData('owner', e.target.value)}
-                className="bg-[#0f172a] border-[#475569]"
+              <Label htmlFor="edit-assigned-to">负责人</Label>
+              <SimpleAssigneeSelector
+                projectId={projectId}
+                assignedTo={formData.assigned_to ?? undefined}
+                onChange={(userId) => {
+                  updateFormData('assigned_to', userId || null);
+                }}
               />
             </div>
           </div>

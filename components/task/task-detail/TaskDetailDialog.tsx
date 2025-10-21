@@ -193,7 +193,6 @@ export function TaskDetailDialog({
                 isEditing={isEditing}
                 formData={formData}
                 onFormChange={handleFormChange}
-                onQuickUpdate={quickUpdate}
               />
 
               {/* 子任务面板 */}
