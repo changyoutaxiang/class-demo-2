@@ -154,13 +154,13 @@ export function useTaskDetail({
 
     try {
       // 处理 UUID 字段：将空字符串转换为 null
+      // 注意：user_id 不包含在更新中，因为它是创建时设置的，不应修改
       const cleanFormData = {
         name: formData.name,
         description: formData.description,
         status: formData.status,
         priority: formData.priority,
         assigned_to: formData.assigned_to === '' ? null : formData.assigned_to,
-        user_id: formData.user_id === '' ? null : formData.user_id,
         start_date: formData.start_date,
         due_date: formData.due_date,
         estimated_hours: formData.estimated_hours,

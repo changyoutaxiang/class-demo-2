@@ -110,7 +110,8 @@ export async function PUT(
     delete updateData.time_entries;
 
     // 将 UUID 字段的空字符串转换为 null，避免数据库错误
-    const uuidFields = ['assigned_to', 'created_by', 'user_id', 'project_id'];
+    // 注意：user_id 不在此列表中，因为它在创建时设置，不应在更新时修改
+    const uuidFields = ['assigned_to', 'created_by', 'project_id'];
     uuidFields.forEach(field => {
       if (updateData[field] === '') {
         updateData[field] = null;
