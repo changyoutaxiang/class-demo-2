@@ -1,5 +1,21 @@
+/**
+ * TaskEditDialog - 看板快速编辑对话框
+ *
+ * 使用场景:
+ * - 看板视图中的快速任务编辑
+ * - 只关注核心字段（名称、描述、状态、优先级、负责人、日期、成本）
+ * - 轻量级、快速响应的编辑体验
+ *
+ * 与 TaskDetailDialog 的区别:
+ * - TaskDetailDialog: 完整的任务详情查看+编辑，包含子任务、笔记本等扩展功能
+ * - TaskEditDialog: 快速编辑核心信息，无子任务和笔记本管理
+ *
+ * @see components/task/task-detail/TaskDetailDialog.tsx - 完整任务详情对话框
+ */
+
 "use client";
 
+import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,7 +61,7 @@ interface TaskEditDialogProps {
   isSubmitting: boolean;
 }
 
-export function TaskEditDialog({
+export const TaskEditDialog = memo(function TaskEditDialog({
   open,
   onOpenChange,
   formData,
@@ -53,9 +69,10 @@ export function TaskEditDialog({
   onSubmit,
   isSubmitting,
 }: TaskEditDialogProps) {
-  const updateFormData = (field: string, value: unknown) => {
+  // 使用 useCallback 缓存表单更新函数，避免不必要的重渲染
+  const updateFormData = useCallback((field: string, value: unknown) => {
     onFormDataChange({ ...formData, [field]: value });
-  };
+  }, [formData, onFormDataChange]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -201,4 +218,4 @@ export function TaskEditDialog({
       </DialogContent>
     </Dialog>
   );
-}
+});

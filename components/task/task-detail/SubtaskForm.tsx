@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,7 +41,7 @@ const statusOptions: Array<{ value: SubtaskStatus; label: string }> = [
   { value: 'pending', label: '挂起' },
 ];
 
-export function SubtaskForm({
+export const SubtaskForm = memo(function SubtaskForm({
   subtask,
   taskId,
   onSubmit,
@@ -74,7 +74,8 @@ export function SubtaskForm({
     }
   }, [subtask]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // 使用 useCallback 缓存事件处理函数
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
 
     // 基本验证
@@ -84,14 +85,14 @@ export function SubtaskForm({
     }
 
     onSubmit(formData);
-  };
+  }, [formData, onSubmit]);
 
-  const handleChange = (field: keyof SubtaskEditFormData, value: unknown) => {
+  const handleChange = useCallback((field: keyof SubtaskEditFormData, value: unknown) => {
     setFormData((prev) => ({
       ...prev,
       [field]: value,
     }));
-  };
+  }, []);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -238,4 +239,4 @@ export function SubtaskForm({
       </div>
     </form>
   );
-}
+});
