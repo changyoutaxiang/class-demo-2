@@ -75,7 +75,10 @@ BEGIN
   DROP VIEW IF EXISTS tasks_with_creator CASCADE;
   DROP VIEW IF EXISTS v_resource_workload CASCADE;
 
-  RAISE NOTICE '✅ 已删除依赖视图: tasks_with_creator, v_resource_workload';
+  -- 2. 删除依赖 projects.owner 的视图
+  DROP VIEW IF EXISTS projects_with_creator CASCADE;
+
+  RAISE NOTICE '✅ 已删除依赖视图: tasks_with_creator, v_resource_workload, projects_with_creator';
 END $$;
 
 -- ===========================================
