@@ -292,22 +292,9 @@ export async function createProject(project: {
       throw projectError
     }
 
-    // 创建项目所有者记录到 project_members 表
-    const { error: memberError } = await (supabase
-      .from('project_members') as any)
-      .insert({
-        project_id: projectData.id,
-        user_id: user.id,
-        role: 'owner',
-        joined_at: new Date().toISOString(),
-      })
-
-    if (memberError) {
-      console.error('创建项目成员失败:', memberError.message)
-      // 如果创建成员失败，删除已创建的项目（回滚）
-      await supabase.from('projects').delete().eq('id', projectData.id)
-      throw new Error('创建项目所有者失败: ' + memberError.message)
-    }
+    // ✅ 项目所有者由数据库触发器 ensure_project_has_owner() 自动创建
+    // 触发器会在项目创建时自动将 created_by 用户设为 owner
+    // 因此无需在应用层手动插入 project_members 记录
 
     // 如果有预算信息，创建项目预算记录
     const budgetValue = parseBudgetValue(project.budget)

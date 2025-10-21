@@ -233,15 +233,10 @@ export const POST = withAuth(async (req, { user, supabase }) => {
 
     const projectData = data as any;
 
-    // 自动添加创建者为项目 owner 成员
-    await supabase
-      .from("project_members")
-      .insert({
-        project_id: projectData.id,
-        user_id: user!.id,
-        role: 'owner',
-        joined_at: new Date().toISOString()
-      });
+    // ✅ 项目所有者由数据库触发器 ensure_project_has_owner() 自动创建
+    // 触发器会在项目创建时自动将 created_by 用户设为 owner
+    // 因此无需在应用层手动插入 project_members 记录
+    // 手动插入会违反"每个项目只能有一个 owner"的约束
 
     // 如果有预算数据，创建 project_budgets 记录
     if (budget !== undefined || actual_cost !== undefined) {
