@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { TaskStatus } from "@/types";
+import { SimpleAssigneeSelector } from "@/components/task/SimpleAssigneeSelector";
 
 interface TaskCreateDialogProps {
   open: boolean;
@@ -30,10 +31,8 @@ interface TaskCreateDialogProps {
     description: string;
     status: TaskStatus;
     priority: "urgent" | "high" | "medium" | "low";
-    /** @deprecated 使用 assigned_to 代替 */
-    owner?: string;
-    /** 任务负责人 UUID */
-    assigned_to?: string;
+    /** 任务负责人 UUID，null 表示未分配 */
+    assigned_to: string | null;
     estimated_hours: number;
     due_date: string;
     doc_url: string;
@@ -43,6 +42,8 @@ interface TaskCreateDialogProps {
   onFormDataChange: (updates: any) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  /** 项目 ID，用于获取项目成员列表 */
+  projectId: string;
 }
 
 export function TaskCreateDialog({
@@ -52,6 +53,7 @@ export function TaskCreateDialog({
   onFormDataChange,
   onSubmit,
   isSubmitting,
+  projectId,
 }: TaskCreateDialogProps) {
   const updateFormData = (field: string, value: unknown) => {
     onFormDataChange({ ...formData, [field]: value });
@@ -128,13 +130,13 @@ export function TaskCreateDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="owner">负责人</Label>
-              <Input
-                id="owner"
-                value={formData.owner}
-                onChange={(e) => updateFormData('owner', e.target.value)}
-                className="bg-[#0f172a] border-[#475569]"
-                placeholder="任务负责人"
+              <Label htmlFor="assigned-to">负责人</Label>
+              <SimpleAssigneeSelector
+                projectId={projectId}
+                assignedTo={formData.assigned_to ?? undefined}
+                onChange={(userId) => {
+                  updateFormData('assigned_to', userId || null);
+                }}
               />
             </div>
           </div>

@@ -66,12 +66,23 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
 
   // 表单数据状态
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    description: string;
+    status: TaskStatus;
+    priority: "urgent" | "high" | "medium" | "low";
+    assigned_to: string | null;
+    estimated_hours: number;
+    due_date: string;
+    doc_url: string;
+    estimated_cost: string;
+    actual_cost: string;
+  }>({
     name: "",
     description: "",
     status: "todo" as TaskStatus,
-    priority: "medium" as "urgent" | "high" | "medium" | "low",
-    assigned_to: "",
+    priority: "medium",
+    assigned_to: null,
     estimated_hours: 0,
     due_date: "",
     doc_url: "",
@@ -360,7 +371,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         description: formData.description,
         status: formData.status,
         priority: formData.priority,
-        assigned_to: formData.assigned_to,
+        assigned_to: formData.assigned_to || null,
         estimated_hours: formData.estimated_hours || undefined,
         due_date: formData.due_date || undefined,
         doc_url: formData.doc_url || undefined,
@@ -415,7 +426,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       description: "",
       status: "todo",
       priority: "medium",
-      assigned_to: "",
+      assigned_to: null,
       estimated_hours: 0,
       due_date: "",
       doc_url: "",
@@ -432,7 +443,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       description: task.description || "",
       status: task.status,
       priority: task.priority,
-      assigned_to: task.assigned_to || "",
+      assigned_to: task.assigned_to || null,
       estimated_hours: task.estimated_hours || 0,
       due_date: task.due_date || "",
       doc_url: task.doc_url || "",
@@ -527,6 +538,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
           onFormDataChange={setFormData}
           onSubmit={handleCreateTask}
           isSubmitting={isSubmitting}
+          projectId={selectedProject}
         />
 
         {/* 编辑任务对话框 */}

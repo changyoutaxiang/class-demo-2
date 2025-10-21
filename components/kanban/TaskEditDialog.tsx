@@ -47,8 +47,8 @@ interface TaskEditDialogProps {
     description: string;
     status: TaskStatus;
     priority: "urgent" | "high" | "medium" | "low";
-    /** 任务负责人 UUID */
-    assigned_to?: string;
+    /** 任务负责人 UUID，null 表示未分配 */
+    assigned_to: string | null;
     estimated_hours: number;
     due_date: string;
     doc_url: string;
