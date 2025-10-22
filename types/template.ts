@@ -24,15 +24,8 @@ export interface TaskTemplate {
   description?: string;
   status: 'planning' | 'todo' | 'in_progress';
   estimatedHours?: number;
-  subtasks: SubtaskTemplate[];
   dependencies?: string[];
   tags?: string[];
-}
-
-export interface SubtaskTemplate {
-  title: string;
-  description?: string;
-  estimatedHours?: number;
 }
 
 // 记事本模板相关类型

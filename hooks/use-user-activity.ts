@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { useCollaborationStore } from '@/store/collaboration-store'
 
 interface UseUserActivityOptions {
-  resourceType: 'task' | 'project' | 'subtask'
+  resourceType: 'task' | 'project'
   resourceId: string
   activityType?: 'viewing' | 'editing' | 'creating'
   debounceMs?: number
@@ -118,7 +118,7 @@ export function useUserActivity({
 }
 
 // 专门用于编辑状态的Hook
-export function useEditingActivity(resourceType: 'task' | 'project' | 'subtask', resourceId: string) {
+export function useEditingActivity(resourceType: 'task' | 'project', resourceId: string) {
   const activity = useUserActivity({
     resourceType,
     resourceId,
@@ -142,7 +142,7 @@ export function useEditingActivity(resourceType: 'task' | 'project' | 'subtask',
 }
 
 // 用于表单或对话框的编辑追踪
-export function useFormActivity(resourceType: 'task' | 'project' | 'subtask', resourceId: string) {
+export function useFormActivity(resourceType: 'task' | 'project', resourceId: string) {
   const { reportActivity, clearActivity } = useCollaborationStore()
 
   const startForm = useCallback(() => {

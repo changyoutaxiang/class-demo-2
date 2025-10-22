@@ -63,8 +63,6 @@ export const GET = withValidation(
           start_date,
           due_date,
           assigned_to,
-          subtask_count,
-          completed_subtask_count,
           total_time_minutes,
           created_at,
           updated_at,
@@ -102,10 +100,7 @@ export const GET = withValidation(
       // 映射为前端期望的格式（使用数据库预计算的统计数据）
       const enrichedTasks = data?.map(task => ({
         ...task,
-        subtaskCount: task.subtask_count || 0,
-        completedSubtasks: task.completed_subtask_count || 0,
         totalTimeMinutes: task.total_time_minutes || 0,
-        hasBlockedSubtasks: false, // TODO: 如需要可添加字段
       }));
 
       const result = {
@@ -177,8 +172,6 @@ export const POST = withAuth(async (req, { user, supabase }) => {
         assigned_to: assigned_to === '' ? null : (assigned_to || null),  // 将空字符串转换为 null
         created_by: user?.id,
         user_id: user?.id,
-        subtask_count: 0,
-        completed_subtask_count: 0,
         total_time_minutes: 0
       })
       .select()

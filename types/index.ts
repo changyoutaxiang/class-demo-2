@@ -35,8 +35,6 @@ export type Task = Tables<'tasks'> & {
   baseline_progress?: number
   // 成本偏差（实际 - 预估）
   cost_variance?: number
-  // 子任务关联（可选，用于级联查询）
-  subtasks?: Subtask[]
   // 任务类型标识
   type?: TaskType
   // 任务负责人（单一负责人）
@@ -45,11 +43,10 @@ export type Task = Tables<'tasks'> & {
 
 // ✅ 任务（带UI字段映射）- 用于组件显示
 // 将数据库的 name/owner 映射为 UI 的 title/assignee，并添加计算字段
-export interface TaskWithFields extends Omit<Task, 'name' | 'owner' | 'subtasks'> {
+export interface TaskWithFields extends Omit<Task, 'name' | 'owner'> {
   title: string                    // 映射自 name
   assignee: string                 // 映射自 owner
   progress: number                 // 计算字段：任务完成进度
-  subtasks?: SubtaskWithFields[]   // 子任务也使用映射类型
 }
 
 // ✅ 项目组：直接使用数据库类型
@@ -132,20 +129,6 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   }>
 }
 
-// ✅ 子任务：直接使用数据库类型，扩展额外字段
-export type Subtask = Tables<'subtasks'> & {
-  // 依赖关系（可选，用于级联查询）
-  dependencies?: SubtaskDependency[]
-}
-
-// ✅ 子任务（带UI字段映射）- 用于组件显示
-// 将数据库的 name/owner 映射为 UI 的 title/assignee
-export interface SubtaskWithFields extends Omit<Subtask, 'name' | 'owner'> {
-  title: string      // 映射自 name
-  assignee: string   // 映射自 owner
-  dependencies?: SubtaskDependency[]
-}
-
 // ✅ 标签：直接使用数据库类型
 export type Tag = Tables<'tags'>
 
@@ -158,10 +141,6 @@ export type Attachment = Tables<'attachments'>
 // ============================================
 // 以下接口保持不变（用于向后兼容或扩展字段）
 // ============================================
-
-// 子任务依赖
-export type SubtaskDependency = Tables<'subtask_dependencies'>
-
 
 // 看板列配置
 export interface KanbanColumn {
@@ -180,7 +159,7 @@ export interface GanttTask {
   progress?: number
   dependencies?: string[]
   project?: string
-  type?: 'project' | 'task' | 'subtask'
+  type?: 'project' | 'task'
 }
 
 // 项目预算
@@ -221,19 +200,11 @@ export interface ProjectRisk {
 }
 
 // AI相关类型定义
-export interface AIDecomposedSubtask {
-  name: string
-  description?: string
-  priority?: Priority
-  estimated_hours?: number
-}
-
 export interface AIDecomposedTask {
   name: string
   description?: string
   priority?: Priority
   estimated_hours?: number
-  subtasks?: AIDecomposedSubtask[]
 }
 
 export interface AIDecompositionResult {

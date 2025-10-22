@@ -84,7 +84,7 @@ export interface QASession {
 // 知识源
 export interface QASource {
   id: string;
-  source_type: 'project' | 'task' | 'subtask' | 'notebook';
+  source_type: 'project' | 'task' | 'notebook';
   source_id: string;
   title: string;
 }
@@ -92,7 +92,7 @@ export interface QASource {
 // 知识库条目
 export interface KnowledgeBase {
   id: string;
-  source_type: 'project' | 'task' | 'subtask' | 'notebook';
+  source_type: 'project' | 'task' | 'notebook';
   source_id: string;
   title: string;
   content: string;
@@ -106,7 +106,7 @@ export interface KnowledgeBase {
 export interface SmartSuggestion {
   id: string;
   suggestion_type: 'optimization' | 'risk_alert' | 'resource_reallocation' | 'timeline_adjustment';
-  target_type: 'project' | 'task' | 'subtask';
+  target_type: 'project' | 'task';
   target_id: string;
   suggestion_title: string;
   suggestion_content: string;
@@ -156,16 +156,7 @@ export interface TaskStructure {
   description?: string;
   estimated_hours: number;
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  subtasks?: SubtaskStructure[];
   dependencies?: string[];
-}
-
-// 子任务结构
-export interface SubtaskStructure {
-  name: string;
-  description?: string;
-  estimated_hours: number;
-  priority: 'low' | 'medium' | 'high' | 'urgent';
 }
 
 // 记事本语义索引
@@ -395,7 +386,6 @@ export interface RiskResponsePlan {
 export interface ThreePointEstimate {
   id: string;
   task_id: string;
-  subtask_id?: string;
   optimistic: number;     // 乐观估算 (O)
   most_likely: number;    // 最可能估算 (M)
   pessimistic: number;    // 悲观估算 (P)

@@ -116,15 +116,9 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
   const priorityConfig = getPriorityConfig(task.priority);
   const urgencyLabel = getUrgencyLabel(task.due_date, currentTimezone);
 
-  // 判断是否有子任务和预算
-  const hasSubtasks = task.subtask_count && task.subtask_count > 0;
+  // 判断是否有预算
   const hasBudget = task.estimated_cost || task.actual_cost;
-  const hasBottomSection = hasSubtasks || hasBudget;
-
-  // 子任务进度计算
-  const subtaskProgress = hasSubtasks
-    ? ((task.completed_subtasks || 0) / task.subtask_count!) * 100
-    : 0;
+  const hasBottomSection = hasBudget;
 
   /**
    * 处理卡片点击
@@ -312,33 +306,6 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
         {hasBottomSection && (
           <div className="border-t border-gray-700/50 mt-2 pt-2 space-y-2">
             {/* 子任务进度 */}
-            {hasSubtasks && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  {variant === 'matrix' ? (
-                    // 矩阵模式：紧凑格式
-                    <span className="text-gray-300">
-                      {task.completed_subtasks || 0}/{task.subtask_count}
-                    </span>
-                  ) : (
-                    // 看板模式：详细格式
-                    <>
-                      <span className="text-gray-400">子任务</span>
-                      <span className="text-gray-300">
-                        {task.completed_subtasks || 0}/{task.subtask_count} ({Math.round(subtaskProgress)}%)
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div className="h-1 bg-gray-900 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-blue-500 transition-all"
-                    style={{ width: `${subtaskProgress}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
             {/* 预算信息 */}
             {hasBudget && (
               <div className="text-xs">
@@ -407,8 +374,6 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
     prevProps.task.project.name === nextProps.task.project.name &&
     prevProps.task.project.groupName === nextProps.task.project.groupName &&
     prevProps.task.project.color === nextProps.task.project.color &&
-    prevProps.task.subtask_count === nextProps.task.subtask_count &&
-    prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
     prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
     prevProps.task.actual_cost === nextProps.task.actual_cost &&
     prevProps.variant === nextProps.variant &&

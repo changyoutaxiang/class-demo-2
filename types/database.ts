@@ -58,37 +58,6 @@ export interface Task {
   updated_at: string;
 }
 
-// 子任务
-export interface Subtask {
-  id: string;
-  task_id: string;
-  name: string;
-  description?: string;
-  status: 'planning' | 'todo' | 'in_progress' | 'done';
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  /** @deprecated 已废弃！已迁移到 assigned_to (UUID) 字段，关联 auth.users 表 */
-  owner?: string;
-  /** 子任务负责人 UUID，关联 auth.users.id，必须是项目成员（通过父任务获取项目） */
-  assigned_to?: string | null;
-  estimated_hours: number;
-  actual_hours: number;
-  budget?: number;
-  start_date?: string;
-  due_date?: string;
-  position: number;
-  created_at: string;
-  updated_at: string;
-}
-
-// 子任务依赖
-export interface SubtaskDependency {
-  id: string;
-  predecessor_id: string;
-  successor_id: string;
-  dependency_type: 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish';
-  created_at: string;
-}
-
 // 标签
 export interface Tag {
   id: string;
@@ -101,7 +70,6 @@ export interface Tag {
 export interface TimeEntry {
   id: string;
   task_id?: string;
-  subtask_id?: string;
   start_time: string;
   end_time?: string;
   duration_minutes?: number;
@@ -114,7 +82,6 @@ export interface Attachment {
   id: string;
   project_id?: string;
   task_id?: string;
-  subtask_id?: string;
   filename: string;
   file_path: string;
   file_size?: number;

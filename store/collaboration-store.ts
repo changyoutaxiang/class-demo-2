@@ -6,7 +6,7 @@ export interface UserActivity {
   user_id: string
   user_name: string
   user_email: string
-  resource_type: 'task' | 'project' | 'subtask'
+  resource_type: 'task' | 'project'
   resource_id: string
   activity_type: 'viewing' | 'editing' | 'creating'
   last_seen: string

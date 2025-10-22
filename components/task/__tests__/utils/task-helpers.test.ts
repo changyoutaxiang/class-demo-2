@@ -18,12 +18,11 @@ import {
   getStatusColor,
   isTaskOverdue,
   getTaskRemainingDays,
-  calculateSubtaskStats,
   formatRelativeDate,
   formatHours,
   TASK_STATUS_OPTIONS,
 } from '../../utils/task-helpers';
-import type { Task, TaskStatus, Subtask } from '../../types';
+import type { Task, TaskStatus } from '../../types';
 
 describe('task-helpers', () => {
   describe('getStatusName', () => {
@@ -167,77 +166,6 @@ describe('task-helpers', () => {
       const result = getTaskRemainingDays(task);
       expect(result).toBeGreaterThanOrEqual(-1);
       expect(result).toBeLessThanOrEqual(1);
-    });
-  });
-
-  describe('calculateSubtaskStats', () => {
-    it('应该正确计算空子任务列表的统计', () => {
-      const stats = calculateSubtaskStats([]);
-
-      expect(stats).toEqual({
-        total: 0,
-        completed: 0,
-        in_progress: 0,
-        todo: 0,
-        completion_rate: 0,
-      });
-    });
-
-    it('应该正确计算子任务统计信息', () => {
-      const subtasks = [
-        { id: '1', status: 'done' },
-        { id: '2', status: 'done' },
-        { id: '3', status: 'in_progress' },
-        { id: '4', status: 'todo' },
-        { id: '5', status: 'todo' },
-      ] as Subtask[];
-
-      const stats = calculateSubtaskStats(subtasks);
-
-      expect(stats).toEqual({
-        total: 5,
-        completed: 2,
-        in_progress: 1,
-        todo: 2,
-        completion_rate: 40, // 2/5 = 40%
-      });
-    });
-
-    it('应该正确计算完成率(百分比)', () => {
-      const subtasks = [
-        { id: '1', status: 'done' },
-        { id: '2', status: 'done' },
-        { id: '3', status: 'done' },
-        { id: '4', status: 'todo' },
-      ] as Subtask[];
-
-      const stats = calculateSubtaskStats(subtasks);
-
-      expect(stats.completion_rate).toBe(75); // 3/4 = 75%
-    });
-
-    it('全部完成时完成率应该是 100%', () => {
-      const subtasks = [
-        { id: '1', status: 'done' },
-        { id: '2', status: 'done' },
-      ] as Subtask[];
-
-      const stats = calculateSubtaskStats(subtasks);
-
-      expect(stats.completion_rate).toBe(100);
-    });
-
-    it('完成率应该向下取整', () => {
-      const subtasks = [
-        { id: '1', status: 'done' },
-        { id: '2', status: 'todo' },
-        { id: '3', status: 'todo' },
-      ] as Subtask[];
-
-      const stats = calculateSubtaskStats(subtasks);
-
-      // 1/3 = 33.333... 应该四舍五入为 33
-      expect(stats.completion_rate).toBe(33);
     });
   });
 

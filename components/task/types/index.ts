@@ -16,13 +16,3 @@ export type {
   TaskSortOrder,
   TaskSortOptions,
 } from './task.types';
-
-// Subtask 相关类型
-export type {
-  Subtask,
-  SubtaskStatus,
-  SubtaskEditFormData,
-  SubtaskCreateFormData,
-  SubtaskListItemData,
-  SubtaskStats,
-} from './subtask.types';

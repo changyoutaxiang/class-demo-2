@@ -9,7 +9,7 @@ interface TimeEstimateStore {
   selectedEstimate: ThreePointEstimate | null;
 
   // Actions
-  fetchEstimates: (taskId?: string, subtaskId?: string) => Promise<void>;
+  fetchEstimates: (taskId?: string) => Promise<void>;
   createEstimate: (estimate: Partial<ThreePointEstimate>) => Promise<ThreePointEstimate>;
   updateEstimate: (id: string, estimate: Partial<ThreePointEstimate>) => Promise<void>;
   deleteEstimate: (id: string) => Promise<void>;
@@ -28,12 +28,11 @@ export const useTimeEstimateStore = create<TimeEstimateStore>((set, get) => ({
   error: null,
   selectedEstimate: null,
 
-  fetchEstimates: async (taskId?: string, subtaskId?: string) => {
+  fetchEstimates: async (taskId?: string) => {
     set({ isLoading: true, error: null });
     try {
       const params = new URLSearchParams();
       if (taskId && taskId !== 'all') params.append('task_id', taskId);
-      if (subtaskId && subtaskId !== 'all') params.append('subtask_id', subtaskId);
 
       const url = `/api/time-estimates${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await fetch(url);

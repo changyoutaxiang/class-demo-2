@@ -12,7 +12,6 @@ type TaskWithRelations = Tables<'tasks'> & {
     name: string
     // ✅ 移除不存在的 color 字段
   } | null
-  subtasks?: Tables<'subtasks'>[]
 }
 
 // 预取策略
@@ -59,10 +58,7 @@ export const prefetchStrategies = {
         queryFn: async () => {
           const { data } = await supabase
             .from('tasks')
-            .select(`
-              *,
-              subtasks (*)
-            `)
+            .select('*')
             .eq('project_id', projectId)
             .order('display_order');
           return data || [];
@@ -103,8 +99,7 @@ export const prefetchStrategies = {
             project:projects!inner (
               id,
               name
-            ),
-            subtasks (*)
+            )
           `);
 
         if (projectId) {
@@ -149,10 +144,6 @@ export const prefetchStrategies = {
               id,
               name,
               color
-            ),
-            subtasks (
-              *,
-              dependencies:subtask_dependencies (*)
             )
           `);
 

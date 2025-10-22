@@ -75,8 +75,6 @@ export interface TaskCardData {
 
   // 进度信息
   progress?: number;
-  subtask_count?: number;
-  completed_subtasks?: number;
 
   // 预算信息
   estimated_cost?: number | null;

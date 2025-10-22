@@ -26,8 +26,6 @@ interface KanbanCardProps {
     assignee?: string;  // 兼容旧代码（显示名称）
     due_date?: string | null;  // ✅ 允许 null
     description?: string | null;  // ✅ 允许 null
-    subtask_count?: number | null;  // ✅ 修复: 允许 null (与数据库类型一致)
-    completed_subtasks?: number | null;  // ✅ 修复: 允许 null
     blocked_reason?: string | null;  // ✅ 修复: 允许 null
     estimated_cost?: number | null;  // ✅ 预估成本，允许 null
     actual_cost?: number | null;     // ✅ 实际成本，允许 null
@@ -249,25 +247,6 @@ export const KanbanCard = memo(function KanbanCard({
             )}
           </div>
 
-          {/* 子任务进度 */}
-          {task.subtask_count && task.subtask_count > 0 && (
-            <div className="pt-1">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-gray-400">子任务</span>
-                <span className="text-gray-300">
-                  {task.completed_subtasks ?? 0}/{task.subtask_count}
-                </span>
-              </div>
-              <div className="h-1 bg-[#1e293b] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#3b82f6] transition-all"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, ((task.completed_subtasks ?? 0) / task.subtask_count) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-          )}
 
           {/* 阻塞原因 */}
           {task.blocked_reason && (
@@ -293,8 +272,6 @@ export const KanbanCard = memo(function KanbanCard({
     prevProps.task.due_date === nextProps.task.due_date &&
     prevProps.task.description === nextProps.task.description &&
     prevProps.task.project === nextProps.task.project &&
-    prevProps.task.subtask_count === nextProps.task.subtask_count &&
-    prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
     prevProps.task.blocked_reason === nextProps.task.blocked_reason &&
     prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
     prevProps.task.actual_cost === nextProps.task.actual_cost &&

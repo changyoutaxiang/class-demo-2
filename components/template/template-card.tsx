@@ -33,10 +33,6 @@ export function TemplateCard({ template, onUse, onEdit, onDelete }: TemplateCard
   const Icon = categoryIcons[template.category];
   const totalHours = template.structure.defaultSettings.estimatedHours;
   const taskCount = template.structure.tasks.length;
-  const subtaskCount = template.structure.tasks.reduce(
-    (acc, task) => acc + task.subtasks.length,
-    0
-  );
 
   return (
     <Card className="hover:shadow-lg transition-shadow">
@@ -57,10 +53,6 @@ export function TemplateCard({ template, onUse, onEdit, onDelete }: TemplateCard
             <div className="flex items-center gap-1">
               <FileText className="w-4 h-4" />
               <span>{taskCount} 任务</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <FileText className="w-4 h-4" />
-              <span>{subtaskCount} 子任务</span>
             </div>
           </div>
 

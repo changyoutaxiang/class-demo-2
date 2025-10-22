@@ -184,11 +184,6 @@ async function batchDelete(taskIds: string[]) {
   }
 
   await supabase
-    .from("subtasks")
-    .delete()
-    .in("task_id", taskIds);
-
-  await supabase
     .from("task_tags")
     .delete()
     .in("task_id", taskIds);

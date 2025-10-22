@@ -107,7 +107,6 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         .from('tasks') as any)
         .select(`
           *,
-          subtasks(id, name, status),
           tags(*),
           attachments(id, filename),
           time_entries(duration_minutes)
@@ -159,10 +158,6 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         .select(`
           *,
           project:projects(id, name),
-          subtasks(
-            *,
-            dependencies:subtask_dependencies!subtask_id(*)
-          ),
           tags(*),
           attachments(*),
           time_entries(*)

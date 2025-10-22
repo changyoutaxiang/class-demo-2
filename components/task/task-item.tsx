@@ -17,14 +17,12 @@ import {
   MoreVertical,
   Edit,
   BookOpen,
-  Plus,
   Trash2,
 } from "lucide-react";
 import { TimeTracker } from "@/components/time/time-tracker";
 import { TimeStats } from "@/components/time/time-stats";
-import SubtaskItem from "./subtask-item";
 import { toast } from "sonner";
-import { TaskWithFields, SubtaskWithFields } from "@/types";
+import { TaskWithFields } from "@/types";
 import { UserDisplay } from "@/components/members/UserSelector";
 
 interface TaskItemProps {
@@ -33,7 +31,6 @@ interface TaskItemProps {
   onToggleExpand: (taskId: string) => void;
   onEdit: (task: TaskWithFields) => void;
   onDelete: (taskId: string) => void;
-  onCreateSubtask: (taskId: string) => void;
   onNavigateToNotebook: (taskId: string) => void;
   onRefresh: () => void;
   // 将所有辅助函数合并为一个对象，避免每次渲染创建新引用
@@ -43,11 +40,6 @@ interface TaskItemProps {
     getStatusName: (status: string | null) => string;  // ✅ 接受 null
     getPriorityColor: (priority: string | null) => string;  // ✅ 接受 null
   };
-  // 子任务操作
-  onEditSubtask: (subtask: SubtaskWithFields) => void;
-  onDeleteSubtask: (subtaskId: string) => void;
-  onPromoteSubtask: (subtaskId: string) => void;
-  onManageSubtaskDependencies: (subtask: SubtaskWithFields, taskSubtasks: SubtaskWithFields[]) => void;
 }
 
 const TaskItem = React.memo<TaskItemProps>(({
@@ -56,14 +48,9 @@ const TaskItem = React.memo<TaskItemProps>(({
   onToggleExpand,
   onEdit,
   onDelete,
-  onCreateSubtask,
   onNavigateToNotebook,
   onRefresh,
   helpers,
-  onEditSubtask,
-  onDeleteSubtask,
-  onPromoteSubtask,
-  onManageSubtaskDependencies,
 }) => {
   return (
     <div className="border border-[#475569] rounded-lg overflow-hidden">
@@ -105,9 +92,6 @@ const TaskItem = React.memo<TaskItemProps>(({
               <span className="text-sm text-gray-400">未分配</span>
             )}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-400">
-                {task.subtasks?.length || 0} 子任务
-              </span>
               <div className="w-20">
                 <div className="h-2 bg-[#1e293b] rounded-full overflow-hidden">
                   <div
@@ -140,13 +124,6 @@ const TaskItem = React.memo<TaskItemProps>(({
                   任务记事本
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => onCreateSubtask(task.id)}
-                  className="text-white hover:bg-[#475569]"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  添加子任务
-                </DropdownMenuItem>
-                <DropdownMenuItem
                   onClick={() => onDelete(task.id)}
                   className="text-red-400 hover:bg-[#475569]"
                 >
@@ -166,7 +143,7 @@ const TaskItem = React.memo<TaskItemProps>(({
       {isExpanded && (
         <div className="border-t border-[#475569] bg-[#0f172a]/50">
           {/* 时间跟踪区域 */}
-          <div className="p-4 border-b border-[#475569]/50">
+          <div className="p-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <TimeTracker
                 taskId={task.id}
@@ -179,25 +156,6 @@ const TaskItem = React.memo<TaskItemProps>(({
               <TimeStats taskId={task.id} />
             </div>
           </div>
-
-          {/* 子任务列表 */}
-          {task.subtasks && task.subtasks.length > 0 && (
-            <div>
-              {task.subtasks.map((subtask: any) => (
-                <SubtaskItem
-                  key={subtask.id}
-                  subtask={subtask}
-                  helpers={helpers}
-                  onEdit={onEditSubtask}
-                  onDelete={onDeleteSubtask}
-                  onPromote={onPromoteSubtask}
-                  onManageDependencies={(subtask) =>
-                    onManageSubtaskDependencies(subtask, task.subtasks || [])
-                  }
-                />
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>

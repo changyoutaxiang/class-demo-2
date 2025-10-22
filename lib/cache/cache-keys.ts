@@ -19,14 +19,6 @@ export const cacheKeys = {
     detail: (id: string) => [...cacheKeys.tasks.details(), id] as const,
   },
 
-  // 子任务相关
-  subtasks: {
-    all: ['subtasks'] as const,
-    lists: () => [...cacheKeys.subtasks.all, 'list'] as const,
-    list: (taskId: string) => [...cacheKeys.subtasks.lists(), { taskId }] as const,
-    dependencies: (subtaskId: string) => [...cacheKeys.subtasks.all, 'dependencies', subtaskId] as const,
-  },
-
   // 看板相关
   kanban: {
     all: ['kanban'] as const,
@@ -115,7 +107,6 @@ export const invalidateCache = {
   task: (id: string, projectId: string) => [
     cacheKeys.tasks.detail(id),
     cacheKeys.tasks.list(projectId),
-    cacheKeys.subtasks.list(id),
     cacheKeys.kanban.data(projectId),
     cacheKeys.gantt.data(projectId),
   ],

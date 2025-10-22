@@ -2,8 +2,7 @@
  * Task 相关工具函数
  */
 
-import type { Task, TaskCardData, TaskStatus, Priority, SubtaskStats } from '../types';
-import type { Subtask } from '../types';
+import type { Task, TaskCardData, TaskStatus, Priority } from '../types';
 
 /**
  * 获取任务状态显示名称
@@ -87,8 +86,6 @@ export function getTaskRemainingDays(task: Task): number | null {
 export function taskToCardData(
   task: Task,
   options?: {
-    subtask_count?: number;
-    completed_subtasks?: number;
     estimated_cost?: number;
     actual_cost?: number;
   }
@@ -119,32 +116,11 @@ export function taskToCardData(
     start_date: task.start_date,
     due_date: task.due_date,
     progress: task.progress,
-    subtask_count: options?.subtask_count,
-    completed_subtasks: options?.completed_subtasks,
     estimated_cost: options?.estimated_cost,
     actual_cost: options?.actual_cost,
     tags: undefined, // Task表没有tags字段
     created_at: task.created_at || undefined,
     updated_at: task.updated_at || undefined,
-  };
-}
-
-/**
- * 计算子任务统计信息
- */
-export function calculateSubtaskStats(subtasks: Subtask[]): SubtaskStats {
-  const total = subtasks.length;
-  const completed = subtasks.filter((s) => s.status === 'done').length;
-  const in_progress = subtasks.filter((s) => s.status === 'in_progress').length;
-  const todo = subtasks.filter((s) => s.status === 'todo').length;
-  const completion_rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-  return {
-    total,
-    completed,
-    in_progress,
-    todo,
-    completion_rate,
   };
 }
 

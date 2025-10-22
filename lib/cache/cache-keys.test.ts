@@ -77,24 +77,6 @@ describe('Cache Keys', () => {
     });
   });
 
-  describe('子任务相关缓存键', () => {
-    it('应该生成子任务列表键', () => {
-      const key = cacheKeys.subtasks.list('task-123');
-      
-      expect(key).toContain('subtasks');
-      expect(key).toContain('list');
-      expect(key[key.length - 1]).toEqual({ taskId: 'task-123' });
-    });
-
-    it('应该生成子任务依赖键', () => {
-      const key = cacheKeys.subtasks.dependencies('subtask-789');
-      
-      expect(key).toContain('subtasks');
-      expect(key).toContain('dependencies');
-      expect(key).toContain('subtask-789');
-    });
-  });
-
   describe('看板相关缓存键', () => {
     it('应该生成带项目ID的看板键', () => {
       const key = cacheKeys.kanban.data('project-123');
@@ -284,10 +266,9 @@ describe('Cache Invalidation', () => {
       const taskId = 'task-123';
       const projectId = 'project-456';
       const keys = invalidateCache.task(taskId, projectId);
-      
+
       expect(keys).toContainEqual(cacheKeys.tasks.detail(taskId));
       expect(keys).toContainEqual(cacheKeys.tasks.list(projectId));
-      expect(keys).toContainEqual(cacheKeys.subtasks.list(taskId));
       expect(keys).toContainEqual(cacheKeys.kanban.data(projectId));
       expect(keys).toContainEqual(cacheKeys.gantt.data(projectId));
     });

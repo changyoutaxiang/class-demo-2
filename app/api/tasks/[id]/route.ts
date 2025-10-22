@@ -21,13 +21,6 @@ export async function GET(
       .select(`
         *,
         project:projects(id, name, project_group_id),
-        subtasks(
-          *,
-          dependencies:subtask_dependencies!subtask_id(
-            *,
-            depends_on:subtasks!dependency_id(id, title, status)
-          )
-        ),
         tags(*),
         attachments(*),
         time_entries(
@@ -45,34 +38,16 @@ export async function GET(
       );
     }
 
-    const subtaskStats = {
-      total: data.subtasks?.length || 0,
-      completed: data.subtasks?.filter((s: any) => s.status === "已完成").length || 0,
-      inProgress: data.subtasks?.filter((s: any) => s.status === "进行中").length || 0,
-      blocked: data.subtasks?.filter((s: any) => s.status === "阻塞中").length || 0,
-    };
-
     const totalTimeMinutes = data.time_entries?.reduce((sum: number, entry: any) => sum + (entry.duration_minutes || 0), 0
     ) || 0;
 
     const enrichedTask = {
       ...data,
-      progress: subtaskStats.total
-        ? Math.round((subtaskStats.completed / subtaskStats.total) * 100)
-        : 0,
-      subtaskStats,
       timeTracking: {
         totalHours: Math.round(totalTimeMinutes / 60 * 10) / 10,
         totalDays: Math.round(totalTimeMinutes / 480 * 10) / 10,
         entries: data.time_entries?.length || 0,
         lastTracked: data.time_entries?.[0]?.created_at || null
-      },
-      dependencies: {
-        hasBlockedDependencies: data.subtasks?.some((s: any) =>
-          s.dependencies?.some((d: any) => d.depends_on?.status !== "已完成")
-        ) || false,
-        totalDependencies: data.subtasks?.reduce((sum: number, s: any) => sum + (s.dependencies?.length || 0), 0
-        ) || 0
       }
     };
 
@@ -104,7 +79,6 @@ export async function PUT(
     delete updateData.id;
     delete updateData.created_at;
     delete updateData.project;
-    delete updateData.subtasks;
     delete updateData.tags;
     delete updateData.attachments;
     delete updateData.time_entries;
@@ -202,11 +176,6 @@ export async function DELETE(
       .select("project_id")
       .eq("id", id)
       .single();
-
-    await supabase
-      .from("subtasks")
-      .delete()
-      .eq("task_id", id);
 
     await supabase
       .from("task_tags")

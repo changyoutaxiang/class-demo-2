@@ -25,8 +25,6 @@ export function adaptTaskWithQuadrant(task: TaskWithQuadrant): TaskCardData {
       color: task.project.color,
       groupName: task.project.groupName,
     },
-    subtask_count: undefined, // TaskWithQuadrant 没有子任务信息
-    completed_subtasks: undefined,
     estimated_cost: undefined, // TaskWithQuadrant 没有预算信息
     actual_cost: undefined,
   };
@@ -66,8 +64,6 @@ export function adaptKanbanTask(task: any): TaskCardData {
       color: undefined,
       groupName: undefined,
     },
-    subtask_count: task.subtask_count,
-    completed_subtasks: task.completed_subtasks,
     estimated_cost: task.estimated_cost,
     actual_cost: task.actual_cost,
   };

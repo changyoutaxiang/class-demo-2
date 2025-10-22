@@ -49,34 +49,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 4. 子任务表 (subtasks)
--- 注: 不包含时间统计功能(estimated_hours/actual_hours),时间统计仅在任务层面使用
-CREATE TABLE IF NOT EXISTS subtasks (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
-    name VARCHAR(200) NOT NULL,
-    description TEXT,
-    status VARCHAR(20) DEFAULT 'planning' CHECK (status IN ('planning', 'todo', 'in_progress', 'done', 'blocked', 'pending')),
-    priority VARCHAR(10) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
-    owner VARCHAR(100),
-    start_date DATE,
-    due_date DATE,
-    position INTEGER DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 5. 子任务依赖关系表 (subtask_dependencies)
-CREATE TABLE IF NOT EXISTS subtask_dependencies (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    predecessor_id UUID REFERENCES subtasks(id) ON DELETE CASCADE,
-    successor_id UUID REFERENCES subtasks(id) ON DELETE CASCADE,
-    dependency_type VARCHAR(20) DEFAULT 'finish_to_start' CHECK (dependency_type IN ('finish_to_start', 'start_to_start', 'finish_to_finish', 'start_to_finish')),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    UNIQUE(predecessor_id, successor_id)
-);
-
--- 6. 标签表 (tags)
+-- 4. 标签表 (tags)
 CREATE TABLE IF NOT EXISTS tags (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(50) NOT NULL UNIQUE,
@@ -115,7 +88,6 @@ CREATE TABLE IF NOT EXISTS attachments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
     task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
-    subtask_id UUID REFERENCES subtasks(id) ON DELETE CASCADE,
     filename VARCHAR(255) NOT NULL,
     file_path VARCHAR(500) NOT NULL,
     file_size BIGINT,
@@ -123,9 +95,8 @@ CREATE TABLE IF NOT EXISTS attachments (
     uploaded_by VARCHAR(100),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     CHECK (
-        (project_id IS NOT NULL AND task_id IS NULL AND subtask_id IS NULL) OR
-        (project_id IS NULL AND task_id IS NOT NULL AND subtask_id IS NULL) OR
-        (project_id IS NULL AND task_id IS NULL AND subtask_id IS NOT NULL)
+        (project_id IS NOT NULL AND task_id IS NULL) OR
+        (project_id IS NULL AND task_id IS NOT NULL)
     )
 );
 
@@ -134,12 +105,10 @@ CREATE INDEX idx_projects_group_id ON projects(project_group_id);
 CREATE INDEX idx_projects_status ON projects(status);
 CREATE INDEX idx_tasks_project_id ON tasks(project_id);
 CREATE INDEX idx_tasks_status ON tasks(status);
-CREATE INDEX idx_subtasks_task_id ON subtasks(task_id);
 CREATE INDEX idx_time_entries_task_id ON time_entries(task_id);
 
 -- 复合索引
 CREATE INDEX idx_tasks_project_status ON tasks(project_id, status);
-CREATE INDEX idx_subtasks_task_status ON subtasks(task_id, status);
 
 -- 创建更新时间戳函数
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -158,9 +127,6 @@ CREATE TRIGGER update_projects_updated_at BEFORE UPDATE ON projects
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_tasks_updated_at BEFORE UPDATE ON tasks
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_subtasks_updated_at BEFORE UPDATE ON subtasks
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- 插入5个固定项目组数据（PRD 2.2.1）

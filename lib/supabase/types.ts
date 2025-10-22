@@ -78,10 +78,6 @@ export type Task = Tables<'tasks'>
 export type TaskInsert = TablesInsert<'tasks'>
 export type TaskUpdate = TablesUpdate<'tasks'>
 
-export type Subtask = Tables<'subtasks'>
-export type SubtaskInsert = TablesInsert<'subtasks'>
-export type SubtaskUpdate = TablesUpdate<'subtasks'>
-
 export type ProjectGroup = Tables<'project_groups'>
 export type ProjectGroupInsert = TablesInsert<'project_groups'>
 export type ProjectGroupUpdate = TablesUpdate<'project_groups'>

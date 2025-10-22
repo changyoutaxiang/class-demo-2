@@ -6,8 +6,7 @@ import {
   ProjectDecomposeResponse,
   ProjectTemplate,
   ProjectStructure,
-  TaskStructure,
-  SubtaskStructure
+  TaskStructure
 } from '@/types/professional';
 
 // OpenRouter API配置
@@ -716,13 +715,7 @@ function generateFallbackStructure(description: string, template: ProjectTemplat
       name: phase.name,
       description: `${phase.name}阶段的相关工作`,
       estimated_hours: Math.round((template.avg_duration_days || 30) * 8 * phase.duration_ratio),
-      priority: 'medium' as const,
-      subtasks: phase.tasks.map(taskName => ({
-        name: taskName,
-        description: `${taskName}的具体实现`,
-        estimated_hours: Math.round((template.avg_duration_days || 30) * 8 * phase.duration_ratio / phase.tasks.length),
-        priority: 'medium' as const
-      }))
+      priority: 'medium' as const
     }));
 
     return {
@@ -750,41 +743,25 @@ function generateFallbackStructure(description: string, template: ProjectTemplat
         name: '需求分析',
         description: '分析和整理项目需求',
         estimated_hours: 16,
-        priority: 'high',
-        subtasks: [
-          { name: '需求收集', description: '收集用户需求', estimated_hours: 8, priority: 'high' },
-          { name: '需求整理', description: '整理和分析需求', estimated_hours: 8, priority: 'medium' }
-        ]
+        priority: 'high'
       },
       {
         name: '方案设计',
         description: '设计实现方案',
         estimated_hours: 24,
-        priority: 'high',
-        subtasks: [
-          { name: '架构设计', description: '设计系统架构', estimated_hours: 12, priority: 'high' },
-          { name: '详细设计', description: '详细功能设计', estimated_hours: 12, priority: 'medium' }
-        ]
+        priority: 'high'
       },
       {
         name: '开发实现',
         description: '具体开发工作',
         estimated_hours: 48,
-        priority: 'medium',
-        subtasks: [
-          { name: '核心功能开发', description: '开发核心功能', estimated_hours: 32, priority: 'high' },
-          { name: '辅助功能开发', description: '开发辅助功能', estimated_hours: 16, priority: 'low' }
-        ]
+        priority: 'medium'
       },
       {
         name: '测试验收',
         description: '测试和验收工作',
         estimated_hours: 16,
-        priority: 'medium',
-        subtasks: [
-          { name: '功能测试', description: '测试各项功能', estimated_hours: 8, priority: 'high' },
-          { name: '用户验收', description: '用户验收测试', estimated_hours: 8, priority: 'medium' }
-        ]
+        priority: 'medium'
       }
     ],
     risks: ['需求变更', '技术难点', '时间延期'],
@@ -843,8 +820,7 @@ async function postProcessResult(result: ProjectStructure, template: ProjectTemp
         name: '项目启动',
         description: '项目启动相关工作',
         estimated_hours: 8,
-        priority: 'high',
-        subtasks: []
+        priority: 'high'
       }
     ];
   }
@@ -853,12 +829,7 @@ async function postProcessResult(result: ProjectStructure, template: ProjectTemp
   result.tasks = result.tasks.map(task => ({
     ...task,
     estimated_hours: task.estimated_hours || 8,
-    priority: task.priority || 'medium',
-    subtasks: (task.subtasks || []).map(subtask => ({
-      ...subtask,
-      estimated_hours: subtask.estimated_hours || 2,
-      priority: subtask.priority || 'medium'
-    }))
+    priority: task.priority || 'medium'
   }));
 
   if (!result.risks) result.risks = [];
@@ -881,7 +852,6 @@ function calculateConfidence(result: ProjectStructure, template: ProjectTemplate
 
   // 基于结构完整性的置信度调整
   if (result.tasks && result.tasks.length >= 3) confidence += 0.1;
-  if (result.tasks && result.tasks.some(t => t.subtasks && t.subtasks.length > 0)) confidence += 0.1;
   if (result.risks && result.risks.length > 0) confidence += 0.05;
   if (result.milestones && result.milestones.length > 0) confidence += 0.05;
 

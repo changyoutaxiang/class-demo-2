@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * 任务转移 API
  * 将任务从一个项目转移到另一个项目
- * 自动级联转移所有子任务
  */
 export async function PUT(
   req: NextRequest,
@@ -44,14 +43,13 @@ export async function PUT(
       );
     }
 
-    // 1. 获取任务详情（包含当前项目信息和子任务）
+    // 1. 获取任务详情（包含当前项目信息）
     // 注意：RLS 会自动确保用户只能访问自己的数据
     const { data: task, error: taskError } = await supabase
       .from("tasks")
       .select(`
         *,
-        project:projects!inner(id, name, project_group_id, project_group:project_groups(id, name)),
-        subtasks(id)
+        project:projects!inner(id, name, project_group_id, project_group:project_groups(id, name))
       `)
       .eq("id", taskId)
       .single();
@@ -64,7 +62,6 @@ export async function PUT(
     }
 
     const sourceProjectId = task.project_id;
-    const subtasksCount = task.subtasks?.length || 0;
 
     // 2. 验证目标项目是否存在（RLS 会自动验证权限）
     const { data: targetProject, error: targetError } = await supabase
@@ -96,7 +93,7 @@ export async function PUT(
       );
     }
 
-    // 4. 执行任务转移（只需更新 project_id，子任务会自动跟随）
+    // 4. 执行任务转移
     // 注意：RLS 会确保只能更新用户自己的任务
     const { data: updatedTask, error: updateError } = await supabase
       .from("tasks")
@@ -136,7 +133,6 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       task: updatedTask,
-      affected_subtasks: subtasksCount,
       source_project: {
         id: task.project.id,
         name: task.project.name,

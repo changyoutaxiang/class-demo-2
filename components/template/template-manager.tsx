@@ -143,26 +143,6 @@ export function TemplateManager() {
           .single();
 
         if (taskError) throw taskError;
-
-        // 创建子任务
-        if (taskTemplate.subtasks && taskTemplate.subtasks.length > 0) {
-          const subtasks = taskTemplate.subtasks.map(subtask => ({
-            task_id: task.id,
-            name: subtask.title,
-            description: subtask.description,
-            status: 'todo',
-            estimated_hours: subtask.estimatedHours || 0,
-            user_id: user.id, // 必填字段
-            created_by: user.id, // 必填字段
-            owner: user.email || user.id,
-          }));
-
-          const { error: subtaskError } = await (supabase
-            .from('subtasks') as any)
-            .insert(subtasks);
-
-          if (subtaskError) throw subtaskError;
-        }
       }
 
       toast({

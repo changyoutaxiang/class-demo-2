@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ProjectTemplate, TaskTemplate, SubtaskTemplate } from '@/types/template';
+import { ProjectTemplate, TaskTemplate } from '@/types/template';
 import { Plus, X, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface CreateTemplateDialogProps {
@@ -49,7 +49,6 @@ export function CreateTemplateDialog({
           description: '',
           status: 'planning' as const,
           estimatedHours: 0,
-          subtasks: [],
           tags: []
         }
       ]
@@ -73,34 +72,6 @@ export function CreateTemplateDialog({
     const newExpanded = new Set(expandedTasks);
     newExpanded.delete(index);
     setExpandedTasks(newExpanded);
-  };
-
-  // 添加子任务
-  const addSubtask = (taskIndex: number) => {
-    const newTasks = [...formData.tasks];
-    newTasks[taskIndex].subtasks.push({
-      title: '',
-      description: '',
-      estimatedHours: 0
-    });
-    setFormData({ ...formData, tasks: newTasks });
-  };
-
-  // 更新子任务
-  const updateSubtask = (taskIndex: number, subtaskIndex: number, updates: Partial<SubtaskTemplate>) => {
-    const newTasks = [...formData.tasks];
-    newTasks[taskIndex].subtasks[subtaskIndex] = {
-      ...newTasks[taskIndex].subtasks[subtaskIndex],
-      ...updates
-    };
-    setFormData({ ...formData, tasks: newTasks });
-  };
-
-  // 删除子任务
-  const removeSubtask = (taskIndex: number, subtaskIndex: number) => {
-    const newTasks = [...formData.tasks];
-    newTasks[taskIndex].subtasks = newTasks[taskIndex].subtasks.filter((_: any, i: number) => i !== subtaskIndex);
-    setFormData({ ...formData, tasks: newTasks });
   };
 
   // 切换任务展开状态
@@ -161,8 +132,7 @@ export function CreateTemplateDialog({
           defaultSettings: {
             priority: 'medium',
             estimatedHours: formData.tasks.reduce((sum: number, task: any) =>
-              sum + (task.estimatedHours || 0) +
-              task.subtasks.reduce((subSum: number, subtask: any) => subSum + (subtask.estimatedHours || 0), 0), 0),
+              sum + (task.estimatedHours || 0), 0),
             tags: []
           }
         }
@@ -225,7 +195,7 @@ export function CreateTemplateDialog({
         <DialogHeader>
           <DialogTitle>创建项目模板</DialogTitle>
           <DialogDescription>
-            创建一个可重复使用的项目模板，包含预定义的任务和子任务结构
+            创建一个可重复使用的项目模板，包含预定义的任务结构
           </DialogDescription>
         </DialogHeader>
 
@@ -374,56 +344,12 @@ export function CreateTemplateDialog({
                         </div>
 
                         {expandedTasks.has(taskIndex) && (
-                          <>
-                            <Textarea
-                              value={task.description || ''}
-                              onChange={(e) => updateTask(taskIndex, { description: e.target.value })}
-                              placeholder="任务描述（可选）"
-                              rows={2}
-                            />
-
-                            {/* 子任务 */}
-                            <div className="ml-6 space-y-2">
-                              <div className="flex items-center justify-between">
-                                <Label className="text-sm">子任务</Label>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => addSubtask(taskIndex)}
-                                >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  添加子任务
-                                </Button>
-                              </div>
-
-                              {task.subtasks.map((subtask: any, subtaskIndex: number) => (
-                                <div key={subtaskIndex} className="flex gap-2">
-                                  <Input
-                                    value={subtask.title}
-                                    onChange={(e) => updateSubtask(taskIndex, subtaskIndex, { title: e.target.value })}
-                                    placeholder="子任务名称"
-                                    className="flex-1"
-                                  />
-                                  <Input
-                                    type="number"
-                                    value={subtask.estimatedHours || ''}
-                                    onChange={(e) => updateSubtask(taskIndex, subtaskIndex, { estimatedHours: Number(e.target.value) })}
-                                    placeholder="小时"
-                                    className="w-[80px]"
-                                  />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => removeSubtask(taskIndex, subtaskIndex)}
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              ))}
-                            </div>
-                          </>
+                          <Textarea
+                            value={task.description || ''}
+                            onChange={(e) => updateTask(taskIndex, { description: e.target.value })}
+                            placeholder="任务描述（可选）"
+                            rows={2}
+                          />
                         )}
                       </div>
                     </div>

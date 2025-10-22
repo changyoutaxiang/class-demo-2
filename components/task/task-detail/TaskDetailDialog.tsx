@@ -2,7 +2,7 @@
  * TaskDetailDialog - 任务详情对话框容器组件
  *
  * 职责:
- * - 整合所有子组件(Header, InfoPanel, SubtaskPanel, NotebookPanel)
+ * - 整合所有子组件(Header, InfoPanel, NotebookPanel)
  * - 管理编辑状态和表单数据
  * - 协调各组件间的数据流和事件
  * - 处理对话框打开/关闭逻辑
@@ -21,10 +21,8 @@ import {
 import { toast } from 'sonner';
 import { TaskHeader } from './TaskHeader';
 import { TaskInfoPanel } from './TaskInfoPanel';
-import { SubtaskPanel } from './SubtaskPanel';
 import { NotebookPanel } from './NotebookPanel';
 import { useTaskDetail } from '../hooks/useTaskDetail';
-import { useSubtaskManagement } from '../hooks/useSubtaskManagement';
 import { useNotebookManagement } from '../hooks/useNotebookManagement';
 import type { Task, TaskEditFormData } from '../types';
 
@@ -63,20 +61,6 @@ export function TaskDetailDialog({
     onError: (error) => {
       console.error('Task detail error:', error);
       toast.error('操作失败,请重试');
-    },
-  });
-
-  const {
-    subtasks,
-    createSubtask,
-    updateSubtask,
-    deleteSubtask,
-    toggleStatus: toggleSubtaskStatus,
-  } = useSubtaskManagement({
-    taskId,
-    onError: (error) => {
-      console.error('Subtask error:', error);
-      toast.error('子任务操作失败,请重试');
     },
   });
 
@@ -161,7 +145,7 @@ export function TaskDetailDialog({
           {loading ? '加载任务详情' : task ? `任务详情: ${task.name}` : '任务详情'}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          查看和编辑任务的详细信息、子任务和关联笔记本
+          查看和编辑任务的详细信息和关联笔记本
         </DialogDescription>
 
         {loading ? (
@@ -193,16 +177,6 @@ export function TaskDetailDialog({
                 isEditing={isEditing}
                 formData={formData}
                 onFormChange={handleFormChange}
-              />
-
-              {/* 子任务面板 */}
-              <SubtaskPanel
-                taskId={task.id}
-                subtasks={subtasks}
-                onCreateSubtask={createSubtask}
-                onUpdateSubtask={updateSubtask}
-                onDeleteSubtask={deleteSubtask}
-                onToggleStatus={toggleSubtaskStatus}
               />
 
               {/* 笔记本面板 */}
