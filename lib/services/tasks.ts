@@ -181,6 +181,9 @@ export const taskService = {
           task.assignee = assigneeObj.name || assigneeObj.email || '未知用户';
           task.assignee_email = assigneeObj.email;
           task.assignee_avatar = assigneeObj.avatar;
+        } else if (task.assigned_to && !task.assignee) {
+          // JOIN 返回 null（用户不存在或已删除），但有 assigned_to UUID
+          task.assignee = '未知用户';
         }
         kanbanData[task.status as TaskStatus].push(task)
       }
