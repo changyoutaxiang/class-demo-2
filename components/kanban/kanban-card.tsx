@@ -215,10 +215,10 @@ export const KanbanCard = memo(function KanbanCard({
           {/* 底部信息 */}
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between">
-              {(task.assignee || task.assigned_to) && (
+              {task.assignee && (
                 <div className="flex items-center gap-1 text-xs text-gray-400">
                   <User className="h-3 w-3" />
-                  <span>{task.assignee || (task.assigned_to ? '加载中...' : '未分配')}</span>
+                  <span>{task.assignee}</span>
                 </div>
               )}
 

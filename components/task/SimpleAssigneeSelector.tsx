@@ -105,7 +105,9 @@ export function SimpleAssigneeSelector({
         <div className="flex items-center justify-between p-2 rounded-lg bg-[#0f172a] border border-[#475569]">
           <div className="flex items-center gap-3">
             <Avatar className="h-8 w-8">
-              <AvatarImage src={currentAssignee.avatar} alt={currentAssignee.name || ''} />
+              {currentAssignee.avatar?.trim() && (
+                <AvatarImage src={currentAssignee.avatar} alt={currentAssignee.name || ''} />
+              )}
               <AvatarFallback className="bg-blue-600 text-white text-xs">
                 {getUserInitials(currentAssignee.name || currentAssignee.email)}
               </AvatarFallback>
@@ -148,11 +150,12 @@ export function SimpleAssigneeSelector({
           </SelectItem>
           {members.map((member) => {
             const userName = member.user?.name || member.user?.email || '未知用户';
+            const avatarUrl = member.user?.avatar?.trim() || undefined; // 空字符串转为 undefined
             return (
               <SelectItem key={member.user_id} value={member.user_id}>
                 <div className="flex items-center gap-2">
                   <Avatar className="h-6 w-6">
-                    <AvatarImage src={member.user?.avatar} alt={userName} />
+                    {avatarUrl && <AvatarImage src={avatarUrl} alt={userName} />}
                     <AvatarFallback className="bg-blue-600 text-white text-xs">
                       {getUserInitials(userName)}
                     </AvatarFallback>
