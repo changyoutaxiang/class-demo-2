@@ -96,8 +96,9 @@ export const GET = withValidation(
             role,
             users:user_id (
               id,
+              name,
               email,
-              raw_user_meta_data
+              avatar
             )
           )
         `, { count: 'exact' });
@@ -143,8 +144,8 @@ export const GET = withValidation(
 
         const ownerProfile = ownerUser ? {
           id: ownerUser.id,
-          name: ownerUser.raw_user_meta_data?.full_name || ownerUser.email,
-          avatar: ownerUser.raw_user_meta_data?.avatar_url || null
+          name: ownerUser.name || ownerUser.email,
+          avatar: ownerUser.avatar || null
         } : null;
 
         return {
