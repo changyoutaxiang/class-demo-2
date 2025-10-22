@@ -32,6 +32,7 @@ import { toast } from 'sonner';
 interface Project {
   id: string;
   name: string;
+  project_group_id?: string;  // 🔴 添加项目组关联字段
 }
 
 interface GalleryViewProps {
@@ -68,6 +69,13 @@ export function GalleryView({
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // 🔴 构建项目映射（用于项目组筛选）
+  const projectMap = useMemo(() => {
+    const map = new Map<string, Project>();
+    projects.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [projects]);
+
   // 1. 先按项目/分组过滤（优化：拆分 useMemo）
   const projectFilteredNotebooks = useMemo(() => {
     let filtered = notebooks.filter((nb) => !nb.is_archived);
@@ -80,8 +88,18 @@ export function GalleryView({
       } else if (selectedProjectOrGroupId === 'independent') {
         filtered = filtered.filter((nb) => !nb.project_id);
       } else if (selectedProjectOrGroupId.startsWith('group-')) {
+        // 🔴 修复：正确处理项目组筛选
         const groupId = selectedProjectOrGroupId.replace('group-', '');
-        filtered = filtered.filter((nb) => nb.category === groupId);
+        filtered = filtered.filter((nb) => {
+          // 情况 1：笔记属于该项目组下的项目
+          const project = projectMap.get(nb.project_id || '');
+          if (project?.project_group_id === groupId) return true;
+
+          // 情况 2：孤儿笔记（项目不存在但 category 指向该项目组）
+          if (!project && nb.category === groupId) return true;
+
+          return false;
+        });
       } else {
         // 真实项目 ID
         filtered = filtered.filter((nb) => nb.project_id === selectedProjectOrGroupId);
@@ -89,7 +107,7 @@ export function GalleryView({
     }
 
     return filtered;
-  }, [notebooks, selectedProjectOrGroupId]);
+  }, [notebooks, selectedProjectOrGroupId, projectMap]);
 
   // 2. 再进行搜索过滤和排序
   const filteredNotebooks = useMemo(() => {
