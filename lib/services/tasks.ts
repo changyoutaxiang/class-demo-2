@@ -155,13 +155,16 @@ export const taskService = {
   async getKanbanData(projectId: string) {
     const { data, error } = await (supabase
       .from('tasks') as any)
-      .select('*')
+      .select(`
+        *,
+        assignee:users!assigned_to(name, email, avatar)
+      `)
       .eq('project_id', projectId)
       .order('position', { ascending: true })
 
     if (error) throw error
 
-    // 按状态分组
+    // 按状态分组，并格式化负责人信息
     const kanbanData: Record<TaskStatus, any[]> = {
       planning: [],
       todo: [],
@@ -171,6 +174,14 @@ export const taskService = {
 
     data?.forEach((task: any) => {
       if (kanbanData[task.status as TaskStatus]) {
+        // 如果有负责人信息，展平到 task 对象中（保持向后兼容）
+        if (task.assignee && typeof task.assignee === 'object') {
+          const assigneeObj = task.assignee;
+          // 将对象转换为字符串，供卡片显示使用
+          task.assignee = assigneeObj.name || assigneeObj.email || '未知用户';
+          task.assignee_email = assigneeObj.email;
+          task.assignee_avatar = assigneeObj.avatar;
+        }
         kanbanData[task.status as TaskStatus].push(task)
       }
     })
