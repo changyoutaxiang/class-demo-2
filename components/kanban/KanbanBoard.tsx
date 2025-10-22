@@ -364,8 +364,6 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     //   }
     // }
 
-    console.log('💾 [handleEditTask] 开始保存，formData.assigned_to:', formData.assigned_to);
-
     setIsSubmitting(true);
     try {
       const updates = {
@@ -381,26 +379,13 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         actual_cost: formData.actual_cost ? parseFloat(formData.actual_cost) : undefined,
       };
 
-      console.log('📤 [handleEditTask] 发送到服务器的数据:', {
-        taskId: selectedTask.id,
-        assigned_to: updates.assigned_to,
-      });
-
-      const updatedTask = await taskService.updateTask(selectedTask.id, updates);
-
-      console.log('✅ [handleEditTask] 服务器返回的数据:', {
-        id: updatedTask.id,
-        assigned_to: updatedTask.assigned_to,
-      });
+      await taskService.updateTask(selectedTask.id, updates);
 
       toast.success("任务更新成功");
       setIsEditDialogOpen(false);
       setSelectedTask(null);
       resetForm();
-
-      console.log('🔄 [handleEditTask] 调用 reload() 刷新数据...');
       await reload();
-      console.log('✅ [handleEditTask] reload() 完成');
     } catch (error) {
       console.error("更新任务失败:", error);
       toast.error("更新任务失败，请重试");
@@ -454,16 +439,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const openEditDialog = useCallback((task: any) => {
-    console.log('🔍 [openEditDialog] 接收到的 task:', {
-      id: task.id,
-      name: task.name,
-      assigned_to: task.assigned_to,
-      assigned_to_type: typeof task.assigned_to,
-      user_id: task.user_id,
-    });
-
     setSelectedTask(task);
-    const newFormData = {
+    setFormData({
       name: task.name,
       description: task.description || "",
       status: task.status,
@@ -474,10 +451,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       doc_url: task.doc_url || "",
       estimated_cost: task.estimated_cost ? task.estimated_cost.toString() : "",
       actual_cost: task.actual_cost ? task.actual_cost.toString() : "",
-    };
-
-    console.log('📝 [openEditDialog] 设置的 formData.assigned_to:', newFormData.assigned_to);
-    setFormData(newFormData);
+    });
     setIsEditDialogOpen(true);
   }, []);
 
