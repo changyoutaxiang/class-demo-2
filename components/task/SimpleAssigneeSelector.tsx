@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Select,
   SelectContent,
@@ -77,15 +76,6 @@ export function SimpleAssigneeSelector({
     return members.find((m) => m.user_id === assignedTo)?.user;
   }, [assignedTo, members]);
 
-  // 获取用户名首字母
-  const getUserInitials = (name: string) => {
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
-
   // 处理选择变更
   const handleValueChange = (value: string) => {
     onChange(value === 'none' ? null : value);
@@ -103,15 +93,8 @@ export function SimpleAssigneeSelector({
       {/* 当前负责人显示 */}
       {currentAssignee && (
         <div className="flex items-center justify-between p-2 rounded-lg bg-[#0f172a] border border-[#475569]">
-          <div className="flex items-center gap-3">
-            <Avatar className="h-8 w-8">
-              {currentAssignee.avatar?.trim() && (
-                <AvatarImage src={currentAssignee.avatar} alt={currentAssignee.name || ''} />
-              )}
-              <AvatarFallback className="bg-blue-600 text-white text-xs">
-                {getUserInitials(currentAssignee.name || currentAssignee.email)}
-              </AvatarFallback>
-            </Avatar>
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-blue-400" />
             <div>
               <p className="text-sm font-medium text-white">
                 {currentAssignee.name || currentAssignee.email}
@@ -150,16 +133,10 @@ export function SimpleAssigneeSelector({
           </SelectItem>
           {members.map((member) => {
             const userName = member.user?.name || member.user?.email || '未知用户';
-            const avatarUrl = member.user?.avatar?.trim() || undefined; // 空字符串转为 undefined
             return (
               <SelectItem key={member.user_id} value={member.user_id}>
                 <div className="flex items-center gap-2">
-                  <Avatar className="h-6 w-6">
-                    {avatarUrl && <AvatarImage src={avatarUrl} alt={userName} />}
-                    <AvatarFallback className="bg-blue-600 text-white text-xs">
-                      {getUserInitials(userName)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <User className="h-4 w-4 text-blue-400" />
                   <span className="text-white">{userName}</span>
                 </div>
               </SelectItem>

@@ -44,22 +44,22 @@ export function adaptKanbanTask(task: any): TaskCardData {
     status: task.status || 'todo',
     priority: task.priority || 'medium',
     due_date: task.due_date,
-    // assignee对象格式 - 优先使用 assignee 对象,否则使用 assigned_to UUID
+    // assignee 可能是字符串（用户名）或对象（用户详情）
     assignee: task.assignee
-      ? {
-          id: task.assignee.id || task.assigned_to,
-          name: task.assignee.name || task.assignee.email,
-          email: task.assignee.email,
-          avatar: task.assignee.avatar_url,
-        }
-      : task.assigned_to
-      ? {
-          id: task.assigned_to,
-          name: '加载中...',
-          email: '',
-          avatar: null,
-        }
-      : undefined,
+      ? typeof task.assignee === 'string'
+        ? {
+            id: task.assigned_to || '',
+            name: task.assignee, // 直接使用字符串作为名字
+            email: task.assignee_email || '',
+            avatar: null, // 不再使用头像
+          }
+        : {
+            id: task.assignee.id || task.assigned_to,
+            name: task.assignee.name || task.assignee.email || '未知用户',
+            email: task.assignee.email || '',
+            avatar: null, // 不再使用头像
+          }
+      : undefined, // 没有负责人时返回 undefined，不显示
     project: {
       id: task.project_id || '',
       name: task.project || '',
