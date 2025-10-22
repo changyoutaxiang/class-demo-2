@@ -125,10 +125,9 @@ export const TaskFormView = memo(function TaskFormView({
         <Label className="text-sm text-gray-300 mb-2 block">任务负责人</Label>
         <SimpleAssigneeSelector
           projectId={projectId}
-          assignedTo={formData.owner || formData.user_id}
+          assignedTo={formData.assigned_to ?? undefined}
           onChange={(userId) => {
-            onChange?.('owner', userId);
-            onChange?.('user_id', userId);
+            onChange?.('assigned_to', userId || null);
           }}
         />
       </div>
