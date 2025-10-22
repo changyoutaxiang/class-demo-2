@@ -12,7 +12,6 @@
 import { memo, useState, useEffect } from 'react';
 import { Label } from '@/components/ui/label';
 import { Calendar, User } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { Task } from '../types';
 
 interface TaskDisplayViewProps {
@@ -61,15 +60,6 @@ export const TaskDisplayView = memo(function TaskDisplayView({
 
   if (!task) return null;
 
-  // 获取用户名首字母
-  const getUserInitials = (name: string) => {
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
-
   return (
     <div className="space-y-4">
       {/* 负责人显示（只读） */}
@@ -78,13 +68,8 @@ export const TaskDisplayView = memo(function TaskDisplayView({
         {loadingAssignee ? (
           <div className="text-sm text-gray-400">加载中...</div>
         ) : assigneeUser ? (
-          <div className="flex items-center gap-3 p-2 rounded-lg bg-[#0f172a] border border-[#475569]">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={assigneeUser.avatar} alt={assigneeUser.name || ''} />
-              <AvatarFallback className="bg-blue-600 text-white text-xs">
-                {getUserInitials(assigneeUser.name || assigneeUser.email)}
-              </AvatarFallback>
-            </Avatar>
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-[#0f172a] border border-[#475569]">
+            <User className="h-4 w-4 text-gray-400" />
             <div>
               <p className="text-sm font-medium text-white">
                 {assigneeUser.name || assigneeUser.email}
