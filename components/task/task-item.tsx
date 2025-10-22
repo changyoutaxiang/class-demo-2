@@ -83,9 +83,8 @@ const TaskItem = React.memo<TaskItemProps>(({
             {task.assignee ? (
               <UserDisplay
                 userId={task.assignee}
-                showAvatar={true}
+                showAvatar={false}
                 showDepartment={false}
-                avatarSize="xs"
                 className="text-sm text-gray-400"
               />
             ) : (
