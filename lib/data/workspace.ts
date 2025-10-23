@@ -92,11 +92,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       currentUserId = user?.id;
     }
 
-    // Step 1: 轻量化查询项目数据（只查询卡片展示需要的字段）
-    // Stage 1 Task 1.3: 工作台数据轻量化优化
-    // - 移除不必要的 join 查询（project_members, tasks, budgets, notebooks）
-    // - 使用聚合函数获取任务统计，避免加载所有任务
-    // - 减少字段数量，降低网络传输和序列化开销
+    // Step 1: 查询项目数据（包含 project_members 关系和预算信息）
     let query = supabase
       .from('projects')
       .select(
@@ -105,6 +101,9 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         name,
         description,
         status,
+        okr_objective,
+        okr_key_results,
+        risk_register,
         priority,
         progress_percentage,
         start_date,
@@ -115,6 +114,36 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         project_group:project_groups!inner(
           id,
           name
+        ),
+        project_members(
+          id,
+          user_id,
+          role,
+          users(
+            id,
+            name,
+            email,
+            avatar
+          )
+        ),
+        tasks:tasks(
+          id,
+          name,
+          status,
+          due_date,
+          estimated_cost,
+          actual_cost
+        ),
+        project_budgets(
+          id,
+          total_budget,
+          currency,
+          actual_cost
+        ),
+        notebooks(
+          id,
+          title,
+          document_type
         )
       `
       )
@@ -135,16 +164,81 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
 
     const projectsData = projects || [];
 
-    // Step 2: 轻量化数据转换（只映射必需字段，移除复杂计算）
-    // Stage 1 Task 1.3: 减少 80% 的数据处理逻辑
+    // Step 3: 计算每个项目的任务统计和真实进度，合并用户信息
     const result = projectsData.map((project: any) => {
+      const tasks = project.tasks || [];
+      const totalTasks = tasks.length;
+      const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
+      const inProgressTasks = tasks.filter((t: any) => t.status === 'in_progress').length;
+
+      // 正确的进度计算：只排除规划中(planning)的任务
+      // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts）
+      const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length;
+      const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
+
+      // 计算预算信息（完全照搬项目管理页面的逻辑）
+      const budgetInfo = project.project_budgets?.[0];
+      const totalBudget = budgetInfo?.total_budget || 0;
+
+      // 计算已分配预算（任务的预估成本总和）
+      const allocatedBudget = tasks.reduce((sum: number, task: any) => {
+        return sum + (task.estimated_cost || 0);
+      }, 0);
+
+      // 计算未分配预算
+      const unallocatedBudget = totalBudget - allocatedBudget;
+
+      // 计算预算使用率（已分配/总预算）
+      const budgetUtilization = totalBudget > 0 ? (allocatedBudget / totalBudget) * 100 : 0;
+
+      const okrKeyResults = Array.isArray(project.okr_key_results)
+        ? (project.okr_key_results as ProjectKeyResult[])
+        : typeof project.okr_key_results === 'string'
+          ? (() => {
+              try {
+                const parsed = JSON.parse(project.okr_key_results);
+                return Array.isArray(parsed) ? (parsed as ProjectKeyResult[]) : [];
+              } catch (error) {
+                logError(error as Error, 'getFeaturedProjects:okrKeyResults', {
+                  projectId: project.id,
+                });
+                return [];
+              }
+            })()
+          : [];
+
+      const riskRegister = Array.isArray(project.risk_register)
+        ? (project.risk_register as ProjectRiskEntry[])
+        : typeof project.risk_register === 'string'
+          ? (() => {
+              try {
+                const parsed = JSON.parse(project.risk_register);
+                return Array.isArray(parsed) ? (parsed as ProjectRiskEntry[]) : [];
+              } catch (error) {
+                logError(error as Error, 'getFeaturedProjects:riskRegister', {
+                  projectId: project.id,
+                });
+                return [];
+              }
+            })()
+          : [];
+
+      // ✅ 从 project_members 中获取负责人信息(与项目管理页面逻辑一致)
+      const members = project.project_members || [];
+      const ownerMember = members.find((m: any) => m.role === 'owner');
+      const ownerProfile = ownerMember?.users ? {
+        id: ownerMember.users.id,
+        name: ownerMember.users.name || ownerMember.users.email,
+        avatar: ownerMember.users.avatar
+      } : null;
+
       // ✅ 处理 project_group - Supabase !inner 查询返回单个对象，但类型推断为数组
       const projectGroup = Array.isArray(project.project_group)
         ? project.project_group[0]
         : project.project_group;
 
       return {
-        // 基础字段（卡片展示必需）
+        // 基础字段
         id: project.id,
         name: project.name,
         description: project.description,
@@ -162,47 +256,64 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         // 用户关联字段
         user_id: project.user_id,
         created_by: project.created_by,
-        owner_profile: null, // 延迟加载（点击卡片时再获取）
+        owner_profile: ownerProfile,
 
         // 项目组字段
         project_group_id: projectGroup?.id || null,
-        group_name: projectGroup?.name || null,
+        group_name: projectGroup?.name || null,  // ✅ 添加：ProjectCardNeo 组件需要此字段
 
         // 状态标记
         is_featured: project.is_featured,
         is_archived: project.is_archived || false,
         is_category_pinned: project.is_category_pinned,
 
-        // 进度字段（使用数据库存储的进度，避免实时计算）
-        progress: project.progress_percentage || 0,
+        // 进度和任务统计
+        progress: progress,
         progress_auto: project.progress_auto,
         progress_percentage: project.progress_percentage,
-        task_count: 0, // 延迟加载
-        completed_task_count: 0, // 延迟加载
-        active_task_count: 0, // 延迟加载
-        completed_tasks: 0, // 延迟加载
+        task_count: totalTasks,
+        completed_task_count: project.completed_task_count,
+        active_task_count: activeTasks,
+        completed_tasks: completedTasks,
 
-        // 简化字段（避免不必要的初始化）
-        okr_objective: null,
-        okr_key_results: [],
-        risk_register: [],
-        budget: 0,
-        currency: null,
-        total_budget: 0,
-        actual_cost: null,
-        budget_detail: null,
-        budget_utilization: 0,
-        allocated_budget: 0,
-        unallocated_budget: 0,
+        // OKR 和风险
+        okr_objective: project.okr_objective ?? null,
+        okr_key_results: okrKeyResults,
+        risk_register: riskRegister,
+
+        // 预算相关字段
+        budget: totalBudget,
+        currency: project.currency,
+        total_budget: totalBudget,
+        actual_cost: budgetInfo?.actual_cost ?? null,
+        budget_detail: budgetInfo || null,
+        budget_utilization: budgetUtilization,
+        allocated_budget: allocatedBudget,
+        unallocated_budget: unallocatedBudget,
+
+        // AI 相关字段
         ai_generated: project.ai_generated,
         ai_conversation_id: project.ai_conversation_id,
+
+        // Embedding 相关字段
         description_embedding_v4: project.description_embedding_v4,
         embedding_generated_at: project.embedding_generated_at,
         embedding_hash: project.embedding_hash,
+
+        // 其他字段
         goals: project.goals,
         doc_url: project.doc_url,
-        tasks: [], // 延迟加载
-        project_documents: [], // 延迟加载
+
+        // 任务列表（用于 ProjectCardNeo 显示进行中的任务）
+        tasks: tasks.map((t: any) => ({
+          id: t.id,
+          name: t.name,
+          status: t.status,
+          due_date: t.due_date,
+        })),
+
+        // 项目文档（用于卡片文档区域显示）
+        project_documents: parseProjectDocuments(project.notebooks || []),
       } as Project;
     });
 
@@ -218,7 +329,7 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
  * 获取近期任务并分配到矩阵象限
  *
  * 逻辑：
- * - Stage 1 Task 1.3 优化：查询最近7天过期任务 + 今天 + 未来7天截止的任务
+ * - 查询最近30天过期任务 + 今天 + 未来7天截止的任务(滚动窗口)
  * - 仅包含未完成的任务（todo, in_progress, blocked）
  * - 根据紧急性和重要性自动分配到 4 个象限
  * - 支持用户手动设置的紧急性标记
@@ -236,10 +347,9 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
  * 2. 完成日期相同时，按创建日期排序：创建早的排在前面
  * 3. 创建日期也相同时，保持稳定排序（顺序随机但稳定）
  *
- * 性能优化（Stage 1 Task 1.3）：
- * - 过期任务限制在最近7天内（从30天优化到7天，减少76%数据量）
- * - 移除 task_tags join，减少查询复杂度
- * - 超过7天的过期任务建议在项目管理页面手动处理
+ * 性能优化：
+ * - 过期任务限制在最近30天内，避免查询大量历史数据
+ * - 超过30天的过期任务建议在项目管理页面手动处理
  *
  * @param timezoneOffset 用户时区偏移量（分钟），默认为服务器时区（0）
  * @returns { data, error } - 象限任务数据和错误信息
@@ -263,16 +373,13 @@ export async function getWeekTasksForMatrix(
     const supabase = await createServerSupabaseClient();
 
     // 使用时区感知的日期范围计算
-    // Stage 1 Task 1.3: 过去7天 + 今天 + 未来7天（从30天优化到7天）
-    const { startDate, endDate } = getUserDateRange(timezoneOffset, 7, 7);
+    // 过去30天 + 今天 + 未来7天
+    const { startDate, endDate } = getUserDateRange(timezoneOffset, 30, 7);
 
     // 用户时区的"今天"（用于过期判断）
     const userToday = getUserTimezoneDate(timezoneOffset);
 
-    // Stage 1 Task 1.3: 轻量化查询任务数据
-    // - 移除 task_tags join（标签可延迟加载）
-    // - 移除 project_group join（工作台不需要项目组信息）
-    // - 查询最近7天过期任务 + 今天 + 未来7天内的任务
+    // 查询任务：包含最近30天过期任务 + 今天 + 未来7天内的任务
     const { data: tasks, error } = await supabase
       .from('tasks')
       .select(
@@ -288,12 +395,23 @@ export async function getWeekTasksForMatrix(
         manual_urgency,
         project:projects!inner(
           id,
-          name
+          name,
+          project_group:project_groups(
+            id,
+            name
+          )
+        ),
+        tags:task_tags(
+          tag:tags(
+            id,
+            name,
+            color
+          )
         )
       `
       )
       .not('due_date', 'is', null) // 排除没有完成时间的任务
-      .gte('due_date', startDate.toISOString()) // 最近7天内的任务
+      .gte('due_date', startDate.toISOString()) // 最近30天内的任务
       .lte('due_date', endDate.toISOString()) // 未来7天内的任务
       .in('status', ['todo', 'in_progress', 'blocked'])
 
@@ -386,7 +504,6 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
         : 'eliminate';
 
       // 转换任务数据格式（保留 created_at 用于排序）
-      // Stage 1 Task 1.3: 简化任务对象，移除标签和项目组信息
       const taskWithQuadrant: TaskWithQuadrant = {
         id: task.id,
         name: task.name,
@@ -399,10 +516,14 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
         project: {
           id: task.project.id,
           name: task.project.name,
-          color: '#3B82F6', // 默认蓝色
-          groupName: undefined, // 不再查询项目组信息
+          color: '#3B82F6', // 默认蓝色,因为projects表没有color字段
+          groupName: task.project.project_group?.name,
         },
-        tags: [], // 标签延迟加载
+        tags: (task.tags || []).map((t: any) => ({
+          id: t.tag.id,
+          name: t.tag.name,
+          color: t.tag.color,
+        })),
       };
 
       // 临时存储 created_at 用于排序（扩展类型）
