@@ -45,7 +45,28 @@ const AIUsageStats = dynamic(
     ssr: false
   }
 );
-import { TimezoneSettings } from './components/timezone-settings';
+
+// ✅ 懒加载时区设置组件 (包含 date-fns-tz，~15KB)
+const TimezoneSettings = dynamic(
+  () => import('./components/timezone-settings').then(mod => ({ default: mod.TimezoneSettings })),
+  {
+    loading: () => (
+      <Card>
+        <CardHeader>
+          <CardTitle>时区设置</CardTitle>
+          <CardDescription>加载中...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        </CardContent>
+      </Card>
+    ),
+    ssr: false
+  }
+);
+
 import { EmbeddingQueueMonitor } from './components/embedding-queue-monitor';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/theme-store';
