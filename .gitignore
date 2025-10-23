@@ -22,7 +22,12 @@
 
 # misc
 .DS_Store
+**/.DS_Store
 *.pem
+*.pid
+*.backup
+backups/
+*-report.json
 
 # debug
 npm-debug.log*
