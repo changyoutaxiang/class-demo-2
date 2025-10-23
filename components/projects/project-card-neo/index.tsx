@@ -199,7 +199,7 @@ interface SectionProps {
 const Section = ({ children, className }: SectionProps) => (
   <div
     className={cn(
-      "rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3 backdrop-blur-sm",
+      "rounded-xl bg-white/[0.03] px-4 py-3 backdrop-blur-sm",
       className
     )}
   >
@@ -493,7 +493,7 @@ const OKRSection = memo(function OKRSection({
   };
 
   return (
-    <Section className="space-y-2 border border-red-400/30 bg-red-500/5">
+    <Section className="space-y-2 bg-red-500/5">
       {/* 标题行：🎯 目标 */}
       <div className="flex items-center gap-2 text-red-300">
         <Target className="h-4 w-4 flex-shrink-0" />
@@ -596,7 +596,7 @@ const ProgressSection = memo(function ProgressSection({ progress, inProgressTask
   const hasBudget = shouldDisplayBudget(progress.budgetTotal, progress.budgetUsed);
 
   return (
-    <Section className="space-y-4 border border-emerald-400/30 bg-emerald-500/5">
+    <Section className="space-y-4 bg-emerald-500/5">
       <div className="flex items-center gap-2 mb-3 text-emerald-300">
         <TrendingUp className="h-4 w-4 flex-shrink-0" />
         <span className="text-sm font-medium">进度</span>
@@ -673,7 +673,7 @@ const RiskSection = memo(function RiskSection({ risks }: { risks: ProjectRiskEnt
   const visibleRisks = risks.slice(0, MAX_RISKS_DISPLAY);
 
   return (
-    <Section className="space-y-2 border border-amber-400/30 bg-amber-500/5">
+    <Section className="space-y-2 bg-amber-500/5">
       <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
         <AlertTriangle className="h-4 w-4" />
         风险
@@ -732,7 +732,7 @@ const DocumentsSection = memo(function DocumentsSection({
   }
 
   return (
-    <Section className="space-y-3 border border-sky-400/30 bg-sky-500/5">
+    <Section className="space-y-3 bg-sky-500/5">
       <div className="flex items-center gap-2 text-sm font-medium text-sky-300">
         <BookOpen className="h-4 w-4" />
         文档
