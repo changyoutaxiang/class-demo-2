@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { FeatureList } from './components/feature-list';
 import { ConfigEditor } from './components/config-editor';
+import { InsightsPanelLazy } from '@/components/ai-config/insights-panel-lazy';
 import type { AIFeatureConfigWithModels } from '@/types/ai-config';
 import { Loader2 } from 'lucide-react';
 
@@ -82,6 +83,11 @@ export default function AIConfigPage() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* AI 统计洞察面板 - 懒加载优化 */}
+      <div className="flex-shrink-0 border-b border-gray-200 bg-gray-50 px-6 py-6">
+        <InsightsPanelLazy onRefresh={loadFeatures} />
       </div>
 
       <div className="flex-1 flex overflow-hidden">
