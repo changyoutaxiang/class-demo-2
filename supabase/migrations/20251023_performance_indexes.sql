@@ -59,13 +59,13 @@ ON projects(updated_at DESC);
 -- 3. Time Entries 表索引优化
 -- =====================================================
 
--- 任务 + 日期（时间统计查询）
-CREATE INDEX IF NOT EXISTS idx_time_entries_task_date
-ON time_entries(task_id, entry_date DESC);
+-- 任务 + 开始时间（时间统计查询）
+CREATE INDEX IF NOT EXISTS idx_time_entries_task_start_time
+ON time_entries(task_id, start_time DESC);
 
--- 用户 + 日期（个人时间统计）
-CREATE INDEX IF NOT EXISTS idx_time_entries_user_date
-ON time_entries(user_id, entry_date DESC);
+-- 创建时间索引（最近记录的时间）
+CREATE INDEX IF NOT EXISTS idx_time_entries_created_at
+ON time_entries(created_at DESC);
 
 -- =====================================================
 -- 4. AI Conversations 表索引优化
@@ -147,24 +147,10 @@ CREATE INDEX IF NOT EXISTS idx_subtasks_task_status
 ON subtasks(task_id, status);
 
 -- =====================================================
--- 11. Comments 表索引优化
--- =====================================================
-
--- 任务评论（任务详情页）
-CREATE INDEX IF NOT EXISTS idx_comments_task
-ON comments(task_id, created_at DESC)
-WHERE entity_type = 'task';
-
--- 项目评论（项目详情页）
-CREATE INDEX IF NOT EXISTS idx_comments_project
-ON comments(project_id, created_at DESC)
-WHERE entity_type = 'project';
-
--- =====================================================
 -- 索引创建总结
 -- =====================================================
 
--- 总计创建索引数量: 27 个
+-- 总计创建索引数量: 25 个（移除 comments 表索引，该表不存在）
 -- 预期性能提升:
 --   - 工作台查询: 50-70% 提升
 --   - 看板查询: 60-80% 提升
