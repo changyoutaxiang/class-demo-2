@@ -82,20 +82,50 @@ export default function PerformanceDashboard() {
     }
   }
 
-  // 导出报告
+  // 导出完整报告（包含 Web Vitals + Performance Monitor 数据）
   const handleExport = () => {
+    // 获取 Performance Monitor 数据
+    let performanceData = null
+    if (typeof window !== 'undefined' && (window as any).__PERFORMANCE__) {
+      performanceData = {
+        metrics: (window as any).__PERFORMANCE__.metrics,
+        exportedAt: new Date().toISOString(),
+      }
+    }
+
     const data = {
       exportTime: new Date().toISOString(),
-      history,
-      report,
+      timestamp: Date.now(),
+      webVitals: {
+        history,
+        report,
+      },
+      performanceMonitor: performanceData,
+      environment: {
+        userAgent: navigator.userAgent,
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        },
+        connection: (navigator as any).connection?.effectiveType || 'unknown',
+      },
     }
+
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `web-vitals-report-${Date.now()}.json`
+    const filename = `performance-snapshot-${new Date().toISOString().split('T')[0]}-${Date.now()}.json`
+    a.download = filename
     a.click()
     URL.revokeObjectURL(url)
+
+    // 复制到剪贴板方便直接粘贴
+    navigator.clipboard.writeText(JSON.stringify(data, null, 2)).then(() => {
+      console.log('✅ 性能数据已复制到剪贴板')
+      console.log('💾 文件已下载:', filename)
+      console.log('📊 数据大小:', (JSON.stringify(data).length / 1024).toFixed(2), 'KB')
+    })
   }
 
   // 获取评级颜色
@@ -161,8 +191,16 @@ export default function PerformanceDashboard() {
         <div>
           <h1 className="text-3xl font-bold">性能监控仪表板</h1>
           <p className="text-muted-foreground mt-2">
-            Web Vitals 指标监控和分析 - 实时跟踪前端性能
+            Web Vitals 指标监控和分析 - Week 1: 收集性能基线数据
           </p>
+          <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+            <h3 className="font-semibold text-blue-400 mb-2">📊 Week 1 任务提醒</h3>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li>• 每天访问此页面，点击"导出报告"保存性能快照到 docs/performance-reports/</li>
+              <li>• 3 天后运行 <code className="px-1 py-0.5 bg-muted rounded">npm run perf:report</code> 生成基线报告</li>
+              <li>• 在浏览器控制台使用 <code className="px-1 py-0.5 bg-muted rounded">window.__PERFORMANCE__.report()</code> 查看实时数据</li>
+            </ul>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
