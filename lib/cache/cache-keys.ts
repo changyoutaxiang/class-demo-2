@@ -86,6 +86,33 @@ export const cacheKeys = {
     list: (entityId: string, entityType: string) =>
       [...cacheKeys.attachments.lists(), { entityId, entityType }] as const,
   },
+
+  // 统计数据（Task 2.4 优化）
+  stats: {
+    all: ['stats'] as const,
+    overview: (userId: string, filters?: string) =>
+      filters
+        ? [...cacheKeys.stats.all, 'overview', userId, filters] as const
+        : [...cacheKeys.stats.all, 'overview', userId] as const,
+    projects: (userId: string, projectGroupId?: string) =>
+      projectGroupId
+        ? [...cacheKeys.stats.all, 'projects', userId, projectGroupId] as const
+        : [...cacheKeys.stats.all, 'projects', userId] as const,
+    resources: (userId: string) => [...cacheKeys.stats.all, 'resources', userId] as const,
+    risks: (userId: string) => [...cacheKeys.stats.all, 'risks', userId] as const,
+  },
+
+  // 记事本/模板
+  notebooks: {
+    all: ['notebooks'] as const,
+    lists: () => [...cacheKeys.notebooks.all, 'list'] as const,
+    list: (filters?: string) =>
+      filters
+        ? [...cacheKeys.notebooks.lists(), filters] as const
+        : [...cacheKeys.notebooks.lists()] as const,
+    templates: () => [...cacheKeys.notebooks.all, 'templates'] as const,
+    template: (id: string) => [...cacheKeys.notebooks.templates(), id] as const,
+  },
 };
 
 // 缓存失效函数
@@ -127,4 +154,15 @@ export const invalidateCache = {
 
   // 失效时间记录缓存
   timeEntries: () => [cacheKeys.timeEntries.all],
+
+  // 失效统计缓存（Task 2.4 优化）
+  stats: (userId?: string) =>
+    userId
+      ? [cacheKeys.stats.overview(userId), cacheKeys.stats.projects(userId)]
+      : [cacheKeys.stats.all],
+
+  // 失效记事本/模板缓存
+  notebooks: () => [cacheKeys.notebooks.all],
+
+  notebook: (id: string) => [cacheKeys.notebooks.list(), cacheKeys.notebooks.template(id)],
 };
