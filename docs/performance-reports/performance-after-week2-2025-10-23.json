@@ -1,0 +1,969 @@
+{
+  "exportTime": "2025-10-23T14:44:04.202Z",
+  "testDuration": "10 minutes",
+  "optimizationVersion": "Week 2 - After Bundle Optimization",
+  "webVitals": {
+    "history": [
+      {
+        "id": "v4-1761229247302-8130831876730",
+        "name": "TTFB",
+        "value": 4949.399999991059,
+        "rating": "poor",
+        "delta": 4949.399999991059,
+        "navigationType": "navigate",
+        "timestamp": 1761229247520,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230205681-8793434278405",
+        "name": "FCP",
+        "value": 262.79999999701977,
+        "rating": "good",
+        "delta": 262.79999999701977,
+        "navigationType": "prerender",
+        "timestamp": 1761230205819,
+        "url": "/"
+      },
+      {
+        "id": "v4-1761230205681-4931644868201",
+        "name": "TTFB",
+        "value": 134,
+        "rating": "good",
+        "delta": 134,
+        "navigationType": "prerender",
+        "timestamp": 1761230205819,
+        "url": "/"
+      },
+      {
+        "id": "v4-1761230205680-6452745960335",
+        "name": "FID",
+        "value": 8.600000008940697,
+        "rating": "good",
+        "delta": 8.600000008940697,
+        "navigationType": "prerender",
+        "timestamp": 1761230208780,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230205681-8182280071286",
+        "name": "LCP",
+        "value": 1714.7999999970198,
+        "rating": "good",
+        "delta": 1714.7999999970198,
+        "navigationType": "prerender",
+        "timestamp": 1761230208780,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230209669-1591537180270",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230209870,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230209669-9664935841672",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230210720,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230209669-9816381911507",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230211376,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230209669-9842587029622",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230211384,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230217171-9132637661421",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230217223,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230217171-7799702500562",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230217224,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230217171-5145074448994",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230217224,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230217171-1411785785587",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230219660,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230230932-3294678477395",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230230953,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230230933-9551577468451",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230230953,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230230933-6819042547506",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230230953,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230230933-6025198832283",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230233522,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230240375-5798149214512",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230240403,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230240375-3444649816158",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230240403,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230240375-5366242710095",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230240403,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230240375-6063459442248",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230241147,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230277137-3440391567160",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230277160,
+        "url": "/projects/a05f208d-7912-475b-bdd6-b595a9791315/sandbox"
+      },
+      {
+        "id": "v4-1761230277137-8995610284586",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230277160,
+        "url": "/projects/a05f208d-7912-475b-bdd6-b595a9791315/sandbox"
+      },
+      {
+        "id": "v4-1761230277137-7884681248348",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230277161,
+        "url": "/projects/a05f208d-7912-475b-bdd6-b595a9791315/sandbox"
+      },
+      {
+        "id": "v4-1761230277137-2429382478288",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230285964,
+        "url": "/projects/a05f208d-7912-475b-bdd6-b595a9791315/sandbox"
+      },
+      {
+        "id": "v4-1761230290192-7331286518347",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230290212,
+        "url": "/projects"
+      },
+      {
+        "id": "v4-1761230290192-3022100516600",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230290212,
+        "url": "/projects"
+      },
+      {
+        "id": "v4-1761230290192-6354941038500",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230290212,
+        "url": "/projects"
+      },
+      {
+        "id": "v4-1761230290192-3616472800992",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230293110,
+        "url": "/projects"
+      },
+      {
+        "id": "v4-1761230296651-4052957204466",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230296717,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230296652-8306729473614",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230296717,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230296652-4347244252533",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230296717,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230296652-8923286845247",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230304718,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230307450-1594668894005",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230307491,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230307450-2010745583700",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230307491,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230307450-9514176911523",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230307491,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230307450-8586984499370",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230309802,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230337539-5548396563025",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230337642,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230337539-8805816017768",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230337643,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230337539-8103508538241",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230337643,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230337539-7963953449347",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230338639,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230364328-9546779075786",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230364352,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230364329-2568172271539",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230364352,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230364329-5798285841452",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230364352,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230364328-5237630581159",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230368980,
+        "url": "/workspace"
+      },
+      {
+        "id": "v4-1761230371595-8370290373095",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230371705,
+        "url": "/notebooks"
+      },
+      {
+        "id": "v4-1761230371596-4445912776368",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230371705,
+        "url": "/notebooks"
+      },
+      {
+        "id": "v4-1761230371596-5580573492520",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230371705,
+        "url": "/notebooks"
+      },
+      {
+        "id": "v4-1761230371595-1487950919471",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230378823,
+        "url": "/notebooks"
+      },
+      {
+        "id": "v4-1761230394699-5212066541532",
+        "name": "FID",
+        "value": 3.2000000029802322,
+        "rating": "good",
+        "delta": 3.2000000029802322,
+        "navigationType": "reload",
+        "timestamp": 1761230394763,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230394700-8161740099103",
+        "name": "FCP",
+        "value": 480,
+        "rating": "good",
+        "delta": 480,
+        "navigationType": "reload",
+        "timestamp": 1761230394763,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230394700-6585894900931",
+        "name": "TTFB",
+        "value": 424.59999999403954,
+        "rating": "good",
+        "delta": 424.59999999403954,
+        "navigationType": "reload",
+        "timestamp": 1761230394763,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230394700-4919012424586",
+        "name": "LCP",
+        "value": 880,
+        "rating": "good",
+        "delta": 880,
+        "navigationType": "reload",
+        "timestamp": 1761230398370,
+        "url": "/kanban"
+      },
+      {
+        "id": "v4-1761230209669-5184000868496",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464544,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230209694-4805988239763",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464544,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230217171-8744756425709",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464544,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230217182-9079484446135",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230230933-6271950861562",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230230939-5492865497787",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230240375-1661211773892",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230240394-8138148848071",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230277137-2306216783856",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230277147-9655097787673",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230290192-4800371586300",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230290205-6392948388258",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464545,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230296652-3964055419891",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464546,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230296674-7067990675695",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464546,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230307450-8921668452298",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230307484-2684085820483",
+        "name": "CLS",
+        "value": 0.15070841844059527,
+        "rating": "needs-improvement",
+        "delta": 0.15070841844059527,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230337539-7848027789789",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230337628-3752182862149",
+        "name": "CLS",
+        "value": 0.08620811568763923,
+        "rating": "good",
+        "delta": 0.08620811568763923,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230364328-2511186203401",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230364333-8572323925636",
+        "name": "CLS",
+        "value": 0.08620811568763923,
+        "rating": "good",
+        "delta": 0.08620811568763923,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230371595-1575704834110",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464548,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230371604-3129347654000",
+        "name": "CLS",
+        "value": 0.08620811568763923,
+        "rating": "good",
+        "delta": 0.08620811568763923,
+        "navigationType": "reload",
+        "timestamp": 1761230464549,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230394700-2783664879560",
+        "name": "INP",
+        "value": 120,
+        "rating": "good",
+        "delta": 120,
+        "navigationType": "reload",
+        "timestamp": 1761230464549,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230394726-8415543529013",
+        "name": "CLS",
+        "value": 0.08620811568763923,
+        "rating": "good",
+        "delta": 0.08620811568763923,
+        "navigationType": "reload",
+        "timestamp": 1761230464549,
+        "url": "/settings/ai-config"
+      },
+      {
+        "id": "v4-1761230471952-2660027371858",
+        "name": "FCP",
+        "value": 1576,
+        "rating": "good",
+        "delta": 1576,
+        "navigationType": "navigate",
+        "timestamp": 1761230472085,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230471952-6597105624085",
+        "name": "TTFB",
+        "value": 1434,
+        "rating": "needs-improvement",
+        "delta": 1434,
+        "navigationType": "navigate",
+        "timestamp": 1761230472085,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230471952-7399040589602",
+        "name": "LCP",
+        "value": 2064,
+        "rating": "good",
+        "delta": 2064,
+        "navigationType": "navigate",
+        "timestamp": 1761230472259,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230471983-3779494821570",
+        "name": "CLS",
+        "value": 0.03503725173952138,
+        "rating": "good",
+        "delta": 0.03503725173952138,
+        "navigationType": "navigate",
+        "timestamp": 1761230472259,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490958-1074260082668",
+        "name": "FCP",
+        "value": 640,
+        "rating": "good",
+        "delta": 640,
+        "navigationType": "navigate",
+        "timestamp": 1761230491117,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490958-1103600171074",
+        "name": "TTFB",
+        "value": 485.09999999403954,
+        "rating": "good",
+        "delta": 485.09999999403954,
+        "navigationType": "navigate",
+        "timestamp": 1761230491117,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490958-2711118442826",
+        "name": "LCP",
+        "value": 1116,
+        "rating": "good",
+        "delta": 1116,
+        "navigationType": "navigate",
+        "timestamp": 1761230492623,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490958-6879503517892",
+        "name": "FID",
+        "value": 2.4000000059604645,
+        "rating": "good",
+        "delta": 2.4000000059604645,
+        "navigationType": "navigate",
+        "timestamp": 1761230492631,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490958-4212045931801",
+        "name": "INP",
+        "value": 8,
+        "rating": "good",
+        "delta": 8,
+        "navigationType": "navigate",
+        "timestamp": 1761230509176,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230490988-7240228192222",
+        "name": "CLS",
+        "value": 0.08051551681948456,
+        "rating": "good",
+        "delta": 0.08051551681948456,
+        "navigationType": "navigate",
+        "timestamp": 1761230509176,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555692-9059472782637",
+        "name": "FID",
+        "value": 2.4000000059604645,
+        "rating": "good",
+        "delta": 2.4000000059604645,
+        "navigationType": "navigate",
+        "timestamp": 1761230558196,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555692-6580618079156",
+        "name": "FCP",
+        "value": 640,
+        "rating": "good",
+        "delta": 640,
+        "navigationType": "navigate",
+        "timestamp": 1761230558197,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555692-8609354816262",
+        "name": "TTFB",
+        "value": 485.09999999403954,
+        "rating": "good",
+        "delta": 485.09999999403954,
+        "navigationType": "navigate",
+        "timestamp": 1761230558198,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555692-4777214182847",
+        "name": "LCP",
+        "value": 1116,
+        "rating": "good",
+        "delta": 1116,
+        "navigationType": "navigate",
+        "timestamp": 1761230614549,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555692-9753451844819",
+        "name": "INP",
+        "value": 8,
+        "rating": "good",
+        "delta": 8,
+        "navigationType": "navigate",
+        "timestamp": 1761230614549,
+        "url": "/performance-test"
+      },
+      {
+        "id": "v4-1761230555693-6315275476280",
+        "name": "CLS",
+        "value": 0.08051551681948456,
+        "rating": "good",
+        "delta": 0.08051551681948456,
+        "navigationType": "navigate",
+        "timestamp": 1761230614550,
+        "url": "/performance-test"
+      }
+    ],
+    "totalDataPoints": 93
+  },
+  "performanceMonitor": {
+    "renderTimes": [],
+    "avgRenderTime": 0,
+    "maxRenderTime": 0,
+    "minRenderTime": null,
+    "cacheHits": 0,
+    "cacheMisses": 0,
+    "cacheHitRate": 0,
+    "networkRequests": 0,
+    "failedRequests": 0,
+    "avgRequestTime": 0,
+    "componentMetrics": {}
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1326,
+      "height": 1080
+    },
+    "connection": {
+      "effectiveType": "4g",
+      "downlink": 10,
+      "rtt": 50
+    },
+    "memory": {
+      "usedJSHeapSize": "173.86 MB",
+      "totalJSHeapSize": "188.55 MB"
+    }
+  }
+}
