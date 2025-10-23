@@ -48,8 +48,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <body className="font-sans antialiased">
         {/* Week 3 Day 5: 性能监控集成 */}
         <PerformanceMonitorProvider>
-          {/* Web Vitals 前端性能监控 - 临时禁用以修复崩溃问题 */}
-          {/* <WebVitalsMonitor /> */}
+          {/* Week 3 Day 9: 重新启用 Web Vitals 监控（已修复性能问题） */}
+          <WebVitalsMonitor />
           {/* 时区提供者:自动检测并设置用户时区 */}
           <TimezoneProvider />
           <QueryProvider>

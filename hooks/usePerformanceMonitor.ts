@@ -144,35 +144,45 @@ export function usePerformanceReport() {
 /**
  * 开发工具性能面板 Hook
  * 用于开发环境显示实时性能指标
+ *
+ * 🔧 Week 3 Day 9 修复:
+ * - 移除依赖数组中的 printReport，避免频繁重建定时器
+ * - 全局暴露只在组件挂载时执行一次，避免重复设置
+ * - 使用 performanceMonitor 单例直接访问最新数据
  */
 export function usePerformanceDevTools() {
-  const { metrics, printReport } = usePerformanceReport();
-
   useEffect(() => {
     // 开发环境下每 30 秒打印一次性能报告
     if (process.env.NODE_ENV === 'development') {
       const interval = setInterval(() => {
         console.group('📊 性能监控报告');
-        printReport();
+        performanceMonitor.printReport();
         console.groupEnd();
       }, 30000);
 
       return () => clearInterval(interval);
     }
-  }, [printReport]);
+  }, []); // ✅ 空依赖数组，只在挂载时设置一次
 
   // 暴露全局方法方便调试
   useEffect(() => {
     if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      // ✅ 使用 getter 函数确保总是获取最新数据
       (window as any).__PERFORMANCE__ = {
-        metrics,
-        report: printReport,
+        get metrics() {
+          return performanceMonitor.getMetrics();
+        },
+        report: () => performanceMonitor.printReport(),
+        reset: () => performanceMonitor.reset(),
+        export: () => performanceMonitor.exportJSON(),
         monitor: performanceMonitor,
       };
 
       console.log('💡 性能监控已启用，使用 window.__PERFORMANCE__ 查看详情');
+      console.log('   - window.__PERFORMANCE__.metrics   查看指标');
+      console.log('   - window.__PERFORMANCE__.report()  打印报告');
+      console.log('   - window.__PERFORMANCE__.reset()   重置数据');
+      console.log('   - window.__PERFORMANCE__.export()  导出JSON');
     }
-  }, [metrics, printReport]);
-
-  return metrics;
+  }, []); // ✅ 空依赖数组，只在挂载时执行一次
 }
