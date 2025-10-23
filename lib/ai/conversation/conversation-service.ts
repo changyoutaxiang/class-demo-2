@@ -126,9 +126,87 @@ export class ConversationService {
   // ============================================================================
 
   /**
-   * 获取对话历史
+   * 获取对话历史（优化版：支持游标分页）
+   *
+   * @param conversationId 对话ID
+   * @param options 分页选项
+   * @returns 消息列表和分页信息
    */
-  async getConversationHistory(conversationId: string): Promise<Message[]> {
+  async getConversationHistory(
+    conversationId: string,
+    options?: {
+      limit?: number;        // 每页消息数量（默认 50）
+      cursor?: string;       // 游标（上一页最后一条消息的 ID）
+      direction?: 'before' | 'after';  // 相对于游标的方向
+    }
+  ): Promise<{
+    messages: Message[];
+    hasMore: boolean;
+    nextCursor?: string;
+    prevCursor?: string;
+  }> {
+    const supabase = await createClient();
+    const limit = options?.limit || 50;
+    const direction = options?.direction || 'after';
+
+    // 构建查询
+    let query = supabase
+      .from('ai_messages')
+      .select('*')
+      .eq('conversation_id', conversationId);
+
+    // 应用游标过滤
+    if (options?.cursor) {
+      if (direction === 'before') {
+        // 获取游标之前的消息
+        query = query.lt('created_at', options.cursor);
+      } else {
+        // 获取游标之后的消息
+        query = query.gt('created_at', options.cursor);
+      }
+    }
+
+    // 排序和限制
+    query = query
+      .order('created_at', { ascending: direction === 'after' })
+      .limit(limit + 1);  // 多获取一条以检查是否还有更多
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(`获取对话历史失败: ${error.message}`);
+    }
+
+    const messages = (data as Message[]) || [];
+    const hasMore = messages.length > limit;
+
+    // 如果有更多消息，移除多余的一条
+    if (hasMore) {
+      messages.pop();
+    }
+
+    // 如果是向前查询，反转消息顺序
+    if (direction === 'before') {
+      messages.reverse();
+    }
+
+    return {
+      messages,
+      hasMore,
+      nextCursor: hasMore && messages.length > 0
+        ? messages[messages.length - 1].created_at
+        : undefined,
+      prevCursor: messages.length > 0
+        ? messages[0].created_at
+        : undefined,
+    };
+  }
+
+  /**
+   * 获取对话历史（简化版：获取所有消息）
+   * 用于向后兼容，小对话场景
+   */
+  async getAllMessages(conversationId: string): Promise<Message[]> {
     const supabase = await createClient();
 
     const { data, error } = await supabase
