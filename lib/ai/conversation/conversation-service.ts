@@ -358,8 +358,8 @@ export class ConversationService {
   ): Promise<string | ReadableStream> {
     logger.debug('发送消息到对话', { conversationId });
 
-    // 1. 获取对话历史
-    const history = await this.getConversationHistory(conversationId);
+    // 1. 获取对话历史（使用分页获取所有消息）
+    const { messages: history } = await this.getConversationHistory(conversationId, { limit: 1000 });
     logger.debug('对话历史', { count: history.length });
 
     // 2. 获取上下文

@@ -26,9 +26,9 @@ export async function GET(
 
     const { id } = await params;
     const conversationService = new ConversationService();
-    const messages = await conversationService.getConversationHistory(id);
+    const result = await conversationService.getConversationHistory(id);
 
-    return NextResponse.json({ messages });
+    return NextResponse.json(result);
   } catch (error: any) {
     console.error('获取消息历史失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
