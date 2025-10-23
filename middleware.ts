@@ -2,52 +2,66 @@ import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
 import type { Database } from '@/lib/supabase/database.types'
 
-export async function middleware(req: NextRequest) {
-  // 获取客户端时区偏移量（从 cookie 中读取，由客户端设置）
-  const timezoneOffset = req.cookies.get('timezone-offset')?.value || '0'
+/**
+ * Stage 1 Task 1.4: 中间件逻辑精简
+ * - 提取JWT验证函数到外部，避免每次请求重复定义
+ * - 提取路径检查逻辑，减少代码重复
+ * - 优化控制流，减少嵌套层级
+ */
 
-  // 创建新的 headers 并添加时区信息
+// 公开路径配置（不需要认证）
+const PUBLIC_PATHS = ['/login', '/register', '/auth', '/debug-auth']
+const PUBLIC_API_PATHS = ['/api/auth', '/api/health']
+
+/**
+ * 验证JWT token格式（防止注入攻击）
+ * JWT格式: header.payload.signature (3部分，使用base64编码)
+ */
+function isValidJWT(token: string): boolean {
+  const parts = token.split('.')
+  if (parts.length !== 3) return false
+
+  // 验证每部分是否是合法的base64
+  const base64Regex = /^[A-Za-z0-9_-]+$/
+  return parts.every(part => base64Regex.test(part) && part.length > 0)
+}
+
+/**
+ * 检查路径是否为公开路径
+ */
+function isPublicPath(path: string): boolean {
+  return PUBLIC_PATHS.some(p => path.startsWith(p)) ||
+         PUBLIC_API_PATHS.some(p => path.startsWith(p))
+}
+
+/**
+ * 检查路径是否为API路径
+ */
+function isApiPath(path: string): boolean {
+  return path.startsWith('/api/')
+}
+
+export async function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname
+
+  // 提前返回：公开路径不需要认证检查
+  if (isPublicPath(path)) {
+    return NextResponse.next()
+  }
+
+  // 创建响应对象并添加时区信息
+  const timezoneOffset = req.cookies.get('timezone-offset')?.value || '0'
   const requestHeaders = new Headers(req.headers)
   requestHeaders.set('x-timezone-offset', timezoneOffset)
 
-  // 创建响应对象
   const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
+    request: { headers: requestHeaders },
   })
 
-  // 获取当前路径
-  const path = req.nextUrl.pathname
-
-  // 定义公开路径（不需要认证）
-  const publicPaths = ['/login', '/register', '/auth', '/debug-auth']
-  const isPublicPath = publicPaths.some(p => path.startsWith(p))
-
-  // 定义公开API路径（不需要认证的API）
-  const publicApiPaths = ['/api/auth', '/api/health']
-  const isPublicApi = publicApiPaths.some(p => path.startsWith(p))
-
-  // 如果是公开路径或公开API，直接返回，不做任何处理
-  if (isPublicPath || isPublicApi) {
-    return response
-  }
-
   try {
-    // 检查是否使用Authorization header（用于API测试）
+    // 检查Authorization header（用于API测试）
     const authHeader = req.headers.get('Authorization')
     const refreshTokenHeader = req.headers.get('X-Refresh-Token')
-
-    // ✅ 验证JWT token格式（防止注入攻击）
-    function isValidJWT(token: string): boolean {
-      // JWT格式: header.payload.signature (3部分，使用base64编码)
-      const parts = token.split('.')
-      if (parts.length !== 3) return false
-
-      // 验证每部分是否是合法的base64
-      const base64Regex = /^[A-Za-z0-9_-]+$/
-      return parts.every(part => base64Regex.test(part) && part.length > 0)
-    }
 
     // 创建 Supabase 客户端
     const supabase = createServerClient<Database>(
@@ -78,24 +92,16 @@ export async function middleware(req: NextRequest) {
       }
     )
 
-    // 如果有Authorization header，设置session
+    // 如果有Authorization header，设置session（用于API测试）
     if (authHeader?.startsWith('Bearer ') && refreshTokenHeader) {
       const accessToken = authHeader.substring(7)
 
-      // ✅ 验证access token格式，防止注入（refresh token可以是任意格式）
+      // 验证access token格式，防止注入
       if (!isValidJWT(accessToken)) {
-        console.warn('Invalid access token format detected')
-        // 对于API请求，返回401
-        if (path.startsWith('/api/')) {
-          return NextResponse.json(
-            { error: '无效的认证令牌' },
-            { status: 401 }
-          )
-        }
-        // 对于页面请求，重定向到登录
-        const redirectUrl = new URL('/login', req.url)
-        redirectUrl.searchParams.set('error', 'invalid_token')
-        return NextResponse.redirect(redirectUrl)
+        console.warn('[Middleware] Invalid access token format')
+        return isApiPath(path)
+          ? NextResponse.json({ error: '无效的认证令牌' }, { status: 401 })
+          : NextResponse.redirect(new URL('/login?error=invalid_token', req.url))
       }
 
       await supabase.auth.setSession({
@@ -105,43 +111,24 @@ export async function middleware(req: NextRequest) {
     }
 
     // 获取用户会话
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { data: { user }, error } = await supabase.auth.getUser()
+    const { data: { user } } = await supabase.auth.getUser()
 
-    // 只有在非公开路径且没有用户会话时才处理
-    if (!user && !isPublicPath && !isPublicApi) {
-      console.log(`No user session for ${path}`)
+    // 没有用户会话时，返回未授权
+    if (!user) {
+      console.log(`[Middleware] No user session for ${path}`)
 
-      // API路由返回JSON错误
-      if (path.startsWith('/api/')) {
-        return NextResponse.json(
-          { error: '未授权', message: '请先登录' },
-          { status: 401 }
-        )
-      }
-
-      // 页面路由重定向到登录
-      const redirectUrl = new URL('/login', req.url)
-      redirectUrl.searchParams.set('from', path)
-      return NextResponse.redirect(redirectUrl)
+      return isApiPath(path)
+        ? NextResponse.json({ error: '未授权', message: '请先登录' }, { status: 401 })
+        : NextResponse.redirect(new URL(`/login?from=${encodeURIComponent(path)}`, req.url))
     }
 
   } catch (error) {
-    console.error('Middleware error:', error)
+    console.error('[Middleware] Auth error:', error)
 
-    // ❌ 认证错误时不应该允许访问
-    // API路由返回JSON错误
-    if (path.startsWith('/api/')) {
-      return NextResponse.json(
-        { error: '认证服务异常', message: '请稍后重试' },
-        { status: 503 }
-      )
-    }
-
-    // 页面路由重定向到登录
-    const redirectUrl = new URL('/login', req.url)
-    redirectUrl.searchParams.set('error', 'auth_error')
-    return NextResponse.redirect(redirectUrl)
+    // 认证错误时拒绝访问
+    return isApiPath(path)
+      ? NextResponse.json({ error: '认证服务异常', message: '请稍后重试' }, { status: 503 })
+      : NextResponse.redirect(new URL('/login?error=auth_error', req.url))
   }
 
   return response
