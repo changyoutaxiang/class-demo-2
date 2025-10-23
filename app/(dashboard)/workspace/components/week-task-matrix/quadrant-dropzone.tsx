@@ -70,19 +70,21 @@ export function QuadrantDropzone({
     <div
       ref={setNodeRef}
       className={`
-        border rounded-lg p-4 transition-all
-        ${colors.border} ${colors.bg}
-        ${isOver ? `${colors.hoverBorder} ${colors.hoverBg} scale-[1.02]` : ''}
+        p-4 transition-all rounded-lg
+        ${isOver ? `${colors.hoverBorder} ${colors.hoverBg} border` : ''}
       `}
     >
-      {/* 标题 */}
-      <h3 className={`text-sm font-semibold ${colors.text} mb-2`}>
-        {title}
-        <span className="ml-2 text-xs text-gray-400">
-          ({tasks.length})
-        </span>
-      </h3>
-      <p className="text-xs text-gray-500 mb-3">{description}</p>
+      {/* 标题 - 带顶部颜色条 */}
+      <div className="flex items-center gap-2 mb-2">
+        <div className={`w-1 h-4 rounded-full ${colors.bg.replace('/10', '')}`}></div>
+        <h3 className={`text-sm font-semibold ${colors.text}`}>
+          {title}
+          <span className="ml-2 text-xs text-gray-400">
+            ({tasks.length})
+          </span>
+        </h3>
+      </div>
+      <p className="text-xs text-gray-500 mb-3 ml-6">{description}</p>
 
       {/* 任务列表 - 响应式双列瀑布布局 */}
       <div className="columns-1 md:columns-2 gap-4 min-h-[100px]">

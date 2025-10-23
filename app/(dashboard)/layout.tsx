@@ -51,7 +51,7 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
 
   return (
     <ClientProviders>
-      <div className="min-h-screen bg-[#0f172a]">
+      <div className="min-h-screen bg-gradient-to-br from-[#0d1117] via-[#161b22] to-[#1a1625]">
         {/* Header - 响应式高度（服务器组件） */}
         <Header />
 
@@ -59,8 +59,8 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
         <Sidebar />
 
         {/* 主内容区 - 响应式布局 */}
-        <main className="ml-0 lg:ml-[102px] mt-14 md:mt-[60px] p-4 md:p-6 h-[calc(100vh-3.5rem)] md:h-[calc(100vh-60px)]">
-          <div className="mx-auto max-w-[1640px] h-full">
+        <main className="ml-0 lg:ml-[102px] mt-14 md:mt-[60px] p-4 md:p-6 min-h-[calc(100vh-3.5rem)] md:min-h-[calc(100vh-60px)]">
+          <div className="mx-auto max-w-[1640px] min-h-full">
             {children}
           </div>
         </main>

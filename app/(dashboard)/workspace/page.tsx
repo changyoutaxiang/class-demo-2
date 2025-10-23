@@ -35,7 +35,7 @@ export const dynamic = 'force-dynamic';
  *
  * 模块组成：
  * 1. 重点项目 - 展示标记的重点项目（最多10个，支持多用户）
- * 2. 本周任务矩阵 - 艾森豪威尔矩阵可视化任务
+ * 2. 本周任务矩阵 - 重要紧急矩阵可视化任务
  */
 export default async function WorkspacePage({
   searchParams,
@@ -64,7 +64,7 @@ export default async function WorkspacePage({
   // 如果有错误,显示错误状态
   if (hasError) {
     return (
-      <div className="workspace-container space-y-6 p-6">
+      <div className="workspace-container min-h-full bg-transparent space-y-6 p-6">
         {/* 错误状态 */}
         <div
           className="bg-[#1e293b] border border-red-500/50 rounded-lg p-8"
@@ -105,11 +105,11 @@ export default async function WorkspacePage({
   }
 
   return (
-    <div className="workspace-container space-y-6 p-6">
+    <div className="workspace-container min-h-full bg-transparent space-y-6 p-6">
       {/* 重点项目模块 */}
       <FeaturedProjects initialData={projectsResult.data} />
 
-      {/* 艾森豪威尔矩阵 */}
+      {/* 重要紧急矩阵 */}
       <WeekTaskMatrix initialData={tasksResult.data} />
     </div>
   );

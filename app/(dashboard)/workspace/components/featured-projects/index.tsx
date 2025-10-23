@@ -19,7 +19,6 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useState, useCallback, useTransition, useMemo, useEffect } from 'react';
 import type { MouseEvent } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from 'sonner';
 import { toggleFeaturedProject } from '@/lib/services/projects';
@@ -40,7 +39,7 @@ const ProjectCardNeo = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-full min-h-[220px] rounded-xl border border-[#334155] bg-[#0f172a] animate-pulse" />
+      <div className="h-full min-h-[220px] rounded-xl bg-gradient-to-br from-[#12223f]/60 to-[#0f172a]/80 backdrop-blur-sm animate-pulse" />
     ),
   }
 );
@@ -244,87 +243,98 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     const isFilteredEmpty = showOnlyMyProjects && allProjects.length > 0;
 
     return (
-      <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
-        <CardContent className="pt-6">
-          <div className="flex-col items-center justify-center py-12 text-gray-400">
-            <span className="text-4xl mb-3">
-              {isFilteredEmpty ? '🔍' : '⚡'}
-            </span>
-            <p className="text-center">
-              {isFilteredEmpty ? '没有找到您创建的重点项目' : '暂无重点项目'}
-            </p>
-            <p className="text-sm text-gray-500 mt-2">
-              {isFilteredEmpty
-                ? '尝试切换到"全部项目"查看其他成员的重点项目'
-                : `在项目列表中点击闪电图标可标记重点项目(最多${MAX_FEATURED_PROJECTS}个)`
-              }
-            </p>
-            {isFilteredEmpty ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
-                onClick={() => setShowOnlyMyProjects(false)}
-              >
-                显示全部项目
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
-                onClick={() => router.push('/projects')}
-              >
-                前往项目列表
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <section className="space-y-4">
+        {/* 模块标题 */}
+        <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+          <h2 className="text-lg font-semibold text-white">⚡ 重点项目</h2>
+        </div>
+
+        {/* 空状态内容 */}
+        <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+          <span className="text-4xl mb-3">
+            {isFilteredEmpty ? '🔍' : '⚡'}
+          </span>
+          <p className="text-center">
+            {isFilteredEmpty ? '没有找到您创建的重点项目' : '暂无重点项目'}
+          </p>
+          <p className="text-sm text-gray-500 mt-2">
+            {isFilteredEmpty
+              ? '尝试切换到"全部项目"查看其他成员的重点项目'
+              : `在项目列表中点击闪电图标可标记重点项目(最多${MAX_FEATURED_PROJECTS}个)`
+            }
+          </p>
+          {isFilteredEmpty ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+              onClick={() => setShowOnlyMyProjects(false)}
+            >
+              显示全部项目
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 border-[#475569] text-gray-300 hover:bg-[#475569]"
+              onClick={() => router.push('/projects')}
+            >
+              前往项目列表
+            </Button>
+          )}
+        </div>
+      </section>
     );
   }
 
   return (
     <>
-      <Card className="bg-[#1e293b] border-[#475569] min-h-[320px]">
-        <CardContent className="pt-6">
-          <div
-            className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-            role="list"
-            aria-label="重点项目列表"
-          >
-            {projectSummaries.map(({ project, summary }) => (
-              <div key={project.id} role="listitem">
-                <ProjectCardNeo
-                  data={summary}
-                  onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                  onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                  onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
-                  onAddTask={() => handleCreateTask(project.id)}
-                  onToggleFeatured={() => {
-                    void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
-                  }}
-                  onEdit={() => {
-                    void openEditDialog(project.id);
-                  }}
-                  onTaskClick={handleTaskClick}
-                  onToggleKeyResultAchieved={(krId, isAchieved) =>
-                    void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
-                  }
-                  isTogglingFeatured={togglingFeaturedId === project.id}
-                />
-              </div>
-            ))}
-          </div>
+      <section className="space-y-4">
+        {/* 模块标题 */}
+        <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+          <h2 className="text-lg font-semibold text-white">⚡ 重点项目</h2>
+          <span className="text-xs text-gray-500">
+            {projects.length} / {MAX_FEATURED_PROJECTS}
+          </span>
+        </div>
 
-          {/* 提示：最多显示数量 */}
-          {projects.length === MAX_FEATURED_PROJECTS && (
-            <p className="text-xs text-gray-500 text-center mt-4">
-              最多显示 {MAX_FEATURED_PROJECTS} 个重点项目
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        {/* 项目网格 */}
+        <div
+          className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+          role="list"
+          aria-label="重点项目列表"
+        >
+          {projectSummaries.map(({ project, summary }) => (
+            <div key={project.id} role="listitem">
+              <ProjectCardNeo
+                data={summary}
+                onClick={() => router.push(`/kanban?projectId=${project.id}`)}
+                onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
+                onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
+                onAddTask={() => handleCreateTask(project.id)}
+                onToggleFeatured={() => {
+                  void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
+                }}
+                onEdit={() => {
+                  void openEditDialog(project.id);
+                }}
+                onTaskClick={handleTaskClick}
+                onToggleKeyResultAchieved={(krId, isAchieved) =>
+                  void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
+                }
+                isTogglingFeatured={togglingFeaturedId === project.id}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* 提示：最多显示数量 */}
+        {projects.length === MAX_FEATURED_PROJECTS && (
+          <p className="text-xs text-gray-500 text-center pt-2">
+            已达到最多显示数量
+          </p>
+        )}
+      </section>
 
       {/* 编辑项目对话框 - 使用统一组件 */}
       <ProjectEditDialog

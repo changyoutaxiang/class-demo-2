@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 可拖拽的艾森豪威尔矩阵 - 客户端组件
+ * 可拖拽的重要紧急矩阵 - 客户端组件
  *
  * 功能:
  * - 使用@dnd-kit实现拖拽
@@ -229,12 +229,17 @@ export function DraggableMatrix({ initialData }: DraggableMatrixProps) {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <section
-        className="bg-[#1e293b] border border-[#475569] rounded-lg p-6"
-        aria-labelledby="task-matrix-title"
-      >
+      <section className="space-y-4" aria-labelledby="task-matrix-title">
+        {/* 模块标题 */}
+        <div className="flex items-center gap-3 pb-3 border-b border-white/5">
+          <h2 className="text-lg font-semibold text-white">🎯 重要紧急矩阵</h2>
+          <span className="text-xs text-gray-500">
+            共 {totalTasks} 个任务
+          </span>
+        </div>
+
         {/* 筛选 */}
-        <div className="mb-6">
+        <div className="space-y-4">
 
           {/* 筛选栏 */}
           <div className="flex flex-wrap items-center gap-3">
