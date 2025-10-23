@@ -126,11 +126,6 @@ export function TaskDetailDialog({
     });
   }, [setFormData]);
 
-  // 任务转移 - 使用 useCallback 缓存
-  const handleTransfer = useCallback(() => {
-    console.log('Transfer task');
-    toast.info('任务转移功能待实现');
-  }, []);
 
   // 如果没有任务数据,不渲染
   if (!task && !loading) {
@@ -164,7 +159,6 @@ export function TaskDetailDialog({
                 onEditToggle={handleEditToggle}
                 onSave={handleSave}
                 onCancel={handleCancel}
-                onTransferClick={handleTransfer}
                 onFormChange={handleFormChange}
               />
             </DialogHeader>

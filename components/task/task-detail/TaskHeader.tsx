@@ -11,16 +11,10 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { Edit, MoreVertical } from 'lucide-react';
+import { Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   DialogHeader,
   DialogTitle,
@@ -41,7 +35,6 @@ interface TaskHeaderProps {
   onEditToggle: () => void;
   onSave: () => void;
   onCancel: () => void;
-  onTransferClick: () => void;
   onFormChange?: (field: keyof TaskEditFormData, value: unknown) => void;
 }
 
@@ -53,7 +46,6 @@ export const TaskHeader = memo(function TaskHeader({
   onEditToggle,
   onSave,
   onCancel,
-  onTransferClick,
   onFormChange,
 }: TaskHeaderProps) {
   // 使用 useMemo 缓存动态样式计算 (必须在条件返回之前调用)
@@ -131,36 +123,15 @@ export const TaskHeader = memo(function TaskHeader({
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onEditToggle}
-                className="border-gray-400 text-gray-300 hover:bg-[#475569]"
-              >
-                <Edit className="h-4 w-4 mr-1" />
-                编辑
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-gray-400 text-gray-300 hover:bg-[#475569]"
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="bg-[#1e293b] border-[#475569]">
-                  <DropdownMenuItem
-                    onClick={onTransferClick}
-                    className="text-white hover:bg-[#475569]"
-                  >
-                    转移任务
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onEditToggle}
+              className="border-gray-400 text-gray-300 hover:bg-[#475569]"
+            >
+              <Edit className="h-4 w-4 mr-1" />
+              编辑
+            </Button>
           )}
         </div>
       </div>

@@ -238,25 +238,5 @@ export const taskService = {
       : 0
 
     return stats
-  },
-
-  // 转移任务到另一个项目
-  async transferTask(taskId: string, targetProjectId: string) {
-    const response = await fetch(`/api/tasks/${taskId}/transfer`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        target_project_id: targetProjectId
-      })
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error || '转移任务失败')
-    }
-
-    return await response.json()
   }
 }
