@@ -34,15 +34,18 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // ✅ 简化查询，移除有问题的嵌套关系
+    // ✅ 优化查询：正确关联 tags，并同时获取项目信息
     const { data: tasks, error: tasksError } = await supabase
       .from("tasks")
       .select(`
         *,
         subtasks(*),
-        tags(*),
+        task_tags(
+          tag:tags(id, name, color)
+        ),
         attachments(id, filename, file_size),
-        time_entries(duration_minutes)
+        time_entries(duration_minutes),
+        project:projects!inner(id, name, description, status, progress_percentage)
       `)
       .eq("project_id", projectId)
       .order("position", { ascending: true })  // ✅ 使用数据库实际字段 position
@@ -55,10 +58,17 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // ✅ 从第一个任务中提取项目信息（避免单独查询）
+    const project = tasks && tasks.length > 0
+      ? Array.isArray((tasks[0] as any).project)
+        ? (tasks[0] as any).project[0]
+        : (tasks[0] as any).project
+      : null;
+
     const columns = STATUS_COLUMNS.map(column => {
       const columnTasks = tasks?.filter((task: any) => task.status === column.status) || [];
 
-      // ✅ 移除类型标注，让 TypeScript 自动推断
+      // ✅ 优化：提取 tags 数据结构
       const items = columnTasks.map((task: any) => {
         const totalTimeMinutes = task.time_entries?.reduce(
           (sum: number, entry: any) => sum + (entry.duration_minutes ?? 0), 0
@@ -69,6 +79,9 @@ export async function GET(req: NextRequest) {
         ).length ?? 0;
         const totalSubtasks = task.subtasks?.length ?? 0;
 
+        // ✅ 从 task_tags 中提取 tags（正确的关联结构）
+        const tags = (task.task_tags || []).map((tt: any) => tt.tag).filter(Boolean);
+
         return {
           id: task.id,
           title: task.name,
@@ -77,7 +90,7 @@ export async function GET(req: NextRequest) {
           status: task.status,
           assignedTo: task.owner,
           dueDate: task.due_date,
-          tags: task.tags || [],
+          tags: tags,  // ✅ 使用正确提取的 tags
           progress: totalSubtasks > 0
             ? Math.round((completedSubtasks / totalSubtasks) * 100)
             : 0,
@@ -120,11 +133,17 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    const { data: project } = await supabase
-      .from("projects")
-      .select("id, name, description, status, progress")
-      .eq("id", projectId)
-      .single();
+    // ✅ 项目信息已从任务查询中获取，无需单独查询
+    // 如果没有任务，则需要单独查询项目信息
+    let projectInfo = project;
+    if (!projectInfo) {
+      const { data: fallbackProject } = await supabase
+        .from("projects")
+        .select("id, name, description, status, progress_percentage")
+        .eq("id", projectId)
+        .single();
+      projectInfo = fallbackProject;
+    }
 
     const overview = {
       totalTasks: tasks?.length || 0,
@@ -148,7 +167,7 @@ export async function GET(req: NextRequest) {
     };
 
     return NextResponse.json({
-      project,
+      project: projectInfo,
       columns,
       overview,
       lastUpdated: new Date().toISOString()
@@ -278,24 +297,35 @@ async function reindexColumn(projectId: string, status: string) {
   }
 }
 
+// ✅ 优化：使用数据库触发器维护的统计字段，无需查询所有任务
 async function updateProjectProgress(projectId: string) {
+  // 注意：项目进度应该由数据库触发器自动更新
+  // 这里保留手动更新作为备用，但不再查询所有任务
+
   const { data: project } = await supabase
     .from("projects")
-    .select("tasks(*)")
+    .select("task_count, completed_task_count, progress_auto")
     .eq("id", projectId)
     .single();
 
   if (project) {
-    // ✅ 使用类型断言，因为 Supabase 嵌套查询返回类型不够精确
-    const tasks = (project as any).tasks as Tables<'tasks'>[] || [];
-    const completedTasks = tasks.filter((t: any) => t.status === "已完成").length;
-    const progress = tasks.length > 0
-      ? Math.round((completedTasks / tasks.length) * 100)
+    const { task_count, completed_task_count, progress_auto } = project;
+
+    // 使用数据库维护的统计字段计算进度
+    const progress = task_count && task_count > 0
+      ? Math.round((completed_task_count || 0) / task_count * 100)
       : 0;
 
-    await (supabase
-      .from("projects") as any)
-      .update({ progress_percentage: progress, updated_at: new Date().toISOString() })
-      .eq("id", projectId);
+    // 只有在进度发生变化时才更新
+    if (progress !== progress_auto) {
+      await (supabase
+        .from("projects") as any)
+        .update({
+          progress_percentage: progress,
+          progress_auto: progress,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", projectId);
+    }
   }
 }
