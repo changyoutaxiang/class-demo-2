@@ -59,7 +59,7 @@ const TIME_PERIODS = [
   { value: 'ytd', label: '今年', icon: BarChart3 },
 ] as const;
 
-export function AIUsageStats() {
+export default function AIUsageStats() {
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -23,7 +23,7 @@ import { toast } from 'sonner'
  * - 时区搜索和过滤
  * - 实时预览当前时间
  */
-export function TimezoneSettings() {
+export default function TimezoneSettings() {
   const {
     preference,
     isLoading,

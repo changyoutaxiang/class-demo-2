@@ -27,7 +27,7 @@ const BackupManagerUI = dynamic(
 
 // ✅ 懒加载 AI Usage Stats (包含 recharts 图表，~50KB)
 const AIUsageStats = dynamic(
-  () => import('./components/ai-usage-stats').then(mod => ({ default: mod.AIUsageStats })),
+  () => import('./components/ai-usage-stats'),
   {
     loading: () => (
       <Card>
@@ -48,7 +48,7 @@ const AIUsageStats = dynamic(
 
 // ✅ 懒加载时区设置组件 (包含 date-fns-tz，~15KB)
 const TimezoneSettings = dynamic(
-  () => import('./components/timezone-settings').then(mod => ({ default: mod.TimezoneSettings })),
+  () => import('./components/timezone-settings'),
   {
     loading: () => (
       <Card>
