@@ -24,7 +24,27 @@ const BackupManagerUI = dynamic(
     ssr: false
   }
 );
-import { AIUsageStats } from './components/ai-usage-stats';
+
+// ✅ 懒加载 AI Usage Stats (包含 recharts 图表，~50KB)
+const AIUsageStats = dynamic(
+  () => import('./components/ai-usage-stats').then(mod => ({ default: mod.AIUsageStats })),
+  {
+    loading: () => (
+      <Card>
+        <CardHeader>
+          <CardTitle>AI 使用统计</CardTitle>
+          <CardDescription>加载中...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+          </div>
+        </CardContent>
+      </Card>
+    ),
+    ssr: false
+  }
+);
 import { TimezoneSettings } from './components/timezone-settings';
 import { EmbeddingQueueMonitor } from './components/embedding-queue-monitor';
 import { toast } from 'sonner';
