@@ -30,20 +30,45 @@ async function setupStorage() {
 
     console.log('📦 Existing buckets:', existingBuckets.map(b => b.name).join(', '));
 
-    const bucketExists = existingBuckets.some(b => b.name === 'user-files');
+    const bucketExists = existingBuckets.some(b => b.name === 'project-files');
 
     if (bucketExists) {
-      console.log('✅ Bucket "user-files" already exists!');
+      console.log('✅ Bucket "project-files" already exists!');
     } else {
-      console.log('📝 Creating bucket "user-files"...');
+      console.log('📝 Creating bucket "project-files"...');
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { data, error: createError } = await supabase
         .storage
-        .createBucket('user-files', {
+        .createBucket('project-files', {
           public: true,
-          fileSizeLimit: 2097152,
-          allowedMimeTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp']
+          fileSizeLimit: 52428800, // 50MB
+          allowedMimeTypes: [
+            // Images
+            'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/svg+xml',
+            // Documents
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            // Text & Code
+            'text/plain',
+            'text/markdown',
+            'text/csv',
+            'application/json',
+            'application/xml',
+            'text/html',
+            'text/css',
+            'text/javascript',
+            'application/javascript',
+            // Archives
+            'application/zip',
+            'application/x-rar-compressed',
+            'application/x-7z-compressed'
+          ]
         });
 
       if (createError) {
@@ -51,65 +76,64 @@ async function setupStorage() {
         return;
       }
 
-      console.log('✅ Bucket "user-files" created successfully!');
+      console.log('✅ Bucket "project-files" created successfully!');
     }
 
     console.log('\n📝 Setting up RLS policies...');
 
     const policies = [
       {
-        name: 'Allow authenticated users to upload avatars',
+        name: 'Allow authenticated users to upload their own files',
         sql: `
-          CREATE POLICY "Allow authenticated users to upload avatars"
+          CREATE POLICY "Allow authenticated users to upload their own files"
           ON storage.objects
           FOR INSERT
           TO authenticated
           WITH CHECK (
-            bucket_id = 'user-files' AND
-            (storage.foldername(name))[1] = 'avatars'
+            bucket_id = 'project-files' AND
+            (storage.foldername(name))[1] = auth.uid()::text
           );
         `
       },
       {
-        name: 'Allow users to update their own avatars',
+        name: 'Allow users to update their own files',
         sql: `
-          CREATE POLICY "Allow users to update their own avatars"
+          CREATE POLICY "Allow users to update their own files"
           ON storage.objects
           FOR UPDATE
           TO authenticated
           USING (
-            bucket_id = 'user-files' AND
-            (storage.foldername(name))[1] = 'avatars'
+            bucket_id = 'project-files' AND
+            (storage.foldername(name))[1] = auth.uid()::text
           )
           WITH CHECK (
-            bucket_id = 'user-files' AND
-            (storage.foldername(name))[1] = 'avatars'
+            bucket_id = 'project-files' AND
+            (storage.foldername(name))[1] = auth.uid()::text
           );
         `
       },
       {
-        name: 'Allow users to delete their own avatars',
+        name: 'Allow users to delete their own files',
         sql: `
-          CREATE POLICY "Allow users to delete their own avatars"
+          CREATE POLICY "Allow users to delete their own files"
           ON storage.objects
           FOR DELETE
           TO authenticated
           USING (
-            bucket_id = 'user-files' AND
-            (storage.foldername(name))[1] = 'avatars'
+            bucket_id = 'project-files' AND
+            (storage.foldername(name))[1] = auth.uid()::text
           );
         `
       },
       {
-        name: 'Allow public read access to avatars',
+        name: 'Allow public read access to all project files',
         sql: `
-          CREATE POLICY "Allow public read access to avatars"
+          CREATE POLICY "Allow public read access to all project files"
           ON storage.objects
           FOR SELECT
           TO public
           USING (
-            bucket_id = 'user-files' AND
-            (storage.foldername(name))[1] = 'avatars'
+            bucket_id = 'project-files'
           );
         `
       }
@@ -138,9 +162,11 @@ async function setupStorage() {
     }
 
     console.log('\n🎉 Storage setup completed!\n');
-    console.log('📁 You can now upload files to the "user-files" bucket.');
+    console.log('📁 You can now upload files to the "project-files" bucket.');
     console.log('🔗 Files will be publicly accessible at:');
-    console.log(`   ${supabaseUrl}/storage/v1/object/public/user-files/[path]`);
+    console.log(`   ${supabaseUrl}/storage/v1/object/public/project-files/[path]`);
+    console.log('\n📝 File path structure: {user_id}/{project_id|notebooks}/{filename}');
+    console.log('💾 Max file size: 50MB');
     console.log('\n⚠️  Note: If RLS policies failed to create, please run them manually in Supabase SQL Editor.');
 
   } catch (error) {
