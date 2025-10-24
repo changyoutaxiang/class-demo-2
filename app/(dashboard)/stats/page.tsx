@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { Download, Calendar, RefreshCw, Filter } from 'lucide-react'
+import { Download, Calendar, RefreshCw, Filter, AlertTriangle } from 'lucide-react'
 import type {
   StatsOverview,
   RiskProject,
@@ -12,10 +12,12 @@ import type {
   ProjectGroup
 } from '@/types/stats'
 import { useProjectGroupStats } from '@/hooks/useProjectGroupStats'
+import { exportProjectGroupStatsToCSV, exportPriorityListToCSV } from '@/lib/utils/export-csv'
 import {
   ExecutionOverview,
   GroupHealthCard,
-  GroupProjectTable
+  GroupProjectTable,
+  PriorityActionList
 } from './components'
 
 /**
@@ -148,13 +150,23 @@ export default function StatsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <Calendar className="h-4 w-4 mr-2" />
-            导出报告
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportPriorityListToCSV(groupStats)}
+            disabled={loading || groupStats.length === 0}
+          >
+            <AlertTriangle className="h-4 w-4 mr-2" />
+            导出优先列表
           </Button>
-          <Button variant="outline" size="sm">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportProjectGroupStatsToCSV(groupStats)}
+            disabled={loading || groupStats.length === 0}
+          >
             <Download className="h-4 w-4 mr-2" />
-            导出数据
+            导出统计数据
           </Button>
         </div>
       </div>
@@ -248,7 +260,14 @@ export default function StatsPage() {
         loading={loading}
       />
 
-      {/* 2. 项目组全景 */}
+      {/* 2. 优先处理列表 */}
+      <PriorityActionList
+        groupStats={groupStats}
+        loading={loading}
+        maxItems={5}
+      />
+
+      {/* 3. 项目组全景 */}
       <div className="space-y-4">
         <h2 className="text-xl font-semibold">项目组健康度</h2>
 

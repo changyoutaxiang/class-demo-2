@@ -28,30 +28,15 @@ export function ExecutionOverview({
   filterDescription,
   loading = false
 }: ExecutionOverviewProps) {
-  // KPI卡片数据配置
+  // KPI卡片数据配置（精简为4个核心指标）
   const kpiCards = [
-    {
-      title: '项目总数',
-      value: data?.total_projects || 0,
-      icon: BarChart3,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-500/10'
-    },
     {
       title: '活跃项目',
       value: data?.active_projects || 0,
-      change: `${data?.active_projects || 0} 进行中`,
-      trend: 'up' as const,
-      icon: CheckCircle2,
-      color: 'text-green-500',
-      bgColor: 'bg-green-500/10'
-    },
-    {
-      title: '平均进度',
-      value: `${data?.avg_progress || 0}%`,
-      icon: TrendingUp,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-500/10'
+      change: `共 ${data?.total_projects || 0} 个项目`,
+      icon: BarChart3,
+      color: 'text-blue-500',
+      bgColor: 'bg-blue-500/10'
     },
     {
       title: '高风险项目',
@@ -64,9 +49,18 @@ export function ExecutionOverview({
     {
       title: '任务完成率',
       value: `${data?.task_completion_rate || 0}%`,
+      change: `${data?.completed_tasks || 0}/${data?.total_tasks || 0} 已完成`,
       icon: CheckCircle2,
       color: 'text-green-500',
       bgColor: 'bg-green-500/10'
+    },
+    {
+      title: '进度达标',
+      value: `${data?.avg_progress || 0}%`,
+      change: '平均进度',
+      icon: TrendingUp,
+      color: 'text-purple-500',
+      bgColor: 'bg-purple-500/10'
     }
   ]
 
