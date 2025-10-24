@@ -22,7 +22,6 @@ import {
   Zap,
   Flame,
   Crown,
-  Pin,
 } from "lucide-react";
 // 已移除：智能项目创建对话框组件
 import ProjectCardNeo from "@/components/projects/project-card-neo";
@@ -68,7 +67,6 @@ import {
   createProject,
   deleteProject,
   toggleFeaturedProject,
-  toggleCategoryPinned,
   toggleArchiveProject,
 } from "@/lib/services/projects";
 import {
@@ -279,17 +277,6 @@ function ProjectsContent() {
     return grouped;
   }, [projects, projectGroups, searchQuery]);
 
-  // ✅ 使用useMemo缓存预览项目计算 - 优先显示已固定的项目
-  const previewProjectsByGroup = useMemo(() => {
-    const preview: Record<string, Project[]> = {};
-    Object.keys(projectsByGroup).forEach(groupId => {
-      const groupProjects = projectsByGroup[groupId];
-      // 只显示已固定的项目（最多4个）
-      const pinnedProjects = groupProjects.filter(p => (p as any).is_category_pinned);
-      preview[groupId] = pinnedProjects.slice(0, 4);
-    });
-    return preview;
-  }, [projectsByGroup]);
 
   // 处理任务更新
   const handleTaskUpdate = useCallback(async () => {
@@ -592,35 +579,6 @@ function ProjectsContent() {
     }
   }, [router]);
 
-  // ✅ 处理切换Category固定状态 - 使用乐观更新
-  const handleToggleCategoryPinned = useCallback(async (projectId: string, isPinned: boolean, groupId: string) => {
-    // 乐观更新：立即更新本地状态
-    setProjects(prevProjects =>
-      prevProjects.map(p =>
-        p.id === projectId ? { ...p, is_category_pinned: isPinned } as Project : p
-      )
-    );
-    toast.success(isPinned ? "已固定到迷你卡片" : "已取消固定");
-
-    try {
-      await toggleCategoryPinned(projectId, isPinned, groupId);
-    } catch (error: unknown) {
-      console.error("切换固定状态失败:", error);
-      // 回滚：恢复原状态
-      setProjects(prevProjects =>
-        prevProjects.map(p =>
-          p.id === projectId ? { ...p, is_category_pinned: !isPinned } as Project : p
-        )
-      );
-      const errorMessage = (error as Error)?.message || "操作失败，请重试";
-      if (errorMessage.includes('最多只能固定4个')) {
-        toast.error("此项目组最多只能固定4个项目，请先取消其他固定项目");
-      } else {
-        toast.error(errorMessage);
-      }
-    }
-  }, []);
-
   // ✅ 处理归档/恢复项目 - 使用乐观更新
   const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
     // 乐观更新：立即更新本地状态
@@ -827,71 +785,6 @@ function ProjectsContent() {
                   </Badge>
                 </div>
 
-                {/* 折叠状态的项目预览 - 综合优化方案 */}
-                {!isExpanded && hasProjects && (
-                  <div className="px-4 pb-4 space-y-3">
-                    {/* 项目预览卡片 */}
-                    <div className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-[#475569] scrollbar-track-transparent">
-                      {previewProjectsByGroup[group.id]?.map((project) => {
-                        // 计算项目进度：已完成任务 / (总任务数 - 规划中 - 已搁置)
-                        const tasks = (project as any).tasks || [];
-                        const totalTasks = tasks.length;
-                        const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
-                        const planningTasks = tasks.filter((t: any) => t.status === 'planning').length;
-                        const onHoldTasks = tasks.filter((t: any) => t.status === 'on_hold').length;
-                        const effectiveTasks = totalTasks - planningTasks - onHoldTasks;
-                        const progressText = effectiveTasks > 0
-                          ? `${completedTasks} / ${effectiveTasks}`
-                          : '0 / 0';
-
-                        return (
-                          <div
-                            key={project.id}
-                            className="relative flex-shrink-0 w-80 p-2.5 bg-[#1e293b] rounded-lg border border-[#475569]/50 hover:border-[#64748b]/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-[#475569]/20"
-                            onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                          >
-                            {/* 图钉按钮 - 右上角 */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="absolute top-1 right-1 h-6 w-6 text-red-500 hover:text-red-400 hover:bg-red-500/10 z-10"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (project.project_group_id) {
-                                  void handleToggleCategoryPinned(
-                                    project.id,
-                                    false, // 取消固定
-                                    project.project_group_id
-                                  );
-                                }
-                              }}
-                              title="取消固定"
-                            >
-                              <Pin className="h-3.5 w-3.5 fill-current" />
-                            </Button>
-
-                            {/* 1. 项目名称 + 进度 */}
-                            <div className="flex items-center justify-between gap-2 mb-2 pr-6">
-                              <h4 className="text-sm font-semibold text-white truncate flex-1">
-                                {project.name}
-                              </h4>
-                              <span className="text-sm font-medium text-blue-400 shrink-0">
-                                {progressText}
-                              </span>
-                            </div>
-
-                            {/* 2. 项目目标 (OKR的O) */}
-                            <div>
-                              <p className="text-xs text-gray-400 line-clamp-2">
-                                {project.okr_objective || '暂无目标描述'}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
 
                 {/* 项目卡片区域 - 添加动画效果 */}
                 <div
@@ -933,13 +826,6 @@ function ProjectsContent() {
                               onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
                               onToggleFeatured={() =>
                                 void handleToggleFeatured(project.id, !project.is_featured)
-                              }
-                              onToggleCategoryPinned={() =>
-                                void handleToggleCategoryPinned(
-                                  project.id,
-                                  !(project as any).is_category_pinned,
-                                  project.project_group_id
-                                )
                               }
                               onArchive={() =>
                                 void handleArchive(project.id, !project.is_archived)
