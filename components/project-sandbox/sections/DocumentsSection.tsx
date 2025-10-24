@@ -51,9 +51,8 @@ export function DocumentsSection({ data, projectId }: DocumentsSectionProps) {
 
 // 文档槽位卡片
 function DocumentSlotCard({ slot, projectId }: { slot: DocumentSlot; projectId?: string }) {
-  const hasDocument = !!slot.document
-
-  if (hasDocument) {
+  // 直接检查 slot.document 以便 TypeScript 进行类型收窄
+  if (slot.document) {
     // 有文档：亮起状态
     return (
       <Link href={slot.document.url || '#'} className="block">
