@@ -100,7 +100,67 @@ $$;
 
 COMMENT ON FUNCTION get_resource_stats IS '获取资源负载统计 - 按负责人聚合（已移除 blocked_tasks 和工时字段）';
 
--- 4. 验证视图是否正常工作
+-- 4. 更新 get_stats_overview 函数（移除 blocked_tasks 和工时字段）
+DROP FUNCTION IF EXISTS get_stats_overview(UUID, UUID[], DATE, DATE, VARCHAR[]);
+
+CREATE OR REPLACE FUNCTION get_stats_overview(
+    p_user_id UUID,
+    p_project_group_ids UUID[] DEFAULT NULL,
+    p_from_date DATE DEFAULT NULL,
+    p_to_date DATE DEFAULT NULL,
+    p_status VARCHAR[] DEFAULT NULL
+)
+RETURNS JSON AS $$
+DECLARE
+    result JSON;
+BEGIN
+    -- 如果未指定日期范围,默认最近30天
+    IF p_from_date IS NULL THEN
+        p_from_date := CURRENT_DATE - INTERVAL '30 days';
+    END IF;
+    IF p_to_date IS NULL THEN
+        p_to_date := CURRENT_DATE;
+    END IF;
+
+    SELECT json_build_object(
+        'total_projects', COUNT(p.id),
+        'active_projects', COUNT(p.id) FILTER (WHERE p.status = 'in_progress'),
+        'completed_projects', COUNT(p.id) FILTER (WHERE p.status = 'completed'),
+        'planning_projects', COUNT(p.id) FILTER (WHERE p.status = 'planning'),
+        'archived_projects', COUNT(p.id) FILTER (WHERE p.status = 'archived'),
+        'avg_progress', COALESCE(ROUND(AVG(p.progress_percentage), 2), 0),
+        'overdue_projects', COUNT(p.id) FILTER (WHERE p.estimated_end_date < CURRENT_DATE AND p.status != 'completed'),
+        'high_risk_projects', COUNT(p.id) FILTER (WHERE p.id IN (
+            SELECT id FROM v_risk_projects
+            WHERE created_by = p_user_id
+            AND risk_level IN ('high', 'critical')
+        )),
+        'total_tasks', COALESCE(SUM(ts.total_tasks), 0),
+        'completed_tasks', COALESCE(SUM(ts.completed_tasks), 0),
+        'in_progress_tasks', COALESCE(SUM(ts.in_progress_tasks), 0),
+        'todo_tasks', COALESCE(SUM(ts.todo_tasks), 0),
+        'overdue_tasks', COALESCE(SUM(ts.overdue_tasks), 0),
+        'task_completion_rate', CASE
+            WHEN SUM(ts.total_tasks) > 0 THEN ROUND(SUM(ts.completed_tasks) * 100.0 / SUM(ts.total_tasks), 2)
+            ELSE 0
+        END
+    ) INTO result
+    FROM projects p
+    LEFT JOIN v_task_stats ts ON ts.project_id = p.id
+    WHERE
+        p.created_by = p_user_id
+        AND (p_project_group_ids IS NULL OR p.project_group_id = ANY(p_project_group_ids))
+        AND p.created_at::date BETWEEN p_from_date AND p_to_date
+        AND (p_status IS NULL OR p.status = ANY(p_status));
+
+    RETURN result;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+COMMENT ON FUNCTION get_stats_overview IS '统计汇总函数 - 获取指定项目组的综合统计（已移除 blocked_tasks 和工时字段）';
+
+-- 5. 验证视图和函数是否正常工作
 -- 测试查询（注释掉，仅供参考）
 -- SELECT * FROM v_task_stats LIMIT 1;
 -- SELECT * FROM v_resource_workload LIMIT 1;
+-- SELECT get_stats_overview('your-user-id-here'::UUID);
