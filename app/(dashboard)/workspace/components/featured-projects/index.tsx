@@ -21,7 +21,7 @@ import { useState, useCallback, useTransition, useMemo, useEffect } from 'react'
 import type { MouseEvent } from 'react';
 import { Button } from "@/components/ui/button";
 import { toast } from 'sonner';
-import { toggleFeaturedProject } from '@/lib/services/projects';
+import { toggleFeaturedProject, deleteProject, toggleArchiveProject } from '@/lib/services/projects';
 import type { Project, ProjectKeyResult } from '@/types';
 import { useUser } from '@/contexts/auth-context';
 import { useFilterStore } from '@/lib/stores/filter-store';
@@ -227,6 +227,57 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
   }, []);
 
+  // 处理删除项目
+  const handleDeleteProject = useCallback(async (projectId: string) => {
+    if (!confirm("确定要删除这个项目吗？此操作不可恢复！")) {
+      return;
+    }
+
+    // 保存旧状态用于回滚
+    const prevProjects = allProjects;
+
+    // 乐观更新：立即从列表中移除
+    setAllProjects(prevProjects => prevProjects.filter(p => p.id !== projectId));
+    toast.success("项目删除成功");
+
+    try {
+      await deleteProject(projectId);
+      // 刷新路由数据
+      router.refresh();
+    } catch (error: unknown) {
+      console.error("删除项目失败:", error);
+      // 回滚
+      setAllProjects(prevProjects);
+      toast.error((error as Error)?.message || "删除失败，请重试");
+    }
+  }, [allProjects, router]);
+
+  // 处理归档/取消归档项目
+  const handleArchive = useCallback(async (projectId: string, isArchived: boolean) => {
+    // 乐观更新：立即更新本地状态
+    setAllProjects(prevProjects =>
+      prevProjects.map(p =>
+        p.id === projectId ? { ...p, status: isArchived ? 'archived' : 'planning', is_archived: isArchived } as Project : p
+      )
+    );
+    toast.success(isArchived ? "项目已归档" : "项目已恢复");
+
+    try {
+      await toggleArchiveProject(projectId, isArchived);
+      // 刷新路由数据
+      router.refresh();
+    } catch (error: unknown) {
+      console.error("归档项目失败:", error);
+      // 回滚：恢复原状态
+      setAllProjects(prevProjects =>
+        prevProjects.map(p =>
+          p.id === projectId ? { ...p, status: isArchived ? 'planning' : 'archived', is_archived: !isArchived } as Project : p
+        )
+      );
+      toast.error((error as Error)?.message || "操作失败，请重试");
+    }
+  }, [router]);
+
   const projectSummaries = useMemo(() => {
     return projects.map(project => ({
       project,
@@ -318,6 +369,12 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
                 }}
                 onEdit={() => {
                   void openEditDialog(project.id);
+                }}
+                onArchive={() => {
+                  void handleArchive(project.id, !(project.status === 'archived'));
+                }}
+                onDelete={() => {
+                  void handleDeleteProject(project.id);
                 }}
                 onTaskClick={handleTaskClick}
                 onToggleKeyResultAchieved={(krId, isAchieved) =>
