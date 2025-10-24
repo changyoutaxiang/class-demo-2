@@ -17,8 +17,11 @@ import {
   ExecutionOverview,
   GroupHealthCard,
   GroupProjectTable,
-  PriorityActionList
+  PriorityActionList,
+  GroupComparisonChart,
+  ResourceWorkloadCard
 } from './components'
+import { useProjectGroupComparison } from '@/hooks/useProjectGroupStats'
 
 /**
  * 统计视图页面 (升级版)

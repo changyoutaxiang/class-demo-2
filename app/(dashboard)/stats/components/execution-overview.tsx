@@ -81,8 +81,6 @@ export function ExecutionOverview({
             title={card.title}
             value={card.value}
             change={card.change}
-            trend={card.trend}
-            inverseTrend={card.inverseTrend}
             icon={card.icon}
             color={card.color}
             bgColor={card.bgColor}
