@@ -51,51 +51,53 @@ export function LinkDialog({
     }
   }, [open, initialUrl, initialText]);
 
-  // URL 验证
-  const validateUrl = (value: string): boolean => {
+  // URL 验证（返回标准化后的 URL）
+  const validateUrl = (value: string): { isValid: boolean; url: string } => {
     if (!value.trim()) {
       setError('请输入链接地址');
-      return false;
+      return { isValid: false, url: value };
     }
 
     // 支持的协议：http, https, mailto, tel
     const urlPattern = /^(https?:\/\/|mailto:|tel:).+/i;
 
-    // 如果没有协议前缀，尝试自动补全 https://
+    // 如果没有协议前缀，尝试自动补全
     if (!urlPattern.test(value) && !value.includes('://')) {
+      let normalizedUrl = value;
+
       // 如果看起来像邮箱地址
       if (value.includes('@')) {
-        setUrl(`mailto:${value}`);
-        setError('');
-        return true;
+        normalizedUrl = `mailto:${value}`;
       }
       // 如果看起来像电话号码
-      if (/^\+?\d+$/.test(value.replace(/[\s-()]/g, ''))) {
-        setUrl(`tel:${value}`);
-        setError('');
-        return true;
+      else if (/^\+?\d+$/.test(value.replace(/[\s-()]/g, ''))) {
+        normalizedUrl = `tel:${value}`;
       }
       // 否则补全为 https://
-      setUrl(`https://${value}`);
+      else {
+        normalizedUrl = `https://${value}`;
+      }
+
       setError('');
-      return true;
+      return { isValid: true, url: normalizedUrl };
     }
 
     if (!urlPattern.test(value)) {
       setError('请输入有效的链接地址（支持 http、https、mailto、tel）');
-      return false;
+      return { isValid: false, url: value };
     }
 
     setError('');
-    return true;
+    return { isValid: true, url: value };
   };
 
   // 处理确认
   const handleConfirm = () => {
-    if (validateUrl(url)) {
+    const { isValid, url: normalizedUrl } = validateUrl(url);
+    if (isValid) {
       // 如果没有输入链接文本，使用 URL 作为文本
-      const finalText = text.trim() || url;
-      onConfirm(url, finalText);
+      const finalText = text.trim() || normalizedUrl;
+      onConfirm(normalizedUrl, finalText);
       onOpenChange(false);
     }
   };

@@ -278,15 +278,21 @@ export function EditorToolbar({
 
   // 处理链接插入
   const handleLinkConfirm = (url: string, text?: string) => {
-    if (editor) {
-      if (text) {
-        // 如果提供了链接文本，先插入文本再设置链接
-        editor.chain().focus().insertContent(text).run();
-        editor.chain().focus().setLink({ href: url }).run();
-      } else {
-        // 如果只有 URL，直接设置链接
-        editor.chain().focus().setLink({ href: url }).run();
-      }
+    if (!editor) return;
+
+    // 如果用户选中了文本，直接为选中的文本设置链接
+    const { from, to } = editor.state.selection;
+    const hasSelection = from !== to;
+
+    if (hasSelection) {
+      // 为选中的文本设置链接
+      editor.chain().focus().setLink({ href: url }).run();
+    } else if (text) {
+      // 如果没有选中文本但提供了链接文本，插入带链接的内容
+      editor.chain().focus().insertContent(`<a href="${url}">${text}</a>`).run();
+    } else {
+      // 如果既没有选中文本也没有提供文本，插入 URL 作为链接
+      editor.chain().focus().insertContent(`<a href="${url}">${url}</a>`).run();
     }
   };
 
