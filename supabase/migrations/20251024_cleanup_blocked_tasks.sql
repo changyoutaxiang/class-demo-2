@@ -130,11 +130,6 @@ BEGIN
         'archived_projects', COUNT(p.id) FILTER (WHERE p.status = 'archived'),
         'avg_progress', COALESCE(ROUND(AVG(p.progress_percentage), 2), 0),
         'overdue_projects', COUNT(p.id) FILTER (WHERE p.estimated_end_date < CURRENT_DATE AND p.status != 'completed'),
-        'high_risk_projects', COUNT(p.id) FILTER (WHERE p.id IN (
-            SELECT id FROM v_risk_projects
-            WHERE created_by = p_user_id
-            AND risk_level IN ('high', 'critical')
-        )),
         'total_tasks', COALESCE(SUM(ts.total_tasks), 0),
         'completed_tasks', COALESCE(SUM(ts.completed_tasks), 0),
         'in_progress_tasks', COALESCE(SUM(ts.in_progress_tasks), 0),
