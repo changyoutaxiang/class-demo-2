@@ -78,7 +78,11 @@ export function GalleryView({
 
   // 1. 先按项目/分组过滤（优化：拆分 useMemo）
   const projectFilteredNotebooks = useMemo(() => {
-    let filtered = notebooks.filter((nb) => !nb.is_archived);
+    // 🔴 修复：'trash' 需要显示归档笔记，其他情况过滤归档笔记
+    const showArchived = selectedProjectOrGroupId === 'trash';
+    let filtered = showArchived
+      ? notebooks.filter((nb) => nb.is_archived)
+      : notebooks.filter((nb) => !nb.is_archived);
 
     if (selectedProjectOrGroupId) {
       if (selectedProjectOrGroupId === 'all') {
@@ -87,6 +91,8 @@ export function GalleryView({
         filtered = filtered.filter((nb) => nb.is_favorite);
       } else if (selectedProjectOrGroupId === 'independent') {
         filtered = filtered.filter((nb) => !nb.project_id);
+      } else if (selectedProjectOrGroupId === 'trash') {
+        // 🟢 已在上面过滤，这里不需要额外处理
       } else if (selectedProjectOrGroupId.startsWith('group-')) {
         // 🔴 修复：正确处理项目组筛选
         const groupId = selectedProjectOrGroupId.replace('group-', '');
