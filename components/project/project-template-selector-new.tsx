@@ -667,7 +667,7 @@ export function ProjectTemplateSelectorNew({
 
       {/* 创建项目对话框 */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="bg-[#1e293b] border-[#475569] max-w-2xl">
+        <DialogContent className="bg-[#1e293b] border-[#475569] max-w-6xl max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2">
               {selectedTemplate?.icon} 从模板创建项目
@@ -677,7 +677,7 @@ export function ProjectTemplateSelectorNew({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 overflow-y-auto max-h-[calc(90vh-150px)] pr-2">
             <div className="space-y-2">
               <Label htmlFor="project-name">项目名称 *</Label>
               <Input
@@ -825,17 +825,30 @@ export function ProjectTemplateSelectorNew({
               </div>
             </div>
 
-            {/* 项目预算 */}
-            <div className="space-y-2">
-              <Label htmlFor="budget">项目预算 (元)</Label>
-              <Input
-                id="budget"
-                type="number"
-                placeholder="0"
-                value={createForm.budget}
-                onChange={(e) => setCreateForm({ ...createForm, budget: e.target.value })}
-                className="bg-[#0f172a] border-[#475569] text-white"
-              />
+            {/* 预算和实际成本 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="budget">项目预算 (元)</Label>
+                <Input
+                  id="budget"
+                  type="number"
+                  placeholder="0"
+                  value={createForm.budget}
+                  onChange={(e) => setCreateForm({ ...createForm, budget: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="actual_cost">实际成本 (元)</Label>
+                <Input
+                  id="actual_cost"
+                  type="number"
+                  placeholder="0"
+                  value={createForm.actual_cost}
+                  onChange={(e) => setCreateForm({ ...createForm, actual_cost: e.target.value })}
+                  className="bg-[#0f172a] border-[#475569] text-white"
+                />
+              </div>
             </div>
 
             {/* 项目成员选择 */}
@@ -915,22 +928,6 @@ export function ProjectTemplateSelectorNew({
                   </div>
                 )}
               </div>
-            </div>
-
-            {/* 实际成本 */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="actual_cost">实际成本 (元)</Label>
-                <Input
-                  id="actual_cost"
-                  type="number"
-                  placeholder="0"
-                  value={createForm.actual_cost}
-                  onChange={(e) => setCreateForm({ ...createForm, actual_cost: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569] text-white"
-                />
-              </div>
-              <div></div>
             </div>
 
             {/* 模板结构预览 */}
