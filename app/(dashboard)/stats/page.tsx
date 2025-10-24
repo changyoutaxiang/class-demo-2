@@ -9,9 +9,10 @@ import type {
   StatsOverview,
   RiskProject,
   ProjectDetail,
-  ProjectGroup
+  ProjectGroup,
+  ResourceWorkload
 } from '@/types/stats'
-import { useProjectGroupStats } from '@/hooks/useProjectGroupStats'
+import { useProjectGroupStats, useProjectGroupComparison } from '@/hooks/useProjectGroupStats'
 import { exportProjectGroupStatsToCSV, exportPriorityListToCSV } from '@/lib/utils/export-csv'
 import {
   ExecutionOverview,
@@ -21,7 +22,6 @@ import {
   GroupComparisonChart,
   ResourceWorkloadCard
 } from './components'
-import { useProjectGroupComparison } from '@/hooks/useProjectGroupStats'
 
 /**
  * 统计视图页面 (升级版)
@@ -39,6 +39,7 @@ export default function StatsPage() {
   const [riskData, setRiskData] = useState<RiskProject[]>([])
   const [projectData, setProjectData] = useState<ProjectDetail[]>([])
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([])
+  const [resourceWorkloads, setResourceWorkloads] = useState<ResourceWorkload[]>([])
 
   // 筛选状态
   const [selectedGroupId, setSelectedGroupId] = useState<string>('all')
@@ -51,6 +52,9 @@ export default function StatsPage() {
     projectData,
     riskData
   )
+
+  // 生成项目组对比数据
+  const groupComparisons = useProjectGroupComparison(groupStats)
 
   // 获取当前选中的项目组数据
   const selectedGroup = selectedGroupId === 'all'
@@ -108,25 +112,28 @@ export default function StatsPage() {
       params.append('to', toDate)
 
       // 并行加载所有数据
-      const [overviewRes, riskRes, projectRes] = await Promise.all([
+      const [overviewRes, riskRes, projectRes, resourceRes] = await Promise.all([
         fetch(`/api/stats/overview?${params}`),
         fetch(`/api/stats/risks?${params}`),
-        fetch(`/api/stats/projects?${params}`)
+        fetch(`/api/stats/projects?${params}`),
+        fetch('/api/stats/resources')
       ])
 
       if (!overviewRes.ok || !riskRes.ok || !projectRes.ok) {
         throw new Error('API 请求失败')
       }
 
-      const [overview, risks, projects] = await Promise.all([
+      const [overview, risks, projects, resources] = await Promise.all([
         overviewRes.json(),
         riskRes.json(),
-        projectRes.json()
+        projectRes.json(),
+        resourceRes.json()
       ])
 
       setOverviewData(overview.data || null)
       setRiskData(Array.isArray(risks.data) ? risks.data : [])
       setProjectData(Array.isArray(projects.data) ? projects.data : [])
+      setResourceWorkloads(Array.isArray(resources.data) ? resources.data : [])
 
     } catch (err) {
       console.error('Failed to load stats:', err)
@@ -324,8 +331,24 @@ export default function StatsPage() {
         )}
       </div>
 
-      {/* 3. 深度洞察 Tabs (待实现) */}
-      {/* TODO: 实现资源视角、风险追踪、进度趋势 Tab */}
+      {/* 4. 深度洞察 */}
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold">深度洞察</h2>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* 项目组对比分析 */}
+          <GroupComparisonChart
+            comparisons={groupComparisons}
+            loading={loading}
+          />
+
+          {/* 负责人负载概览 */}
+          <ResourceWorkloadCard
+            workloads={resourceWorkloads}
+            loading={loading}
+          />
+        </div>
+      </div>
     </div>
   )
 }
