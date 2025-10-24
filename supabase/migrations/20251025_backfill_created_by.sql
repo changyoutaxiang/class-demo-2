@@ -43,6 +43,7 @@ DECLARE
     null_count INTEGER;
     total_count INTEGER;
     fixed_count INTEGER;
+    r RECORD;  -- 声明记录类型变量
 BEGIN
     SELECT COUNT(*) INTO null_count
     FROM projects
