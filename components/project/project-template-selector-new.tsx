@@ -366,12 +366,17 @@ export function ProjectTemplateSelectorNew({
             project_id: project.id,
             total_budget: createForm.budget ? parseFloat(createForm.budget) : 0,
             actual_cost: createForm.actual_cost ? parseFloat(createForm.actual_cost) : 0,
-            created_by: user.id,
+            // 注意：project_budgets 表没有 created_by 字段
+            // currency 字段有默认值 'CNY'，无需显式设置
           });
 
         if (budgetError) {
           console.error('创建预算记录失败:', budgetError);
-          // 不抛出错误，因为项目已经创建成功，预算失败不应该阻止整个流程
+          // 给用户明确的提示，让用户知道预算保存失败
+          toast.warning(
+            '项目创建成功，但预算信息保存失败，请在项目详情页重新设置预算',
+            { duration: 5000 }
+          );
         }
       }
 
