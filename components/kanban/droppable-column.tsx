@@ -47,13 +47,10 @@ export function DroppableColumn({
       <Card className={`bg-[#1e293b] border-[#475569] h-full ${isOver ? 'border-blue-500' : ''}`}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${color}`} />
-              <CardTitle className="text-white text-base flex items-center gap-2">
-                <Icon className="h-4 w-4" />
-                {title}
-              </CardTitle>
-            </div>
+            <CardTitle className="text-white text-base flex items-center gap-2">
+              <Icon className="h-4 w-4" />
+              {title}
+            </CardTitle>
             <Badge className="bg-[#475569] text-gray-300">
               {validTasks.length}
             </Badge>
