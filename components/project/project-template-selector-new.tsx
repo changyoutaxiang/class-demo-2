@@ -84,7 +84,6 @@ export function ProjectTemplateSelectorNew({
     priority: "medium" as "urgent" | "high" | "medium" | "low",
     start_date: "",
     end_date: "",
-    owner: "",
     budget: "",
     actual_cost: "",
     okr_objective: "",
@@ -181,7 +180,6 @@ export function ProjectTemplateSelectorNew({
       priority: "medium",
       start_date: "",
       end_date: "",
-      owner: "",
       budget: "",
       actual_cost: "",
       okr_objective: "",
@@ -278,7 +276,6 @@ export function ProjectTemplateSelectorNew({
       priority: "medium",
       start_date: "",
       end_date: "",
-      owner: "",
       budget: "",
       actual_cost: "",
       okr_objective: "",
@@ -347,11 +344,11 @@ export function ProjectTemplateSelectorNew({
           ...projectData.project,
           description: createForm.description,
           user_id: user.id,
+          created_by: user.id,
           status: createForm.status,
           priority: createForm.priority,
           start_date: createForm.start_date || null,
           estimated_end_date: createForm.end_date || null,
-          owner: createForm.owner || null,
           okr_objective: createForm.okr_objective || null,
           okr_key_results: parseKeyResults(createForm.okr_key_results_text),
           risk_register: parseRisks(createForm.risk_register_text),
@@ -823,28 +820,17 @@ export function ProjectTemplateSelectorNew({
               </div>
             </div>
 
-            {/* 项目负责人和预算 */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="owner">项目负责人</Label>
-                <UserSelector
-                  value={createForm.owner}
-                  onValueChange={(value) => setCreateForm({ ...createForm, owner: value })}
-                  placeholder="选择项目负责人"
-                  className="bg-[#0f172a] border-[#475569] text-white"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="budget">项目预算 (元)</Label>
-                <Input
-                  id="budget"
-                  type="number"
-                  placeholder="0"
-                  value={createForm.budget}
-                  onChange={(e) => setCreateForm({ ...createForm, budget: e.target.value })}
-                  className="bg-[#0f172a] border-[#475569] text-white"
-                />
-              </div>
+            {/* 项目预算 */}
+            <div className="space-y-2">
+              <Label htmlFor="budget">项目预算 (元)</Label>
+              <Input
+                id="budget"
+                type="number"
+                placeholder="0"
+                value={createForm.budget}
+                onChange={(e) => setCreateForm({ ...createForm, budget: e.target.value })}
+                className="bg-[#0f172a] border-[#475569] text-white"
+              />
             </div>
 
             {/* 项目成员选择 */}
