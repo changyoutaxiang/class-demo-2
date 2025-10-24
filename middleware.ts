@@ -44,6 +44,19 @@ function isApiPath(path: string): boolean {
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname
 
+  // 处理 OPTIONS 请求（CORS 预检）
+  if (req.method === 'OPTIONS') {
+    return new NextResponse(null, {
+      status: 200,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Refresh-Token',
+        'Access-Control-Max-Age': '86400',
+      },
+    })
+  }
+
   // 提前返回：公开路径不需要认证检查
   if (isPublicPath(path)) {
     return NextResponse.next()
