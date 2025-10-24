@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from 'next/server'
  * Query Parameters:
  * - category: UUID[] - 项目组ID数组 (可选)
  * - status: string[] - 项目状态数组 (可选)
+ * - from: string - 开始日期 (YYYY-MM-DD, 可选)
+ * - to: string - 结束日期 (YYYY-MM-DD, 可选)
  * - sort_by: string - 排序字段 (name/progress/risk_score/created_at, 默认created_at)
  * - sort_order: string - 排序方向 (asc/desc, 默认desc)
  * - limit: number - 返回数量限制 (默认50)
@@ -29,6 +31,8 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams
     const categoryIds = searchParams.getAll('category')
     const statuses = searchParams.getAll('status')
+    const fromDate = searchParams.get('from')
+    const toDate = searchParams.get('to')
     const sortBy = searchParams.get('sort_by') || 'created_at'
     const sortOrder = searchParams.get('sort_order') || 'desc'
     const limit = parseInt(searchParams.get('limit') || '50')
@@ -63,6 +67,18 @@ export async function GET(req: NextRequest) {
 
     if (statuses.length > 0) {
       query = query.in('status', statuses)
+    }
+
+    // 时间范围过滤 (基于 created_at 字段)
+    if (fromDate) {
+      query = query.gte('created_at', fromDate)
+    }
+
+    if (toDate) {
+      // 将结束日期设为当天的 23:59:59
+      const endOfDay = new Date(toDate)
+      endOfDay.setHours(23, 59, 59, 999)
+      query = query.lte('created_at', endOfDay.toISOString())
     }
 
     // 5. 应用排序
@@ -116,7 +132,6 @@ export async function GET(req: NextRequest) {
         task_stats: {
           total_tasks: taskStat.total_tasks || 0,
           completed_tasks: taskStat.completed_tasks || 0,
-          blocked_tasks: taskStat.blocked_tasks || 0,
           completion_rate: taskStat.completion_rate || 0,
           overdue_tasks: taskStat.overdue_tasks || 0
         },
@@ -139,6 +154,8 @@ export async function GET(req: NextRequest) {
       filters: {
         categoryIds,
         statuses: statuses.length > 0 ? statuses : 'all',
+        fromDate: fromDate || null,
+        toDate: toDate || null,
         sortBy,
         sortOrder
       }

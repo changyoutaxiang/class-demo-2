@@ -1,10 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   TrendingUp,
-  TrendingDown,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   BarChart3
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -69,37 +67,6 @@ export function ExecutionOverview({
       icon: CheckCircle2,
       color: 'text-green-500',
       bgColor: 'bg-green-500/10'
-    },
-    {
-      title: '阻塞任务',
-      value: data?.blocked_tasks || 0,
-      icon: AlertTriangle,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-500/10',
-      alert: (data?.blocked_tasks || 0) > 5 // 超过5个阻塞任务警告
-    },
-    {
-      title: '预计工时',
-      value: `${data?.total_estimated_hours || 0}h`,
-      icon: Clock,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-500/10'
-    },
-    {
-      title: '实际工时',
-      value: `${data?.total_actual_hours || 0}h`,
-      change: calculateHoursVariance(
-        data?.total_actual_hours || 0,
-        data?.total_estimated_hours || 0
-      ),
-      trend: calculateHoursTrend(
-        data?.total_actual_hours || 0,
-        data?.total_estimated_hours || 0
-      ),
-      inverseTrend: true, // 工时超出是坏事,up显示红色
-      icon: Clock,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-500/10'
     }
   ]
 
@@ -141,9 +108,7 @@ interface KPICardProps {
   title: string
   value: string | number
   change?: string
-  trend?: 'up' | 'down'
-  /** 趋势方向是否反转 (如工时超出是坏事,up显示红色) */
-  inverseTrend?: boolean
+  trend?: 'up'
   icon: React.ComponentType<{ className?: string }>
   color: string
   bgColor: string
@@ -156,7 +121,6 @@ function KPICard({
   value,
   change,
   trend,
-  inverseTrend = false,
   icon: Icon,
   color,
   bgColor,
@@ -190,16 +154,7 @@ function KPICard({
             {change && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                 {trend === 'up' && (
-                  <TrendingUp className={cn(
-                    'h-3 w-3',
-                    inverseTrend ? 'text-red-500' : 'text-green-500'
-                  )} />
-                )}
-                {trend === 'down' && (
-                  <TrendingDown className={cn(
-                    'h-3 w-3',
-                    inverseTrend ? 'text-green-500' : 'text-red-500'
-                  )} />
+                  <TrendingUp className="h-3 w-3 text-green-500" />
                 )}
                 <span>{change}</span>
               </div>
@@ -215,37 +170,4 @@ function KPICard({
       </CardContent>
     </Card>
   )
-}
-
-/**
- * 计算工时偏差文本
- */
-function calculateHoursVariance(actual: number, estimated: number): string {
-  // 边界情况处理
-  if (estimated === 0) return '-'
-  if (actual === 0 && estimated === 0) return '-'
-  if (actual < 0 || estimated < 0) return '数据异常'
-
-  const variance = actual - estimated
-  const varianceRate = Math.round((variance / estimated) * 100)
-
-  // 使用阈值判断是否"符合预期" (±5%以内)
-  if (varianceRate > 5) {
-    return `超出 ${varianceRate}%`
-  } else if (varianceRate < -5) {
-    return `节省 ${Math.abs(varianceRate)}%`
-  }
-  return '符合预期'
-}
-
-/**
- * 计算工时趋势
- */
-function calculateHoursTrend(actual: number, estimated: number): 'up' | 'down' | undefined {
-  if (estimated === 0) return undefined
-
-  const varianceRate = (actual - estimated) / estimated
-  if (varianceRate > 0.1) return 'up' // 超出10% - 风险
-  if (varianceRate < -0.1) return 'down' // 节省10% - 优化
-  return undefined
 }

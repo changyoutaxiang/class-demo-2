@@ -13,10 +13,7 @@ export interface StatsOverview {
   high_risk_projects: number
   total_tasks: number
   completed_tasks: number
-  blocked_tasks: number
   task_completion_rate: number
-  total_estimated_hours: number
-  total_actual_hours: number
 }
 
 export interface ResourceWorkload {
@@ -24,10 +21,7 @@ export interface ResourceWorkload {
   project_count: number
   total_tasks: number
   active_tasks: number
-  blocked_tasks: number
   todo_tasks: number
-  estimated_hours: number
-  actual_hours: number
   utilization_rate: number
   workload_level: 'low' | 'medium' | 'high' | 'overload'
 }
@@ -41,7 +35,6 @@ export interface RiskProject {
   priority: string
   progress: number
   estimated_end_date: string
-  blocked_tasks: number
   overdue_tasks: number
   completion_rate: number
   risk_score: number
@@ -68,7 +61,6 @@ export interface ProjectDetail {
   task_stats: {
     total_tasks: number
     completed_tasks: number
-    blocked_tasks: number
     completion_rate: number
     overdue_tasks: number
   }
@@ -110,7 +102,6 @@ export interface ProjectGroupStats {
   /** 任务统计 */
   total_tasks: number
   completed_tasks: number
-  blocked_tasks: number
   task_completion_rate: number
   overdue_tasks: number
 
@@ -125,12 +116,6 @@ export interface ProjectGroupStats {
     critical: number
   }
 
-  /** 工时统计 */
-  total_estimated_hours: number
-  total_actual_hours: number
-  hours_variance: number // 实际-预估
-  hours_variance_rate: number // (实际-预估)/预估
-
   /** 健康度指标 (0-100) */
   health_score: number
 
@@ -140,7 +125,6 @@ export interface ProjectGroupStats {
     taskCompletionScore: number
     riskScore: number
     overdueScore: number
-    hoursScore: number
   }
 
   /** 项目详情列表 */
@@ -157,5 +141,4 @@ export interface ProjectGroupComparison {
   avg_progress: number
   high_risk_count: number
   task_completion_rate: number
-  hours_variance_rate: number
 }

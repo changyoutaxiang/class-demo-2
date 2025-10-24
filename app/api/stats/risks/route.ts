@@ -11,6 +11,9 @@ import { z } from 'zod'
  *
  * Query Parameters:
  * - category: UUID[] - 项目组ID数组 (可选)
+ * - status: string[] - 项目状态数组 (可选)
+ * - from: string - 开始日期 (YYYY-MM-DD, 可选)
+ * - to: string - 结束日期 (YYYY-MM-DD, 可选)
  * - min_level: string - 最小风险等级 (low/medium/high/critical, 默认medium)
  */
 export async function GET(req: NextRequest) {
@@ -26,6 +29,9 @@ export async function GET(req: NextRequest) {
     // 2. 解析并验证查询参数
     const searchParams = req.nextUrl.searchParams
     const categoryIds = searchParams.getAll('category')
+    const statuses = searchParams.getAll('status')
+    const fromDate = searchParams.get('from')
+    const toDate = searchParams.get('to')
     const minLevel = searchParams.get('min_level') || 'medium'
 
     // 3. 使用 Zod 验证参数
@@ -64,14 +70,32 @@ export async function GET(req: NextRequest) {
         priority,
         progress_percentage,
         estimated_end_date,
+        created_at,
         created_by
       `)
       .eq('created_by', user.id)
-      .in('status', ['planning', 'in_progress'])
 
     // 应用项目组筛选
     if (validatedParams.category && validatedParams.category.length > 0) {
       query = query.in('project_group_id', validatedParams.category)
+    }
+
+    // 应用状态筛选（如果未指定，默认只查询 planning 和 in_progress）
+    if (statuses.length > 0) {
+      query = query.in('status', statuses)
+    } else {
+      query = query.in('status', ['planning', 'in_progress'])
+    }
+
+    // 时间范围过滤
+    if (fromDate) {
+      query = query.gte('created_at', fromDate)
+    }
+
+    if (toDate) {
+      const endOfDay = new Date(toDate)
+      endOfDay.setHours(23, 59, 59, 999)
+      query = query.lte('created_at', endOfDay.toISOString())
     }
 
     const { data: projects, error: projectsError } = await query
@@ -97,16 +121,15 @@ export async function GET(req: NextRequest) {
     // 7. 计算风险评分
     const riskData = projects?.map(project => {
       const taskStat = taskStats.find(ts => ts.project_id === project.id) || {}
-      const blocked_tasks = taskStat.blocked_tasks || 0
       const overdue_tasks = taskStat.overdue_tasks || 0
 
       // 风险评分计算 (0-100)
+      // 移除了 blocked_tasks，调整权重分配
       const risk_score = (
-        (project.priority === 'urgent' ? 30 : project.priority === 'high' ? 20 : 10) +
-        (project.estimated_end_date && new Date(project.estimated_end_date) < new Date() && project.status !== 'completed' ? 25 : 0) +
-        (blocked_tasks > 0 ? 20 : 0) +
-        (overdue_tasks > 2 ? 15 : overdue_tasks > 0 ? 10 : 0) +
-        (project.progress_percentage < 30 && project.status === 'in_progress' ? 10 : 0)
+        (project.priority === 'urgent' ? 35 : project.priority === 'high' ? 25 : 15) + // 优先级权重增加
+        (project.estimated_end_date && new Date(project.estimated_end_date) < new Date() && project.status !== 'completed' ? 30 : 0) + // 逾期权重增加
+        (overdue_tasks > 2 ? 20 : overdue_tasks > 0 ? 15 : 0) + // 逾期任务权重增加
+        (project.progress_percentage < 30 && project.status === 'in_progress' ? 15 : 0) // 低进度权重增加
       )
 
       // 风险等级
@@ -124,7 +147,6 @@ export async function GET(req: NextRequest) {
         priority: project.priority,
         progress: project.progress_percentage,
         estimated_end_date: project.estimated_end_date,
-        blocked_tasks,
         overdue_tasks,
         completion_rate: taskStat.completion_rate || 0,
         risk_score,
@@ -153,6 +175,9 @@ export async function GET(req: NextRequest) {
       distribution,
       filters: {
         categoryIds,
+        statuses: statuses.length > 0 ? statuses : ['planning', 'in_progress'],
+        fromDate: fromDate || null,
+        toDate: toDate || null,
         minLevel
       }
     })
