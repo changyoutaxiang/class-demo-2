@@ -242,13 +242,6 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
 
           {/* 项目信息行 */}
           <div className="flex items-center gap-1.5">
-            {/* 项目颜色点 */}
-            <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: task.project.color || '#6b7280' }}
-              aria-hidden="true"
-            />
-
             {/* 项目名称 + 项目组 */}
             <span className="text-xs text-gray-400 truncate">
               {task.project.name}
