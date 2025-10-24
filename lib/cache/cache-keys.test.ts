@@ -177,14 +177,6 @@ describe('Cache Keys', () => {
   });
 
   describe('AI相关缓存键', () => {
-    it('应该生成AI分解键', () => {
-      const key = cacheKeys.ai.decompose('project-123');
-      
-      expect(key).toContain('ai');
-      expect(key).toContain('decompose');
-      expect(key).toContain('project-123');
-    });
-
     it('应该生成AI分析键', () => {
       const key = cacheKeys.ai.analyze('project-123');
       

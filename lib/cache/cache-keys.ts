@@ -62,7 +62,6 @@ export const cacheKeys = {
   // AI相关
   ai: {
     all: ['ai'] as const,
-    decompose: (projectId: string) => [...cacheKeys.ai.all, 'decompose', projectId] as const,
     analyze: (projectId: string) => [...cacheKeys.ai.all, 'analyze', projectId] as const,
     report: (type: string, period: string) => [...cacheKeys.ai.all, 'report', type, period] as const,
   },

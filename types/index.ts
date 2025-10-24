@@ -199,17 +199,5 @@ export interface ProjectRisk {
   updated_at: string
 }
 
-// AI相关类型定义
-export interface AIDecomposedTask {
-  name: string
-  description?: string
-  priority?: Priority
-  estimated_hours?: number
-}
-
-export interface AIDecompositionResult {
-  tasks: AIDecomposedTask[]
-}
-
 // 导出用户和成员相关类型
 export * from './user'

@@ -135,19 +135,6 @@ export const handlers = [
     });
   }),
 
-  http.post('/api/ai/decompose', async ({ request }) => {
-    const body: any = await request.json();
-    return HttpResponse.json({
-      success: true,
-      data: {
-        tasks: [
-          { name: '任务1', description: '描述1', priority: 'high' },
-          { name: '任务2', description: '描述2', priority: 'medium' },
-        ],
-      },
-    });
-  }),
-
   // 知识库相关
   http.get('/api/notebooks', async () => {
     return HttpResponse.json({

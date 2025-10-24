@@ -37,20 +37,6 @@ export interface UserPreference {
   updated_at: string;
 }
 
-// 项目拆解历史
-export interface ProjectDecompositionHistory {
-  id: string;
-  original_description: string;
-  generated_structure: unknown;
-  user_modifications?: unknown;
-  final_project_id?: string;
-  template_used_id?: string;
-  satisfaction_score?: number;
-  processing_time?: number;
-  ai_model_used?: string;
-  created_at: string;
-}
-
 // ========================================
 // AI问答系统相关类型
 // ========================================
@@ -114,49 +100,6 @@ export interface SmartSuggestion {
   status: 'pending' | 'accepted' | 'rejected' | 'implemented';
   created_at: string;
   implemented_at?: string;
-}
-
-// 项目拆解请求
-export interface ProjectDecomposeRequest {
-  description: string;
-  projectGroupId?: string;
-  constraints?: {
-    maxDuration?: number;
-    teamSize?: number;
-    budget?: number;
-  };
-}
-
-// 项目拆解响应
-export interface ProjectDecomposeResponse {
-  project: ProjectStructure;
-  confidence: number;
-  alternatives?: ProjectStructure[];
-  warnings?: string[];
-  template_used?: ProjectTemplate;
-  processing_time: number;
-}
-
-// 项目结构
-export interface ProjectStructure {
-  name: string;
-  description: string;
-  estimated_duration: number;
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  category: string;
-  tasks: TaskStructure[];
-  risks?: string[];
-  milestones?: string[];
-  team_size?: number;
-}
-
-// 任务结构
-export interface TaskStructure {
-  name: string;
-  description?: string;
-  estimated_hours: number;
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  dependencies?: string[];
 }
 
 // 记事本语义索引
