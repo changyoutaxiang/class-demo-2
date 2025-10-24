@@ -394,7 +394,7 @@ export function ProjectSandboxView({ data: initialData }: ProjectSandboxViewProp
               {/* 风险和文档并排 */}
               <div className="grid gap-8 lg:grid-cols-2">
                 <RisksSection data={data.risks} />
-                <DocumentsSection data={data.documents} />
+                <DocumentsSection data={data.documents} projectId={data.overview.projectId} />
               </div>
             </section>
 

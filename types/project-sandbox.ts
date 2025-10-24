@@ -204,10 +204,23 @@ export interface SandboxRisk {
 
 // ============ 关键文档 ============
 
+/** 文档槽位类型 */
+export type DocumentSlotType = 'background' | 'process' | 'decision' | 'value'
+
+/** 文档槽位 */
+export interface DocumentSlot {
+  type: DocumentSlotType
+  label: string
+  icon: string
+  description: string
+  document: SandboxDocument | null // 该槽位的文档（可能为空）
+}
+
 /** 关键文档 */
 export interface SandboxDocuments {
   totalDocuments: number
-  documents: SandboxDocument[]
+  slots: DocumentSlot[] // 4 个固定槽位
+  otherDocuments: SandboxDocument[] // 其他未分类文档
 }
 
 /** 文档摘要 */
@@ -216,6 +229,7 @@ export interface SandboxDocument {
   title: string
   type: 'notebook' | 'file' | 'link'
   category: string | null
+  documentType?: DocumentSlotType | null // 文档所属槽位类型
   updatedAt: string
   author: string | null
   url?: string
