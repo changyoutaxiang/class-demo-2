@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { ContentType, QuickAnalyzeResponse, QuickAnalyzeSuccessResponse } from "@/types/quick-create";
-import { MobileRedirectGuide } from "@/components/assistant/MobileRedirectGuide";
 
 // 懒加载 AI 编辑器组件（739行代码）
 const QuickCreateResultEditor = dynamic(
@@ -200,19 +199,16 @@ export default function AIAssistantPage() {
   const isResultStage = stage === "result";
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]">
-      {/* 页面头部 */}
-      <div className="flex-shrink-0 mb-4">
-        {/* 移动端优化提示 */}
-        <MobileRedirectGuide mode="banner" className="mb-4" />
-
-        <div className="flex items-center gap-3 mb-2">
-          <div className={`flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br ${currentConfig.bgGradient} shadow-lg`}>
-            <Icon className="h-6 w-6 text-white" />
+    <div className="h-full flex flex-col bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] p-6">
+      {/* 页面头部 - 紧凑版 */}
+      <div className="flex-shrink-0 mb-6">
+        <div className="flex items-center gap-3">
+          <div className={`flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br ${currentConfig.bgGradient} shadow-lg`}>
+            <Icon className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">AI 智能助手</h1>
-            <p className="text-sm text-gray-400">通过自然语言快速创建任务、项目和笔记</p>
+            <h1 className="text-xl font-bold text-white">AI 智能助手</h1>
+            <p className="text-xs text-gray-400">通过自然语言快速创建任务、项目和笔记</p>
           </div>
         </div>
       </div>
@@ -257,7 +253,7 @@ export default function AIAssistantPage() {
                     }}
                     onKeyDown={handleKeyDown}
                     placeholder={currentConfig.placeholder}
-                    className="flex-1 resize-none bg-[#0f172a] border-gray-700 text-white placeholder-gray-500 focus:border-purple-500"
+                    className="flex-1 min-h-[400px] resize-none bg-[#0f172a] border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 text-base leading-relaxed"
                     aria-label={`${currentConfig.label}输入框`}
                     aria-invalid={!!error}
                   />
