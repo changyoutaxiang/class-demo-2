@@ -352,8 +352,6 @@ export function ProjectTemplateSelectorNew({
           start_date: createForm.start_date || null,
           estimated_end_date: createForm.end_date || null,
           owner: createForm.owner || null,
-          budget: createForm.budget ? parseFloat(createForm.budget) : null,
-          actual_cost: createForm.actual_cost ? parseFloat(createForm.actual_cost) : null,
           okr_objective: createForm.okr_objective || null,
           okr_key_results: parseKeyResults(createForm.okr_key_results_text),
           risk_register: parseRisks(createForm.risk_register_text),
@@ -362,6 +360,23 @@ export function ProjectTemplateSelectorNew({
         .single();
 
       if (projectError) throw projectError;
+
+      // 创建预算记录（如果提供了预算或实际成本）
+      if (createForm.budget || createForm.actual_cost) {
+        const { error: budgetError } = await supabase
+          .from("project_budgets")
+          .insert({
+            project_id: project.id,
+            total_budget: createForm.budget ? parseFloat(createForm.budget) : 0,
+            actual_cost: createForm.actual_cost ? parseFloat(createForm.actual_cost) : 0,
+            created_by: user.id,
+          });
+
+        if (budgetError) {
+          console.error('创建预算记录失败:', budgetError);
+          // 不抛出错误，因为项目已经创建成功，预算失败不应该阻止整个流程
+        }
+      }
 
       // 创建任务
       for (const task of projectData.tasks) {
