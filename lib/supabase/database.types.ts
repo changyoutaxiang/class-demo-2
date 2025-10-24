@@ -358,13 +358,6 @@ export type Database = {
             foreignKeyName: "ai_generation_logs_created_project_id_fkey"
             columns: ["created_project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_generation_logs_created_project_id_fkey"
-            columns: ["created_project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -486,13 +479,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "attachments_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "attachments_project_id_fkey"
@@ -831,13 +817,6 @@ export type Database = {
             foreignKeyName: "notebook_tag_stats_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notebook_tag_stats_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -987,7 +966,7 @@ export type Database = {
           is_template: boolean | null
           last_ai_analysis_at: string | null
           project_id: string | null
-          search_vector: unknown | null
+          search_vector: unknown
           tags: string[] | null
           task_id: string | null
           template_id: string | null
@@ -1022,7 +1001,7 @@ export type Database = {
           is_template?: boolean | null
           last_ai_analysis_at?: string | null
           project_id?: string | null
-          search_vector?: unknown | null
+          search_vector?: unknown
           tags?: string[] | null
           task_id?: string | null
           template_id?: string | null
@@ -1057,7 +1036,7 @@ export type Database = {
           is_template?: boolean | null
           last_ai_analysis_at?: string | null
           project_id?: string | null
-          search_vector?: unknown | null
+          search_vector?: unknown
           tags?: string[] | null
           task_id?: string | null
           template_id?: string | null
@@ -1102,13 +1081,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "notebooks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "notebooks_project_id_fkey"
@@ -1221,13 +1193,6 @@ export type Database = {
             foreignKeyName: "project_baselines_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_baselines_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -1296,13 +1261,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_budgets_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "project_budgets_project_id_fkey"
@@ -1438,13 +1396,6 @@ export type Database = {
             foreignKeyName: "project_members_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_members_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -1511,13 +1462,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_milestones_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "project_milestones_project_id_fkey"
@@ -1612,13 +1556,6 @@ export type Database = {
             foreignKeyName: "project_risks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_risks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -1651,13 +1588,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "project_tags_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "project_tags_project_id_fkey"
@@ -2078,13 +2008,6 @@ export type Database = {
             foreignKeyName: "resource_allocations_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "resource_allocations_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -2211,13 +2134,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "schedule_alerts_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "schedule_alerts_project_id_fkey"
@@ -2704,13 +2620,6 @@ export type Database = {
             foreignKeyName: "tasks_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
             referencedRelation: "v_task_stats"
             referencedColumns: ["project_id"]
           },
@@ -3033,7 +2942,7 @@ export type Database = {
           is_template: boolean | null
           project_id: string | null
           project_name: string | null
-          search_vector: unknown | null
+          search_vector: unknown
           tags: string[] | null
           task_id: string | null
           task_name: string | null
@@ -3079,13 +2988,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_project_statistics"
             referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "notebooks_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "v_risk_projects"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "notebooks_project_id_fkey"
@@ -3310,50 +3212,36 @@ export type Database = {
           },
         ]
       }
-      v_risk_projects: {
+      v_resource_workload: {
         Row: {
-          blocked_tasks: number | null
-          completion_rate: number | null
-          created_by: string | null
-          estimated_end_date: string | null
-          id: string | null
-          name: string | null
-          overdue_tasks: number | null
-          priority: string | null
-          progress_percentage: number | null
-          project_group_id: string | null
-          project_group_name: string | null
-          risk_level: string | null
-          risk_score: number | null
-          status: string | null
+          active_tasks: number | null
+          assignee_id: string | null
+          owner_name: string | null
+          project_count: number | null
+          time_utilization_rate: number | null
+          todo_tasks: number | null
+          total_tasks: number | null
+          user_id: string | null
         }
         Relationships: [
           {
             foreignKeyName: "projects_created_by_fkey"
-            columns: ["created_by"]
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "user_ai_usage_summary"
             referencedColumns: ["user_id"]
           },
           {
-            foreignKeyName: "projects_project_group_id_fkey"
-            columns: ["project_group_id"]
+            foreignKeyName: "tasks_assigned_to_fkey"
+            columns: ["assignee_id"]
             isOneToOne: false
-            referencedRelation: "project_groups"
+            referencedRelation: "users"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "projects_project_group_id_fkey"
-            columns: ["project_group_id"]
-            isOneToOne: false
-            referencedRelation: "v_project_stats"
-            referencedColumns: ["project_group_id"]
           },
         ]
       }
       v_task_stats: {
         Row: {
-          blocked_tasks: number | null
           completed_tasks: number | null
           completion_rate: number | null
           created_by: string | null
@@ -3365,8 +3253,6 @@ export type Database = {
           project_id: string | null
           project_name: string | null
           todo_tasks: number | null
-          total_actual_hours: number | null
-          total_estimated_hours: number | null
           total_tasks: number | null
         }
         Relationships: [
@@ -3396,7 +3282,7 @@ export type Database = {
     }
     Functions: {
       analyze_search_effectiveness: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           avg_results_per_search: number
           most_common_queries: Json
@@ -3418,18 +3304,8 @@ export type Database = {
         Args: { p_task_ids: string[]; p_user_id: string }
         Returns: number
       }
-      binary_quantize: {
-        Args: { "": string } | { "": unknown }
-        Returns: unknown
-      }
-      cleanup_old_embeddings: {
-        Args: { keep_days?: number }
-        Returns: number
-      }
-      cleanup_old_notebook_versions: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      cleanup_old_embeddings: { Args: { keep_days?: number }; Returns: number }
+      cleanup_old_notebook_versions: { Args: never; Returns: undefined }
       cleanup_outdated_relations: {
         Args: { days_threshold?: number }
         Returns: number
@@ -3511,7 +3387,7 @@ export type Database = {
         }[]
       }
       get_embedding_coverage: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           coverage_percentage: number
           entities_with_embeddings: number
@@ -3537,7 +3413,7 @@ export type Database = {
         Returns: Json
       }
       get_migration_progress: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           estimated_time_hours: number
           failed_count: number
@@ -3649,7 +3525,16 @@ export type Database = {
       }
       get_resource_stats: {
         Args: { p_user_id: string }
-        Returns: Json
+        Returns: {
+          active_tasks: number
+          assignee_id: string
+          owner: string
+          project_count: number
+          todo_tasks: number
+          total_tasks: number
+          utilization_rate: number
+          workload_level: string
+        }[]
       }
       get_risk_projects: {
         Args: {
@@ -3714,58 +3599,6 @@ export type Database = {
           source_entity_type: string
         }[]
       }
-      gtrgm_compress: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_decompress: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_in: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      gtrgm_options: {
-        Args: { "": unknown }
-        Returns: undefined
-      }
-      gtrgm_out: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      halfvec_avg: {
-        Args: { "": number[] }
-        Returns: unknown
-      }
-      halfvec_out: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      halfvec_send: {
-        Args: { "": unknown }
-        Returns: string
-      }
-      halfvec_typmod_in: {
-        Args: { "": unknown[] }
-        Returns: number
-      }
-      hnsw_bit_support: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      hnsw_halfvec_support: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      hnsw_sparsevec_support: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      hnswhandler: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
       hybrid_search_notebooks_v4: {
         Args: {
           exclude_archived?: boolean
@@ -3807,26 +3640,6 @@ export type Database = {
           p_tokens_used?: number
         }
         Returns: undefined
-      }
-      ivfflat_bit_support: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      ivfflat_halfvec_support: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      ivfflathandler: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      l2_norm: {
-        Args: { "": unknown } | { "": unknown }
-        Returns: number
-      }
-      l2_normalize: {
-        Args: { "": string } | { "": unknown } | { "": unknown }
-        Returns: unknown
       }
       recommend_task_assignees_v4: {
         Args: {
@@ -3988,34 +3801,12 @@ export type Database = {
           updated_at: string
         }[]
       }
-      set_limit: {
-        Args: { "": number }
-        Returns: number
-      }
       should_migrate_to_v2: {
         Args: { force_migrate?: boolean; p_notebook_id: string }
         Returns: boolean
       }
-      show_limit: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      show_trgm: {
-        Args: { "": string }
-        Returns: string[]
-      }
-      sparsevec_out: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
-      sparsevec_send: {
-        Args: { "": unknown }
-        Returns: string
-      }
-      sparsevec_typmod_in: {
-        Args: { "": unknown[] }
-        Returns: number
-      }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
       suggest_tags_from_similar_notebooks: {
         Args: {
           p_max_similar_notebooks?: number
@@ -4031,14 +3822,7 @@ export type Database = {
           tag: string
         }[]
       }
-      unaccent: {
-        Args: { "": string }
-        Returns: string
-      }
-      unaccent_init: {
-        Args: { "": unknown }
-        Returns: unknown
-      }
+      unaccent: { Args: { "": string }; Returns: string }
       update_recommendation_quality_metrics: {
         Args: { p_recommendation_type: string; p_time_bucket: string }
         Returns: undefined
@@ -4046,30 +3830,6 @@ export type Database = {
       upsert_tag_stat: {
         Args: { p_project_id: string; p_tag: string; p_user_id: string }
         Returns: undefined
-      }
-      vector_avg: {
-        Args: { "": number[] }
-        Returns: string
-      }
-      vector_dims: {
-        Args: { "": string } | { "": unknown }
-        Returns: number
-      }
-      vector_norm: {
-        Args: { "": string }
-        Returns: number
-      }
-      vector_out: {
-        Args: { "": string }
-        Returns: unknown
-      }
-      vector_send: {
-        Args: { "": string }
-        Returns: string
-      }
-      vector_typmod_in: {
-        Args: { "": unknown[] }
-        Returns: number
       }
     }
     Enums: {
