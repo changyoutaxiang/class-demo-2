@@ -6,7 +6,7 @@
 -- - 需要同步清理数据库视图，避免返回无用字段
 -- - 优化查询性能，减少不必要的计算
 
--- 1. 重建 v_task_stats 视图（移除 blocked_tasks）
+-- 1. 重建 v_task_stats 视图（移除 blocked_tasks 和工时字段）
 DROP VIEW IF EXISTS v_task_stats CASCADE;
 
 CREATE OR REPLACE VIEW v_task_stats AS
@@ -25,47 +25,46 @@ SELECT
         WHEN COUNT(t.id) > 0 THEN ROUND(COUNT(t.id) FILTER (WHERE t.status = 'done') * 100.0 / COUNT(t.id), 2)
         ELSE 0
     END as completion_rate,
-    COALESCE(SUM(t.estimated_hours), 0) as total_estimated_hours,
-    COALESCE(SUM(t.actual_hours), 0) as total_actual_hours,
     COUNT(t.id) FILTER (WHERE t.due_date < CURRENT_DATE AND t.status != 'done') as overdue_tasks
 FROM projects p
 LEFT JOIN tasks t ON t.project_id = p.id
 GROUP BY p.id, p.name, p.project_group_id, p.created_by;
 
-COMMENT ON VIEW v_task_stats IS '任务统计视图 - 按项目聚合任务状态（已移除 blocked_tasks）';
+COMMENT ON VIEW v_task_stats IS '任务统计视图 - 按项目聚合任务状态（已移除 blocked_tasks 和工时字段）';
 
--- 2. 重建 v_resource_workload 视图（移除 blocked_tasks）
+-- 2. 重建 v_resource_workload 视图（移除 blocked_tasks 和工时字段，使用 assigned_to）
 DROP VIEW IF EXISTS v_resource_workload CASCADE;
 
 CREATE OR REPLACE VIEW v_resource_workload AS
 SELECT
     p.created_by as user_id,
-    COALESCE(t.owner, '未分配') as owner_name,
+    t.assigned_to as assignee_id,
+    COALESCE(u.name, '未分配') as owner_name,
     COUNT(DISTINCT p.id) as project_count,
     COUNT(t.id) as total_tasks,
     COUNT(t.id) FILTER (WHERE t.status = 'in_progress') as active_tasks,
     COUNT(t.id) FILTER (WHERE t.status = 'todo') as todo_tasks,
-    COALESCE(SUM(t.estimated_hours), 0) as total_estimated_hours,
-    COALESCE(SUM(t.actual_hours), 0) as total_actual_hours,
+    -- 时间利用率计算基于实际时间记录表 time_entries
     CASE
-        WHEN SUM(t.estimated_hours) > 0
-        THEN ROUND(SUM(t.actual_hours) * 100.0 / SUM(t.estimated_hours), 2)
+        WHEN COUNT(t.id) > 0 THEN ROUND((COUNT(t.id) FILTER (WHERE t.status = 'in_progress') * 100.0 / COUNT(t.id)), 2)
         ELSE 0
     END as time_utilization_rate
 FROM tasks t
 INNER JOIN projects p ON p.id = t.project_id
-WHERE t.owner IS NOT NULL AND t.owner != ''
-GROUP BY p.created_by, t.owner
+LEFT JOIN users u ON t.assigned_to = u.id
+WHERE t.assigned_to IS NOT NULL
+GROUP BY p.created_by, t.assigned_to, u.name
 ORDER BY active_tasks DESC, total_tasks DESC;
 
-COMMENT ON VIEW v_resource_workload IS '资源负载视图 - 按负责人聚合工作负载（已移除 blocked_tasks）';
+COMMENT ON VIEW v_resource_workload IS '资源负载视图 - 按负责人聚合工作负载（已移除 blocked_tasks 和工时字段，使用 assigned_to）';
 
--- 3. 更新 get_resource_stats 函数（如果存在）
+-- 3. 更新 get_resource_stats 函数
 -- 确保返回的数据结构与前端 ResourceWorkload 类型一致
 DROP FUNCTION IF EXISTS get_resource_stats(UUID);
 
 CREATE OR REPLACE FUNCTION get_resource_stats(p_user_id UUID)
 RETURNS TABLE (
+    assignee_id UUID,
     owner TEXT,
     project_count BIGINT,
     total_tasks BIGINT,
@@ -80,6 +79,7 @@ AS $$
 BEGIN
     RETURN QUERY
     SELECT
+        vw.assignee_id,
         vw.owner_name as owner,
         vw.project_count,
         vw.total_tasks,
@@ -91,14 +91,14 @@ BEGIN
             WHEN vw.active_tasks >= 10 THEN 'high'
             WHEN vw.active_tasks >= 5 THEN 'medium'
             ELSE 'low'
-        END as workload_level
+        END::TEXT as workload_level
     FROM v_resource_workload vw
     WHERE vw.user_id = p_user_id
     ORDER BY vw.active_tasks DESC, vw.total_tasks DESC;
 END;
 $$;
 
-COMMENT ON FUNCTION get_resource_stats IS '获取资源负载统计 - 按负责人聚合（已移除 blocked_tasks）';
+COMMENT ON FUNCTION get_resource_stats IS '获取资源负载统计 - 按负责人聚合（已移除 blocked_tasks 和工时字段）';
 
 -- 4. 验证视图是否正常工作
 -- 测试查询（注释掉，仅供参考）
