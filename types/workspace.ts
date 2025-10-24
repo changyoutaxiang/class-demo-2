@@ -43,6 +43,12 @@ export interface TaskWithQuadrant {
   dueDate: string;
   estimatedHours?: number | null;
   quadrant: Quadrant;
+  assignee?: {
+    id: string;
+    name: string;
+    email: string;
+    avatar?: string | null;
+  };
   project: {
     id: string;
     name: string;
@@ -363,6 +369,16 @@ const TaskProjectSchema = z.object({
 });
 
 /**
+ * 任务负责人 Schema
+ */
+const TaskAssigneeSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  email: z.string(),
+  avatar: z.string().nullable().optional(),
+});
+
+/**
  * 带象限的任务 Schema
  */
 export const TaskWithQuadrantSchema = z.object({
@@ -374,6 +390,7 @@ export const TaskWithQuadrantSchema = z.object({
   dueDate: z.string(),
   estimatedHours: z.number().nonnegative().nullable().optional(), // 允许 0 和 null
   quadrant: QuadrantSchema,
+  assignee: TaskAssigneeSchema.optional(),
   project: TaskProjectSchema,
   tags: z.array(TagSchema),
 });

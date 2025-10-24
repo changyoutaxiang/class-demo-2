@@ -393,6 +393,8 @@ export async function getWeekTasksForMatrix(
         created_at,
         estimated_hours,
         manual_urgency,
+        assigned_to,
+        assignee:users!assigned_to(id, name, email, avatar),
         project:projects!inner(
           id,
           name,
@@ -503,6 +505,26 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
         ? 'delegate'
         : 'eliminate';
 
+      // 处理负责人信息（与看板逻辑保持一致）
+      let assigneeData = undefined;
+      if (task.assignee && typeof task.assignee === 'object') {
+        const assigneeObj = task.assignee;
+        assigneeData = {
+          id: assigneeObj.id || task.assigned_to,
+          name: assigneeObj.name || assigneeObj.email || '未知用户',
+          email: assigneeObj.email || '',
+          avatar: assigneeObj.avatar || null,
+        };
+      } else if (task.assigned_to && !task.assignee) {
+        // JOIN 返回 null（用户不存在或已删除），但有 assigned_to UUID
+        assigneeData = {
+          id: task.assigned_to,
+          name: '已删除用户',
+          email: '',
+          avatar: null,
+        };
+      }
+
       // 转换任务数据格式（保留 created_at 用于排序）
       const taskWithQuadrant: TaskWithQuadrant = {
         id: task.id,
@@ -513,6 +535,7 @@ function categorizeTasksByQuadrant(tasks: any[], userToday: Date): QuadrantTasks
         dueDate: task.due_date,
         estimatedHours: task.estimated_hours,
         quadrant,
+        assignee: assigneeData,
         project: {
           id: task.project.id,
           name: task.project.name,

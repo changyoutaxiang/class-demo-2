@@ -18,7 +18,7 @@ export function adaptTaskWithQuadrant(task: TaskWithQuadrant): TaskCardData {
     status: task.status,
     priority: task.priority,
     due_date: task.dueDate, // 字段名从dueDate改为due_date
-    assignee: undefined, // TaskWithQuadrant 没有 assignee 字段
+    assignee: task.assignee, // ✅ 现在 TaskWithQuadrant 有 assignee 字段了
     project: {
       id: task.project.id,
       name: task.project.name,
