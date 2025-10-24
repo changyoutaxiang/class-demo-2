@@ -45,11 +45,11 @@ interface UnifiedTaskCardProps {
  * 获取优先级配置
  */
 const getPriorityConfig = (priority: string) => {
-  const configs: Record<string, { dot: string; text: string; label: string }> = {
-    urgent: { dot: 'bg-red-500', text: 'text-red-400', label: '紧急' },
-    high: { dot: 'bg-orange-500', text: 'text-orange-400', label: '高' },
-    medium: { dot: 'bg-yellow-500', text: 'text-yellow-400', label: '中' },
-    low: { dot: 'bg-green-500', text: 'text-green-400', label: '低' },
+  const configs: Record<string, { text: string; label: string }> = {
+    urgent: { text: 'text-red-400', label: '紧急' },
+    high: { text: 'text-orange-400', label: '高' },
+    medium: { text: 'text-yellow-400', label: '中' },
+    low: { text: 'text-green-400', label: '低' },
   };
   return configs[priority] || configs.medium;
 };
@@ -175,13 +175,6 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
         <div className="space-y-2">
           {/* 标题行 */}
           <div className="flex items-start gap-2">
-            {/* 优先级圆点 */}
-            <div
-              className={cn('w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0', priorityConfig.dot)}
-              title={`优先级: ${priorityConfig.label}`}
-              aria-label={`优先级: ${priorityConfig.label}`}
-            />
-
             {/* 任务标题 */}
             <h4 className="flex-1 text-sm font-medium text-white line-clamp-1 group-hover:text-blue-400 transition-colors">
               {task.name}
