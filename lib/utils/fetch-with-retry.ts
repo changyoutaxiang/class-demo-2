@@ -87,39 +87,3 @@ export async function fetchWithRetry(
   // 所有重试都失败，抛出最后一个错误
   throw lastError;
 }
-
-/**
- * 专门用于 AI Planner API 的 fetch 工具
- */
-export async function fetchPlannerAPI(
-  endpoint: string,
-  body: unknown,
-  options: FetchWithRetryOptions = {}
-): Promise<any> {
-  const response = await fetchWithRetry(
-    `/api/ai/planner/${endpoint}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    },
-    {
-      maxRetries: 2, // AI 请求通常较慢，减少重试次数
-      initialDelay: 2000, // AI 请求失败后等待更久
-      onRetry: (attempt, error) => {
-        console.warn(
-          `[AI Planner] 第 ${attempt} 次重试 ${endpoint}:`,
-          error.message
-        );
-      },
-      ...options,
-    }
-  );
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error || `API 请求失败: ${response.status}`);
-  }
-
-  return response.json();
-}

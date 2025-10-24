@@ -1,25 +1,13 @@
 import { create } from 'zustand';
 import {
   ProjectTemplate,
-  ProjectDecomposeRequest,
-  ProjectDecomposeResponse,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  ProjectStructure,
   UserPreference,
-  ProjectDecompositionHistory,
   QAConversation,
   QASession,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  KnowledgeBase,
   SmartSuggestion
 } from '@/types/professional';
 
 interface AIStore {
-  // 项目拆解状态
-  isDecomposing: boolean;
-  decomposeResult: ProjectDecomposeResponse | null;
-  decomposeError: string | null;
-
   // 模板管理
   templates: ProjectTemplate[];
   isLoadingTemplates: boolean;
@@ -28,10 +16,6 @@ interface AIStore {
   // 用户偏好
   preferences: UserPreference[];
   isLoadingPreferences: boolean;
-
-  // 拆解历史
-  decompositionHistory: ProjectDecompositionHistory[];
-  isLoadingHistory: boolean;
 
   // 问答系统状态
   conversations: QAConversation[];
@@ -49,15 +33,11 @@ interface AIStore {
   isLoadingSuggestions: boolean;
 
   // Actions
-  decomposeProject: (request: ProjectDecomposeRequest) => Promise<ProjectDecomposeResponse>;
   fetchTemplates: () => Promise<void>;
   fetchPreferences: () => Promise<void>;
-  fetchDecompositionHistory: (limit?: number) => Promise<void>;
   updateTemplate: (id: string, updates: Partial<ProjectTemplate>) => Promise<void>;
   createTemplate: (template: Omit<ProjectTemplate, 'id' | 'created_at' | 'updated_at'>) => Promise<void>;
   deleteTemplate: (id: string) => Promise<void>;
-  clearDecomposeResult: () => void;
-  recordSatisfaction: (historyId: string, score: number) => Promise<void>;
 
   // 问答系统Actions
   askQuestion: (question: string, sessionId?: string, contextParams?: unknown) => Promise<{ response: string; conversation_id: string }>;
@@ -79,30 +59,16 @@ interface AIStore {
     averageSuccessRate: number;
     categoryCounts: Record<string, number>;
   };
-
-  getDecompositionStats: () => {
-    totalDecompositions: number;
-    averageProcessingTime: number;
-    averageSatisfaction: number;
-    successRate: number;
-  };
 }
 
 export const useAIStore = create<AIStore>((set, get) => ({
   // 初始状态
-  isDecomposing: false,
-  decomposeResult: null,
-  decomposeError: null,
-
   templates: [],
   isLoadingTemplates: false,
   templatesError: null,
 
   preferences: [],
   isLoadingPreferences: false,
-
-  decompositionHistory: [],
-  isLoadingHistory: false,
 
   // 问答系统初始状态
   conversations: [],
@@ -118,46 +84,6 @@ export const useAIStore = create<AIStore>((set, get) => ({
   // 智能建议初始状态
   suggestions: [],
   isLoadingSuggestions: false,
-
-  // 项目拆解
-  decomposeProject: async (request: ProjectDecomposeRequest) => {
-    set({ isDecomposing: true, decomposeError: null });
-
-    try {
-      const response = await fetch('/api/ai/decompose-project', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '项目拆解失败');
-      }
-
-      const result: ProjectDecomposeResponse = await response.json();
-
-      set({
-        decomposeResult: result,
-        isDecomposing: false,
-        decomposeError: null
-      });
-
-      // 自动刷新拆解历史
-      get().fetchDecompositionHistory(10);
-
-      return result;
-
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '项目拆解服务异常';
-      set({
-        decomposeError: errorMessage,
-        isDecomposing: false,
-        decomposeResult: null
-      });
-      throw error;
-    }
-  },
 
   // 获取模板列表
   fetchTemplates: async () => {
@@ -203,26 +129,6 @@ export const useAIStore = create<AIStore>((set, get) => ({
     } catch (error) {
       console.error('获取用户偏好失败:', error);
       set({ isLoadingPreferences: false });
-    }
-  },
-
-  // 获取拆解历史
-  fetchDecompositionHistory: async (limit = 20) => {
-    set({ isLoadingHistory: true });
-
-    try {
-      const response = await fetch(`/api/ai/decomposition-history?limit=${limit}`);
-
-      if (!response.ok) {
-        throw new Error('获取拆解历史失败');
-      }
-
-      const history: ProjectDecompositionHistory[] = await response.json();
-      set({ decompositionHistory: history, isLoadingHistory: false });
-
-    } catch (error) {
-      console.error('获取拆解历史失败:', error);
-      set({ isLoadingHistory: false });
     }
   },
 
@@ -297,40 +203,6 @@ export const useAIStore = create<AIStore>((set, get) => ({
     }
   },
 
-  // 清除拆解结果
-  clearDecomposeResult: () => {
-    set({
-      decomposeResult: null,
-      decomposeError: null
-    });
-  },
-
-  // 记录满意度
-  recordSatisfaction: async (historyId: string, score: number) => {
-    try {
-      const response = await fetch(`/api/ai/decomposition-history?id=${historyId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ satisfaction_score: score }),
-      });
-
-      if (!response.ok) {
-        throw new Error('记录满意度失败');
-      }
-
-      // 更新本地状态
-      set(state => ({
-        decompositionHistory: state.decompositionHistory.map(h =>
-          h.id === historyId ? { ...h, satisfaction_score: score } : h
-        )
-      }));
-
-    } catch (error) {
-      console.error('记录满意度失败:', error);
-      throw error;
-    }
-  },
-
   // 获取模板统计
   getTemplateStats: () => {
     const { templates } = get();
@@ -360,45 +232,6 @@ export const useAIStore = create<AIStore>((set, get) => ({
       mostUsedTemplate,
       averageSuccessRate,
       categoryCounts
-    };
-  },
-
-  // 获取拆解统计
-  getDecompositionStats: () => {
-    const { decompositionHistory } = get();
-
-    if (decompositionHistory.length === 0) {
-      return {
-        totalDecompositions: 0,
-        averageProcessingTime: 0,
-        averageSatisfaction: 0,
-        successRate: 0
-      };
-    }
-
-    const totalDecompositions = decompositionHistory.length;
-
-    const averageProcessingTime = decompositionHistory
-      .filter(h => h.processing_time)
-      .reduce((sum, h) => sum + (h.processing_time || 0), 0) /
-      decompositionHistory.filter(h => h.processing_time).length;
-
-    const satisfactionScores = decompositionHistory
-      .filter(h => h.satisfaction_score)
-      .map(h => h.satisfaction_score!);
-
-    const averageSatisfaction = satisfactionScores.length > 0
-      ? satisfactionScores.reduce((sum, score) => sum + score, 0) / satisfactionScores.length
-      : 0;
-
-    const successfulDecompositions = decompositionHistory.filter(h => h.final_project_id).length;
-    const successRate = successfulDecompositions / totalDecompositions;
-
-    return {
-      totalDecompositions,
-      averageProcessingTime,
-      averageSatisfaction,
-      successRate
     };
   },
 

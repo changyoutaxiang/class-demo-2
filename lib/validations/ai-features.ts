@@ -8,7 +8,6 @@ import { z } from 'zod';
  * - chat: AI聊天
  * - conversations: 会话管理
  * - generate_tags: 标签生成
- * - planner: 智能规划器（在 ai-planner.ts 中）
  * - recommendations: 推荐系统
  * - suggest_tags: 标签建议
  */

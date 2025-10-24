@@ -34,7 +34,6 @@ const MAIN_NAVIGATION: NavItem[] = [
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
   { name: "看板视图", href: "/kanban", icon: Kanban },
   { name: "成本管理", href: "/budgets", icon: DollarSign },
-  { name: "AI项目拆解", href: "/ai/planner", icon: Sparkles, showBadge: true },
   { name: "AI助手", href: "/ai/assistant", icon: Sparkles },
 ];
 
