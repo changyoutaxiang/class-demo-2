@@ -124,7 +124,7 @@ export async function getProjectSandboxData(
   const team = buildTeam(members)
   const risksData = buildRisks(risks, project)
   const documents = buildDocuments(notebooks)
-  const ai = buildAI(project, tasks, budget, risks)
+  const ai = buildAI(project, tasks, budget, risks, documents)
 
   return {
     overview,
@@ -306,16 +306,27 @@ function buildSchedule(project: any, milestones: any[]): SandboxSchedule {
 
   if (startDate) {
     const start = new Date(startDate)
-    daysElapsed = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+    // 夹紧 daysElapsed：不能为负数
+    daysElapsed = Math.max(
+      0,
+      Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+    )
 
     if (plannedEndDate) {
       const end = new Date(plannedEndDate)
-      const totalDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+      const totalDays = Math.max(
+        1, // 避免除以0
+        Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+      )
+
+      // 夹紧 daysRemaining：不能为负数
       daysRemaining = Math.max(
         0,
         Math.floor((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
       )
-      timeProgressPercentage = Math.min(100, Math.round((daysElapsed / totalDays) * 100))
+
+      // 夹紧 timeProgressPercentage：0-100 之间
+      timeProgressPercentage = Math.max(0, Math.min(100, Math.round((daysElapsed / totalDays) * 100)))
     }
   }
 
@@ -553,34 +564,114 @@ function buildRisks(risks: any[], project: any): SandboxRisks {
 }
 
 /**
- * 构建关键文档
+ * 构建关键文档（4 槽设计）
  */
 function buildDocuments(notebooks: any[]): SandboxDocuments {
-  const documents: SandboxDocument[] = notebooks.map((n) => ({
-    id: n.id,
-    title: n.title,
-    type: 'notebook',
-    category: n.category || null,
-    updatedAt: n.updated_at,
-    author: n.author || null,
-    url: `/notebooks/${n.id}`,
-  }))
+  // 定义 4 个固定槽位
+  const slotConfigs = [
+    {
+      type: 'background' as const,
+      label: '背景',
+      icon: '📋',
+      description: '项目背景、目标、范围',
+      keywords: ['背景', 'background', '目标', 'goal', '范围', 'scope'],
+    },
+    {
+      type: 'process' as const,
+      label: '进程',
+      icon: '🔄',
+      description: '流程、计划、进度',
+      keywords: ['进程', 'process', '流程', 'workflow', '计划', 'plan', '进度', 'progress'],
+    },
+    {
+      type: 'decision' as const,
+      label: '决策',
+      icon: '🎯',
+      description: '关键决策、方案、变更',
+      keywords: ['决策', 'decision', '方案', 'solution', '变更', 'change'],
+    },
+    {
+      type: 'value' as const,
+      label: '价值',
+      icon: '💎',
+      description: '价值、收益、成果',
+      keywords: ['价值', 'value', '收益', 'benefit', '成果', 'achievement'],
+    },
+  ]
+
+  // 将 notebooks 转换为 SandboxDocument
+  const allDocuments: SandboxDocument[] = notebooks.map((n) => {
+    // 根据 category 或 title 匹配文档类型
+    let documentType: typeof slotConfigs[number]['type'] | null = null
+    const searchText = `${n.category || ''} ${n.title || ''}`.toLowerCase()
+
+    for (const config of slotConfigs) {
+      if (config.keywords.some((keyword) => searchText.includes(keyword.toLowerCase()))) {
+        documentType = config.type
+        break
+      }
+    }
+
+    return {
+      id: n.id,
+      title: n.title,
+      type: 'notebook' as const,
+      category: n.category || null,
+      documentType,
+      updatedAt: n.updated_at,
+      author: n.author || null,
+      url: `/notebooks/${n.id}`,
+    }
+  })
+
+  // 构建 4 个槽位
+  const slots = slotConfigs.map((config) => {
+    // 找到该槽位的第一个文档（按更新时间降序）
+    const document = allDocuments
+      .filter((d) => d.documentType === config.type)
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0] || null
+
+    return {
+      type: config.type,
+      label: config.label,
+      icon: config.icon,
+      description: config.description,
+      document,
+    }
+  })
+
+  // 未匹配到任何槽位的文档
+  const otherDocuments = allDocuments.filter((d) => !d.documentType)
 
   return {
-    totalDocuments: documents.length,
-    documents,
+    totalDocuments: allDocuments.length,
+    slots,
+    otherDocuments,
   }
 }
 
 /**
  * 构建 AI 场景顾问
  */
-function buildAI(project: any, tasks: any[], budget: any, risks: any[]): SandboxAI {
+function buildAI(project: any, tasks: any[], budget: any, risks: any[], documents?: SandboxDocuments): SandboxAI {
   const now = new Date()
   const overdueTasks = tasks.filter(
     (t: any) => t.due_date && new Date(t.due_date) < now && t.status !== 'done'
   ).length
   const urgentTasks = tasks.filter((t: any) => t.priority === 'urgent' && t.status !== 'done').length
+
+  // 构建文档摘要（如果有）
+  let documentSummary = ''
+  if (documents && documents.totalDocuments > 0) {
+    const filledSlots = documents.slots.filter(s => s.document).length
+    const emptySlots = documents.slots.filter(s => !s.document).map(s => s.label).join('、')
+
+    documentSummary = `
+关键文档完整度: ${filledSlots}/4
+缺失文档类型: ${emptySlots || '无'}
+文档总数: ${documents.totalDocuments}
+最近更新: ${documents.slots.find(s => s.document)?.document?.title || '暂无'}`
+  }
 
   // 构建上下文摘要
   const context = `
@@ -593,7 +684,7 @@ function buildAI(project: any, tasks: any[], budget: any, risks: any[]): Sandbox
 逾期任务: ${overdueTasks}
 紧急任务: ${urgentTasks}
 预算状态: ${budget ? `已使用 ${budget.used_budget}/${budget.total_budget}` : '未配置'}
-风险数量: ${risks.length}
+风险数量: ${risks.length}${documentSummary}
   `.trim()
 
   // 常用提问
@@ -623,6 +714,11 @@ function buildAI(project: any, tasks: any[], budget: any, risks: any[]): Sandbox
       question: '进度是否符合预期?有延期风险吗?',
       category: '进度跟踪',
     },
+    ...(documents && documents.totalDocuments > 0 ? [{
+      id: 'documents',
+      question: '项目文档是否完整?需要补充哪些关键文档?',
+      category: '文档管理',
+    }] : []),
   ]
 
   return {

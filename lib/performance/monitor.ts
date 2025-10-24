@@ -493,8 +493,67 @@ ${this.getPerformanceSuggestions().map(s => `  • ${s}`).join('\n')}
   }
 }
 
-// 单例实例
-export const performanceMonitor = new PerformanceMonitor();
+// 单例实例 - 惰性初始化，只在客户端创建
+let performanceMonitorInstance: PerformanceMonitor | null = null;
+
+function getPerformanceMonitor(): PerformanceMonitor {
+  // 客户端：惰性创建单例
+  if (typeof window !== 'undefined' && !performanceMonitorInstance) {
+    performanceMonitorInstance = new PerformanceMonitor();
+  }
+
+  // 如果是服务端或实例还未创建，返回空壳对象
+  if (!performanceMonitorInstance) {
+    return {
+      setEnabled: () => {},
+      startRender: () => null,
+      endRender: () => {},
+      startRequest: () => null,
+      endRequest: () => {},
+      recordCacheHit: () => {},
+      recordCacheMiss: () => {},
+      getMetrics: () => ({
+        renderTimes: [],
+        avgRenderTime: 0,
+        maxRenderTime: 0,
+        minRenderTime: Infinity,
+        cacheHits: 0,
+        cacheMisses: 0,
+        cacheHitRate: 0,
+        networkRequests: 0,
+        failedRequests: 0,
+        avgRequestTime: 0,
+        componentMetrics: new Map(),
+      }),
+      generateReport: () => '',
+      printReport: () => {},
+      reset: () => {},
+      exportJSON: () => '{}',
+      getTopSlowComponents: () => [],
+      cleanup: () => {},
+    } as unknown as PerformanceMonitor;
+  }
+
+  return performanceMonitorInstance;
+}
+
+// 使用 Proxy 实现完全惰性的单例访问
+export const performanceMonitor = new Proxy({} as PerformanceMonitor, {
+  get(_target, prop) {
+    const instance = getPerformanceMonitor();
+    const value = instance[prop as keyof PerformanceMonitor];
+    // 如果是函数，绑定正确的 this 上下文
+    if (typeof value === 'function') {
+      return value.bind(instance);
+    }
+    return value;
+  },
+  set(_target, prop, value) {
+    const instance = getPerformanceMonitor();
+    (instance as any)[prop] = value;
+    return true;
+  },
+});
 
 /**
  * TanStack Query 缓存监控插件
