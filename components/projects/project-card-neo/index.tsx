@@ -6,10 +6,7 @@ import Link from "next/link";
 import {
   Plus,
   LayoutGrid,
-  HelpCircle,
   StickyNote,
-  FileText,
-  Sparkles,
   Edit,
   Archive,
   Trash2,
@@ -22,7 +19,6 @@ import {
   BookOpen,
   Trophy,
   Circle,
-  CheckCircle2,
   Presentation,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -42,10 +38,8 @@ import type { ProjectKeyResult, ProjectRiskEntry, ProjectStatus, TaskStatus } fr
 export interface ProjectCardQuickActions {
   onAddTask?: () => void;
   onViewDashboard?: () => void;
-  onAIChat?: () => void;
   onViewNotebook?: () => void;
-  onGenerateReport?: () => void;
-  onViewSandbox?: () => void; // 新增：项目沙盘
+  onViewSandbox?: () => void; // 项目详情（沙盘）
   onToggleFeatured?: () => void;
   onEdit?: () => void;
   onArchive?: () => void;
@@ -218,9 +212,7 @@ const Header = memo(function Header({
   const {
     onAddTask,
     onViewDashboard,
-    onAIChat,
     onViewNotebook,
-    onGenerateReport,
     onViewSandbox,
     onToggleFeatured,
     onEdit,
@@ -241,22 +233,12 @@ const Header = memo(function Header({
         handler: onViewDashboard,
       },
       {
-        icon: <HelpCircle className="h-4 w-4" />,
-        label: "AI 问答",
-        handler: onAIChat,
-      },
-      {
         icon: <StickyNote className="h-4 w-4" />,
         label: "项目记事本",
         handler: onViewNotebook,
       },
-      {
-        icon: <Sparkles className="h-4 w-4" />,
-        label: "生成周报",
-        handler: onGenerateReport,
-      },
     ].filter((item) => Boolean(item.handler)),
-    [onAddTask, onViewDashboard, onAIChat, onViewNotebook, onGenerateReport]
+    [onAddTask, onViewDashboard, onViewNotebook]
   );
 
   return (
