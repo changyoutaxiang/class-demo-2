@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +29,9 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { LinkDialog } from './LinkDialog';
+import { ImageDialog } from './ImageDialog';
+import { CodeBlockDialog } from './CodeBlockDialog';
 
 export interface EditorToolbarProps {
   editor: Editor | null;
@@ -45,6 +49,11 @@ export function EditorToolbar({
   onAIAction,
   showAIButtons = true,
 }: EditorToolbarProps) {
+  // 对话框状态
+  const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
+  const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
+  const [isCodeBlockDialogOpen, setIsCodeBlockDialogOpen] = useState(false);
+
   // 移除 return null，让工具栏始终渲染，只是在 editor 为 null 时禁用按钮
   const isEditorReady = !!editor;
 
@@ -133,31 +142,21 @@ export function EditorToolbar({
       name: 'codeBlock',
       icon: Code2,
       label: '代码块',
-      onClick: () => editor?.chain().focus().toggleCodeBlock().run(),
+      onClick: () => setIsCodeBlockDialogOpen(true),
       isActive: () => editor?.isActive('codeBlock') || false,
     },
     {
       name: 'link',
       icon: LinkIcon,
       label: '链接 (Cmd+K)',
-      onClick: () => {
-        const url = window.prompt('输入链接地址:');
-        if (url && editor) {
-          editor.chain().focus().setLink({ href: url }).run();
-        }
-      },
+      onClick: () => setIsLinkDialogOpen(true),
       isActive: () => editor?.isActive('link') || false,
     },
     {
       name: 'image',
       icon: ImageIcon,
       label: '图片',
-      onClick: () => {
-        const url = window.prompt('输入图片地址:');
-        if (url && editor) {
-          editor.chain().focus().setImage({ src: url }).run();
-        }
-      },
+      onClick: () => setIsImageDialogOpen(true),
       isActive: () => false,
     },
   ];
@@ -277,52 +276,105 @@ export function EditorToolbar({
     });
   };
 
+  // 处理链接插入
+  const handleLinkConfirm = (url: string, text?: string) => {
+    if (editor) {
+      if (text) {
+        // 如果提供了链接文本，先插入文本再设置链接
+        editor.chain().focus().insertContent(text).run();
+        editor.chain().focus().setLink({ href: url }).run();
+      } else {
+        // 如果只有 URL，直接设置链接
+        editor.chain().focus().setLink({ href: url }).run();
+      }
+    }
+  };
+
+  // 处理图片插入
+  const handleImageConfirm = (url: string, alt?: string) => {
+    if (editor) {
+      editor.chain().focus().setImage({ src: url, alt }).run();
+    }
+  };
+
+  // 处理代码块插入
+  const handleCodeBlockConfirm = (language: string | null) => {
+    if (editor) {
+      if (language) {
+        // 插入带语言标记的代码块
+        editor.chain().focus().toggleCodeBlock({ language }).run();
+      } else {
+        // 插入无语言标记的代码块
+        editor.chain().focus().toggleCodeBlock().run();
+      }
+    }
+  };
+
   return (
-    <div className="border-b border-border bg-background sticky top-0 z-10">
-      <div className="flex items-center gap-1 p-2 flex-wrap">
-        {/* 文本格式 */}
-        <div className="flex items-center gap-1">
-          {renderButtonGroup(formatButtons)}
+    <>
+      <div className="border-b border-border bg-background sticky top-0 z-10">
+        <div className="flex items-center gap-1 p-2 flex-wrap">
+          {/* 文本格式 */}
+          <div className="flex items-center gap-1">
+            {renderButtonGroup(formatButtons)}
+          </div>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          {/* 标题 */}
+          <div className="flex items-center gap-1">
+            {renderButtonGroup(headingButtons)}
+          </div>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          {/* 列表 */}
+          <div className="flex items-center gap-1">
+            {renderButtonGroup(listButtons)}
+          </div>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          {/* 插入元素 */}
+          <div className="flex items-center gap-1">
+            {renderButtonGroup(insertButtons)}
+          </div>
+
+          <div className="w-px h-6 bg-border mx-1" />
+
+          {/* 历史记录 */}
+          <div className="flex items-center gap-1">
+            {renderButtonGroup(historyButtons)}
+          </div>
+
+          {/* AI 功能 */}
+          {showAIButtons && (
+            <>
+              <div className="w-px h-6 bg-border mx-1" />
+              <div className="flex items-center gap-1">
+                {renderButtonGroup(aiButtons)}
+              </div>
+            </>
+          )}
         </div>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* 标题 */}
-        <div className="flex items-center gap-1">
-          {renderButtonGroup(headingButtons)}
-        </div>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* 列表 */}
-        <div className="flex items-center gap-1">
-          {renderButtonGroup(listButtons)}
-        </div>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* 插入元素 */}
-        <div className="flex items-center gap-1">
-          {renderButtonGroup(insertButtons)}
-        </div>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* 历史记录 */}
-        <div className="flex items-center gap-1">
-          {renderButtonGroup(historyButtons)}
-        </div>
-
-        {/* AI 功能 */}
-        {showAIButtons && (
-          <>
-            <div className="w-px h-6 bg-border mx-1" />
-            <div className="flex items-center gap-1">
-              {renderButtonGroup(aiButtons)}
-            </div>
-          </>
-        )}
       </div>
-    </div>
+
+      {/* 对话框 */}
+      <LinkDialog
+        open={isLinkDialogOpen}
+        onOpenChange={setIsLinkDialogOpen}
+        onConfirm={handleLinkConfirm}
+      />
+      <ImageDialog
+        open={isImageDialogOpen}
+        onOpenChange={setIsImageDialogOpen}
+        onConfirm={handleImageConfirm}
+      />
+      <CodeBlockDialog
+        open={isCodeBlockDialogOpen}
+        onOpenChange={setIsCodeBlockDialogOpen}
+        onConfirm={handleCodeBlockConfirm}
+      />
+    </>
   );
 }
