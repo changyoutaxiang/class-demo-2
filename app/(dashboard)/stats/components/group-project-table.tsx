@@ -68,8 +68,9 @@ export function GroupProjectTable({
               <tr key={project.id} className="border-b hover:bg-muted/50 transition-colors">
                 <td className="p-3">
                   <Link
-                    href={`/projects/${project.id}`}
+                    href={`/projects/${project.id}/sandbox`}
                     className="text-blue-500 hover:underline font-medium"
+                    prefetch={false}
                   >
                     {project.name}
                   </Link>
