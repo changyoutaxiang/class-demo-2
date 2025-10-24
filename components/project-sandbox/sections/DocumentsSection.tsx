@@ -94,7 +94,8 @@ function DocumentSlotCard({ slot, projectId }: { slot: DocumentSlot; projectId?:
           <p className="mt-1 text-xs text-slate-600">{slot.description}</p>
           <div className="mt-3">
             <Link
-              href={projectId ? `/projects/${projectId}/notebooks?type=${slot.type}` : '/notebooks'}
+              href={`/notebooks?type=${slot.type}`}
+              prefetch={false}
             >
               <Button
                 variant="ghost"
