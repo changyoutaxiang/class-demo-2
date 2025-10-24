@@ -47,7 +47,6 @@ export function GroupHealthCard({
 
   // 风险提示
   const hasHighRisk = group.critical_risk_count > 0 || group.high_risk_count > 0
-  const hasBlockedTasks = group.blocked_tasks > 0
   const hasOverdueTasks = group.overdue_tasks > 0
 
   const handleClick = () => {
@@ -157,7 +156,7 @@ export function GroupHealthCard({
         </div>
 
         {/* 风险和问题提示 - 合并显示 */}
-        {(hasHighRisk || hasBlockedTasks || hasOverdueTasks) && (
+        {(hasHighRisk || hasOverdueTasks) && (
           <div className="pt-3 border-t space-y-2">
             {hasHighRisk && (
               <div className="flex items-center gap-2 text-xs text-orange-500">
@@ -170,43 +169,12 @@ export function GroupHealthCard({
                 </span>
               </div>
             )}
-            {(hasBlockedTasks || hasOverdueTasks) && (
+            {hasOverdueTasks && (
               <div className="flex items-center gap-2 text-xs text-orange-500">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                <span>
-                  {[
-                    hasBlockedTasks && `${group.blocked_tasks}个阻塞`,
-                    hasOverdueTasks && `${group.overdue_tasks}个逾期`
-                  ].filter(Boolean).join(' · ')}
-                </span>
+                <span>{group.overdue_tasks}个任务逾期</span>
               </div>
             )}
-          </div>
-        )}
-
-        {/* 工时偏差 */}
-        {Math.abs(group.hours_variance_rate) >= 0.5 && (
-          <div className="pt-3 border-t">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">工时偏差</span>
-              <div className="flex items-center gap-1">
-                {group.hours_variance_rate > 0 ? (
-                  <>
-                    <TrendingUp className="h-3 w-3 text-red-500" aria-hidden="true" />
-                    <span className="text-red-500">
-                      超出 {group.hours_variance_rate.toFixed(1)}%
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <TrendingDown className="h-3 w-3 text-green-500" aria-hidden="true" />
-                    <span className="text-green-500">
-                      节省 {Math.abs(group.hours_variance_rate).toFixed(1)}%
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
           </div>
         )}
       </CardContent>
