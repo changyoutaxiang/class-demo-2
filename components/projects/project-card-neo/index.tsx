@@ -255,13 +255,8 @@ const Header = memo(function Header({
         label: "生成周报",
         handler: onGenerateReport,
       },
-      {
-        icon: <Presentation className="h-4 w-4" />,
-        label: "项目沙盘",
-        handler: onViewSandbox,
-      },
     ].filter((item) => Boolean(item.handler)),
-    [onAddTask, onViewDashboard, onAIChat, onViewNotebook, onGenerateReport, onViewSandbox]
+    [onAddTask, onViewDashboard, onAIChat, onViewNotebook, onGenerateReport]
   );
 
   return (
@@ -379,7 +374,7 @@ const Header = memo(function Header({
             </Button>
           )}
 
-          {(onArchive || onDelete) && (
+          {(onViewSandbox || onArchive || onDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -394,6 +389,17 @@ const Header = memo(function Header({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 bg-slate-900 text-slate-100">
+                {onViewSandbox && (
+                  <DropdownMenuItem
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onViewSandbox();
+                    }}
+                  >
+                    <Presentation className="mr-2 h-4 w-4" />项目详情
+                  </DropdownMenuItem>
+                )}
+                {onViewSandbox && (onArchive || onDelete) && <DropdownMenuSeparator />}
                 {onArchive && (
                   <DropdownMenuItem
                     onClick={(event) => {
