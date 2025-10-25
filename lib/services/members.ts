@@ -498,52 +498,23 @@ export async function updateProjectMember(
       }
     }
 
-    // 允许修改 owner 角色(用于负责人变更场景)
-    // 但如果要把 owner 改为其他角色，需要确保项目有新的 owner
-    if (existingMember.role === 'owner' && updates.role && updates.role !== 'owner') {
-      // 检查项目是否有其他 owner
-      const { data: owners, error: ownersError } = await supabase
-        .from('project_members')
-        .select('id')
-        .eq('project_id', existingMember.project_id)
-        .eq('role', 'owner')
-        .neq('id', memberId)
+    // ✅ 移除业务逻辑层的 owner 降级检查
+    // 原因：
+    // 1. 数据库触发器 check_single_project_owner 已经保证了每个项目有且仅有一个 owner
+    // 2. 业务逻辑层的重复检查会阻止顺序批量更新（先降级旧owner → 再提升新owner）
+    // 3. 让数据库触发器统一管理约束，简化业务逻辑
+    //
+    // 注意：如果负责人变更操作不符合约束（如降级唯一owner后没有提升新owner），
+    // 数据库触发器会在后续操作或事务提交时抛出错误
 
-      if (ownersError) {
-        return {
-          data: null,
-          error: {
-            code: MemberErrorCodes.DATABASE_ERROR,
-            message: '检查项目负责人失败',
-            details: ownersError
-          }
-        }
-      }
-
-      // 如果没有其他 owner，不允许降级
-      if (!owners || owners.length === 0) {
-        return {
-          data: null,
-          error: {
-            code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
-            message: '不能修改唯一的项目负责人角色，请先指定新的负责人',
-            details: null
-          }
-        }
-      }
-    }
-
-    // ✅ 允许owner角色转换
-    // 注释掉多owner检查,因为在owner转换过程中需要短暂地允许2个owner存在
-    // 前端会确保按正确顺序执行: 先提升新owner → 再降级旧owner
-    // 这样在转换过程中会短暂存在2个owner,但最终只有1个
-
-    // if (updates.role === 'owner' && existingMember.role !== 'owner') {
-    //   const { data: existingOwners, error: ownersError } = await supabase
+    // 注释掉原有的检查逻辑：
+    // if (existingMember.role === 'owner' && updates.role && updates.role !== 'owner') {
+    //   const { data: owners, error: ownersError } = await supabase
     //     .from('project_members')
     //     .select('id')
     //     .eq('project_id', existingMember.project_id)
     //     .eq('role', 'owner')
+    //     .neq('id', memberId)
     //
     //   if (ownersError) {
     //     return {
@@ -556,17 +527,23 @@ export async function updateProjectMember(
     //     }
     //   }
     //
-    //   if (existingOwners && existingOwners.length > 0) {
+    //   if (!owners || owners.length === 0) {
     //     return {
     //       data: null,
     //       error: {
     //         code: MemberErrorCodes.CANNOT_CHANGE_OWNER_ROLE,
-    //         message: '项目已有负责人，无法设置多个负责人',
+    //         message: '不能修改唯一的项目负责人角色，请先指定新的负责人',
     //         details: null
     //       }
     //     }
     //   }
     // }
+
+    // ✅ 允许提升成员为 owner（即使项目已有 owner）
+    // 原因：
+    // 1. 前端使用顺序批量更新：先降级旧owner → 再提升新owner
+    // 2. 数据库触发器会在事务层面保证最终一致性
+    // 3. 移除业务逻辑层的多 owner 检查，避免阻止正常的负责人变更流程
 
     // 验证数据
     const validationError = validateMemberData(updates)
