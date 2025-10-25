@@ -79,8 +79,6 @@ import {
   Settings as SettingsIcon,
   Palette,
   Database,
-  Bell,
-  Info,
   Type,
   RotateCcw,
   Save,
@@ -102,13 +100,6 @@ export default function SettingsPage() {
     setFontSize,
     resetToDefaults
   } = useThemeStore();
-
-  const [notifications, setNotifications] = useState({
-    taskDue: true,
-    projectUpdate: true,
-    dailyReport: false,
-    weeklyReport: true
-  });
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -240,11 +231,6 @@ export default function SettingsPage() {
               <span className="sm:hidden">时区</span>
               <span className="hidden sm:inline">时区</span>
             </TabsTrigger>
-            <TabsTrigger value="notifications" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Bell className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">通知</span>
-              <span className="hidden sm:inline">通知</span>
-            </TabsTrigger>
             <TabsTrigger value="data" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Database className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">数据</span>
@@ -259,11 +245,6 @@ export default function SettingsPage() {
               <Activity className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">向量队列</span>
               <span className="hidden sm:inline">向量队列</span>
-            </TabsTrigger>
-            <TabsTrigger value="about" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Info className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">关于</span>
-              <span className="hidden sm:inline">关于</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -389,37 +370,6 @@ export default function SettingsPage() {
           <TimezoneSettings />
         </TabsContent>
 
-        {/* 通知设置 */}
-        <TabsContent value="notifications">
-          <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">通知设置</CardTitle>
-              <CardDescription className="text-gray-400 text-sm">
-                管理系统通知偏好
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6">
-              {Object.entries(notifications).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between">
-                  <Label htmlFor={key} className="text-white">
-                    {key === 'taskDue' && '任务到期提醒'}
-                    {key === 'projectUpdate' && '项目更新通知'}
-                    {key === 'dailyReport' && '每日报告'}
-                    {key === 'weeklyReport' && '每周报告'}
-                  </Label>
-                  <Switch
-                    id={key}
-                    checked={value}
-                    onCheckedChange={(checked) =>
-                      setNotifications(prev => ({ ...prev, [key]: checked }))
-                    }
-                  />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         {/* 数据管理 */}
         <TabsContent value="data" className="space-y-6">
           {/* 项目组管理 */}
@@ -455,33 +405,6 @@ export default function SettingsPage() {
         {/* 向量队列监控 */}
         <TabsContent value="vector-queue">
           <EmbeddingQueueMonitor />
-        </TabsContent>
-
-        {/* 关于 */}
-        <TabsContent value="about">
-          <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">关于系统</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-4 text-gray-400 p-4 sm:p-6">
-              <div>
-                <div className="font-semibold text-white">个人项目管理系统</div>
-                <div>版本：1.0.0</div>
-              </div>
-              <div>
-                <div className="font-semibold text-white">技术栈</div>
-                <div>Next.js 14 + TypeScript + Tailwind CSS + Supabase</div>
-              </div>
-              <div>
-                <div className="font-semibold text-white">AI能力</div>
-                <div>OpenRouter API (Google Gemini 2.5 Pro)</div>
-              </div>
-              <div>
-                <div className="font-semibold text-white">开发者</div>
-                <div>Claude Code</div>
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
 
