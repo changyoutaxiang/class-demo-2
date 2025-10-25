@@ -363,16 +363,38 @@ export async function addProjectMember(
       }
     }
 
-    // 检查当前用户是否有权限添加成员 (必须是项目 owner 或 admin)
+    // ✅ 扩展权限检查：允许项目创建者和负责人添加成员
+    // 查询项目信息
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .select('created_by, owner_id')
+      .eq('id', memberData.project_id)
+      .single()
+
+    if (projectError) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询项目信息失败',
+          details: projectError
+        }
+      }
+    }
+
+    // 检查当前用户权限：成员角色 或 创建者 或 负责人
     const currentUserRole = await getUserRoleInProject(
       memberData.project_id,
       currentUser.id
     )
 
-    if (
-      !currentUserRole.data ||
-      !['owner', 'admin'].includes(currentUserRole.data)
-    ) {
+    const isProjectAdmin = currentUserRole.data && ['owner', 'admin'].includes(currentUserRole.data)
+    const isProjectCreator = project?.created_by === currentUser.id
+    const isProjectOwner = project?.owner_id === currentUser.id
+
+    const hasPermission = isProjectAdmin || isProjectCreator || isProjectOwner
+
+    if (!hasPermission) {
       return {
         data: null,
         error: {
@@ -506,16 +528,38 @@ export async function updateProjectMember(
       }
     }
 
-    // 检查当前用户权限
+    // ✅ 扩展权限检查：允许项目创建者和负责人更新成员
+    // 查询项目信息
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .select('created_by, owner_id')
+      .eq('id', existingMember.project_id)
+      .single()
+
+    if (projectError) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询项目信息失败',
+          details: projectError
+        }
+      }
+    }
+
+    // 检查当前用户权限：成员角色 或 创建者 或 负责人
     const currentUserRole = await getUserRoleInProject(
       existingMember.project_id,
       currentUser.id
     )
 
-    if (
-      !currentUserRole.data ||
-      !['owner', 'admin'].includes(currentUserRole.data)
-    ) {
+    const isProjectAdmin = currentUserRole.data && ['owner', 'admin'].includes(currentUserRole.data)
+    const isProjectCreator = project?.created_by === currentUser.id
+    const isProjectOwner = project?.owner_id === currentUser.id
+
+    const hasPermission = isProjectAdmin || isProjectCreator || isProjectOwner
+
+    if (!hasPermission) {
       return {
         data: null,
         error: {
@@ -664,16 +708,38 @@ export async function removeProjectMember(
       }
     }
 
-    // 检查当前用户权限
+    // ✅ 扩展权限检查：允许项目创建者和负责人删除成员
+    // 查询项目信息
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .select('created_by, owner_id')
+      .eq('id', existingMember.project_id)
+      .single()
+
+    if (projectError) {
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询项目信息失败',
+          details: projectError
+        }
+      }
+    }
+
+    // 检查当前用户权限：成员角色 或 创建者 或 负责人
     const currentUserRole = await getUserRoleInProject(
       existingMember.project_id,
       currentUser.id
     )
 
-    if (
-      !currentUserRole.data ||
-      !['owner', 'admin'].includes(currentUserRole.data)
-    ) {
+    const isProjectAdmin = currentUserRole.data && ['owner', 'admin'].includes(currentUserRole.data)
+    const isProjectCreator = project?.created_by === currentUser.id
+    const isProjectOwner = project?.owner_id === currentUser.id
+
+    const hasPermission = isProjectAdmin || isProjectCreator || isProjectOwner
+
+    if (!hasPermission) {
       return {
         data: null,
         error: {
