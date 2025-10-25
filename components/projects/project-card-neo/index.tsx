@@ -291,10 +291,6 @@ const Header = memo(function Header({
           >
             {PRIORITY_TEXT[data.priority]}
           </Badge>
-          <span className="flex items-center gap-1">
-            <span className={cn("h-2 w-2 rounded-full", STATUS_DOT[data.status] ?? "bg-slate-500")}></span>
-            <span>{STATUS_TEXT[data.status] ?? data.status}</span>
-          </span>
         </div>
 
         {/* 右侧：按钮组 */}
