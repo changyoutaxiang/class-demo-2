@@ -561,68 +561,35 @@ export function ProjectEditDialog({
                         <Select
                           value={member.role}
                           onValueChange={async (value) => {
-                            // 如果要设置为负责人，需要检查并降级旧负责人
+                            // 普通角色变更 - 简化逻辑，允许多个 owner
                             if (value === 'owner') {
-                              const currentOwnerIndex = selectedMembers.findIndex(m => m.role === 'owner');
+                              // ✅ 简化：直接设置为 owner，不自动降级其他 owner
+                              // 用户可以手动管理多个 owner
+                              const updated = [...selectedMembers];
+                              updated[index] = { ...updated[index], role: value };
+                              setSelectedMembers(updated);
 
-                              if (currentOwnerIndex !== -1 && currentOwnerIndex !== index) {
-                                // 有其他人是负责人，自动降级旧负责人
-                                const currentOwner = selectedMembers[currentOwnerIndex];
+                              if (member.memberId) {
+                                try {
+                                  await updateMember.mutateAsync({
+                                    memberId: member.memberId,
+                                    updates: { role: 'owner' },
+                                  });
 
-                                if (member.memberId && currentOwner.memberId) {
-                                  try {
-                                    // ✅ 使用并行批量更新（数据库已移除单一 owner 约束）
-                                    await batchUpdateMembers.mutateAsync({
-                                      updates: [
-                                        { memberId: member.memberId, updates: { role: 'owner' } },
-                                        { memberId: currentOwner.memberId, updates: { role: 'admin' } },
-                                      ],
-                                      sequential: false, // 并行执行，提升性能
-                                    });
-
-                                    // 更新本地状态
-                                    const updated = [...selectedMembers];
-                                    updated[currentOwnerIndex] = { ...updated[currentOwnerIndex], role: 'admin' };
-                                    updated[index] = { ...updated[index], role: 'owner' };
-                                    setSelectedMembers(updated);
-
-                                    toast.success("项目负责人已更换");
-                                  } catch (error) {
-                                    console.error('更换负责人失败:', error);
-                                    toast.error("更换负责人失败，请重试");
-                                    setSelectedMembers(selectedMembers);
-                                  }
-                                } else {
-                                  toast.error("无法更换负责人");
-                                }
-                              } else {
-                                // 没有其他负责人，直接设置
-                                const updated = [...selectedMembers];
-                                updated[index] = { ...updated[index], role: 'owner' };
-                                setSelectedMembers(updated);
-
-                                if (member.memberId) {
-                                  try {
-                                    await updateMember.mutateAsync({
-                                      memberId: member.memberId,
-                                      updates: { role: 'owner' },
-                                    });
+                                  const currentOwners = selectedMembers.filter(m => m.role === 'owner');
+                                  if (currentOwners.length > 0) {
+                                    toast.success("已添加为负责人（项目现有多个负责人，可手动调整其他负责人角色）");
+                                  } else {
                                     toast.success("角色已更新为负责人");
-                                  } catch (error) {
-                                    console.error('更新角色失败:', error);
-                                    toast.error("更新角色失败，请重试");
-                                    setSelectedMembers(selectedMembers);
                                   }
+                                } catch (error) {
+                                  console.error('更新角色失败:', error);
+                                  toast.error("更新角色失败，请重试");
+                                  setSelectedMembers(selectedMembers);
                                 }
                               }
                             } else {
-                              // 普通角色变更
-                              // ✅ 特殊处理: 如果当前是owner要降级,需要先有其他owner
-                              if (member.role === 'owner') {
-                                toast.error("无法直接降级负责人，请先将其他成员设为负责人");
-                                return;
-                              }
-
+                              // ✅ 普通角色变更 - 简化逻辑，允许降级 owner
                               const updated = [...selectedMembers];
                               updated[index] = { ...updated[index], role: value };
                               setSelectedMembers(updated);
