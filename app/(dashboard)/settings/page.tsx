@@ -78,7 +78,6 @@ import { compressImage, formatFileSize } from '@/lib/utils/image-compression';
 import {
   Settings as SettingsIcon,
   Palette,
-  Keyboard,
   Database,
   Bell,
   Info,
@@ -103,15 +102,6 @@ export default function SettingsPage() {
     setFontSize,
     resetToDefaults
   } = useThemeStore();
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [shortcuts, setShortcuts] = useState({
-    newProject: 'Cmd+N',
-    newTask: 'Cmd+T',
-    search: 'Cmd+K',
-    toggleSidebar: 'Cmd+B',
-    quickSwitch: 'Cmd+P'
-  });
 
   const [notifications, setNotifications] = useState({
     taskDue: true,
@@ -244,11 +234,6 @@ export default function SettingsPage() {
               <Palette className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">外观</span>
               <span className="hidden sm:inline">外观</span>
-            </TabsTrigger>
-            <TabsTrigger value="shortcuts" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Keyboard className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">快捷键</span>
-              <span className="hidden sm:inline">快捷键</span>
             </TabsTrigger>
             <TabsTrigger value="timezone" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Globe className="h-4 w-4 mr-1 sm:mr-2" />
@@ -394,39 +379,6 @@ export default function SettingsPage() {
                     <Label htmlFor="large" className="cursor-pointer">大</Label>
                   </div>
                 </RadioGroup>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* 快捷键设置 */}
-        <TabsContent value="shortcuts">
-          <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">快捷键设置</CardTitle>
-              <CardDescription className="text-gray-400 text-sm">
-                自定义键盘快捷键
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6">
-              {Object.entries(shortcuts).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between">
-                  <Label className="text-white">
-                    {key === 'newProject' && '新建项目'}
-                    {key === 'newTask' && '新建任务'}
-                    {key === 'search' && '搜索'}
-                    {key === 'toggleSidebar' && '切换侧边栏'}
-                    {key === 'quickSwitch' && '快速切换'}
-                  </Label>
-                  <div className="bg-gray-700 px-3 py-1 rounded text-white font-mono text-sm">
-                    {value}
-                  </div>
-                </div>
-              ))}
-              <div className="pt-4">
-                <Button variant="outline" className="bg-gray-700 text-white hover:bg-gray-600">
-                  重置快捷键
-                </Button>
               </div>
             </CardContent>
           </Card>
