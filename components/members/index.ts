@@ -3,6 +3,5 @@ export {
   UserSelectorWithSearch,
   UserOptionCompact,
   UserOptionDetailed,
-  WorkloadIndicator,
 } from './UserSelectorWithSearch'
 export { WorkloadProgress, WorkloadBadge, WorkloadRing } from './WorkloadProgress'
