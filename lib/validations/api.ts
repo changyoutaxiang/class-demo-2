@@ -95,7 +95,8 @@ export const notebookQuerySchema = paginationSchema.extend({
   tags: z.string().optional(), // 逗号分隔的标签列表
   is_archived: z.coerce.boolean().optional(),
   is_favorite: z.coerce.boolean().optional(),
-  search: z.string().max(100, '搜索关键词不能超过100个字符').optional()
+  search: z.string().max(100, '搜索关键词不能超过100个字符').optional(),
+  include_content: z.coerce.boolean().optional().default(true) // 🔧 渐进式优化: 暂时保持默认返回 content
 })
 
 // 项目查询参数验证

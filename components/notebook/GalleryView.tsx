@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
+// import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks'; // 🚀 性能优化: useNotebooks 移除，改用 props
+import { useNotebookMutations } from '@/hooks/useNotebooks';
 import type { NotebookWithRelations } from '@/types/notebook';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,12 @@ interface GalleryViewProps {
   projects: Project[];
   onSelectNotebook: (id: string) => void;
   onCreateNotebook: () => void;
+  /** 🚀 性能优化: 从父组件传入，避免重复请求 */
+  notebooks?: NotebookWithRelations[];
+  isLoading?: boolean;
+  isError?: boolean;
+  error?: Error | null;
+  refetch?: () => void;
 }
 
 // 虚拟化配置
@@ -54,9 +61,14 @@ export function GalleryView({
   projects,
   onSelectNotebook,
   onCreateNotebook,
+  notebooks = [],
+  isLoading = false,
+  isError = false,
+  error = null,
+  refetch = () => {},
 }: GalleryViewProps) {
-  // 使用 TanStack Query hooks
-  const { data: notebooks = [], isLoading, isError, error, refetch } = useNotebooks();
+  // 🚀 性能优化: 移除重复的 useNotebooks 调用，使用传入的 notebooks
+  // const { data: notebooks = [], isLoading, isError, error, refetch } = useNotebooks();
   const { deleteMutation, updateMutation } = useNotebookMutations();
 
   const [searchQuery, setSearchQuery] = useState('');

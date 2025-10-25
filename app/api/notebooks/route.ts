@@ -6,12 +6,34 @@ import { createNotebookSchema, notebookQuerySchema } from '@/lib/validations/api
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
+// 🚀 性能优化: 定义基础字段列表（不包含大字段）
+const BASE_NOTEBOOK_FIELDS = [
+  'id',
+  'title',
+  'type',
+  'tags',
+  'category',
+  'project_id',
+  'task_id',
+  'is_favorite',
+  'is_archived',
+  'is_template',
+  'created_at',
+  'updated_at',
+  'created_by',
+  'ai_summary',
+  'ai_keywords',
+  'ai_quality_score',
+  'ai_metadata',
+  'last_ai_analysis_at',
+] as const;
+
 // GET /api/notebooks - 获取记事本列表
 export const GET = withValidation(
   async (request: NextRequest, { query }: { query?: any }) => {
     try {
       const supabase = await createClient();
-      const { project_id, task_id, type, tags, is_archived, is_favorite, search, page, limit } = query || {};
+      const { project_id, task_id, type, tags, is_archived, is_favorite, search, page, limit, include_content } = query || {};
       const offset = (page - 1) * limit;
 
       // 解析过滤参数
@@ -25,9 +47,21 @@ export const GET = withValidation(
         search: search || undefined,
       };
 
+      // 🚀 性能优化: 智能决定是否包含 content 字段
+      const shouldIncludeContent = include_content === 'true' || include_content === true;
+
+      // 🔧 修复: 搜索时强制包含 content，以便返回匹配片段
+      const needsContentForSearch = !!filters.search;
+      const actuallyIncludeContent = shouldIncludeContent || needsContentForSearch;
+
+      // 构建字段列表（使用常量）- 修复类型安全问题
+      const fields = actuallyIncludeContent
+        ? [...BASE_NOTEBOOK_FIELDS, 'content'].join(',')
+        : BASE_NOTEBOOK_FIELDS.join(',');
+
       // 构建查询
       let dbQuery = supabase.from('notebooks').select(`
-        *,
+        ${fields},
         project:projects!notebooks_project_id_fkey (
           id,
           name
@@ -74,6 +108,23 @@ export const GET = withValidation(
         return createErrorResponse(error.message, 500);
       }
 
+      // 🆕 性能监控日志（仅开发环境）
+      if (process.env.NODE_ENV === 'development') {
+        const recordCount = data?.length || 0;
+        // 使用估算而非完整序列化，避免性能开销
+        const estimatedSize = actuallyIncludeContent
+          ? recordCount * 5 // 假设每条记录约 5KB（包含 content）
+          : recordCount * 0.5; // 假设每条记录约 0.5KB（不含 content）
+
+        console.log('[Notebooks API] Performance metrics:', {
+          recordCount,
+          includesContent: actuallyIncludeContent,
+          forcedBySearch: needsContentForSearch,
+          estimatedDataSize: `~${estimatedSize.toFixed(2)} KB`,
+          optimizationSavings: actuallyIncludeContent ? '0%' : `~${((1 - 0.5 / 5) * 100).toFixed(0)}%`,
+        });
+      }
+
       return createSuccessResponse({
         notebooks: data || [],
         pagination: {
@@ -81,6 +132,17 @@ export const GET = withValidation(
           limit,
           total: count || 0,
           pages: Math.ceil((count || 0) / limit)
+        },
+        // 🆕 添加元数据标识，帮助前端判断数据结构
+        meta: {
+          includesContent: actuallyIncludeContent,
+          appliedFilters: {
+            search: !!filters.search,
+            projectId: !!filters.project_id,
+            taskId: !!filters.task_id,
+            isArchived: filters.is_archived,
+            isFavorite: filters.is_favorite,
+          }
         }
       });
     } catch (error) {

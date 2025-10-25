@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
+// 🚀 性能优化: 缓存过期时间（5分钟）
+const CACHE_TIMEOUT = 5 * 60 * 1000; // 5分钟
+
 interface Project {
   id: string;
   name: string;
@@ -23,10 +26,15 @@ interface ProjectState {
   isLoading: boolean;
   error: string | null;
 
+  // 🚀 性能优化: 分离的缓存时间戳（避免共享时间戳导致的缓存失效问题）
+  lastProjectsFetchTime: number | null;
+  lastProjectGroupsFetchTime: number | null;
+
   // Actions
   fetchProjects: () => Promise<void>;
   fetchProjectGroups: () => Promise<void>;
   fetchAll: () => Promise<void>; // 同时加载项目和项目组
+  invalidateCache: () => void; // 🆕 手动失效缓存
 }
 
 export const useProjectStore = create<ProjectState>()(
@@ -37,11 +45,36 @@ export const useProjectStore = create<ProjectState>()(
       projectGroups: [],
       isLoading: false,
       error: null,
+      lastProjectsFetchTime: null, // 🚀 初始化项目缓存时间戳
+      lastProjectGroupsFetchTime: null, // 🚀 初始化项目组缓存时间戳
+
+      // 🆕 手动失效缓存
+      invalidateCache: () => {
+        set({
+          lastProjectsFetchTime: null,
+          lastProjectGroupsFetchTime: null
+        });
+        if (process.env.NODE_ENV === 'development') {
+          console.log('[ProjectStore] Cache invalidated');
+        }
+      },
 
       // 获取项目列表
       fetchProjects: async () => {
-        // 如果已有数据且未过期，直接返回（简单缓存策略）
-        if (get().projects.length > 0) {
+        const state = get();
+        const now = Date.now();
+
+        // 🚀 性能优化: 检查缓存是否有效
+        const isCacheValid =
+          state.projects.length > 0 &&
+          state.lastProjectsFetchTime !== null &&
+          now - state.lastProjectsFetchTime < CACHE_TIMEOUT;
+
+        if (isCacheValid) {
+          if (process.env.NODE_ENV === 'development') {
+            const cacheAge = Math.floor((now - state.lastProjectsFetchTime!) / 1000);
+            console.log(`[ProjectStore] Using cached projects (age: ${cacheAge}s)`);
+          }
           return;
         }
 
@@ -53,7 +86,11 @@ export const useProjectStore = create<ProjectState>()(
           }
           const data = await response.json();
           const projects = data.data?.projects || data.projects || [];
-          set({ projects, isLoading: false });
+          set({
+            projects,
+            lastProjectsFetchTime: Date.now(), // 🚀 只更新 projects 的时间戳
+            isLoading: false
+          });
         } catch (error) {
           console.error('加载项目失败:', error);
           set({ error: (error as Error).message, isLoading: false });
@@ -62,8 +99,20 @@ export const useProjectStore = create<ProjectState>()(
 
       // 获取项目组列表
       fetchProjectGroups: async () => {
-        // 如果已有数据且未过期，直接返回（简单缓存策略）
-        if (get().projectGroups.length > 0) {
+        const state = get();
+        const now = Date.now();
+
+        // 🚀 性能优化: 检查缓存是否有效
+        const isCacheValid =
+          state.projectGroups.length > 0 &&
+          state.lastProjectGroupsFetchTime !== null &&
+          now - state.lastProjectGroupsFetchTime < CACHE_TIMEOUT;
+
+        if (isCacheValid) {
+          if (process.env.NODE_ENV === 'development') {
+            const cacheAge = Math.floor((now - state.lastProjectGroupsFetchTime!) / 1000);
+            console.log(`[ProjectStore] Using cached project groups (age: ${cacheAge}s)`);
+          }
           return;
         }
 
@@ -75,7 +124,11 @@ export const useProjectStore = create<ProjectState>()(
           }
           const data = await response.json();
           const groups = data.data?.groups || data.groups || [];
-          set({ projectGroups: groups, isLoading: false });
+          set({
+            projectGroups: groups,
+            lastProjectGroupsFetchTime: Date.now(), // 🚀 只更新 projectGroups 的时间戳
+            isLoading: false
+          });
         } catch (error) {
           console.error('加载项目组失败:', error);
           set({ error: (error as Error).message, isLoading: false });
@@ -84,8 +137,24 @@ export const useProjectStore = create<ProjectState>()(
 
       // 同时加载项目和项目组（并行请求）
       fetchAll: async () => {
-        // 如果已有数据，直接返回
-        if (get().projects.length > 0 && get().projectGroups.length > 0) {
+        const state = get();
+        const now = Date.now();
+
+        // 🚀 性能优化: 检查缓存是否有效（必须两个数据源都有效）
+        const isCacheValid =
+          state.projects.length > 0 &&
+          state.projectGroups.length > 0 &&
+          state.lastProjectsFetchTime !== null &&
+          state.lastProjectGroupsFetchTime !== null &&
+          now - state.lastProjectsFetchTime < CACHE_TIMEOUT &&
+          now - state.lastProjectGroupsFetchTime < CACHE_TIMEOUT;
+
+        if (isCacheValid) {
+          if (process.env.NODE_ENV === 'development') {
+            const projectsCacheAge = Math.floor((now - state.lastProjectsFetchTime!) / 1000);
+            const groupsCacheAge = Math.floor((now - state.lastProjectGroupsFetchTime!) / 1000);
+            console.log(`[ProjectStore] Using cached data (projects: ${projectsCacheAge}s, groups: ${groupsCacheAge}s)`);
+          }
           return;
         }
 
@@ -108,7 +177,21 @@ export const useProjectStore = create<ProjectState>()(
           const projects = projectsData.data?.projects || projectsData.projects || [];
           const groups = groupsData.data?.groups || groupsData.groups || [];
 
-          set({ projects, projectGroups: groups, isLoading: false });
+          const fetchTime = Date.now();
+          set({
+            projects,
+            projectGroups: groups,
+            lastProjectsFetchTime: fetchTime, // 🚀 同时更新两个时间戳
+            lastProjectGroupsFetchTime: fetchTime,
+            isLoading: false
+          });
+
+          if (process.env.NODE_ENV === 'development') {
+            console.log('[ProjectStore] Data fetched and cached', {
+              projectsCount: projects.length,
+              groupsCount: groups.length,
+            });
+          }
         } catch (error) {
           console.error('加载数据失败:', error);
           set({ error: (error as Error).message, isLoading: false });

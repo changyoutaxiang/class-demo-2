@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, Suspense, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
@@ -51,11 +51,35 @@ interface NotebooksContentProps {
   notebookId?: string;
 }
 
+/**
+ * 笔记本主内容组件
+ *
+ * 🚀 数据流架构（性能优化）：
+ * 1. NotebooksContent（顶层）：统一调用 useNotebooks() 获取数据
+ * 2. ProjectTree（左侧栏）：接收 notebooks props，不再重复请求
+ * 3. GalleryView（画廊视图）：接收 notebooks, isLoading, error 等 props
+ * 4. NotebookEditor（编辑器）：通过 notebookId 使用独立的 useNotebook() hook
+ *
+ * 优化目标：避免子组件重复调用 useNotebooks()，减少网络请求和重复渲染
+ */
 function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentProps) {
-  // 使用 TanStack Query hooks 替代 Zustand fetch
-  const { data: notebooks = [] } = useNotebooks();
+  // 🚀 性能优化: 只在顶层调用 useNotebooks，避免子组件重复请求
+  const { data: notebooks = [], isLoading: isLoadingNotebooks, isError, error, refetch } = useNotebooks();
   const { data: currentNotebook } = useNotebook(notebookId || null);
   const { createMutation } = useNotebookMutations();
+
+  // 🔍 性能监控: 跟踪组件渲染次数和数据加载状态
+  const renderCount = useRef(0);
+  useEffect(() => {
+    renderCount.current += 1;
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[NotebooksContent] Render #${renderCount.current}`, {
+        notebooksCount: notebooks.length,
+        isLoading: isLoadingNotebooks,
+        hasError: isError,
+      });
+    }
+  }, [notebooks, isLoadingNotebooks, isError]);
 
   // 保留 Zustand 的 UI 状态
   const { setCurrentNotebook } = useNotebookStore();
@@ -107,7 +131,8 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // TanStack Query 自动加载笔记（不需要手动 useEffect）
 
   // 处理项目选择：只更新状态，不调用 API（由前端过滤）
-  const handleProjectSelect = (id: string) => {
+  // 🔧 修复: 添加可选的 type 参数，匹配 ProjectTree 的回调签名
+  const handleProjectSelect = (id: string, type?: string) => {
     setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
 
@@ -195,6 +220,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
             selectedId={selectedProjectId}
             onSelect={handleProjectSelect}
             isCollapsed={sidebarState.projectTree === 'collapsed'}
+            notebooks={notebooks}
           />
         </ProjectTreeSidebar>
 
@@ -206,6 +232,11 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
               projects={projects}
               onSelectNotebook={handleNotebookSelect}
               onCreateNotebook={handleCreateNotebook}
+              notebooks={notebooks}
+              isLoading={isLoadingNotebooks}
+              isError={isError}
+              error={error}
+              refetch={refetch}
             />
           </div>
         ) : (

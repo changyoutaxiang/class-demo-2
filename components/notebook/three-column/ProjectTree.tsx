@@ -1,12 +1,41 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useNotebooks } from '@/hooks/useNotebooks';
+// import { useNotebooks } from '@/hooks/useNotebooks'; // 🚀 性能优化: 移除，改用 props
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookFilters } from '@/hooks/notebook/useNotebookFilters';
 import { usePrefetchNotebooks } from '@/hooks/notebook/usePrefetchNotebooks';
+import type { NotebookWithRelations } from '@/types/notebook';
+
+// 🚀 性能优化: 防抖工具函数（带清理机制，防止内存泄漏）
+function debounce<T extends (...args: any[]) => void>(
+  func: T,
+  wait: number
+): {
+  debounced: (...args: Parameters<T>) => void;
+  cancel: () => void;
+} {
+  let timeoutId: NodeJS.Timeout | null = null;
+
+  const cancel = () => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+  };
+
+  const debounced = (...args: Parameters<T>) => {
+    cancel();
+    timeoutId = setTimeout(() => {
+      func(...args);
+      timeoutId = null;
+    }, wait);
+  };
+
+  return { debounced, cancel };
+}
 
 interface TreeNode {
   id: string;
@@ -23,11 +52,13 @@ interface ProjectTreeProps {
   onSelect: (id: string, type: string) => void;
   /** 是否处于折叠状态 (仅显示图标) */
   isCollapsed?: boolean;
+  /** 🚀 性能优化: 从父组件传入，避免重复请求 */
+  notebooks?: NotebookWithRelations[];
 }
 
-export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: ProjectTreeProps) {
-  // 使用 TanStack Query hook
-  const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
+export function ProjectTree({ selectedId, onSelect, isCollapsed = false, notebooks = [] }: ProjectTreeProps) {
+  // 🚀 性能优化: 移除重复的 useNotebooks 调用，使用传入的 notebooks
+  // const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
   const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
 
   // Week 3 Day 5: 缓存预热 Hook
@@ -192,22 +223,41 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false }: Proje
       );
     }
 
+    // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
     // Week 3 Day 5: 鼠标悬停预热处理
-    const handleMouseEnter = () => {
-      if (node.type === 'project') {
-        // 预热项目相关笔记
-        prefetchByProject(node.id, { priority: 'normal' });
-      } else if (node.type === 'favorites') {
-        // 预热收藏笔记
-        prefetchList({ is_favorite: true }, { priority: 'normal' });
-      } else if (node.type === 'trash') {
-        // 预热已归档笔记
-        prefetchList({ is_archived: true }, { priority: 'normal' });
-      } else if (node.type === 'folder' && node.id === 'all') {
-        // 预热所有笔记
-        prefetchList({}, { priority: 'normal' });
-      }
-    };
+    const debouncedPrefetch = useMemo(
+      () => {
+        const prefetch = () => {
+          if (node.type === 'project') {
+            // 预热项目相关笔记（降低优先级到 low）
+            prefetchByProject(node.id, { priority: 'low' });
+          } else if (node.type === 'favorites') {
+            // 预热收藏笔记
+            prefetchList({ is_favorite: true }, { priority: 'low' });
+          } else if (node.type === 'trash') {
+            // 预热已归档笔记
+            prefetchList({ is_archived: true }, { priority: 'low' });
+          } else if (node.type === 'folder' && node.id === 'all') {
+            // 预热所有笔记
+            prefetchList({}, { priority: 'low' });
+          }
+        };
+
+        return debounce(prefetch, 500); // 🚀 500ms 防抖延迟
+      },
+      [node.id, node.type, prefetchByProject, prefetchList]
+    );
+
+    // 清理副作用：组件卸载时取消待执行的 prefetch
+    useEffect(() => {
+      return () => {
+        debouncedPrefetch.cancel();
+      };
+    }, [debouncedPrefetch]);
+
+    const handleMouseEnter = useCallback(() => {
+      debouncedPrefetch.debounced();
+    }, [debouncedPrefetch]);
 
     // 展开模式下的渲染
     return (
