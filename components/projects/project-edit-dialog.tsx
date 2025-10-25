@@ -540,15 +540,20 @@ export function ProjectEditDialog({
 
                               if (member.memberId) {
                                 try {
+                                  console.log('[删除成员] 开始删除:', member.memberId, member);
                                   await removeMember.mutateAsync(member.memberId);
+                                  console.log('[删除成员] 删除成功，更新本地状态');
+
+                                  // ✅ 修复：使用函数式更新，避免闭包陷阱
+                                  setSelectedMembers(prev => prev.filter((_, i) => i !== index));
                                   toast.success("成员已移除");
-                                  setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
                                 } catch (error) {
-                                  console.error('删除成员失败:', error);
+                                  console.error('[删除成员] 删除失败:', error);
                                   toast.error("删除成员失败，请重试");
                                 }
                               } else {
-                                setSelectedMembers(selectedMembers.filter((_, i) => i !== index));
+                                // 未保存的成员，直接从本地移除
+                                setSelectedMembers(prev => prev.filter((_, i) => i !== index));
                                 toast.success("成员已移除");
                               }
                             }}

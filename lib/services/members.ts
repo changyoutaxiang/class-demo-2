@@ -768,10 +768,12 @@ export async function removeProjectMember(
       }
     }
 
-    const { error } = await supabase
+    // ✅ 执行删除并验证是否真的删除了
+    const { data: deletedRows, error } = await supabase
       .from('project_members')
       .delete()
       .eq('id', memberId)
+      .select()
 
     if (error) {
       console.error('[removeProjectMember] Database error:', error)
@@ -785,6 +787,23 @@ export async function removeProjectMember(
       }
     }
 
+    // ✅ 验证：检查是否真的删除了数据
+    if (!deletedRows || deletedRows.length === 0) {
+      console.error('[removeProjectMember] Delete returned 0 rows - RLS may have blocked it')
+      console.error('[removeProjectMember] Member ID:', memberId)
+      console.error('[removeProjectMember] Current user:', currentUser.id)
+
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '删除失败：可能是权限不足或成员不存在',
+          details: { memberId, deletedCount: 0 }
+        }
+      }
+    }
+
+    console.log('[removeProjectMember] Successfully deleted member:', memberId)
     return { data: null, error: null }
   } catch (err) {
     console.error('[removeProjectMember] Unexpected error:', err)
