@@ -232,24 +232,11 @@ export function InsightsPanel({ initialStats, onRefresh }: InsightsPanelProps) {
   });
 
   // 获取AI使用统计数据
-  const {
-    data: usageStats,
-    isLoading: usageLoading,
-    error: usageError,
-    refetch: refetchUsage,
-  } = useQuery({
-    queryKey: [...aiConfigKeys.all, 'usage-stats', period] as const,
-    queryFn: async () => {
-      const response = await fetch(`/api/ai-usage-stats?period=${period}`);
-      if (!response.ok) {
-        throw new Error('获取使用统计失败');
-      }
-      return response.json() as Promise<UsageStats>;
-    },
-    staleTime: 1 * 60 * 1000, // 1分钟
-    retry: 2,
-    retryDelay: 1000,
-  });
+  // AI 使用统计功能已移除
+  const usageStats = null;
+  const usageLoading = false;
+  const usageError = null;
+  const refetchUsage = () => {};
 
   // AI配置统计卡片数据
   const configStatCards: StatCardProps[] = useMemo(() => {
@@ -297,54 +284,12 @@ export function InsightsPanel({ initialStats, onRefresh }: InsightsPanelProps) {
     ];
   }, [stats]);
 
-  // AI使用统计卡片数据
-  const usageStatCards: StatCardProps[] = useMemo(() => {
-    if (!usageStats) return [];
-
-    return [
-      {
-        label: `${getPeriodLabel(period)}Token使用`,
-        value: formatTokens(usageStats.summary.totalTokens),
-        subtext: usageStats.period,
-        icon: Brain,
-        color: 'bg-blue-500',
-        bgLight: 'bg-blue-50',
-        iconColor: 'text-blue-600',
-      },
-      {
-        label: `${getPeriodLabel(period)}成本`,
-        value: formatCost(usageStats.summary.totalCost),
-        subtext: 'USD',
-        icon: DollarSign,
-        color: 'bg-green-500',
-        bgLight: 'bg-green-50',
-        iconColor: 'text-green-600',
-      },
-      {
-        label: `${getPeriodLabel(period)}调用`,
-        value: formatNumber(usageStats.summary.totalCalls),
-        subtext: '次',
-        icon: BarChart3,
-        color: 'bg-purple-500',
-        bgLight: 'bg-purple-50',
-        iconColor: 'text-purple-600',
-      },
-      {
-        label: '使用模型数',
-        value: usageStats.summary.modelsUsed,
-        subtext: '个不同模型',
-        icon: Zap,
-        color: 'bg-orange-500',
-        bgLight: 'bg-orange-50',
-        iconColor: 'text-orange-600',
-      },
-    ];
-  }, [usageStats, period]);
+  // AI使用统计功能已移除
+  const usageStatCards: StatCardProps[] = [];
 
   // 刷新所有数据
   const handleRefreshAll = () => {
     refetchStats();
-    refetchUsage();
     onRefresh?.();
   };
 
@@ -407,63 +352,6 @@ export function InsightsPanel({ initialStats, onRefresh }: InsightsPanelProps) {
             )}
           </CardContent>
         </Card>
-
-        {/* AI使用统计 */}
-        <Card className="border-gray-200 bg-gradient-to-r from-blue-50 to-purple-50">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                  <Brain className="h-5 w-5 text-blue-600" />
-                  AI使用统计
-                </CardTitle>
-                <p className="text-sm text-gray-600 mt-1">
-                  实时显示您的AI模型使用情况和成本
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Select
-                  value={period}
-                  onValueChange={(value) => setPeriod(value as TimePeriod)}
-                >
-                  <SelectTrigger
-                    className="w-[140px] bg-white border-gray-300"
-                    aria-label="选择时间范围"
-                  >
-                    <Calendar className="h-4 w-4 mr-2" />
-                    <SelectValue placeholder="选择时间" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="day">今日</SelectItem>
-                    <SelectItem value="week">本周</SelectItem>
-                    <SelectItem value="month">本月</SelectItem>
-                    <SelectItem value="all">全部</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {usageError ? (
-              <ErrorState
-                message={
-                  usageError instanceof Error ? usageError.message : '未知错误'
-                }
-                onRetry={() => refetchUsage()}
-              />
-            ) : usageLoading ? (
-              <LoadingSkeleton />
-            ) : usageStatCards.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {usageStatCards.map((stat, index) => (
-                  <StatCard key={index} {...stat} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState />
-            )}
-          </CardContent>
-        </Card>
       </TabsContent>
 
       {/* 趋势图表标签页 */}
@@ -471,7 +359,7 @@ export function InsightsPanel({ initialStats, onRefresh }: InsightsPanelProps) {
         <InsightsCharts
           trendData={[]}
           modelDistribution={[]}
-          isLoading={usageLoading}
+          isLoading={false}
         />
       </TabsContent>
     </Tabs>

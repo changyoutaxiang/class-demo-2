@@ -25,27 +25,6 @@ const BackupManagerUI = dynamic(
   }
 );
 
-// ✅ 懒加载 AI Usage Stats (包含 recharts 图表，~50KB)
-const AIUsageStats = dynamic(
-  () => import('./components/ai-usage-stats'),
-  {
-    loading: () => (
-      <Card>
-        <CardHeader>
-          <CardTitle>AI 使用统计</CardTitle>
-          <CardDescription>加载中...</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
-          </div>
-        </CardContent>
-      </Card>
-    ),
-    ssr: false
-  }
-);
-
 // ✅ 懒加载时区设置组件 (包含 date-fns-tz，~15KB)
 const TimezoneSettings = dynamic(
   () => import('./components/timezone-settings'),
@@ -83,7 +62,6 @@ import {
   RotateCcw,
   Save,
   RefreshCw,
-  Brain,
   Folder,
   User,
   Camera,
@@ -235,11 +213,6 @@ export default function SettingsPage() {
               <Database className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">数据</span>
               <span className="hidden sm:inline">数据</span>
-            </TabsTrigger>
-            <TabsTrigger value="ai-stats" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Brain className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">AI统计</span>
-              <span className="hidden sm:inline">AI使用统计</span>
             </TabsTrigger>
             <TabsTrigger value="vector-queue" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Activity className="h-4 w-4 mr-1 sm:mr-2" />
@@ -395,11 +368,6 @@ export default function SettingsPage() {
             </p>
           </div>
           <BackupManagerUI />
-        </TabsContent>
-
-        {/* AI使用统计 */}
-        <TabsContent value="ai-stats">
-          <AIUsageStats />
         </TabsContent>
 
         {/* 向量队列监控 */}
