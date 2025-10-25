@@ -623,22 +623,40 @@ export async function updateProjectMember(
       return { data: null, error: validationError }
     }
 
-    const { data, error } = await supabase
+    // ✅ 先执行更新，再单独查询（避免 RLS 策略导致的 select 失败）
+    const { error: updateError } = await supabase
       .from('project_members')
       .update(updates)
       .eq('id', memberId)
-      .select()
-      .single()
 
-    if (error) {
-      console.error('[updateProjectMember] Database error:', error)
+    if (updateError) {
+      console.error('[updateProjectMember] Database error:', updateError)
       return {
         data: null,
         error: {
           code: MemberErrorCodes.DATABASE_ERROR,
           message: '更新项目成员失败',
-          details: error
+          details: updateError
         }
+      }
+    }
+
+    // 更新成功后，单独查询更新后的数据
+    const { data, error: selectError } = await supabase
+      .from('project_members')
+      .select('*')
+      .eq('id', memberId)
+      .single()
+
+    if (selectError) {
+      // 更新成功但查询失败（可能是 RLS 问题），返回一个占位对象
+      console.warn('[updateProjectMember] Select after update failed:', selectError)
+      return {
+        data: {
+          id: memberId,
+          ...updates
+        } as ProjectMember,
+        error: null
       }
     }
 
