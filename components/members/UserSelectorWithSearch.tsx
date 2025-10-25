@@ -266,25 +266,14 @@ export interface UserOptionDetailedProps {
 
 export const UserOptionDetailed = React.memo(function UserOptionDetailed({
   user,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isCompact = false,
 }: UserOptionDetailedProps) {
   return (
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium truncate">{user.name}</span>
-          </div>
-          {!isCompact && user.position && (
-            <p className="text-xs text-muted-foreground truncate">
-              {user.position}
-            </p>
-          )}
-          {!isCompact && user.email && (
-            <p className="text-xs text-muted-foreground truncate">
-              {user.email}
-            </p>
-          )}
+          <span className="font-medium truncate">{user.name}</span>
         </div>
         {user.status !== 'active' && (
           <Badge variant="secondary" className="text-xs shrink-0">
