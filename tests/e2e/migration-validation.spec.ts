@@ -58,7 +58,7 @@ async function takeScreenshot(page: Page, name: string) {
 
 test.describe('用户关系系统迁移验证', () => {
   let projectId: string | null = null
-  let taskId: string | null = null
+  const taskId: string | null = null
 
   test.beforeEach(async ({ page }) => {
     // 每个测试前都需要登录

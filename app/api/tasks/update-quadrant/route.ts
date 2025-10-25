@@ -7,7 +7,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { NextRequest, NextResponse } from 'next/server';
 import type { Quadrant } from '@/types/workspace';
 

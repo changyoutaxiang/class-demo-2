@@ -11,18 +11,15 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { differenceInDays, parseISO } from 'date-fns';
 import { mapSupabaseError, logError } from '@/lib/error/error-handler';
 import { getUserTimezoneDate, getUserDateRange } from '@/lib/utils/date';
-import { prepareOwnerLookup, buildOwnerProfile } from '@/lib/utils/project-owner';
 import { z } from 'zod';
 import type { ProjectKeyResult, ProjectRiskEntry, Project } from '@/types';
 import type {
-  FeaturedProject,
   FeaturedDocument,
   TaskWithQuadrant,
   Quadrant,
   QuadrantTasks,
 } from '@/types/workspace';
 import {
-  FeaturedProjectSchema,
   FeaturedDocumentSchema,
   QuadrantTasksSchema,
 } from '@/types/workspace';

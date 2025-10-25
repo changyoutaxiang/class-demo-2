@@ -167,6 +167,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         budget_utilization,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         cost_performance,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         budget_detail,
         okr_key_results,
         risk_register,

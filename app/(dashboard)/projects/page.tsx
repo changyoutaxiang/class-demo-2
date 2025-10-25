@@ -90,7 +90,7 @@ function ProjectsContent() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   // 已移除：智能创建对话框状态
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
@@ -311,60 +311,6 @@ function ProjectsContent() {
     }
     setAllExpanded(!allExpanded);
   }, [allExpanded, projectGroups, saveExpandedState]); // ✅ 添加saveExpandedState依赖
-  // ✅ 状态颜色映射 - 使用useCallback缓存（与数据库约束一致）
-  const getStatusColor = useCallback((status: string | null) => {  // ✅ 接受 null
-    const colors: Record<string, string> = {
-      planning: "bg-gray-500",
-      in_progress: "bg-blue-500",
-      completed: "bg-green-500",
-      archived: "bg-yellow-500",
-    };
-    // ✅ 处理 null 值
-    return (status && colors[status]) || "bg-gray-500";
-  }, []);
-  // ✅ 优先级颜色映射 - 使用useCallback缓存
-  const getPriorityColor = useCallback((priority: string | null) => {  // ✅ 接受 null
-    const colors: Record<string, string> = {
-      urgent: "text-red-500 bg-red-500/10 border-red-500/20",
-      high: "text-orange-500 bg-orange-500/10 border-orange-500/20",
-      medium: "text-blue-500 bg-blue-500/10 border-blue-500/20",
-      low: "text-gray-500 bg-gray-500/10 border-gray-500/20",
-    };
-    // ✅ 处理 null 值
-    return (priority && colors[priority]) || "text-gray-500";
-  }, []);
-
-  // ✅ 获取优先级标签文本 - 使用useCallback缓存
-  const getPriorityLabel = useCallback((priority: string | null) => {
-    const labels: Record<string, string> = {
-      urgent: "紧急",
-      high: "高",
-      medium: "中",
-      low: "低",
-    };
-    return (priority && labels[priority]) || "中";
-  }, []);
-
-  // ✅ 获取状态图标 - 使用useCallback缓存
-  const getStatusIcon = useCallback((status: string | null) => {
-    switch (status) {
-      case 'in_progress':
-        return <Target className="h-3 w-3" />;
-      case 'completed':
-        return <CheckCircle2 className="h-3 w-3" />;
-      case 'planning':
-        return <Calendar className="h-3 w-3" />;
-      default:
-        return <AlertCircle className="h-3 w-3" />;
-    }
-  }, []);
-
-  // ✅ 计算项目完成进度 - 使用useCallback缓存
-  const calculateProgress = useCallback((project: any) => {
-    // 这里可以根据实际的任务数据来计算进度
-    // 暂时返回模拟数据或0
-    return project.progress || 0;
-  }, []);
 
   // 项目组主题类型定义
   type GroupThemeType = 'tech' | 'vitality' | 'growth' | 'value' | 'wisdom';

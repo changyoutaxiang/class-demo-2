@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage, isProjectWithTasks } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
 import { Tables } from '@/lib/supabase/database.types';

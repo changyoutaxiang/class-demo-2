@@ -4,7 +4,7 @@
  */
 
 import { getFeatures, getStats, getAvailableModels } from '@/lib/ai-config/service';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { AIConfigClient } from './client';
 import { AIConfigErrorBoundary } from '@/components/ai-config/error-boundary';
 import { Suspense } from 'react';

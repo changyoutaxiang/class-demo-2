@@ -119,7 +119,7 @@ export function isValidTimezone(value: string): boolean {
     // 注意：传入 undefined 作为 locale 以使用默认 locale
     Intl.DateTimeFormat(undefined, { timeZone: value })
     return true
-  } catch (error) {
+  } catch (_error) {
     // 时区无效会抛出 RangeError
     return false
   }

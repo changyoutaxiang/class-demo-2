@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { createRouteHandlerClient } from '@/lib/supabase/server';
 import { simplifiedGenerator } from '@/lib/ai/generation/simplified-generator';
 import { simplifiedProjectCreator } from '@/lib/ai/generation/simplified-creator';

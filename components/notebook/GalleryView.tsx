@@ -149,13 +149,12 @@ export function GalleryView({
   }, [projectFilteredNotebooks, searchQuery]);
 
   // 🔴 修复：正确计算虚拟滚动索引（增加边界检查）
-  const { totalRows: _totalRows, visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
+  const { visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
     const total = filteredNotebooks.length;
 
     // 🟢 边界检查：空数据或无效 cardsPerRow
     if (total === 0 || cardsPerRow <= 0) {
       return {
-        totalRows: 0,
         visibleNotebooks: [],
         containerHeight: 0,
         startIndex: 0,
@@ -182,7 +181,6 @@ export function GalleryView({
     const maxHeight = 1000000;
 
     return {
-      totalRows: rows,
       visibleNotebooks: visible,
       containerHeight: Math.min(rows * CARD_HEIGHT, maxHeight),
       startIndex: safeStartIdx,

@@ -6,7 +6,6 @@ let supabaseClient: any = null
 const getSupabase = () => {
   if (typeof window === 'undefined') return null
   if (!supabaseClient) {
-    // @ts-ignore - 动态导入
     import('@/lib/supabase/client').then(({ supabase }) => {
       supabaseClient = supabase
     })

@@ -53,7 +53,12 @@ const eslintConfig = [
       "@typescript-eslint/no-explicit-any": "off",
 
       // 代码清理 - 保持警告，但不阻塞构建
-      "@typescript-eslint/no-unused-vars": "warn",
+      // 忽略以下划线开头的未使用变量（表示有意不使用）
+      "@typescript-eslint/no-unused-vars": ["warn", {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }],
 
       // React Hooks - 保持警告，需要仔细处理
       "react-hooks/exhaustive-deps": "warn",

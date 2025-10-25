@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
 import { quickAnalyzeSchema } from '@/lib/validations/api';
 import { withAuth } from '@/lib/middleware/with-auth';

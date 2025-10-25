@@ -29,7 +29,7 @@ class QueryBuilder {
     this._responses = responses
   }
 
-  select(columns?: string) {
+  select(_columns?: string) {
     // select 可能在 insert/update 之后调用
     // 但我们保持当前 operation，因为最终响应就是 insert/update 的结果
     // 只在不是 insert/update 时才设置为 select
@@ -39,14 +39,14 @@ class QueryBuilder {
     return this
   }
 
-  insert(data: any) {
+  insert(_data: any) {
     // insert 后通常调用 select() 来获取插入的数据
     // 但我们先不改变 operation，等待后面的链式调用
     this._operation = 'insert'
     return this
   }
 
-  update(data: any) {
+  update(_data: any) {
     this._operation = 'update'
     return this
   }
@@ -56,27 +56,27 @@ class QueryBuilder {
     return this
   }
 
-  eq(column: string, value: any) {
+  eq(_column: string, _value: any) {
     return this
   }
 
-  in(column: string, values: any[]) {
+  in(_column: string, _values: any[]) {
     return this
   }
 
-  ilike(column: string, pattern: string) {
+  ilike(_column: string, _pattern: string) {
     return this
   }
 
-  order(column: string, options?: { ascending?: boolean }) {
+  order(_column: string, _options?: { ascending?: boolean }) {
     return this
   }
 
-  limit(count: number) {
+  limit(_count: number) {
     return this
   }
 
-  range(from: number, to: number) {
+  range(_from: number, _to: number) {
     return this
   }
 

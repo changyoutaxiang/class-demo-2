@@ -63,7 +63,7 @@ interface NotebooksContentProps {
  */
 function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentProps) {
   // 🚀 性能优化: 只在顶层调用 useNotebooks，避免子组件重复请求
-  const { data: notebooks = [], isLoading: isLoadingNotebooks, isError, error, refetch } = useNotebooks();
+  const { data: notebooks = [], isLoading: isLoadingNotebooks, isError: hasQueryError, error, refetch } = useNotebooks();
   const { data: currentNotebook } = useNotebook(notebookId || null);
   const { createMutation } = useNotebookMutations();
 
@@ -75,10 +75,10 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
       console.log(`[NotebooksContent] Render #${renderCount.current}`, {
         notebooksCount: notebooks.length,
         isLoading: isLoadingNotebooks,
-        hasError: isError,
+        hasError: hasQueryError,
       });
     }
-  }, [notebooks, isLoadingNotebooks, isError]);
+  }, [notebooks, isLoadingNotebooks, hasQueryError]);
 
   // 保留 Zustand 的 UI 状态
   const { setCurrentNotebook } = useNotebookStore();
@@ -233,7 +233,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
               onCreateNotebook={handleCreateNotebook}
               notebooks={notebooks}
               isLoading={isLoadingNotebooks}
-              isError={isError}
+              isError={hasQueryError}
               error={error}
               refetch={refetch}
             />

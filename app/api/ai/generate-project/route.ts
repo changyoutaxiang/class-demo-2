@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { withAuth } from '@/lib/middleware/with-auth';
 import { structureGenerator } from '@/lib/ai/generation/structure-generator';
 import { projectGroupMatcher } from '@/lib/ai/generation/project-group-matcher';

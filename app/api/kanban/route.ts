@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
+
 import { supabase } from "@/lib/supabase/client";
 import { Tables } from "@/lib/supabase/database.types";
 
