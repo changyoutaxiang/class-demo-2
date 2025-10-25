@@ -566,19 +566,18 @@ export function ProjectEditDialog({
                               const currentOwnerIndex = selectedMembers.findIndex(m => m.role === 'owner');
 
                               if (currentOwnerIndex !== -1 && currentOwnerIndex !== index) {
-                                // 有其他人是负责人，需要先降级旧负责人，再提升新负责人
+                                // 有其他人是负责人，自动降级旧负责人
                                 const currentOwner = selectedMembers[currentOwnerIndex];
 
                                 if (member.memberId && currentOwner.memberId) {
                                   try {
-                                    // ✅ 修复：使用顺序模式批量更新，避免数据库触发器冲突
-                                    // 必须先降级旧 owner，再提升新 owner
+                                    // ✅ 使用并行批量更新（数据库已移除单一 owner 约束）
                                     await batchUpdateMembers.mutateAsync({
                                       updates: [
-                                        { memberId: currentOwner.memberId, updates: { role: 'admin' } },
                                         { memberId: member.memberId, updates: { role: 'owner' } },
+                                        { memberId: currentOwner.memberId, updates: { role: 'admin' } },
                                       ],
-                                      sequential: true, // 顺序执行，避免短暂的双 owner 状态
+                                      sequential: false, // 并行执行，提升性能
                                     });
 
                                     // 更新本地状态
