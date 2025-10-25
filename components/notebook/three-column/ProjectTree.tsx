@@ -38,6 +38,12 @@ function debounce<T extends (...args: any[]) => void>(
 }
 
 // 🔧 修复: 提取为独立组件以符合 React Hooks 规则
+interface PrefetchOptions {
+  priority?: 'low' | 'normal' | 'high';
+  force?: boolean;
+  staleTime?: number;
+}
+
 interface TreeNodeItemProps {
   node: TreeNode;
   level: number;
@@ -48,8 +54,8 @@ interface TreeNodeItemProps {
   onSelect: (id: string, type: string) => void;
   toggleNode: (id: string) => void;
   getIcon: (node: TreeNode) => React.ReactNode;
-  prefetchByProject: (projectId: string, options?: { priority?: string }) => void;
-  prefetchList: (filters: any, options?: { priority?: string }) => void;
+  prefetchByProject: (projectId: string, options?: PrefetchOptions) => void;
+  prefetchList: (filters: any, options?: PrefetchOptions) => void;
   renderChildren?: () => React.ReactNode;
 }
 
