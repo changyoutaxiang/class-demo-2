@@ -149,7 +149,7 @@ export function GalleryView({
   }, [projectFilteredNotebooks, searchQuery]);
 
   // 🔴 修复：正确计算虚拟滚动索引（增加边界检查）
-  const { totalRows, visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
+  const { totalRows: _totalRows, visibleNotebooks, containerHeight, startIndex } = useMemo(() => {
     const total = filteredNotebooks.length;
 
     // 🟢 边界检查：空数据或无效 cardsPerRow
@@ -504,7 +504,7 @@ export function GalleryView({
             <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
               <FileText className="h-16 w-16 mb-4 opacity-20" />
               <p className="text-lg">暂无笔记</p>
-              <p className="text-sm mt-2">点击"新建"按钮创建第一个笔记</p>
+              <p className="text-sm mt-2">点击&ldquo;新建&rdquo;按钮创建第一个笔记</p>
             </div>
           ) : (
             <div

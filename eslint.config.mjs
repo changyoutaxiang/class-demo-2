@@ -13,13 +13,38 @@ const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     ignores: [
+      // 依赖和构建产物
       "node_modules/**",
       ".next/**",
       "out/**",
       "build/**",
+      "dist/**",
+
+      // 类型定义
       "next-env.d.ts",
+      "*.d.ts",
+
+      // 配置文件
       "scripts/**/*.js",
       "*.config.js",
+      "*.config.mjs",
+      "*.config.ts",
+
+      // 测试文件（减少噪音）
+      "**/__tests__/**",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.spec.tsx",
+
+      // 临时和缓存文件
+      ".vercel/**",
+      ".turbo/**",
+      "coverage/**",
+      "**/.DS_Store",
+
+      // 文档
+      "docs/**/*.md",
     ],
   },
   {

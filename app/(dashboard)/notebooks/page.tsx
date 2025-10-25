@@ -3,7 +3,6 @@
 import { useState, useEffect, Suspense, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
-import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
@@ -132,7 +131,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
 
   // 处理项目选择：只更新状态，不调用 API（由前端过滤）
   // 🔧 修复: 添加可选的 type 参数，匹配 ProjectTree 的回调签名
-  const handleProjectSelect = (id: string, type?: string) => {
+  const handleProjectSelect = (id: string, _type?: string) => {
     setSelectedProjectId(id);
     setSelectedNotebookId(null); // 切换项目时清空选中的笔记
 
