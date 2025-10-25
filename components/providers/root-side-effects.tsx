@@ -36,26 +36,12 @@ export function RootSideEffects({ children }: { children: React.ReactNode }) {
   }, []);
 
   // ========================================
-  // 2. 主题应用（原 ThemeProvider）
+  // 2. 字体大小应用
   // ========================================
-  const { theme, fontSize } = useThemeStore();
+  const { fontSize } = useThemeStore();
 
   useEffect(() => {
     const root = document.documentElement;
-
-    // 应用主题
-    if (theme === 'auto') {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (prefersDark) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-    } else if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
 
     // 应用字体大小
     switch (fontSize) {
@@ -69,7 +55,7 @@ export function RootSideEffects({ children }: { children: React.ReactNode }) {
         root.style.fontSize = '18px';
         break;
     }
-  }, [theme, fontSize]);
+  }, [fontSize]);
 
   // ========================================
   // 3. 性能监控（原 PerformanceMonitorProvider + WebVitalsMonitor）

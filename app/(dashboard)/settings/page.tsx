@@ -78,26 +78,15 @@ import { compressImage, formatFileSize } from '@/lib/utils/image-compression';
 import {
   Settings as SettingsIcon,
   Palette,
-  Layout,
   Keyboard,
   Database,
   Bell,
-  Shield,
   Info,
-  Moon,
-  Sun,
-  Monitor,
   Type,
-  Maximize2,
-  Zap,
   RotateCcw,
   Save,
   RefreshCw,
   Brain,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Download,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Upload,
   Folder,
   User,
   Camera,
@@ -110,9 +99,7 @@ export default function SettingsPage() {
   const { refreshUser } = useAuth();
 
   const {
-    theme,
     fontSize,
-    setTheme,
     setFontSize,
     resetToDefaults
   } = useThemeStore();
@@ -387,34 +374,6 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-              {/* 主题选择 */}
-              <div className="space-y-3">
-                <Label className="text-white">主题模式</Label>
-                <RadioGroup value={theme} onValueChange={(value: any) => setTheme(value)}>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="dark" id="dark" />
-                    <Label htmlFor="dark" className="flex items-center gap-2 cursor-pointer">
-                      <Moon className="h-4 w-4" />
-                      深色模式
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="light" id="light" />
-                    <Label htmlFor="light" className="flex items-center gap-2 cursor-pointer">
-                      <Sun className="h-4 w-4" />
-                      浅色模式
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="auto" id="auto" />
-                    <Label htmlFor="auto" className="flex items-center gap-2 cursor-pointer">
-                      <Monitor className="h-4 w-4" />
-                      跟随系统
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
               {/* 字体大小 */}
               <div className="space-y-3">
                 <Label className="text-white flex items-center gap-2">
