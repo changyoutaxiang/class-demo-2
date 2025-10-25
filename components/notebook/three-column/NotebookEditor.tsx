@@ -99,93 +99,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     };
   }, []);
 
-  // 网络状态监听
-  useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      console.log('🌐 网络已连接');
-
-      // 网络恢复时，如果有未保存的更改，自动保存
-      const notebook = activeNotebookRef.current;
-      if (notebook && checkHasPendingChanges(notebook)) {
-        console.log('✅ 网络恢复，自动保存未保存的更改');
-        flushNotebook(notebook, { silent: true });
-      }
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      console.log('📡 网络已断开');
-      toast.warning('网络已断开，您的更改将在网络恢复后自动保存', { duration: 3000 });
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
-  useEffect(() => {
-    editorRef.current = editorInstance;
-  }, [editorInstance]);
-
-  useEffect(() => {
-    titleValueRef.current = titleValue;
-  }, [titleValue]);
-
-  // 当笔记标题为"未命名笔记"时自动聚焦并选中文字
-  useEffect(() => {
-    if (currentNotebook?.title === '未命名笔记' && titleInputRef.current) {
-      titleInputRef.current.focus();
-      titleInputRef.current.select();
-    }
-  }, [currentNotebook?.id, currentNotebook?.title]);
-
-  // 页面卸载或切出时自动保存
-  useEffect(() => {
-    // 浏览器关闭时静默保存（使用 sendBeacon API 确保请求发送）
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      const notebook = activeNotebookRef.current;
-      if (!notebook) return;
-
-      const hasPendingChanges = checkHasPendingChanges(notebook);
-      if (hasPendingChanges) {
-        // 使用 sendBeacon API 进行可靠的异步保存
-        flushNotebook(notebook, { silent: true, useBeacon: true });
-
-        // 注意：浏览器会显示默认的确认对话框（无法避免，这是安全机制）
-        // 但大多数情况下，300ms 延迟已经足够快，不会触发此警告
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-
-    // 页面切换时自动保存
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== 'hidden' || !isMountedRef.current) return;
-      flushNotebook(activeNotebookRef.current, { silent: true });
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
-
-  // 组件卸载时兜底保存当前笔记
-  useEffect(() => {
-    return () => {
-      flushNotebook(activeNotebookRef.current, { silent: true });
-    };
-  }, []);
-
-  const checkHasPendingChanges = (notebook: NotebookWithRelations) => {
+  // ✅ 检查是否有待保存的更改
+  const checkHasPendingChanges = useCallback((notebook: NotebookWithRelations) => {
     const pendingContent = latestContentRef.current;
     const pendingTitle = titleValueRef.current.trim();
     const originalContent = notebook.content || '';
@@ -195,9 +110,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     const hasTitleChange = pendingTitle.length > 0 && pendingTitle !== originalTitle;
 
     return hasContentChange || hasTitleChange;
-  };
+  }, []);
 
-  const flushNotebook = (
+  // ✅ 强制刷新笔记（立即保存）
+  const flushNotebook = useCallback((
     notebook: NotebookWithRelations | null,
     options: { silent?: boolean; useBeacon?: boolean } = {}
   ) => {
@@ -250,7 +166,93 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
         }
       }
     });
-  };
+  }, [updateMutation]);
+
+  // 网络状态监听
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      console.log('🌐 网络已连接');
+
+      // 网络恢复时，如果有未保存的更改，自动保存
+      const notebook = activeNotebookRef.current;
+      if (notebook && checkHasPendingChanges(notebook)) {
+        console.log('✅ 网络恢复，自动保存未保存的更改');
+        flushNotebook(notebook, { silent: true });
+      }
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+      console.log('📡 网络已断开');
+      toast.warning('网络已断开，您的更改将在网络恢复后自动保存', { duration: 3000 });
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [flushNotebook, checkHasPendingChanges]);
+
+  useEffect(() => {
+    editorRef.current = editorInstance;
+  }, [editorInstance]);
+
+  useEffect(() => {
+    titleValueRef.current = titleValue;
+  }, [titleValue]);
+
+  // 当笔记标题为"未命名笔记"时自动聚焦并选中文字
+  useEffect(() => {
+    if (currentNotebook?.title === '未命名笔记' && titleInputRef.current) {
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [currentNotebook?.id, currentNotebook?.title]);
+
+  // 页面卸载或切出时自动保存
+  useEffect(() => {
+    // 浏览器关闭时静默保存（使用 sendBeacon API 确保请求发送）
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const notebook = activeNotebookRef.current;
+      if (!notebook) return;
+
+      const hasPendingChanges = checkHasPendingChanges(notebook);
+      if (hasPendingChanges) {
+        // 使用 sendBeacon API 进行可靠的异步保存
+        flushNotebook(notebook, { silent: true, useBeacon: true });
+
+        // 注意：浏览器会显示默认的确认对话框（无法避免，这是安全机制）
+        // 但大多数情况下，300ms 延迟已经足够快，不会触发此警告
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+
+    // 页面切换时自动保存
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'hidden' || !isMountedRef.current) return;
+      flushNotebook(activeNotebookRef.current, { silent: true });
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [flushNotebook, checkHasPendingChanges]);
+
+  // 组件卸载时兜底保存当前笔记
+  useEffect(() => {
+    return () => {
+      flushNotebook(activeNotebookRef.current, { silent: true });
+    };
+  }, [flushNotebook]);
 
   // 节流的内容保存函数 - 停止输入0.3秒后保存（接近 Notion 体验）
   const debouncedSave = useMemo(
@@ -623,7 +625,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       lastSyncedTitleRef.current = '';
       latestContentRef.current = '';
     }
-  }, [currentNotebook, debouncedSave, handleTitleChange]);
+  }, [currentNotebook, debouncedSave, handleTitleChange, flushNotebook]);
 
   const handleToggleFavorite = () => {
     const notebook = activeNotebookRef.current;

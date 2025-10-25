@@ -10,7 +10,7 @@
  * - 自动刷新和加载状态
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +55,7 @@ export function RelatedNotebooks({
     avgSimilarity: number;
   } | null>(null);
 
-  const fetchRecommendations = async () => {
+  const fetchRecommendations = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -78,13 +78,13 @@ export function RelatedNotebooks({
     } finally {
       setLoading(false);
     }
-  };
+  }, [notebookId, limit, threshold]);
 
   useEffect(() => {
     if (notebookId) {
       fetchRecommendations();
     }
-  }, [notebookId, limit, threshold]);
+  }, [notebookId, fetchRecommendations]);
 
   const handleNotebookClick = (id: string) => {
     if (onNotebookClick) {

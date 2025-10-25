@@ -392,6 +392,7 @@ function ProjectsContent() {
     return IMPORTANT_GROUP_KEYWORDS.some(keyword =>
       groupName.toLowerCase().includes(keyword.toLowerCase())
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ✅ 获取项目组样式类 - 基于索引分配不同渐变色主题（类型安全）
@@ -404,6 +405,7 @@ function ProjectsContent() {
     // 其他项目组使用循环分配的主题（排除tech主题）
     const themeType = THEME_TYPES[groupIndex % THEME_TYPES.length];
     return GROUP_GRADIENT_THEMES[themeType];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isImportantGroup]);
   // 处理创建项目
   const handleCreateProject = async () => {

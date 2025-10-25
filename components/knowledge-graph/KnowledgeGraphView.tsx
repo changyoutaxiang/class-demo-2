@@ -125,7 +125,7 @@ export function KnowledgeGraphView({
     } finally {
       setIsLoading(false);
     }
-  }, [projectId, minSimilarity, maxNodes]);
+  }, [projectId, minSimilarity, maxNodes, setNodes, setEdges]);
 
   useEffect(() => {
     loadGraphData();

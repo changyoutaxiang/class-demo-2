@@ -55,14 +55,14 @@ export const TaskHeader = memo(function TaskHeader({
       color: getPriorityColor((task.priority || 'medium') as Priority),
       name: getPriorityName((task.priority || 'medium') as Priority),
     };
-  }, [task, task?.priority]);
+  }, [task]);
 
   const statusBadge = useMemo(() => {
     if (!task) return { name: '' };
     return {
       name: getStatusName((task.status || 'todo') as TaskStatus),
     };
-  }, [task, task?.status]);
+  }, [task]);
 
   const descriptionClassName = useMemo(
     () => isEditing ? "sr-only" : "text-gray-400",

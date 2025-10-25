@@ -92,9 +92,10 @@ export function NotebookList({
 
   // Week 3 Day 3 优化: 清理虚拟滚动副作用，防止内存泄漏
   useEffect(() => {
+    const currentParent = parentRef.current;
     return () => {
       // 组件卸载时重置滚动位置，确保清理虚拟滚动实例
-      if (virtualizer && parentRef.current) {
+      if (virtualizer && currentParent) {
         virtualizer.scrollToOffset(0);
       }
     };

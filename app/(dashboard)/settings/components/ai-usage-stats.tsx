@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -70,7 +70,7 @@ export default function AIUsageStats() {
   const CACHE_DURATION_WITH_DATA = 5 * 60 * 1000; // 有数据时缓存5分钟
   const CACHE_DURATION_NO_DATA = 30 * 1000; // 无数据时仅缓存30秒
 
-  const loadStats = async (period: TimePeriod, forceRefresh = false) => {
+  const loadStats = useCallback(async (period: TimePeriod, forceRefresh = false) => {
     setLoading(true);
     setError(null);
 
@@ -123,11 +123,12 @@ export default function AIUsageStats() {
     } finally {
       setLoading(false);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     loadStats(selectedPeriod);
-  }, [selectedPeriod]);
+  }, [selectedPeriod, loadStats]);
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('zh-CN').format(num);

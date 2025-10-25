@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
@@ -61,19 +61,8 @@ export default function StatsPage() {
     ? null
     : groupStats.find(g => g.group_id === selectedGroupId) || null
 
-  // 加载项目组数据
-  useEffect(() => {
-    loadProjectGroups()
-  }, [])
-
-  // 加载统计数据
-  useEffect(() => {
-    if (projectGroups.length > 0) {
-      loadStats()
-    }
-  }, [selectedGroupId, timeRange, selectedStatuses, projectGroups.length])
-
-  const loadProjectGroups = async () => {
+  // ✅ 加载项目组数据
+  const loadProjectGroups = useCallback(async () => {
     try {
       const response = await fetch('/api/project-groups')
       if (!response.ok) throw new Error('Failed to fetch project groups')
@@ -84,9 +73,10 @@ export default function StatsPage() {
       console.error('Failed to load project groups:', err)
       setProjectGroups([])
     }
-  }
+  }, [])
 
-  const loadStats = async () => {
+  // ✅ 加载统计数据
+  const loadStats = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -141,7 +131,19 @@ export default function StatsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedGroupId, selectedStatuses, timeRange])
+
+  // 加载项目组数据
+  useEffect(() => {
+    loadProjectGroups()
+  }, [loadProjectGroups])
+
+  // 加载统计数据
+  useEffect(() => {
+    if (projectGroups.length > 0) {
+      loadStats()
+    }
+  }, [selectedGroupId, timeRange, selectedStatuses, projectGroups.length, loadStats])
 
   // 筛选条件描述
   const filterDescription = [

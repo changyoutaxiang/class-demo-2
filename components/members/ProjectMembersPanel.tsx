@@ -105,7 +105,7 @@ export function ProjectMembersPanel({
     refetch,
   } = useProjectMembers(projectId)
 
-  const members = membersData || []
+  const members = React.useMemo(() => membersData || [], [membersData])
 
   // ========== Mutations ==========
   const addMemberMutation = useAddProjectMember()
@@ -208,7 +208,7 @@ export function ProjectMembersPanel({
         variant: 'destructive',
       })
     }
-  }, [projectId, removeMemberMutation, toast])
+  }, [removeMemberMutation, toast])
 
   // 编辑角色
   const handleEditRole = React.useCallback((member: ProjectMemberWithUser) => {
