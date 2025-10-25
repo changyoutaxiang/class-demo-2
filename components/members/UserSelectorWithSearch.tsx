@@ -13,10 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { User, MemberSelectOption } from '@/types/user'
-import { getAvailableUsersForProject } from '@/lib/data/mock-members'
-import { getActiveUsers } from '@/lib/data/mock-users'
-import { WORKLOAD_STATUS_CONFIG } from '@/lib/constants/workload-config'
+import type { User } from '@/types/personnel'
+import { toast } from 'sonner'
 
 interface UserSelectorWithSearchProps {
   value?: string
@@ -29,14 +27,19 @@ interface UserSelectorWithSearchProps {
   showWorkloadDetails?: boolean
 }
 
+interface UserOption {
+  value: string
+  label: string
+  user: User
+}
+
 /**
  * UserSelectorWithSearch 组件 - 带搜索功能的用户选择器
  *
  * 功能增强：
  * - 实时搜索用户（按名称或邮箱）
- * - 工作负载详细信息显示
- * - 工作负载百分比进度条
- * - 可用性状态优先级排序
+ * - 从真实数据库获取用户列表
+ * - 支持活跃用户筛选
  * - 键盘导航支持
  */
 export function UserSelectorWithSearch({
@@ -52,8 +55,9 @@ export function UserSelectorWithSearch({
   const [open, setOpen] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
   const [debouncedSearchQuery, setDebouncedSearchQuery] = React.useState('')
-  const [allUsers, setAllUsers] = React.useState<MemberSelectOption[]>([])
+  const [allUsers, setAllUsers] = React.useState<UserOption[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
 
   // 搜索防抖处理
   React.useEffect(() => {
@@ -64,28 +68,78 @@ export function UserSelectorWithSearch({
     return () => clearTimeout(timer)
   }, [searchQuery])
 
+  // 加载用户数据
   React.useEffect(() => {
-    // 加载用户数据
-    setIsLoading(true)
-    try {
-      if (projectId) {
-        const availableUsers = getAvailableUsersForProject(projectId, {
-          excludeMembers,
-          statusFilter: ['active'],
-        })
-        setAllUsers(availableUsers)
-      } else {
-        const activeUsers = getActiveUsers()
-        const userOptions: MemberSelectOption[] = activeUsers.map(user => ({
-          value: user.id,
-          label: user.name,
-          user,
-        }))
-        setAllUsers(userOptions)
+    const fetchUsers = async () => {
+      setIsLoading(true)
+      setError(null)
+
+      try {
+        if (projectId && excludeMembers) {
+          // 如果指定了项目ID且需要排除已有成员，需要同时获取用户和项目成员
+          const [usersRes, membersRes] = await Promise.all([
+            fetch('/api/users?status=active'),
+            fetch(`/api/project-members?project_id=${projectId}`)
+          ])
+
+          if (!usersRes.ok) {
+            throw new Error('获取用户列表失败')
+          }
+
+          const usersData = await usersRes.json()
+          const users: User[] = usersData.users || []
+
+          // 如果获取项目成员成功，过滤掉已有成员
+          if (membersRes.ok) {
+            const membersData = await membersRes.json()
+            const memberIds = new Set((membersData.members || []).map((m: any) => m.user_id))
+            const filteredUsers = users.filter(u => !memberIds.has(u.id))
+
+            const options: UserOption[] = filteredUsers.map(user => ({
+              value: user.id,
+              label: user.name,
+              user,
+            }))
+            setAllUsers(options)
+          } else {
+            // 如果获取项目成员失败，仍然显示所有用户
+            const options: UserOption[] = users.map(user => ({
+              value: user.id,
+              label: user.name,
+              user,
+            }))
+            setAllUsers(options)
+          }
+        } else {
+          // 只获取活跃用户
+          const response = await fetch('/api/users?status=active')
+
+          if (!response.ok) {
+            throw new Error('获取用户列表失败')
+          }
+
+          const data = await response.json()
+          const users: User[] = data.users || []
+
+          const options: UserOption[] = users.map(user => ({
+            value: user.id,
+            label: user.name,
+            user,
+          }))
+
+          setAllUsers(options)
+        }
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : '加载用户失败'
+        console.error('获取用户列表失败:', err)
+        setError(errorMsg)
+        toast.error(errorMsg)
+      } finally {
+        setIsLoading(false)
       }
-    } finally {
-      setIsLoading(false)
     }
+
+    fetchUsers()
   }, [projectId, excludeMembers])
 
   // 过滤用户（基于防抖后的搜索查询）
@@ -139,6 +193,11 @@ export function UserSelectorWithSearch({
         </div>
         <ScrollArea className="h-[300px]">
           <div className="p-1">
+            {error && (
+              <div className="py-4 px-2 text-center text-sm text-red-400">
+                {error}
+              </div>
+            )}
             {isLoading ? (
               <div className="py-6 text-center text-sm text-muted-foreground">
                 加载中...
@@ -148,7 +207,7 @@ export function UserSelectorWithSearch({
                 {searchQuery ? '未找到匹配的用户' : '暂无可用用户'}
               </div>
             ) : (
-              filteredUsers.map((option: any) => (
+              filteredUsers.map((option) => (
                 <button
                   key={option.value}
                   onClick={() => {
@@ -168,8 +227,6 @@ export function UserSelectorWithSearch({
                   )}
                   <UserOptionDetailed
                     user={option.user}
-                    workload={option.workload}
-                    showWorkloadDetails={showWorkloadDetails}
                     isCompact={!value || value !== option.value}
                   />
                 </button>
@@ -210,19 +267,13 @@ export const UserOptionCompact = React.memo(function UserOptionCompact({
  */
 export interface UserOptionDetailedProps {
   user: User
-  workload?: MemberSelectOption['workload']
-  showWorkloadDetails?: boolean
   isCompact?: boolean
 }
 
 export const UserOptionDetailed = React.memo(function UserOptionDetailed({
   user,
-  workload,
-  showWorkloadDetails = true,
   isCompact = false,
 }: UserOptionDetailedProps) {
-  const workloadConfig = workload ? WORKLOAD_STATUS_CONFIG[workload.availability] : null
-
   return (
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
@@ -244,60 +295,17 @@ export const UserOptionDetailed = React.memo(function UserOptionDetailed({
               {user.position}
             </p>
           )}
+          {!isCompact && user.email && (
+            <p className="text-xs text-muted-foreground truncate">
+              {user.email}
+            </p>
+          )}
         </div>
-        {workloadConfig && (
-          <Badge
-            variant={workloadConfig.badgeVariant}
-            className={cn('text-xs shrink-0', workloadConfig.badgeClassName)}
-          >
-            {workloadConfig.label}
+        {user.status !== 'active' && (
+          <Badge variant="secondary" className="text-xs shrink-0">
+            {user.status === 'inactive' ? '未激活' : '休假中'}
           </Badge>
         )}
-      </div>
-
-      {/* 工作负载详细信息 */}
-      {!isCompact && showWorkloadDetails && workload && (
-        <div className="mt-2 ml-10 space-y-1">
-          <WorkloadIndicator workload={workload} />
-        </div>
-      )}
-    </div>
-  )
-})
-
-/**
- * WorkloadIndicator - 工作负载指示器
- * 可导出复用于其他组件
- */
-export interface WorkloadIndicatorProps {
-  workload: NonNullable<MemberSelectOption['workload']>
-}
-
-export const WorkloadIndicator = React.memo(function WorkloadIndicator({
-  workload,
-}: WorkloadIndicatorProps) {
-  if (!workload) return null
-
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-muted-foreground">工作负载</span>
-        <span className="font-medium">{workload.workload_percentage}%</span>
-      </div>
-      <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-        <div
-          className={cn(
-            'h-full transition-all',
-            workload.availability === 'available' && 'bg-green-500',
-            workload.availability === 'busy' && 'bg-yellow-500',
-            workload.availability === 'overloaded' && 'bg-red-500'
-          )}
-          style={{ width: `${Math.min(workload.workload_percentage, 100)}%` }}
-        />
-      </div>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{workload.total_allocated_hours}h 已分配</span>
-        <span>{workload.task_count} 个任务</span>
       </div>
     </div>
   )
