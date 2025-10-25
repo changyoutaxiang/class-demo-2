@@ -108,29 +108,57 @@ export async function getProjectMembers(
 
     console.log('[getProjectMembers] Found members:', members?.length || 0)
 
-    if (!members || members.length === 0) {
-      console.log('[getProjectMembers] No members found, returning empty array')
-      return { data: [], error: null }
+    // ✅ 扩展权限检查：允许项目创建者和负责人查看成员
+    // 即使他们不在 project_members 表中
+    // 查询项目信息
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .select('created_by, owner_id')
+      .eq('id', projectId)
+      .single()
+
+    if (projectError) {
+      console.error('[getProjectMembers] Failed to fetch project:', projectError)
+      return {
+        data: null,
+        error: {
+          code: MemberErrorCodes.DATABASE_ERROR,
+          message: '查询项目信息失败',
+          details: projectError
+        }
+      }
     }
 
-    // 在已有数据中检查当前用户是否是成员(优化:无需额外查询)
-    const isCurrentUserMember = members.some(m => m.user_id === user.id)
-    console.log('[getProjectMembers] Is current user a member?', isCurrentUserMember)
-    console.log('[getProjectMembers] Member count:', members.length)
+    // 检查当前用户是否有权限查看成员列表
+    const isProjectMember = members?.some(m => m.user_id === user.id) ?? false
+    const isProjectCreator = project?.created_by === user.id
+    const isProjectOwner = project?.owner_id === user.id
 
-    if (!isCurrentUserMember) {
-      // 只在服务端日志记录完整信息(不发送到客户端)
-      console.log('[getProjectMembers] Forbidden: User is not a project member')
-      console.log('[getProjectMembers] DEBUG - Project:', projectId, 'User:', user.id)
+    const hasPermission = isProjectMember || isProjectCreator || isProjectOwner
 
+    console.log('[getProjectMembers] Permission check:', {
+      isProjectMember,
+      isProjectCreator,
+      isProjectOwner,
+      hasPermission,
+    })
+
+    if (!hasPermission) {
+      console.log('[getProjectMembers] Forbidden: User has no permission')
       return {
         data: null,
         error: {
           code: MemberErrorCodes.FORBIDDEN,
-          message: '您不是该项目的成员,无法查看成员列表',
-          details: { projectId } // 安全修复:只返回项目ID,不暴露成员列表
+          message: '您没有权限查看该项目的成员列表',
+          details: { projectId }
         }
       }
+    }
+
+    // 如果没有成员，返回空数组
+    if (!members || members.length === 0) {
+      console.log('[getProjectMembers] No members found, returning empty array')
+      return { data: [], error: null }
     }
 
     // 批量获取用户信息
