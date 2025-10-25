@@ -132,18 +132,33 @@ async function updateMemberData(
 }
 
 /**
- * 批量更新成员(并行执行)
+ * 批量更新成员
+ * @param updates - 更新数组
+ * @param sequential - 是否顺序执行（默认 false，并行执行）
  * 用于负责人变更等需要同时更新多个成员的场景
+ * 注意：负责人变更时必须使用顺序模式，避免数据库触发器冲突
  */
 async function batchUpdateMembers(
-  updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>
+  updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>,
+  sequential: boolean = false
 ): Promise<ProjectMember[]> {
-  const results = await Promise.all(
-    updates.map(({ memberId, updates: memberUpdates }) =>
-      updateMemberData(memberId, memberUpdates)
+  if (sequential) {
+    // 顺序执行：一个完成后再执行下一个
+    const results: ProjectMember[] = []
+    for (const { memberId, updates: memberUpdates } of updates) {
+      const result = await updateMemberData(memberId, memberUpdates)
+      results.push(result)
+    }
+    return results
+  } else {
+    // 并行执行：同时发起所有请求
+    const results = await Promise.all(
+      updates.map(({ memberId, updates: memberUpdates }) =>
+        updateMemberData(memberId, memberUpdates)
+      )
     )
-  )
-  return results
+    return results
+  }
 }
 
 async function removeMember(memberId: string): Promise<void> {
@@ -298,15 +313,18 @@ export function useUpdateProjectMember() {
 
 /**
  * 批量更新项目成员
- * 并行执行多个更新,只触发一次缓存失效
+ * 并行或顺序执行多个更新,只触发一次缓存失效
  * 用于负责人变更等需要同时更新多个成员的场景
+ * @param sequential - 是否顺序执行（负责人变更时必须为 true）
  */
 export function useBatchUpdateProjectMembers() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>) =>
-      batchUpdateMembers(updates),
+    mutationFn: ({ updates, sequential = false }: {
+      updates: Array<{ memberId: string; updates: ProjectMemberUpdate }>;
+      sequential?: boolean;
+    }) => batchUpdateMembers(updates, sequential),
     onSuccess: () => {
       // 批量操作完成后,只触发一次缓存失效
       queryClient.invalidateQueries({ queryKey: [...personnelKeys.all, 'project-members'] })
