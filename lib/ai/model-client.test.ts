@@ -68,7 +68,8 @@ describe('AI Model Client', () => {
 
       const result = await callAIModel(messages);
 
-      expect(result).toBe('这是AI的回复');
+      expect(result.content).toBe('这是AI的回复');
+      expect(result.model).toBe('deepseek/deepseek-chat-v3.1');
       expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 
@@ -189,7 +190,8 @@ describe('AI Model Client', () => {
 
       const result = await callAIModel([{ role: 'user', content: '测试' }]);
 
-      expect(result).toBe('降级成功');
+      expect(result.content).toBe('降级成功');
+      expect(result.model).toBe('anthropic/claude-3.5-sonnet');
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
@@ -561,7 +563,7 @@ describe('AI Model Client', () => {
         { role: 'user', content: longMessage }
       ]);
 
-      expect(result).toBe('回复');
+      expect(result.content).toBe('回复');
     });
 
     it('应该处理空消息数组', async () => {
@@ -576,7 +578,7 @@ describe('AI Model Client', () => {
 
       const result = await callAIModel([]);
 
-      expect(result).toBe('回复');
+      expect(result.content).toBe('回复');
     });
 
     it('parseAIResponse应该处理null输入', () => {

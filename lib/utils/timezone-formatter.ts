@@ -40,7 +40,7 @@ export function formatWithTimezone(
   const dateObj = typeof date === 'string' ? new Date(date) : date
 
   // 验证日期有效性
-  if (isNaN(dateObj.getTime())) {
+  if (!dateObj || isNaN(dateObj.getTime())) {
     console.error('[formatWithTimezone] Invalid date:', date)
     return '无效日期'
   }

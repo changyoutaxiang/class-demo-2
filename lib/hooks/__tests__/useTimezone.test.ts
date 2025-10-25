@@ -157,7 +157,7 @@ describe('useTimezone Hook', () => {
       const invalidDate = 'invalid-date'
       const formatted = result.current.formatters.formatDateTime(invalidDate)
 
-      expect(formatted).toBe('Invalid Date')
+      expect(formatted).toBe('无效日期')
     })
   })
 

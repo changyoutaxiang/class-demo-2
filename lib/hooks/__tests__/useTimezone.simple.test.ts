@@ -31,15 +31,15 @@ describe('Timezone Formatting (Simple Tests)', () => {
     it('should handle invalid dates', () => {
       const result = formatDateTime('invalid-date')
 
-      expect(result).toBe('Invalid Date')
+      expect(result).toBe('无效日期')
     })
 
     it('should handle null/undefined', () => {
       const resultNull = formatDateTime(null as any)
       const resultUndefined = formatDateTime(undefined as any)
 
-      expect(resultNull).toBe('Invalid Date')
-      expect(resultUndefined).toBe('Invalid Date')
+      expect(resultNull).toBe('无效日期')
+      expect(resultUndefined).toBe('无效日期')
     })
   })
 
@@ -151,11 +151,11 @@ describe('Timezone Formatting (Simple Tests)', () => {
     })
 
     it('should handle future dates', () => {
-      const future = '2099-12-31T23:59:59Z'
+      const future = '2099-12-31T23:59:59Z' // UTC 2099-12-31 23:59:59 = Asia/Shanghai 2100-01-01 07:59:59
       const result = formatDateTime(future)
 
       expect(result).toBeDefined()
-      expect(result).toMatch(/2099/)
+      expect(result).toMatch(/2100/) // Timezone shift to next year
     })
 
     it('should handle empty string', () => {
