@@ -325,7 +325,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
   const renderNode = (node: TreeNode, level: number = 0) => {
     const isExpanded = expandedNodes.has(node.id);
     const isSelected = selectedId === node.id;
-    const hasChildren = node.children && node.children.length > 0;
+    const hasChildren = !!(node.children && node.children.length > 0);
 
     return (
       <TreeNodeItem
