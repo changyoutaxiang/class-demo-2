@@ -9,7 +9,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
@@ -252,10 +251,6 @@ export const UserOptionCompact = React.memo(function UserOptionCompact({
 }: UserOptionCompactProps) {
   return (
     <div className="flex items-center gap-2 min-w-0 flex-1">
-      <Avatar className="h-6 w-6">
-        <AvatarImage src={user.avatar} alt={user.name} />
-        <AvatarFallback>{user.name.slice(0, 2)}</AvatarFallback>
-      </Avatar>
       <span className="truncate">{user.name}</span>
     </div>
   )
@@ -277,10 +272,6 @@ export const UserOptionDetailed = React.memo(function UserOptionDetailed({
   return (
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
-        <Avatar className="h-8 w-8">
-          <AvatarImage src={user.avatar} alt={user.name} />
-          <AvatarFallback>{user.name.slice(0, 2)}</AvatarFallback>
-        </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-medium truncate">{user.name}</span>
