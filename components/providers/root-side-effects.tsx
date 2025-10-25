@@ -38,7 +38,7 @@ export function RootSideEffects({ children }: { children: React.ReactNode }) {
   // ========================================
   // 2. 主题应用（原 ThemeProvider）
   // ========================================
-  const { theme, colorScheme, fontSize, compactMode, highContrast, animations } = useThemeStore();
+  const { theme, fontSize } = useThemeStore();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -57,12 +57,6 @@ export function RootSideEffects({ children }: { children: React.ReactNode }) {
       root.classList.remove('dark');
     }
 
-    // 应用配色方案
-    ['blue', 'green', 'purple', 'orange', 'red'].forEach(color => {
-      root.classList.remove(`theme-${color}`);
-    });
-    root.classList.add(`theme-${colorScheme}`);
-
     // 应用字体大小
     switch (fontSize) {
       case 'small':
@@ -75,28 +69,7 @@ export function RootSideEffects({ children }: { children: React.ReactNode }) {
         root.style.fontSize = '18px';
         break;
     }
-
-    // 应用紧凑模式
-    if (compactMode) {
-      root.classList.add('compact');
-    } else {
-      root.classList.remove('compact');
-    }
-
-    // 应用高对比度
-    if (highContrast) {
-      root.classList.add('high-contrast');
-    } else {
-      root.classList.remove('high-contrast');
-    }
-
-    // 应用动画设置
-    if (!animations) {
-      root.classList.add('no-animations');
-    } else {
-      root.classList.remove('no-animations');
-    }
-  }, [theme, colorScheme, fontSize, compactMode, highContrast, animations]);
+  }, [theme, fontSize]);
 
   // ========================================
   // 3. 性能监控（原 PerformanceMonitorProvider + WebVitalsMonitor）

@@ -111,17 +111,9 @@ export default function SettingsPage() {
 
   const {
     theme,
-    colorScheme,
     fontSize,
-    compactMode,
-    highContrast,
-    animations,
     setTheme,
-    setColorScheme,
     setFontSize,
-    setCompactMode,
-    setHighContrast,
-    setAnimations,
     resetToDefaults
   } = useThemeStore();
 
@@ -265,11 +257,6 @@ export default function SettingsPage() {
               <Palette className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="sm:hidden">外观</span>
               <span className="hidden sm:inline">外观</span>
-            </TabsTrigger>
-            <TabsTrigger value="layout" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Layout className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">布局</span>
-              <span className="hidden sm:inline">布局</span>
             </TabsTrigger>
             <TabsTrigger value="shortcuts" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
               <Keyboard className="h-4 w-4 mr-1 sm:mr-2" />
@@ -428,33 +415,6 @@ export default function SettingsPage() {
                 </RadioGroup>
               </div>
 
-              {/* 配色方案 */}
-              <div className="space-y-3">
-                <Label className="text-white text-sm sm:text-base">配色方案</Label>
-                <div className="grid grid-cols-5 gap-2 sm:gap-3">
-                  {(['blue', 'green', 'purple', 'orange', 'red'] as const).map((color) => (
-                    <button
-                      key={color}
-                      onClick={() => setColorScheme(color)}
-                      className={`h-11 sm:h-12 rounded-lg border-2 transition-all active:scale-95 ${
-                        colorScheme === color
-                          ? 'border-white scale-105 sm:scale-110'
-                          : 'border-gray-600 hover:border-gray-500'
-                      }`}
-                      style={{
-                        backgroundColor: {
-                          blue: '#3b82f6',
-                          green: '#10b981',
-                          purple: '#8b5cf6',
-                          orange: '#f97316',
-                          red: '#ef4444'
-                        }[color]
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-
               {/* 字体大小 */}
               <div className="space-y-3">
                 <Label className="text-white flex items-center gap-2">
@@ -473,91 +433,6 @@ export default function SettingsPage() {
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="large" id="large" />
                     <Label htmlFor="large" className="cursor-pointer">大</Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
-              {/* 其他选项 */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="high-contrast" className="text-white flex items-center gap-2">
-                    <Shield className="h-4 w-4" />
-                    高对比度
-                  </Label>
-                  <Switch
-                    id="high-contrast"
-                    checked={highContrast}
-                    onCheckedChange={setHighContrast}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="animations" className="text-white flex items-center gap-2">
-                    <Zap className="h-4 w-4" />
-                    动画效果
-                  </Label>
-                  <Switch
-                    id="animations"
-                    checked={animations}
-                    onCheckedChange={setAnimations}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* 布局设置 */}
-        <TabsContent value="layout">
-          <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">布局设置</CardTitle>
-              <CardDescription className="text-gray-400 text-sm">
-                调整界面布局和显示密度
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="compact-mode" className="text-white flex items-center gap-2">
-                  <Maximize2 className="h-4 w-4" />
-                  紧凑模式
-                  <span className="text-sm text-gray-400">（减小元素间距）</span>
-                </Label>
-                <Switch
-                  id="compact-mode"
-                  checked={compactMode}
-                  onCheckedChange={setCompactMode}
-                />
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-white">侧边栏位置</Label>
-                <RadioGroup defaultValue="left">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="left" id="sidebar-left" />
-                    <Label htmlFor="sidebar-left" className="cursor-pointer">左侧</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="right" id="sidebar-right" />
-                    <Label htmlFor="sidebar-right" className="cursor-pointer">右侧</Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-white">默认视图</Label>
-                <RadioGroup defaultValue="projects">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="projects" id="view-projects" />
-                    <Label htmlFor="view-projects" className="cursor-pointer">项目列表</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="kanban" id="view-kanban" />
-                    <Label htmlFor="view-kanban" className="cursor-pointer">看板视图</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="calendar" id="view-calendar" />
-                    <Label htmlFor="view-calendar" className="cursor-pointer">日历视图</Label>
                   </div>
                 </RadioGroup>
               </div>
