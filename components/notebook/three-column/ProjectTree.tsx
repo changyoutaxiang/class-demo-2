@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 // import { useNotebooks } from '@/hooks/useNotebooks'; // 🚀 性能优化: 移除，改用 props
@@ -36,6 +36,130 @@ function debounce<T extends (...args: any[]) => void>(
 
   return { debounced, cancel };
 }
+
+// 🔧 修复: 提取为独立组件以符合 React Hooks 规则
+interface TreeNodeItemProps {
+  node: TreeNode;
+  level: number;
+  isCollapsed: boolean;
+  isSelected: boolean;
+  hasChildren: boolean;
+  isExpanded: boolean;
+  onSelect: (id: string, type: string) => void;
+  toggleNode: (id: string) => void;
+  getIcon: (node: TreeNode) => React.ReactNode;
+  prefetchByProject: (projectId: string, options?: { priority?: string }) => void;
+  prefetchList: (filters: any, options?: { priority?: string }) => void;
+  renderChildren?: () => React.ReactNode;
+}
+
+const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
+  node,
+  level,
+  isCollapsed,
+  isSelected,
+  hasChildren,
+  isExpanded,
+  onSelect,
+  toggleNode,
+  getIcon,
+  prefetchByProject,
+  prefetchList,
+  renderChildren,
+}) => {
+  // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
+  // 注意：必须在所有条件返回之前调用 Hooks（React Hooks 规则）
+  const debouncedPrefetch = useMemo(
+    () => {
+      const prefetch = () => {
+        if (node.type === 'project') {
+          prefetchByProject(node.id, { priority: 'low' });
+        } else if (node.type === 'favorites') {
+          prefetchList({ is_favorite: true }, { priority: 'low' });
+        } else if (node.type === 'trash') {
+          prefetchList({ is_archived: true }, { priority: 'low' });
+        } else if (node.type === 'folder' && node.id === 'all') {
+          prefetchList({}, { priority: 'low' });
+        }
+      };
+
+      return debounce(prefetch, 500);
+    },
+    [node.id, node.type, prefetchByProject, prefetchList]
+  );
+
+  // 清理副作用：组件卸载时取消待执行的 prefetch
+  useEffect(() => {
+    return () => {
+      debouncedPrefetch.cancel();
+    };
+  }, [debouncedPrefetch]);
+
+  const handleMouseEnter = useCallback(() => {
+    debouncedPrefetch.debounced();
+  }, [debouncedPrefetch]);
+
+  // 折叠模式下的渲染
+  if (isCollapsed) {
+    return (
+      <div key={node.id}>
+        <button
+          onClick={() => onSelect(node.id, node.type)}
+          className={cn(
+            'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
+            'hover:bg-accent',
+            isSelected && 'bg-accent text-accent-foreground',
+            !isSelected && 'text-gray-300'
+          )}
+          title={node.name}
+        >
+          <span className="shrink-0">{getIcon(node)}</span>
+        </button>
+      </div>
+    );
+  }
+
+  // 展开模式下的渲染
+  return (
+    <div key={node.id}>
+      <button
+        onClick={() => {
+          if (hasChildren) {
+            toggleNode(node.id);
+          }
+          onSelect(node.id, node.type);
+        }}
+        onMouseEnter={handleMouseEnter}
+        className={cn(
+          'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
+          'hover:bg-accent',
+          isSelected && 'bg-accent text-accent-foreground',
+          !isSelected && 'text-gray-300'
+        )}
+        style={{ paddingLeft: `${level * 12 + 12}px` }}
+      >
+        {hasChildren && (
+          <span className="shrink-0">
+            {isExpanded ? (
+              <ChevronDown className="h-3 w-3" />
+            ) : (
+              <ChevronRight className="h-3 w-3" />
+            )}
+          </span>
+        )}
+        <span className="shrink-0">{getIcon(node)}</span>
+        <span className="flex-1 text-left truncate">{node.name}</span>
+        {node.count !== undefined && node.count > 0 && (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {node.count}
+          </span>
+        )}
+      </button>
+
+      {renderChildren && renderChildren()}
+    </div>
+  );
+};
 
 interface TreeNode {
   id: string;
@@ -203,109 +327,34 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
     const isSelected = selectedId === node.id;
     const hasChildren = node.children && node.children.length > 0;
 
-    // 折叠模式下的渲染
-    if (isCollapsed) {
-      return (
-        <div key={node.id}>
-          <button
-            onClick={() => onSelect(node.id, node.type)}
-            className={cn(
-              'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
-              'hover:bg-accent',
-              isSelected && 'bg-accent text-accent-foreground',
-              !isSelected && 'text-gray-300'
-            )}
-            title={node.name}
-          >
-            <span className="shrink-0">{getIcon(node)}</span>
-          </button>
-        </div>
-      );
-    }
-
-    // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
-    // Week 3 Day 5: 鼠标悬停预热处理
-    const debouncedPrefetch = useMemo(
-      () => {
-        const prefetch = () => {
-          if (node.type === 'project') {
-            // 预热项目相关笔记（降低优先级到 low）
-            prefetchByProject(node.id, { priority: 'low' });
-          } else if (node.type === 'favorites') {
-            // 预热收藏笔记
-            prefetchList({ is_favorite: true }, { priority: 'low' });
-          } else if (node.type === 'trash') {
-            // 预热已归档笔记
-            prefetchList({ is_archived: true }, { priority: 'low' });
-          } else if (node.type === 'folder' && node.id === 'all') {
-            // 预热所有笔记
-            prefetchList({}, { priority: 'low' });
-          }
-        };
-
-        return debounce(prefetch, 500); // 🚀 500ms 防抖延迟
-      },
-      [node.id, node.type, prefetchByProject, prefetchList]
-    );
-
-    // 清理副作用：组件卸载时取消待执行的 prefetch
-    useEffect(() => {
-      return () => {
-        debouncedPrefetch.cancel();
-      };
-    }, [debouncedPrefetch]);
-
-    const handleMouseEnter = useCallback(() => {
-      debouncedPrefetch.debounced();
-    }, [debouncedPrefetch]);
-
-    // 展开模式下的渲染
     return (
-      <div key={node.id}>
-        <button
-          onClick={() => {
-            if (hasChildren) {
-              toggleNode(node.id);
-            }
-            onSelect(node.id, node.type);
-          }}
-          onMouseEnter={handleMouseEnter}
-          className={cn(
-            'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
-            'hover:bg-accent',
-            isSelected && 'bg-accent text-accent-foreground',
-            !isSelected && 'text-gray-300'
-          )}
-          style={{ paddingLeft: `${level * 12 + 12}px` }}
-        >
-          {hasChildren && (
-            <span className="shrink-0">
-              {isExpanded ? (
-                <ChevronDown className="h-3 w-3" />
-              ) : (
-                <ChevronRight className="h-3 w-3" />
-              )}
-            </span>
-          )}
-          <span className="shrink-0">{getIcon(node)}</span>
-          <span className="flex-1 text-left truncate">{node.name}</span>
-          {node.count !== undefined && node.count > 0 && (
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {node.count}
-            </span>
-          )}
-        </button>
-
-        {hasChildren && isExpanded && (
-          <div className="ml-2">
-            {node.children!.map((child) => (
-              <React.Fragment key={child.id}>
-                {renderNode(child, level + 1)}
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-      </div>
+      <TreeNodeItem
+        key={node.id}
+        node={node}
+        level={level}
+        isCollapsed={isCollapsed}
+        isSelected={isSelected}
+        hasChildren={hasChildren}
+        isExpanded={isExpanded}
+        onSelect={onSelect}
+        toggleNode={toggleNode}
+        getIcon={getIcon}
+        prefetchByProject={prefetchByProject}
+        prefetchList={prefetchList}
+        renderChildren={
+          hasChildren && isExpanded
+            ? () => (
+                <div className="ml-2">
+                  {node.children!.map((child) => (
+                    <React.Fragment key={child.id}>
+                      {renderNode(child, level + 1)}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )
+            : undefined
+        }
+      />
     );
   };
 
