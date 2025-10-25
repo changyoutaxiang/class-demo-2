@@ -151,8 +151,7 @@ export function UserSelectorWithSearch({
     return allUsers.filter(
       option =>
         option.user.name.toLowerCase().includes(query) ||
-        option.user.email.toLowerCase().includes(query) ||
-        option.user.department?.toLowerCase().includes(query)
+        option.user.email.toLowerCase().includes(query)
     )
   }, [allUsers, debouncedSearchQuery])
 
@@ -184,7 +183,7 @@ export function UserSelectorWithSearch({
         <div className="flex items-center border-b px-3">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
           <Input
-            placeholder="搜索用户名、邮箱或部门..."
+            placeholder="搜索用户名或邮箱..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-10 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -275,11 +274,6 @@ export const UserOptionDetailed = React.memo(function UserOptionDetailed({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-medium truncate">{user.name}</span>
-            {user.department && (
-              <span className="text-xs text-muted-foreground truncate">
-                {user.department}
-              </span>
-            )}
           </div>
           {!isCompact && user.position && (
             <p className="text-xs text-muted-foreground truncate">
