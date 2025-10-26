@@ -83,10 +83,10 @@ export function UnifiedAISidebar({
           'border-l border-white/10',
           'shadow-2xl',
           'flex flex-col',
-          'overflow-hidden'
+          'overflow-hidden',
+          // 隐藏默认的关闭按钮（使用自定义的）
+          '[&>button]:hidden'
         )}
-        // 禁用默认的关闭按钮（使用自定义的）
-        showClose={false}
       >
         {/* 头部：Tab 切换 + 关闭按钮 */}
         <div className="flex items-center justify-between h-16 px-6 border-b border-white/10 bg-slate-950/50 flex-shrink-0">
