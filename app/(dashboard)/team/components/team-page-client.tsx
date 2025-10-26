@@ -8,7 +8,7 @@
  */
 
 import { useTeamStore } from '@/lib/stores/team-store'
-import MemberList from './member-list'
+import MemberSelector from './member-selector'
 import TeamOverview from './team-overview'
 import MemberDetail from './member-detail'
 
@@ -16,9 +16,9 @@ export default function TeamPageClient() {
   const { currentView } = useTeamStore()
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
-      {/* Left sidebar - Member list */}
-      <MemberList />
+    <div className="space-y-6">
+      {/* Top bar - Member selector */}
+      <MemberSelector />
 
       {/* Main content - Team overview or Member detail */}
       <div className="min-h-[600px]">

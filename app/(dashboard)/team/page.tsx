@@ -2,12 +2,12 @@
  * Team Page - MVP Version
  *
  * Main team perspective page showing:
- * - Member list (left sidebar)
- * - Team overview OR Member detail (main content)
+ * - Member selector (compact dropdown)
+ * - Team overview OR Member detail (full width)
  *
  * Features (MVP):
  * - Team overview with 4 KPI cards + workload chart + top 5 performers
- * - Member list with basic search
+ * - Member selector with search (Combobox)
  * - Member detail with 3 tabs (overview, projects, tasks)
  *
  * @see docs/人员视角页面实施方案.md
@@ -43,13 +43,11 @@ export default function TeamPage() {
 // Loading skeleton
 function TeamPageSkeleton() {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
-      {/* Member list skeleton */}
-      <div className="space-y-4">
-        <div className="h-10 bg-slate-800 rounded animate-pulse" />
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-20 bg-slate-800 rounded animate-pulse" />
-        ))}
+    <div className="space-y-6">
+      {/* Member selector skeleton */}
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-24 bg-slate-800 rounded animate-pulse" />
+        <div className="h-10 w-[400px] bg-slate-800 rounded animate-pulse" />
       </div>
 
       {/* Main content skeleton */}
