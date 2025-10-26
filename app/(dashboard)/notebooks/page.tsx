@@ -310,9 +310,6 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
           toast.success('笔记已更新');
           if (dropTarget.kind === 'trash' && selectedNotebookId === draggedNotebookId) {
             setSelectedNotebookId(null);
-            if (viewMode === 'focus') {
-              setViewMode('browse');
-            }
           }
         },
         onError: () => {
