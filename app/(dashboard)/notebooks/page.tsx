@@ -228,14 +228,18 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   }, [activeNotebookId, notebooks]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
+    if (viewMode !== 'browse') return;
     setActiveNotebookId(event.active.id as string);
-  }, []);
+  }, [viewMode]);
 
   const handleDragCancel = useCallback((_event: DragCancelEvent) => {
+    if (viewMode !== 'browse') return;
     setActiveNotebookId(null);
-  }, []);
+  }, [viewMode]);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
+    if (viewMode !== 'browse') return;
+
     const { active, over } = event;
     setActiveNotebookId(null);
 
@@ -326,86 +330,81 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     setSelectedNotebookId,
   ]);
 
-  const mainLayout = (
-    <div className="flex-1 flex min-h-0">
-      {/* 左侧：项目树（两个视图共用） */}
-      <ProjectTreeSidebar state={sidebarState.projectTree}>
-        <ProjectTree
-          selectedId={selectedProjectId}
-          onSelect={handleProjectSelect}
-          isCollapsed={sidebarState.projectTree === 'collapsed'}
-          enableDroppable={viewMode === 'browse'}
-          notebooks={notebooks}
-        />
-      </ProjectTreeSidebar>
-
-      {/* 画廊视图 */}
-      {viewMode === 'browse' ? (
-        <div className="flex-1 min-w-0">
-          <GalleryView
-            selectedProjectOrGroupId={selectedProjectId}
-            projects={projects}
-            onSelectNotebook={handleNotebookSelect}
-            onCreateNotebook={handleCreateNotebook}
-            notebooks={notebooks}
-            isLoading={isLoadingNotebooks}
-            isError={hasQueryError}
-            error={error}
-            refetch={refetch}
-          />
-        </div>
-      ) : (
-        /* 专注视图 */
-        <div className="flex-1 min-w-0">
-          <NotebookEditor
-            notebookId={selectedNotebookId}
-            onNotebookDeleted={handleNotebookDeleted}
-            onNotebookArchived={handleNotebookArchived}
-            isFocusMode={false}
-          />
-        </div>
-      )}
-
-      {/* 右侧 AI 协作侧边栏 (仿 Notion,可折叠) */}
-      <AIAssistantSidebar
-        isVisible={sidebarState.aiAssistant === 'visible'}
-        onClose={toggleAIAssistant}
-      >
-        {selectedNotebookId && notebook ? (
-          <AIAssistant
-            notebookId={selectedNotebookId}
-            aiMetadata={notebook.ai_metadata}
-            aiSummary={notebook.ai_summary}
-            aiKeywords={notebook.ai_keywords}
-            aiQualityScore={notebook.ai_quality_score}
-            lastAnalysisAt={notebook.last_ai_analysis_at}
-          />
-        ) : (
-          <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
-            <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
-          </div>
-        )}
-      </AIAssistantSidebar>
-    </div>
-  );
-
   return (
     <div className="h-[calc(100vh-4rem)] flex relative">
-      {viewMode === 'browse' ? (
-        <DndContext
-          sensors={sensors}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          onDragCancel={handleDragCancel}
-        >
-          {mainLayout}
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        <div className="flex-1 flex min-h-0">
+          {/* 左侧：项目树（两个视图共用） */}
+          <ProjectTreeSidebar state={sidebarState.projectTree}>
+            <ProjectTree
+              selectedId={selectedProjectId}
+              onSelect={handleProjectSelect}
+              isCollapsed={sidebarState.projectTree === 'collapsed'}
+              enableDroppable={viewMode === 'browse'}
+              notebooks={notebooks}
+            />
+          </ProjectTreeSidebar>
+
+          {/* 画廊视图 */}
+          {viewMode === 'browse' ? (
+            <div className="flex-1 min-w-0">
+              <GalleryView
+                selectedProjectOrGroupId={selectedProjectId}
+                projects={projects}
+                onSelectNotebook={handleNotebookSelect}
+                onCreateNotebook={handleCreateNotebook}
+                notebooks={notebooks}
+                isLoading={isLoadingNotebooks}
+                isError={hasQueryError}
+                error={error}
+                refetch={refetch}
+              />
+            </div>
+          ) : (
+            /* 专注视图 */
+            <div className="flex-1 min-w-0">
+              <NotebookEditor
+                notebookId={selectedNotebookId}
+                onNotebookDeleted={handleNotebookDeleted}
+                onNotebookArchived={handleNotebookArchived}
+                isFocusMode={false}
+              />
+            </div>
+          )}
+
+          {/* 右侧 AI 协作侧边栏 (仿 Notion,可折叠) */}
+          <AIAssistantSidebar
+            isVisible={sidebarState.aiAssistant === 'visible'}
+            onClose={toggleAIAssistant}
+          >
+            {selectedNotebookId && notebook ? (
+              <AIAssistant
+                notebookId={selectedNotebookId}
+                aiMetadata={notebook.ai_metadata}
+                aiSummary={notebook.ai_summary}
+                aiKeywords={notebook.ai_keywords}
+                aiQualityScore={notebook.ai_quality_score}
+                lastAnalysisAt={notebook.last_ai_analysis_at}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
+                <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
+              </div>
+            )}
+          </AIAssistantSidebar>
+        </div>
+
+        {viewMode === 'browse' && (
           <DragOverlay>
             {activeNotebook ? <NotebookDragOverlay notebook={activeNotebook} /> : null}
           </DragOverlay>
-        </DndContext>
-      ) : (
-        mainLayout
-      )}
+        )}
+      </DndContext>
     </div>
   );
 }
