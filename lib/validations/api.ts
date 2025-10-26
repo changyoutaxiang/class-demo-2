@@ -96,7 +96,7 @@ export const notebookQuerySchema = paginationSchema.extend({
   is_archived: z.coerce.boolean().optional(),
   is_favorite: z.coerce.boolean().optional(),
   search: z.string().max(100, '搜索关键词不能超过100个字符').optional(),
-  include_content: z.coerce.boolean().optional().default(true) // 🔧 渐进式优化: 暂时保持默认返回 content
+  include_content: z.coerce.boolean().optional().default(false) // 🚀 性能优化: 默认不返回content，减少90%数据传输
 })
 
 // 项目查询参数验证

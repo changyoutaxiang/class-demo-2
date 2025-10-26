@@ -135,9 +135,13 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     }
   }, [notebookId, selectedNotebookId, viewMode, currentNotebook, setViewMode, setCurrentNotebook]);
 
-  // 加载项目和项目组数据（使用共享store）
+  // 🚀 性能优化: 延迟加载项目和项目组数据，避免并发请求竞争
+  // 优先加载notebooks数据，项目数据延迟500ms加载
   useEffect(() => {
-    fetchProjectsAndGroups();
+    const timer = setTimeout(() => {
+      fetchProjectsAndGroups();
+    }, 500);
+    return () => clearTimeout(timer);
   }, [fetchProjectsAndGroups]);
 
   // TanStack Query 自动加载笔记（不需要手动 useEffect）
@@ -430,17 +434,29 @@ export default function NotebooksPage() {
 }
 
 function NotebookDragOverlay({ notebook }: { notebook: NotebookWithRelations }) {
+  // 🚀 性能优化: content字段已默认不返回，使用ai_summary或空提示
   const preview = useMemo(() => {
-    const content = notebook.content || '';
-    const plain = content
-      .replace(/#{1,6}\s/g, '')
-      .replace(/\*\*/g, '')
-      .replace(/\*/g, '')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/`/g, '');
-    if (!plain) return '暂无内容';
-    return plain.length > 120 ? `${plain.slice(0, 120)}...` : plain;
-  }, [notebook.content]);
+    // 优先使用 AI 摘要
+    if (notebook.ai_summary) {
+      return notebook.ai_summary.length > 120
+        ? `${notebook.ai_summary.slice(0, 120)}...`
+        : notebook.ai_summary;
+    }
+
+    // 如果有 content，则处理 Markdown
+    if (notebook.content) {
+      const plain = notebook.content
+        .replace(/#{1,6}\s/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/`/g, '');
+      if (!plain) return '暂无内容';
+      return plain.length > 120 ? `${plain.slice(0, 120)}...` : plain;
+    }
+
+    return '暂无内容';
+  }, [notebook.ai_summary, notebook.content]);
 
   return (
     <div className="w-72 rounded-xl border border-border bg-card p-4 shadow-2xl">

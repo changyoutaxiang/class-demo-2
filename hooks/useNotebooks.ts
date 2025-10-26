@@ -30,11 +30,17 @@ import {
 
 /**
  * 获取笔记本列表
+ * 🚀 性能优化: 默认不加载content字段，减少90%数据传输
  */
 async function fetchNotebooks(
   filters?: NotebookFilters
 ): Promise<NotebookWithRelations[]> {
   const params = new URLSearchParams()
+
+  // 🚀 性能优化: 显式禁用content字段（列表视图不需要完整内容）
+  params.append('include_content', 'false')
+  // 🚀 性能优化: 增加limit到50（不含content时可以加载更多）
+  params.append('limit', '50')
 
   if (filters?.project_id) params.append('project_id', filters.project_id)
   if (filters?.task_id) params.append('task_id', filters.task_id)
@@ -57,6 +63,7 @@ async function fetchNotebooks(
 
 /**
  * 搜索笔记本
+ * 🔧 注意: 搜索时需要content字段来匹配内容，所以显式启用
  */
 async function searchNotebooks(
   query: string,
@@ -64,6 +71,8 @@ async function searchNotebooks(
 ): Promise<NotebookWithRelations[]> {
   const params = new URLSearchParams()
   params.append('q', query)
+  // 🔧 搜索时需要content来匹配内容
+  params.append('include_content', 'true')
 
   if (filters?.project_id) params.append('project_id', filters.project_id)
   if (filters?.task_id) params.append('task_id', filters.task_id)

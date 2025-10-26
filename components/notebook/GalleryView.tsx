@@ -260,21 +260,31 @@ export function GalleryView({
   }, [handleScroll]);
 
   // 🟡 优化：缓存内容预览
+  // 🚀 性能优化: content字段已默认不返回，使用ai_summary或空提示
   const notebookPreviews = useMemo(() => {
     const previewMap = new Map<string, string>();
 
     visibleNotebooks.forEach((notebook) => {
-      const content = notebook.content || '';
-      // 移除 Markdown 标记
-      const plain = content
-        .replace(/#{1,6}\s/g, '')
-        .replace(/\*\*/g, '')
-        .replace(/\*/g, '')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/`/g, '');
+      // 🚀 优先使用 AI 摘要，然后尝试 content（如果有），最后显示提示
+      let preview = '暂无内容';
 
-      const preview = plain.length > 200 ? plain.slice(0, 200) + '...' : plain;
-      previewMap.set(notebook.id, preview || '暂无内容');
+      if (notebook.ai_summary) {
+        // 使用 AI 摘要作为预览
+        preview = notebook.ai_summary.length > 200
+          ? notebook.ai_summary.slice(0, 200) + '...'
+          : notebook.ai_summary;
+      } else if (notebook.content) {
+        // 如果有 content（搜索时会返回），则处理 Markdown
+        const plain = notebook.content
+          .replace(/#{1,6}\s/g, '')
+          .replace(/\*\*/g, '')
+          .replace(/\*/g, '')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .replace(/`/g, '');
+        preview = plain.length > 200 ? plain.slice(0, 200) + '...' : plain || '暂无内容';
+      }
+
+      previewMap.set(notebook.id, preview);
     });
 
     return previewMap;
