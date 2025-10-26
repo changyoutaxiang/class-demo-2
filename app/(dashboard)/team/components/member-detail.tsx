@@ -126,7 +126,7 @@ function ProjectsTab({ memberId }: { memberId: string }) {
   return (
     <div className="space-y-3">
       {projects.map((project: any) => (
-        <Link key={project.id} href={`/projects/${project.id}`}>
+        <Link key={project.id} href={`/projects/${project.id}`} prefetch={false}>
           <Card className="transition-colors hover:bg-slate-800 cursor-pointer">
             <CardContent className="p-4">
               <div className="flex items-start justify-between">
