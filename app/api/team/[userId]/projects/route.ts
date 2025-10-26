@@ -37,6 +37,7 @@ export async function GET(
       .from('project_members')
       .select(`
         role,
+        joined_at,
         projects (
           id,
           name,
@@ -49,7 +50,7 @@ export async function GET(
         )
       `)
       .eq('user_id', userId)
-      .order('created_at', { ascending: false })
+      .order('joined_at', { ascending: false })
 
     if (membersError) {
       console.error('[GET /api/team/[userId]/projects] Query error:', membersError)
@@ -60,6 +61,7 @@ export async function GET(
     const projects = projectMembers?.map((pm: any) => ({
       ...pm.projects,
       memberRole: pm.role,
+      joinedAt: pm.joined_at,
     })) || []
 
     // 5. Return response

@@ -42,6 +42,7 @@ export async function GET(
     const limit = parseInt(searchParams.get('limit') || '50')
 
     // 4. Build query
+    // Use due_date for primary ordering (most urgent first), then created_at
     let query = supabase
       .from('tasks')
       .select(`
@@ -53,13 +54,14 @@ export async function GET(
         estimated_hours,
         actual_hours,
         created_at,
+        updated_at,
         projects (
           id,
           name
         )
       `)
       .eq('assigned_to', userId)
-      .order('created_at', { ascending: false })
+      .order('due_date', { ascending: true, nullsFirst: false })
       .limit(limit)
 
     // Apply status filter if provided
