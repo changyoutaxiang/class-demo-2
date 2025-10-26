@@ -182,3 +182,13 @@ export const quickAnalyzeSchema = z.object({
     projectGroupId: z.string().uuid('无效的项目组ID').optional(),
   }).optional(),
 })
+
+// 团队成员查询参数验证
+export const teamMembersQuerySchema = paginationSchema.extend({
+  search: z.string().max(100, '搜索关键词不能超过100个字符').optional(),
+  department: z.string().max(50, '部门名称不能超过50个字符').optional(),
+  status: z.enum(['active', 'on_leave', 'inactive']).optional(),
+  workload: z.enum(['light', 'medium', 'heavy']).optional(),
+  sort_field: z.enum(['name', 'department', 'project_count', 'total_tasks', 'completion_rate']).optional().default('name'),
+  sort_order: z.enum(['asc', 'desc']).optional().default('asc')
+})
