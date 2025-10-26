@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, type CSSProperties } from 'react';
+import { useDraggable } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
 // import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks'; // 🚀 性能优化: useNotebooks 移除，改用 props
 import { useNotebookMutations } from '@/hooks/useNotebooks';
 import type { NotebookWithRelations } from '@/types/notebook';
@@ -338,88 +340,6 @@ export function GalleryView({
     };
   }, [cardsPerRow]);
 
-  // 渲染单个笔记卡片
-  const renderNotebookCard = useCallback((notebook: NotebookWithRelations, index: number) => {
-    const position = getCardPosition(index);
-
-    return (
-      <div
-        key={notebook.id}
-        onClick={() => onSelectNotebook(notebook.id)}
-        className={cn(
-          'group absolute bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
-          'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1',
-          'will-change-transform' // 性能优化提示
-        )}
-        style={position}
-      >
-        {/* 右上角操作按钮 */}
-        <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          {/* 收藏按钮 */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 hover:bg-background/80"
-            onClick={(e) => handleToggleFavorite(e, notebook.id)}
-            title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
-          >
-            <Star
-              className={cn(
-                'h-4 w-4 transition-colors',
-                notebook.is_favorite
-                  ? 'text-yellow-500 fill-yellow-500'
-                  : 'text-muted-foreground hover:text-yellow-500'
-              )}
-            />
-          </Button>
-
-          {/* 删除按钮 */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-            onClick={(e) => handleDeleteClick(e, notebook.id)}
-            title="删除笔记"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-
-        {/* 标题 */}
-        <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">
-          {notebook.title}
-        </h3>
-
-        {/* 标签 */}
-        {Array.isArray(notebook.tags) && notebook.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            {notebook.tags
-              .filter(tag => tag && typeof tag === 'string') // 🟢 严格过滤：只保留非空字符串
-              .slice(0, 3)
-              .map((tag, idx) => (
-                <span
-                  key={`${notebook.id}-tag-${idx}-${tag}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
-                >
-                  <Tag className="h-3 w-3" />
-                  {String(tag)} {/* 🟢 确保转换为字符串 */}
-                </span>
-              ))}
-            {notebook.tags.filter(tag => tag && typeof tag === 'string').length > 3 && (
-              <span className="text-xs text-muted-foreground px-2 py-0.5">
-                +{notebook.tags.filter(tag => tag && typeof tag === 'string').length - 3}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* 内容预览 */}
-        <p className="text-sm text-muted-foreground line-clamp-4">
-          {notebookPreviews.get(notebook.id) || '暂无内容'}
-        </p>
-      </div>
-    );
-  }, [getCardPosition, notebookPreviews, handleToggleFavorite, handleDeleteClick, onSelectNotebook]);
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -513,7 +433,17 @@ export function GalleryView({
               {/* 🔴 修复：使用 startIndex 计算正确的绝对索引 */}
               {visibleNotebooks.map((notebook, idx) => {
                 const actualIndex = startIndex + idx;
-                return renderNotebookCard(notebook, actualIndex);
+                return (
+                  <NotebookCard
+                    key={notebook.id}
+                    notebook={notebook}
+                    position={getCardPosition(actualIndex)}
+                    preview={notebookPreviews.get(notebook.id) || '暂无内容'}
+                    onSelectNotebook={onSelectNotebook}
+                    onToggleFavorite={handleToggleFavorite}
+                    onDeleteNotebook={handleDeleteClick}
+                  />
+                );
               })}
             </div>
           )}
@@ -556,6 +486,112 @@ export function GalleryView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+interface NotebookCardProps {
+  notebook: NotebookWithRelations;
+  position: CSSProperties;
+  preview: string;
+  onSelectNotebook: (id: string) => void;
+  onToggleFavorite: (event: React.MouseEvent, id: string) => void;
+  onDeleteNotebook: (event: React.MouseEvent, id: string) => void;
+}
+
+function NotebookCard({
+  notebook,
+  position,
+  preview,
+  onSelectNotebook,
+  onToggleFavorite,
+  onDeleteNotebook,
+}: NotebookCardProps) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: notebook.id,
+    data: { notebookId: notebook.id },
+  });
+
+  const translate = transform ? CSS.Translate.toString(transform) : undefined;
+  const style: CSSProperties = {
+    ...position,
+    transform: translate,
+    zIndex: isDragging ? 20 : undefined,
+  };
+
+  const normalizedTags = Array.isArray(notebook.tags)
+    ? notebook.tags.filter(tag => tag && typeof tag === 'string')
+    : [];
+  const extraTagCount = Math.max(0, normalizedTags.length - 3);
+  const visibleTags = normalizedTags.slice(0, 3) as string[];
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      onClick={() => onSelectNotebook(notebook.id)}
+      className={cn(
+        'group absolute bg-card border border-border rounded-lg p-5 cursor-grab transition-all duration-200',
+        'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1',
+        'will-change-transform',
+        isDragging && 'ring-2 ring-primary/60 shadow-xl cursor-grabbing'
+      )}
+    >
+      <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-background/80"
+          onClick={(e) => onToggleFavorite(e, notebook.id)}
+          title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
+        >
+          <Star
+            className={cn(
+              'h-4 w-4 transition-colors',
+              notebook.is_favorite
+                ? 'text-yellow-500 fill-yellow-500'
+                : 'text-muted-foreground hover:text-yellow-500'
+            )}
+          />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+          onClick={(e) => onDeleteNotebook(e, notebook.id)}
+          title="删除笔记"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">
+        {notebook.title || '未命名笔记'}
+      </h3>
+
+      {visibleTags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {visibleTags.map((tag, idx) => (
+            <span
+              key={`${notebook.id}-tag-${idx}-${tag}`}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
+            >
+              <Tag className="h-3 w-3" />
+              {tag}
+            </span>
+          ))}
+          {extraTagCount > 0 && (
+            <span className="text-xs text-muted-foreground px-2 py-0.5">
+              +{extraTagCount}
+            </span>
+          )}
+        </div>
+      )}
+
+      <p className="text-sm text-muted-foreground line-clamp-4">{preview}</p>
     </div>
   );
 }

@@ -101,7 +101,7 @@ export interface NotebookTemplate {
 
 // API请求/响应类型
 export interface CreateNotebookInput {
-  category?: string;  // 项目组ID（顶级分类）
+  category?: string | null;  // 项目组ID（顶级分类）
   project_id?: string;
   task_id?: string;
   title: string;
@@ -113,7 +113,9 @@ export interface CreateNotebookInput {
 }
 
 export interface UpdateNotebookInput {
-  category?: string;
+  category?: string | null;
+  project_id?: string | null;
+  task_id?: string | null;
   title?: string;
   content?: string;
   content_type?: 'markdown' | 'html' | 'plain';

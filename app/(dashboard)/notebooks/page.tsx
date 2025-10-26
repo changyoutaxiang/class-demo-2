@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect, Suspense, useRef } from 'react';
+import { useState, useEffect, Suspense, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
+import { ProjectTree, type NotebookDropTarget } from '@/components/notebook/three-column/ProjectTree';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 // import { AIToggleButton } from '@/components/notebook/AIToggleButton'; // Unused
@@ -42,6 +42,9 @@ import { useNotebooks, useNotebook, useNotebookMutations } from '@/hooks/useNote
 import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
+import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent, type DragCancelEvent } from '@dnd-kit/core';
+import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
+import { toast } from 'sonner';
 // import { cn } from '@/lib/utils'; // Unused
 
 // 三栏布局内容组件
@@ -66,7 +69,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 🚀 性能优化: 只在顶层调用 useNotebooks，避免子组件重复请求
   const { data: notebooks = [], isLoading: isLoadingNotebooks, isError: hasQueryError, error, refetch } = useNotebooks();
   const { data: currentNotebook } = useNotebook(notebookId || null);
-  const { createMutation } = useNotebookMutations();
+  const { createMutation, updateMutation } = useNotebookMutations();
 
   // 🔍 性能监控: 跟踪组件渲染次数和数据加载状态
   const renderCount = useRef(0);
@@ -94,6 +97,15 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     projectId || null
   );
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
+  const [activeNotebookId, setActiveNotebookId] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
 
   // 工具函数：判断是否为真实项目 ID
   const isRealProjectId = (id: string | null): boolean => {
@@ -210,68 +222,183 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 获取当前笔记（从 TanStack Query 数据）
   const notebook = notebooks.find(nb => nb.id === selectedNotebookId) || currentNotebook;
 
+  const activeNotebook = useMemo(() => {
+    if (!activeNotebookId) return null;
+    return notebooks.find(nb => nb.id === activeNotebookId) || null;
+  }, [activeNotebookId, notebooks]);
+
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveNotebookId(event.active.id as string);
+  }, []);
+
+  const handleDragCancel = useCallback((_event: DragCancelEvent) => {
+    setActiveNotebookId(null);
+  }, []);
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveNotebookId(null);
+
+    if (!over) return;
+    const dropTarget = over.data?.current as NotebookDropTarget | undefined;
+    if (!dropTarget) return;
+
+    const draggedNotebookId = active.id as string;
+    const draggedNotebook = notebooks.find(nb => nb.id === draggedNotebookId);
+    if (!draggedNotebook) return;
+
+    const updates: UpdateNotebookInput = {};
+    let hasChanges = false;
+
+    switch (dropTarget.kind) {
+      case 'project': {
+        const nextCategory = dropTarget.projectGroupId ?? null;
+        if (
+          draggedNotebook.project_id !== dropTarget.projectId ||
+          (draggedNotebook.category ?? null) !== nextCategory
+        ) {
+          updates.project_id = dropTarget.projectId;
+          updates.category = nextCategory;
+          hasChanges = true;
+        }
+        setSelectedProjectId(dropTarget.projectId);
+        break;
+      }
+      case 'group': {
+        if (draggedNotebook.project_id !== null || (draggedNotebook.category ?? null) !== dropTarget.groupId) {
+          updates.project_id = null;
+          updates.category = dropTarget.groupId;
+          hasChanges = true;
+        }
+        setSelectedProjectId(`group-${dropTarget.groupId}`);
+        break;
+      }
+      case 'independent': {
+        if (draggedNotebook.project_id !== null || draggedNotebook.category) {
+          updates.project_id = null;
+          updates.category = null;
+          hasChanges = true;
+        }
+        setSelectedProjectId('independent');
+        break;
+      }
+      case 'trash': {
+        if (!draggedNotebook.is_archived) {
+          updates.is_archived = true;
+          hasChanges = true;
+        }
+        setSelectedProjectId('trash');
+        break;
+      }
+      default:
+        return;
+    }
+
+    if (!hasChanges) return;
+
+    updateMutation.mutate(
+      {
+        id: draggedNotebookId,
+        data: updates,
+      },
+      {
+        onSuccess: () => {
+          toast.success('笔记已更新');
+          if (dropTarget.kind === 'trash' && selectedNotebookId === draggedNotebookId) {
+            setSelectedNotebookId(null);
+            if (viewMode === 'focus') {
+              setViewMode('browse');
+            }
+          }
+        },
+        onError: () => {
+          toast.error('移动笔记失败，请重试');
+        },
+      }
+    );
+  }, [
+    notebooks,
+    updateMutation,
+    selectedNotebookId,
+    viewMode,
+    setViewMode,
+    setSelectedProjectId,
+    setSelectedNotebookId,
+  ]);
+
   return (
     <div className="h-[calc(100vh-4rem)] flex relative">
-      {/* 主布局容器 */}
-      <div className="flex-1 flex min-h-0">
-        {/* 左侧：项目树（两个视图共用） */}
-        <ProjectTreeSidebar state={sidebarState.projectTree}>
-          <ProjectTree
-            selectedId={selectedProjectId}
-            onSelect={handleProjectSelect}
-            isCollapsed={sidebarState.projectTree === 'collapsed'}
-            notebooks={notebooks}
-          />
-        </ProjectTreeSidebar>
-
-        {/* 画廊视图 */}
-        {viewMode === 'browse' ? (
-          <div className="flex-1 min-w-0">
-            <GalleryView
-              selectedProjectOrGroupId={selectedProjectId}
-              projects={projects}
-              onSelectNotebook={handleNotebookSelect}
-              onCreateNotebook={handleCreateNotebook}
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        {/* 主布局容器 */}
+        <div className="flex-1 flex min-h-0">
+          {/* 左侧：项目树（两个视图共用） */}
+          <ProjectTreeSidebar state={sidebarState.projectTree}>
+            <ProjectTree
+              selectedId={selectedProjectId}
+              onSelect={handleProjectSelect}
+              isCollapsed={sidebarState.projectTree === 'collapsed'}
               notebooks={notebooks}
-              isLoading={isLoadingNotebooks}
-              isError={hasQueryError}
-              error={error}
-              refetch={refetch}
             />
-          </div>
-        ) : (
-          /* 专注视图 */
-          <div className="flex-1 min-w-0">
-            <NotebookEditor
-              notebookId={selectedNotebookId}
-              onNotebookDeleted={handleNotebookDeleted}
-              onNotebookArchived={handleNotebookArchived}
-              isFocusMode={false}
-            />
-          </div>
-        )}
+          </ProjectTreeSidebar>
 
-        {/* 右侧 AI 协作侧边栏 (仿 Notion,可折叠) */}
-        <AIAssistantSidebar
-          isVisible={sidebarState.aiAssistant === 'visible'}
-          onClose={toggleAIAssistant}
-        >
-          {selectedNotebookId && notebook ? (
-            <AIAssistant
-              notebookId={selectedNotebookId}
-              aiMetadata={notebook.ai_metadata}
-              aiSummary={notebook.ai_summary}
-              aiKeywords={notebook.ai_keywords}
-              aiQualityScore={notebook.ai_quality_score}
-              lastAnalysisAt={notebook.last_ai_analysis_at}
-            />
+          {/* 画廊视图 */}
+          {viewMode === 'browse' ? (
+            <div className="flex-1 min-w-0">
+              <GalleryView
+                selectedProjectOrGroupId={selectedProjectId}
+                projects={projects}
+                onSelectNotebook={handleNotebookSelect}
+                onCreateNotebook={handleCreateNotebook}
+                notebooks={notebooks}
+                isLoading={isLoadingNotebooks}
+                isError={hasQueryError}
+                error={error}
+                refetch={refetch}
+              />
+            </div>
           ) : (
-            <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
-              <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
+            /* 专注视图 */
+            <div className="flex-1 min-w-0">
+              <NotebookEditor
+                notebookId={selectedNotebookId}
+                onNotebookDeleted={handleNotebookDeleted}
+                onNotebookArchived={handleNotebookArchived}
+                isFocusMode={false}
+              />
             </div>
           )}
-        </AIAssistantSidebar>
-      </div>
+
+          {/* 右侧 AI 协作侧边栏 (仿 Notion,可折叠) */}
+          <AIAssistantSidebar
+            isVisible={sidebarState.aiAssistant === 'visible'}
+            onClose={toggleAIAssistant}
+          >
+            {selectedNotebookId && notebook ? (
+              <AIAssistant
+                notebookId={selectedNotebookId}
+                aiMetadata={notebook.ai_metadata}
+                aiSummary={notebook.ai_summary}
+                aiKeywords={notebook.ai_keywords}
+                aiQualityScore={notebook.ai_quality_score}
+                lastAnalysisAt={notebook.last_ai_analysis_at}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
+                <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
+              </div>
+            )}
+          </AIAssistantSidebar>
+        </div>
+
+        <DragOverlay>
+          {activeNotebook ? <NotebookDragOverlay notebook={activeNotebook} /> : null}
+        </DragOverlay>
+      </DndContext>
     </div>
   );
 }
@@ -299,5 +426,29 @@ export default function NotebooksPage() {
         <NotebooksPageWrapper />
       </Suspense>
     </ErrorBoundary>
+  );
+}
+
+function NotebookDragOverlay({ notebook }: { notebook: NotebookWithRelations }) {
+  const preview = useMemo(() => {
+    const content = notebook.content || '';
+    const plain = content
+      .replace(/#{1,6}\s/g, '')
+      .replace(/\*\*/g, '')
+      .replace(/\*/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/`/g, '');
+    if (!plain) return '暂无内容';
+    return plain.length > 120 ? `${plain.slice(0, 120)}...` : plain;
+  }, [notebook.content]);
+
+  return (
+    <div className="w-72 rounded-xl border border-border bg-card p-4 shadow-2xl">
+      <p className="text-xs text-muted-foreground mb-1">拖动到左侧的项目或项目组</p>
+      <h3 className="font-semibold text-base line-clamp-2">
+        {notebook.title || '未命名笔记'}
+      </h3>
+      <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{preview}</p>
+    </div>
   );
 }

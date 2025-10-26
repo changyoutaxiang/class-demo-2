@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useDroppable } from '@dnd-kit/core';
 import { ChevronRight, ChevronDown, Star, Folder, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 // import { useNotebooks } from '@/hooks/useNotebooks'; // 🚀 性能优化: 移除，改用 props
@@ -8,6 +9,12 @@ import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookFilters } from '@/hooks/notebook/useNotebookFilters';
 import { usePrefetchNotebooks } from '@/hooks/notebook/usePrefetchNotebooks';
 import type { NotebookWithRelations } from '@/types/notebook';
+
+export type NotebookDropTarget =
+  | { kind: 'project'; projectId: string; projectGroupId?: string | null }
+  | { kind: 'group'; groupId: string }
+  | { kind: 'independent' }
+  | { kind: 'trash' };
 
 // 🚀 性能优化: 防抖工具函数（带清理机制，防止内存泄漏）
 function debounce<T extends (...args: any[]) => void>(
@@ -73,6 +80,11 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
   prefetchList,
   renderChildren,
 }) => {
+  const { isOver, setNodeRef } = useDroppable({
+    id: node.id,
+    disabled: !node.dropTarget,
+    data: node.dropTarget,
+  });
   // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
   // 注意：必须在所有条件返回之前调用 Hooks（React Hooks 规则）
   const debouncedPrefetch = useMemo(
@@ -110,12 +122,14 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
     return (
       <div key={node.id}>
         <button
+          ref={setNodeRef}
           onClick={() => onSelect(node.id, node.type)}
           className={cn(
             'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
             'hover:bg-accent',
             isSelected && 'bg-accent text-accent-foreground',
-            !isSelected && 'text-gray-300'
+            !isSelected && 'text-gray-300',
+            isOver && 'bg-primary/10 text-primary'
           )}
           title={node.name}
         >
@@ -129,6 +143,7 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
   return (
     <div key={node.id}>
       <button
+        ref={setNodeRef}
         onClick={() => {
           if (hasChildren) {
             toggleNode(node.id);
@@ -140,7 +155,8 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
           'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
           'hover:bg-accent',
           isSelected && 'bg-accent text-accent-foreground',
-          !isSelected && 'text-gray-300'
+          !isSelected && 'text-gray-300',
+          isOver && 'bg-primary/10 text-primary'
         )}
         style={{ paddingLeft: `${level * 12 + 12}px` }}
       >
@@ -175,6 +191,7 @@ interface TreeNode {
   children?: TreeNode[];
   isFavorite?: boolean;
   icon?: string;
+  dropTarget?: NotebookDropTarget;
 }
 
 interface ProjectTreeProps {
@@ -241,6 +258,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
       icon: group.icon,
       // 🟡 使用统一的 getGroupNotebookCount（包含孤儿笔记）
       count: getGroupNotebookCount(group.id),
+      dropTarget: { kind: 'group', groupId: group.id },
       children: (groupedProjects.get(group.id) || []).map(project => ({
         id: project.id,
         name: project.name,
@@ -248,6 +266,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
         icon: project.icon,
         // 🟡 使用统一的 getProjectNotebookCount
         count: getProjectNotebookCount(project.id),
+        dropTarget: { kind: 'project', projectId: project.id, projectGroupId: project.project_group_id || null },
       })),
     }));
 
@@ -258,6 +277,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
       type: 'project' as const,
       icon: project.icon,
       count: getProjectNotebookCount(project.id),
+      dropTarget: { kind: 'project', projectId: project.id, projectGroupId: project.project_group_id || null },
     }));
 
     return [...projectGroupNodes, ...ungroupedNodes];
@@ -284,12 +304,14 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
       name: '独立记事',
       type: 'folder',
       count: independentCount,
+      dropTarget: { kind: 'independent' },
     },
     {
       id: 'trash',
       name: '最近删除',
       type: 'trash',
       count: archivedCount,
+      dropTarget: { kind: 'trash' },
     },
   ];
 
