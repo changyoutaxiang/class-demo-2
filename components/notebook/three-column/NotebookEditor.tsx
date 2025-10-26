@@ -50,13 +50,12 @@ interface NotebookEditorProps {
 }
 
 export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived, isFocusMode = false }: NotebookEditorProps) {
-  // 🚀 性能优化: 编辑器需要完整的notebook数据（包含content），使用独立的hook加载
-  const { data: notebooks = [] } = useNotebooks();
+  // 🚀 修复崩溃: 编辑器必须使用完整的notebook数据（包含content）
   const { data: fullNotebook, isLoading: isLoadingFullNotebook } = useNotebook(notebookId);
   const { updateMutation, deleteMutation } = useNotebookMutations();
 
-  // 保留 Zustand 中的 UI 状态（currentNotebook 用于跨组件状态同步）
-  const { currentNotebook: storeCurrentNotebook, setCurrentNotebook } = useNotebookStore();
+  // 保留 Zustand 中的 UI 状态（用于跨组件状态同步）
+  const { setCurrentNotebook } = useNotebookStore();
 
   // 自动保存状态管理
   const {
@@ -86,20 +85,17 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const latestContentRef = useRef('');
   const lastSyncedTitleRef = useRef('');
 
-  // 🚀 性能优化: 优先使用完整的notebook数据（包含content）
-  // 优先级: fullNotebook（完整数据） > storeCurrentNotebook > notebooks列表
+  // 🚀 修复崩溃: 编辑器必须使用完整的notebook数据（包含content）
+  // 🔴 关键修复: 不使用列表数据，避免content字段缺失导致编辑器崩溃
   const currentNotebook = useMemo(() => {
-    // 优先使用独立加载的完整notebook（包含content）
+    // 只使用完整的fullNotebook（包含content），避免使用列表数据
+    // 列表数据没有content会导致编辑器初始化为空，然后突然填充内容导致卡死
     if (fullNotebook && fullNotebook.id === notebookId) {
       return fullNotebook;
     }
-    // 其次使用store中的notebook
-    if (storeCurrentNotebook && storeCurrentNotebook.id === notebookId) {
-      return storeCurrentNotebook;
-    }
-    // 最后从列表中查找（但列表数据不含content，仅用于显示基本信息）
-    return notebooks.find((nb) => nb.id === notebookId) || null;
-  }, [fullNotebook, storeCurrentNotebook, notebookId, notebooks]);
+    // 如果fullNotebook还在加载，返回null（显示loading状态）
+    return null;
+  }, [fullNotebook, notebookId]);
 
   // 组件卸载时标记
   useEffect(() => {
