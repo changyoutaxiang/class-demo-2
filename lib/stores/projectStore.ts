@@ -71,6 +71,10 @@ export const useProjectStore = create<ProjectState>()(
           now - state.lastProjectsFetchTime < CACHE_TIMEOUT;
 
         if (isCacheValid) {
+          // 🔧 修复P0 bug: 确保isLoading状态正确（避免缓存命中时仍显示loading）
+          if (state.isLoading) {
+            set({ isLoading: false });
+          }
           if (process.env.NODE_ENV === 'development') {
             const cacheAge = Math.floor((now - state.lastProjectsFetchTime!) / 1000);
             console.log(`[ProjectStore] Using cached projects (age: ${cacheAge}s)`);
@@ -109,6 +113,10 @@ export const useProjectStore = create<ProjectState>()(
           now - state.lastProjectGroupsFetchTime < CACHE_TIMEOUT;
 
         if (isCacheValid) {
+          // 🔧 修复P0 bug: 确保isLoading状态正确（避免缓存命中时仍显示loading）
+          if (state.isLoading) {
+            set({ isLoading: false });
+          }
           if (process.env.NODE_ENV === 'development') {
             const cacheAge = Math.floor((now - state.lastProjectGroupsFetchTime!) / 1000);
             console.log(`[ProjectStore] Using cached project groups (age: ${cacheAge}s)`);
@@ -150,6 +158,10 @@ export const useProjectStore = create<ProjectState>()(
           now - state.lastProjectGroupsFetchTime < CACHE_TIMEOUT;
 
         if (isCacheValid) {
+          // 🔧 修复P0 bug: 确保isLoading状态正确（避免缓存命中时仍显示loading）
+          if (state.isLoading) {
+            set({ isLoading: false });
+          }
           if (process.env.NODE_ENV === 'development') {
             const projectsCacheAge = Math.floor((now - state.lastProjectsFetchTime!) / 1000);
             const groupsCacheAge = Math.floor((now - state.lastProjectGroupsFetchTime!) / 1000);

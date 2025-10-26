@@ -360,15 +360,15 @@ export function GalleryView({
       return;
     }
 
-    // 🔧 修复P0问题：检查项目数据是否已加载（避免竞态条件）
-    if (targetProjectId && projects.length === 0) {
-      toast.warning('项目数据加载中，请稍后重试');
-      return;
-    }
-
     // 🔧 添加归档状态检查
     if (notebook.is_archived) {
       toast.warning('已归档的笔记无法移动');
+      return;
+    }
+
+    // 🔧 修复P0问题：检查项目数据加载状态（避免竞态条件）
+    if (targetProjectId && isLoadingProjects) {
+      toast.warning('项目数据加载中，请稍后重试');
       return;
     }
 
@@ -376,9 +376,12 @@ export function GalleryView({
     const targetProject = targetProjectId ? projects.find(p => p.id === targetProjectId) : null;
     const categoryId = targetProject?.project_group_id || null;
 
-    // 🔧 验证目标项目是否存在
+    // 🔧 验证目标项目是否存在（区分"加载中"和"真的无项目"）
     if (targetProjectId && !targetProject) {
-      toast.error('目标项目不存在，请刷新页面后重试');
+      const message = projects.length === 0
+        ? '没有可用的项目，请先创建项目'
+        : '目标项目不存在，请刷新页面后重试';
+      toast.error(message);
       return;
     }
 
@@ -401,7 +404,7 @@ export function GalleryView({
         }
       }
     );
-  }, [notebooks, projects, updateMutation]);
+  }, [notebooks, projects, isLoadingProjects, updateMutation]);
 
   // 🟡 优化：提取位置计算逻辑
   const getCardPosition = useCallback((index: number) => {
