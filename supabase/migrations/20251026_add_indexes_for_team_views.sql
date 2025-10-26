@@ -48,13 +48,14 @@ ON tasks(created_by);
 -- Step 3: Indexes for time_entries table
 -- ========================================
 
--- Index for filtering time entries by user (used in member workload calculations)
-CREATE INDEX IF NOT EXISTS idx_time_entries_user_id
-ON time_entries(user_id);
+-- Index for filtering time entries by task (used in member workload calculations)
+-- Note: time_entries doesn't have user_id, it relates to users through task_id -> tasks.assigned_to
+CREATE INDEX IF NOT EXISTS idx_time_entries_task_id
+ON time_entries(task_id);
 
--- Composite index for time entries by user and date range
-CREATE INDEX IF NOT EXISTS idx_time_entries_user_date
-ON time_entries(user_id, created_at);
+-- Composite index for time entries by task and date range
+CREATE INDEX IF NOT EXISTS idx_time_entries_task_date
+ON time_entries(task_id, created_at);
 
 -- ========================================
 -- Step 4: Indexes for project_members table
@@ -122,8 +123,8 @@ COMMENT ON INDEX idx_users_status IS
 COMMENT ON INDEX idx_tasks_assigned_to_status IS
 'Optimizes member detail page task list queries with status filtering';
 
-COMMENT ON INDEX idx_time_entries_user_date IS
-'Optimizes workload calculations with date range filtering';
+COMMENT ON INDEX idx_time_entries_task_date IS
+'Optimizes workload calculations with date range filtering (via task_id)';
 
 COMMENT ON INDEX idx_project_members_user_role IS
 'Optimizes member project list with role information';
