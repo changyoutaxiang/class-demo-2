@@ -64,10 +64,14 @@ interface TreeNodeItemProps {
   prefetchByProject: (projectId: string, options?: PrefetchOptions) => void;
   prefetchList: (filters: any, options?: PrefetchOptions) => void;
   renderChildren?: () => React.ReactNode;
-  enableDroppable: boolean;
 }
 
-const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
+interface TreeNodeItemBaseProps extends TreeNodeItemProps {
+  dropRef?: (element: HTMLButtonElement | null) => void;
+  isOver?: boolean;
+}
+
+const TreeNodeItemBase: React.FC<TreeNodeItemBaseProps> = ({
   node,
   level,
   isCollapsed,
@@ -80,13 +84,9 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
   prefetchByProject,
   prefetchList,
   renderChildren,
-  enableDroppable,
+  dropRef,
+  isOver = false,
 }) => {
-  const { isOver, setNodeRef } = useDroppable({
-    id: node.id,
-    disabled: !enableDroppable || !node.dropTarget,
-    data: node.dropTarget,
-  });
   // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
   // 注意：必须在所有条件返回之前调用 Hooks（React Hooks 规则）
   const debouncedPrefetch = useMemo(
@@ -124,7 +124,7 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
     return (
       <div key={node.id}>
         <button
-          ref={setNodeRef}
+          ref={dropRef}
           onClick={() => onSelect(node.id, node.type)}
           className={cn(
             'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
@@ -145,7 +145,7 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
   return (
     <div key={node.id}>
       <button
-        ref={setNodeRef}
+        ref={dropRef}
         onClick={() => {
           if (hasChildren) {
             toggleNode(node.id);
@@ -184,6 +184,20 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
     </div>
   );
 };
+
+const TreeNodeItemDroppable: React.FC<TreeNodeItemProps> = (props) => {
+  const { node } = props;
+  const { isOver, setNodeRef } = useDroppable({
+    id: node.id,
+    disabled: !node.dropTarget,
+    data: node.dropTarget,
+  });
+  return <TreeNodeItemBase {...props} dropRef={setNodeRef} isOver={isOver} />;
+};
+
+const TreeNodeItemStatic: React.FC<TreeNodeItemProps> = (props) => (
+  <TreeNodeItemBase {...props} dropRef={undefined} isOver={false} />
+);
 
 interface TreeNode {
   id: string;
@@ -357,13 +371,15 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
     }
   };
 
+  const TreeNodeComponent = enableDroppable ? TreeNodeItemDroppable : TreeNodeItemStatic;
+
   const renderNode = (node: TreeNode, level: number = 0) => {
     const isExpanded = expandedNodes.has(node.id);
     const isSelected = selectedId === node.id;
     const hasChildren = !!(node.children && node.children.length > 0);
 
     return (
-      <TreeNodeItem
+      <TreeNodeComponent
         key={node.id}
         node={node}
         level={level}
@@ -376,7 +392,6 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
         getIcon={getIcon}
         prefetchByProject={prefetchByProject}
         prefetchList={prefetchList}
-        enableDroppable={enableDroppable}
         renderChildren={
           hasChildren && isExpanded
             ? () => (
