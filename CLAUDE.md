@@ -24,7 +24,6 @@ project-manager/
 │   │   ├── projects/      # Project management
 │   │   ├── kanban/        # Kanban board
 │   │   ├── notebooks/     # Knowledge base
-│   │   ├── ai/           # AI assistant chat
 │   │   ├── budgets/      # Budget tracking
 │   │   ├── files/        # File management
 │   │   ├── templates/    # Project templates
@@ -155,6 +154,30 @@ npm run create-test-user
 - A/B testing support (version tracking, rollback)
 - Usage analytics (token consumption, cost tracking)
 - Test/production isolation
+
+**Global AI Assistant** (`components/ai/global-ai-assistant.tsx`):
+- **悬浮球组件** (`unified-ai-bubble.tsx`):
+  - 可拖拽的圆形按钮（56x56px，渐变背景）
+  - 单击：显示/隐藏快捷菜单（5个快捷操作）
+  - 长按1秒：触发AI对话模式（带进度环反馈）
+  - 拖拽：自由移动位置（持久化到 localStorage）
+  - 性能优化：使用 requestAnimationFrame 实现流畅动画
+
+- **统一侧边栏** (`unified-ai-sidebar.tsx`):
+  - 宽度：40vw（最小 400px，最大 600px）
+  - 毛玻璃效果：`bg-slate-900/95 backdrop-blur-xl`
+  - 两种模式：快速创建（待实现）、AI对话（已集成）
+  - 快捷键：ESC关闭、Ctrl/Cmd+1/2切换模式
+
+- **状态管理** (`lib/stores/ai-assistant-store.ts`):
+  - Zustand + persist middleware
+  - 管理悬浮球状态、侧边栏模式、用户偏好
+  - 只持久化：悬浮球位置、默认模式
+
+- **导航栏集成**:
+  - 移除 `/ai/assistant` 页面（已删除）
+  - "AI助手"导航项触发悬浮球（onClick 调用 store）
+  - 响应式：桌面端显示，移动端隐藏
 
 ### 3. Data Model Core Entities
 

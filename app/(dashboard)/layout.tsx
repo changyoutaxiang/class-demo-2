@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { ClientProviders } from "./client-providers";
+import { GlobalAIAssistant } from "@/components/ai/global-ai-assistant";
 import { ReactNode } from "react";
 
 /**
@@ -64,6 +65,9 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
             {children}
           </div>
         </main>
+
+        {/* 全局 AI 助手悬浮球 */}
+        <GlobalAIAssistant />
       </div>
     </ClientProviders>
   );
