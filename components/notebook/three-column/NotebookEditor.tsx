@@ -8,7 +8,7 @@ import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTipt
 import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';
 import { TagsManager } from '@/components/notebook/TagsManager';
 import { PolishDialog } from '@/components/notebook/PolishDialog';
-import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks';
+import { useNotebooks, useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { useNotebookStore } from '@/store/notebookStore';
 import { cn } from '@/lib/utils';
 import type { Editor } from '@tiptap/react';
@@ -50,8 +50,9 @@ interface NotebookEditorProps {
 }
 
 export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchived, isFocusMode = false }: NotebookEditorProps) {
-  // 使用 TanStack Query 替代 Zustand fetch 逻辑
+  // 🚀 性能优化: 编辑器需要完整的notebook数据（包含content），使用独立的hook加载
   const { data: notebooks = [] } = useNotebooks();
+  const { data: fullNotebook, isLoading: isLoadingFullNotebook } = useNotebook(notebookId);
   const { updateMutation, deleteMutation } = useNotebookMutations();
 
   // 保留 Zustand 中的 UI 状态（currentNotebook 用于跨组件状态同步）
@@ -85,12 +86,20 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const latestContentRef = useRef('');
   const lastSyncedTitleRef = useRef('');
 
-  // 当前笔记
+  // 🚀 性能优化: 优先使用完整的notebook数据（包含content）
+  // 优先级: fullNotebook（完整数据） > storeCurrentNotebook > notebooks列表
   const currentNotebook = useMemo(() => {
-    return (storeCurrentNotebook && storeCurrentNotebook.id === notebookId)
-      ? storeCurrentNotebook
-      : notebooks.find((nb) => nb.id === notebookId) || null;
-  }, [storeCurrentNotebook, notebookId, notebooks]);
+    // 优先使用独立加载的完整notebook（包含content）
+    if (fullNotebook && fullNotebook.id === notebookId) {
+      return fullNotebook;
+    }
+    // 其次使用store中的notebook
+    if (storeCurrentNotebook && storeCurrentNotebook.id === notebookId) {
+      return storeCurrentNotebook;
+    }
+    // 最后从列表中查找（但列表数据不含content，仅用于显示基本信息）
+    return notebooks.find((nb) => nb.id === notebookId) || null;
+  }, [fullNotebook, storeCurrentNotebook, notebookId, notebooks]);
 
   // 组件卸载时标记
   useEffect(() => {
@@ -775,6 +784,18 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       }
     });
   };
+
+  // 🚀 加载状态 - 正在加载完整的notebook数据
+  if (notebookId && isLoadingFullNotebook) {
+    return (
+      <div className="h-full flex items-center justify-center bg-background">
+        <div className="text-center text-muted-foreground">
+          <div className="w-8 h-8 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm">加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   // 空状态 - 未选中任何笔记
   if (!notebookId || !currentNotebook) {
