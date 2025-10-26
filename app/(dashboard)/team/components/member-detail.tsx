@@ -11,7 +11,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTeamStore } from '@/lib/stores/team-store'
@@ -46,19 +45,13 @@ export default function MemberDetail() {
       {/* Member info card */}
       <Card>
         <CardContent className="p-6">
-          <div className="flex items-start gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={member.avatar || undefined} alt={member.name} />
-              <AvatarFallback className="text-2xl">{member.name[0]}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold">{member.name}</h2>
-              <p className="text-muted-foreground">{member.email}</p>
-              <div className="flex items-center gap-2 mt-2">
-                <Badge>{member.department || '未分配部门'}</Badge>
-                <Badge variant="outline">{member.position || '未分配岗位'}</Badge>
-                <Badge variant="secondary">{member.role}</Badge>
-              </div>
+          <div>
+            <h2 className="text-2xl font-bold">{member.name}</h2>
+            <p className="text-muted-foreground mt-1">{member.email}</p>
+            <div className="flex items-center gap-2 mt-3">
+              <Badge>{member.department || '未分配部门'}</Badge>
+              <Badge variant="outline">{member.position || '未分配岗位'}</Badge>
+              <Badge variant="secondary">{member.role}</Badge>
             </div>
           </div>
         </CardContent>

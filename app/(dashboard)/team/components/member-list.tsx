@@ -11,7 +11,6 @@ import { useState } from 'react'
 import { Search, Users } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { useTeamStore } from '@/lib/stores/team-store'
 import { useTeamMembers } from '@/hooks/team/useTeamMembers'
@@ -65,12 +64,7 @@ export default function MemberList() {
               }`}
               onClick={() => setSelectedMember(member.id)}
             >
-              <div className="flex items-center gap-3">
-                <Avatar className="h-10 w-10">
-                  <AvatarImage src={member.avatar || undefined} alt={member.name} />
-                  <AvatarFallback>{member.name[0]}</AvatarFallback>
-                </Avatar>
-
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{member.name}</p>
                   <p className="text-sm text-muted-foreground truncate">
