@@ -53,8 +53,19 @@ export async function GET(
       .order('joined_at', { ascending: false })
 
     if (membersError) {
-      console.error('[GET /api/team/[userId]/projects] Query error:', membersError)
-      return NextResponse.json({ error: membersError.message }, { status: 400 })
+      console.error('[GET /api/team/[userId]/projects] Query error:', {
+        userId,
+        error: membersError,
+        message: membersError.message,
+        details: membersError.details,
+        hint: membersError.hint,
+        code: membersError.code,
+      })
+      return NextResponse.json({
+        error: membersError.message,
+        details: membersError.details,
+        hint: membersError.hint,
+      }, { status: 400 })
     }
 
     // 4. Transform data to include role information

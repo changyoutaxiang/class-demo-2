@@ -73,8 +73,20 @@ export async function GET(
     const { data: tasks, error: tasksError } = await query
 
     if (tasksError) {
-      console.error('[GET /api/team/[userId]/tasks] Query error:', tasksError)
-      return NextResponse.json({ error: tasksError.message }, { status: 400 })
+      console.error('[GET /api/team/[userId]/tasks] Query error:', {
+        userId,
+        statusFilter,
+        error: tasksError,
+        message: tasksError.message,
+        details: tasksError.details,
+        hint: tasksError.hint,
+        code: tasksError.code,
+      })
+      return NextResponse.json({
+        error: tasksError.message,
+        details: tasksError.details,
+        hint: tasksError.hint,
+      }, { status: 400 })
     }
 
     // 6. Group tasks by status for easy filtering
