@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useCallback, type CSSProperties } from 'react';
-import { useDraggable } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
+// 🔴 临时禁用拖拽导入
+// import { useDraggable } from '@dnd-kit/core';
+// import { CSS } from '@dnd-kit/utilities';
 // import { useNotebooks, useNotebookMutations } from '@/hooks/useNotebooks'; // 🚀 性能优化: useNotebooks 移除，改用 props
 import { useNotebookMutations } from '@/hooks/useNotebooks';
 import type { NotebookWithRelations } from '@/types/notebook';
@@ -517,16 +518,17 @@ function NotebookCard({
   onToggleFavorite,
   onDeleteNotebook,
 }: NotebookCardProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: notebook.id,
-    data: { notebookId: notebook.id },
-  });
+  // 🔴 临时禁用拖拽：拖拽事件监听器与点击事件冲突导致崩溃
+  // const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  //   id: notebook.id,
+  //   data: { notebookId: notebook.id },
+  // });
 
-  const translate = transform ? CSS.Translate.toString(transform) : undefined;
+  // const translate = transform ? CSS.Translate.toString(transform) : undefined;
   const style: CSSProperties = {
     ...position,
-    transform: translate,
-    zIndex: isDragging ? 20 : undefined,
+    // transform: translate,
+    // zIndex: isDragging ? 20 : undefined,
   };
 
   const normalizedTags = Array.isArray(notebook.tags)
@@ -537,16 +539,16 @@ function NotebookCard({
 
   return (
     <div
-      ref={setNodeRef}
+      // ref={setNodeRef}
       style={style}
-      {...listeners}
-      {...attributes}
+      // {...listeners}
+      // {...attributes}
       onClick={() => onSelectNotebook(notebook.id)}
       className={cn(
-        'group absolute bg-card border border-border rounded-lg p-5 cursor-grab transition-all duration-200',
+        'group absolute bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
         'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1',
         'will-change-transform',
-        isDragging && 'ring-2 ring-primary/60 shadow-xl cursor-grabbing'
+        // isDragging && 'ring-2 ring-primary/60 shadow-xl cursor-grabbing'
       )}
     >
       <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
