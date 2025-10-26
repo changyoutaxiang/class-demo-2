@@ -20,6 +20,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/lazy-alert-dialog';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Search,
   Plus,
   Star,
@@ -28,6 +38,8 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
+  MoreVertical,
+  FolderInput,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -338,6 +350,36 @@ export function GalleryView({
     );
   }, [notebooks, updateMutation]);
 
+  // 🆕 处理移动到项目（替代拖拽）
+  const handleMoveToProject = useCallback((notebookId: string, targetProjectId: string | null) => {
+    const notebook = notebooks.find(n => n.id === notebookId);
+    if (!notebook) return;
+
+    // 查找目标项目的项目组ID
+    const targetProject = targetProjectId ? projects.find(p => p.id === targetProjectId) : null;
+    const categoryId = targetProject?.project_group_id || null;
+
+    updateMutation.mutate(
+      {
+        id: notebookId,
+        data: {
+          project_id: targetProjectId,
+          category: categoryId,
+        }
+      },
+      {
+        onSuccess: () => {
+          const projectName = targetProject?.name || '独立笔记';
+          toast.success(`已移动到「${projectName}」`);
+        },
+        onError: (error) => {
+          console.error('移动失败:', error);
+          toast.error('移动失败，请重试');
+        }
+      }
+    );
+  }, [notebooks, projects, updateMutation]);
+
   // 🟡 优化：提取位置计算逻辑
   const getCardPosition = useCallback((index: number) => {
     const rowIndex = Math.floor(index / cardsPerRow);
@@ -450,9 +492,11 @@ export function GalleryView({
                     notebook={notebook}
                     position={getCardPosition(actualIndex)}
                     preview={notebookPreviews.get(notebook.id) || '暂无内容'}
+                    projects={projects}
                     onSelectNotebook={onSelectNotebook}
                     onToggleFavorite={handleToggleFavorite}
                     onDeleteNotebook={handleDeleteClick}
+                    onMoveToProject={handleMoveToProject}
                   />
                 );
               })}
@@ -505,18 +549,22 @@ interface NotebookCardProps {
   notebook: NotebookWithRelations;
   position: CSSProperties;
   preview: string;
+  projects: Project[];
   onSelectNotebook: (id: string) => void;
   onToggleFavorite: (event: React.MouseEvent, id: string) => void;
   onDeleteNotebook: (event: React.MouseEvent, id: string) => void;
+  onMoveToProject: (notebookId: string, projectId: string | null) => void;
 }
 
 function NotebookCard({
   notebook,
   position,
   preview,
+  projects,
   onSelectNotebook,
   onToggleFavorite,
   onDeleteNotebook,
+  onMoveToProject,
 }: NotebookCardProps) {
   // 🔴 临时禁用拖拽：拖拽事件监听器与点击事件冲突导致崩溃
   // const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -569,15 +617,80 @@ function NotebookCard({
           />
         </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-          onClick={(e) => onDeleteNotebook(e, notebook.id)}
-          title="删除笔记"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        {/* 🆕 更多菜单按钮（替代拖拽） */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-background/80"
+              onClick={(e) => e.stopPropagation()}
+              title="更多操作"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {/* 移动到项目子菜单 */}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <FolderInput className="mr-2 h-4 w-4" />
+                移动到项目
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-[300px] overflow-y-auto">
+                {/* 独立笔记选项 */}
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMoveToProject(notebook.id, null);
+                  }}
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  独立笔记
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {/* 项目列表 */}
+                {projects.length === 0 ? (
+                  <DropdownMenuItem disabled>
+                    暂无项目
+                  </DropdownMenuItem>
+                ) : (
+                  projects.map((project) => (
+                    <DropdownMenuItem
+                      key={project.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMoveToProject(notebook.id, project.id);
+                      }}
+                      className={cn(
+                        notebook.project_id === project.id && 'bg-accent'
+                      )}
+                    >
+                      {project.name}
+                      {notebook.project_id === project.id && (
+                        <span className="ml-auto text-xs text-muted-foreground">当前</span>
+                      )}
+                    </DropdownMenuItem>
+                  ))
+                )}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+
+            <DropdownMenuSeparator />
+
+            {/* 删除按钮 */}
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteNotebook(e, notebook.id);
+              }}
+              className="text-red-600 focus:text-red-600"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              删除笔记
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <h3 className="font-semibold text-lg mb-3 line-clamp-2 group-hover:text-primary transition-colors pr-20">

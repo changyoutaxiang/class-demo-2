@@ -42,9 +42,9 @@ import { useNotebooks, useNotebook, useNotebookMutations } from '@/hooks/useNote
 import { useNotebookLayoutStore } from '@/lib/stores/notebookLayoutStore';
 import { useProjectStore } from '@/lib/stores/projectStore';
 import { useNotebookKeyboardShortcuts } from '@/hooks/useNotebookKeyboardShortcuts';
-import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent, type DragCancelEvent } from '@dnd-kit/core';
-import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
-import { toast } from 'sonner';
+// 🔴 完全移除拖拽功能，改用菜单方案
+// import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent, type DragCancelEvent } from '@dnd-kit/core';
+import type { NotebookWithRelations } from '@/types/notebook';
 // import { cn } from '@/lib/utils'; // Unused
 
 // 三栏布局内容组件
@@ -97,15 +97,9 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     projectId || null
   );
   const [selectedNotebookId, setSelectedNotebookId] = useState<string | null>(null);
-  const [activeNotebookId, setActiveNotebookId] = useState<string | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
+  // 🔴 移除拖拽相关状态
+  // const [activeNotebookId, setActiveNotebookId] = useState<string | null>(null);
+  // const sensors = useSensors(...);
 
   // 工具函数：判断是否为真实项目 ID
   const isRealProjectId = (id: string | null): boolean => {
@@ -226,183 +220,69 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 获取当前笔记（从 TanStack Query 数据）
   const notebook = notebooks.find(nb => nb.id === selectedNotebookId) || currentNotebook;
 
-  const activeNotebook = useMemo(() => {
-    if (!activeNotebookId) return null;
-    return notebooks.find(nb => nb.id === activeNotebookId) || null;
-  }, [activeNotebookId, notebooks]);
-
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    if (viewMode !== 'browse') return;
-    setActiveNotebookId(event.active.id as string);
-  }, [viewMode]);
-
-  const handleDragCancel = useCallback((_event: DragCancelEvent) => {
-    if (viewMode !== 'browse') return;
-    setActiveNotebookId(null);
-  }, [viewMode]);
-
-  // setViewMode 来源于 Zustand store，引用稳定，忽略 lint 的重复依赖提示
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
-    if (viewMode !== 'browse') return;
-
-    const { active, over } = event;
-    setActiveNotebookId(null);
-
-    if (!over) return;
-    const dropTarget = over.data?.current as NotebookDropTarget | undefined;
-    if (!dropTarget) return;
-
-    const draggedNotebookId = active.id as string;
-    const draggedNotebook = notebooks.find(nb => nb.id === draggedNotebookId);
-    if (!draggedNotebook) return;
-
-    const updates: UpdateNotebookInput = {};
-    let hasChanges = false;
-
-    switch (dropTarget.kind) {
-      case 'project': {
-        const nextCategory = dropTarget.projectGroupId ?? null;
-        if (
-          draggedNotebook.project_id !== dropTarget.projectId ||
-          (draggedNotebook.category ?? null) !== nextCategory
-        ) {
-          updates.project_id = dropTarget.projectId;
-          updates.category = nextCategory;
-          hasChanges = true;
-        }
-        setSelectedProjectId(dropTarget.projectId);
-        break;
-      }
-      case 'group': {
-        if (draggedNotebook.project_id !== null || (draggedNotebook.category ?? null) !== dropTarget.groupId) {
-          updates.project_id = null;
-          updates.category = dropTarget.groupId;
-          hasChanges = true;
-        }
-        setSelectedProjectId(`group-${dropTarget.groupId}`);
-        break;
-      }
-      case 'independent': {
-        if (draggedNotebook.project_id !== null || draggedNotebook.category) {
-          updates.project_id = null;
-          updates.category = null;
-          hasChanges = true;
-        }
-        setSelectedProjectId('independent');
-        break;
-      }
-      case 'trash': {
-        if (!draggedNotebook.is_archived) {
-          updates.is_archived = true;
-          hasChanges = true;
-        }
-        setSelectedProjectId('trash');
-        break;
-      }
-      default:
-        return;
-    }
-
-    if (!hasChanges) return;
-
-    updateMutation.mutate(
-      {
-        id: draggedNotebookId,
-        data: updates,
-      },
-      {
-        onSuccess: () => {
-          toast.success('笔记已更新');
-          if (dropTarget.kind === 'trash' && selectedNotebookId === draggedNotebookId) {
-            setSelectedNotebookId(null);
-          }
-        },
-        onError: () => {
-          toast.error('移动笔记失败，请重试');
-        },
-      }
-    );
-  }, [
-    notebooks,
-    updateMutation,
-    selectedNotebookId,
-    viewMode,
-    setSelectedProjectId,
-    setSelectedNotebookId,
-  ]);
+  // 🔴 完全移除拖拽相关代码（activeNotebook, handleDragStart, handleDragEnd等）
+  // 改用菜单方案：在NotebookCard上添加"移动到项目"按钮
 
   return (
     <div className="h-[calc(100vh-4rem)] flex relative">
-      <DndContext
-        sensors={sensors}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div className="flex-1 flex min-h-0">
-          <ProjectTreeSidebar state={sidebarState.projectTree}>
-            <ProjectTree
-              selectedId={selectedProjectId}
-              onSelect={handleProjectSelect}
-              isCollapsed={sidebarState.projectTree === 'collapsed'}
-              enableDroppable={viewMode === 'browse'}
-              notebooks={notebooks}
-            />
-          </ProjectTreeSidebar>
+      {/* 🔴 移除DndContext包装，改用菜单方案 */}
+      <div className="flex-1 flex min-h-0">
+        <ProjectTreeSidebar state={sidebarState.projectTree}>
+          <ProjectTree
+            selectedId={selectedProjectId}
+            onSelect={handleProjectSelect}
+            isCollapsed={sidebarState.projectTree === 'collapsed'}
+            enableDroppable={false}
+            notebooks={notebooks}
+          />
+        </ProjectTreeSidebar>
 
-          {viewMode === 'browse' ? (
-            <div className="flex-1 min-w-0">
-              <GalleryView
-                selectedProjectOrGroupId={selectedProjectId}
-                projects={projects}
-                onSelectNotebook={handleNotebookSelect}
-                onCreateNotebook={handleCreateNotebook}
-                notebooks={notebooks}
-                isLoading={isLoadingNotebooks}
-                isError={hasQueryError}
-                error={error}
-                refetch={refetch}
-              />
-            </div>
+        {viewMode === 'browse' ? (
+          <div className="flex-1 min-w-0">
+            <GalleryView
+              selectedProjectOrGroupId={selectedProjectId}
+              projects={projects}
+              onSelectNotebook={handleNotebookSelect}
+              onCreateNotebook={handleCreateNotebook}
+              notebooks={notebooks}
+              isLoading={isLoadingNotebooks}
+              isError={hasQueryError}
+              error={error}
+              refetch={refetch}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0">
+            <NotebookEditor
+              notebookId={selectedNotebookId}
+              onNotebookDeleted={handleNotebookDeleted}
+              onNotebookArchived={handleNotebookArchived}
+              isFocusMode={false}
+            />
+          </div>
+        )}
+
+        <AIAssistantSidebar
+          isVisible={sidebarState.aiAssistant === 'visible'}
+          onClose={toggleAIAssistant}
+        >
+          {selectedNotebookId && notebook ? (
+            <AIAssistant
+              notebookId={selectedNotebookId}
+              aiMetadata={notebook.ai_metadata}
+              aiSummary={notebook.ai_summary}
+              aiKeywords={notebook.ai_keywords}
+              aiQualityScore={notebook.ai_quality_score}
+              lastAnalysisAt={notebook.last_ai_analysis_at}
+            />
           ) : (
-            <div className="flex-1 min-w-0">
-              <NotebookEditor
-                notebookId={selectedNotebookId}
-                onNotebookDeleted={handleNotebookDeleted}
-                onNotebookArchived={handleNotebookArchived}
-                isFocusMode={false}
-              />
+            <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
+              <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
             </div>
           )}
-
-          <AIAssistantSidebar
-            isVisible={sidebarState.aiAssistant === 'visible'}
-            onClose={toggleAIAssistant}
-          >
-            {selectedNotebookId && notebook ? (
-              <AIAssistant
-                notebookId={selectedNotebookId}
-                aiMetadata={notebook.ai_metadata}
-                aiSummary={notebook.ai_summary}
-                aiKeywords={notebook.ai_keywords}
-                aiQualityScore={notebook.ai_quality_score}
-                lastAnalysisAt={notebook.last_ai_analysis_at}
-              />
-            ) : (
-              <div className="h-full flex items-center justify-center text-muted-foreground px-4 text-center">
-                <p className="text-sm">选择一个笔记后，点击右上角 &ldquo;AI 对话&rdquo; 按钮打开 AI 助手</p>
-              </div>
-            )}
-          </AIAssistantSidebar>
-        </div>
-
-        {viewMode === 'browse' && (
-          <DragOverlay>
-            {activeNotebook ? <NotebookDragOverlay notebook={activeNotebook} /> : null}
-          </DragOverlay>
-        )}
-      </DndContext>
+        </AIAssistantSidebar>
+      </div>
+      {/* 🔴 移除DragOverlay */}
     </div>
   );
 }
@@ -432,39 +312,4 @@ export default function NotebooksPage() {
     </ErrorBoundary>
   );
 }
-
-function NotebookDragOverlay({ notebook }: { notebook: NotebookWithRelations }) {
-  // 🚀 性能优化: content字段已默认不返回，使用ai_summary或空提示
-  const preview = useMemo(() => {
-    // 优先使用 AI 摘要
-    if (notebook.ai_summary) {
-      return notebook.ai_summary.length > 120
-        ? `${notebook.ai_summary.slice(0, 120)}...`
-        : notebook.ai_summary;
-    }
-
-    // 如果有 content，则处理 Markdown
-    if (notebook.content) {
-      const plain = notebook.content
-        .replace(/#{1,6}\s/g, '')
-        .replace(/\*\*/g, '')
-        .replace(/\*/g, '')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/`/g, '');
-      if (!plain) return '暂无内容';
-      return plain.length > 120 ? `${plain.slice(0, 120)}...` : plain;
-    }
-
-    return '暂无内容';
-  }, [notebook.ai_summary, notebook.content]);
-
-  return (
-    <div className="w-72 rounded-xl border border-border bg-card p-4 shadow-2xl">
-      <p className="text-xs text-muted-foreground mb-1">拖动到左侧的项目或项目组</p>
-      <h3 className="font-semibold text-base line-clamp-2">
-        {notebook.title || '未命名笔记'}
-      </h3>
-      <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{preview}</p>
-    </div>
-  );
-}
+// 🔴 移除NotebookDragOverlay函数，已不需要
