@@ -47,7 +47,7 @@ export async function GET(
       .from('tasks')
       .select(`
         id,
-        title,
+        name,
         status,
         priority,
         due_date,

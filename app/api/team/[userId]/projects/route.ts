@@ -43,7 +43,7 @@ export async function GET(
           name,
           status,
           priority,
-          progress,
+          progress_percentage,
           start_date,
           estimated_end_date,
           created_at

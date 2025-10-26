@@ -152,9 +152,9 @@ function ProjectsTab({ memberId }: { memberId: string }) {
                         角色: {project.memberRole}
                       </span>
                     )}
-                    {project.progress !== null && (
+                    {project.progress_percentage !== null && (
                       <span className="flex items-center gap-1">
-                        进度: {project.progress}%
+                        进度: {project.progress_percentage}%
                       </span>
                     )}
                     {project.estimated_end_date && (
@@ -242,7 +242,7 @@ function TasksTab({ memberId }: { memberId: string }) {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-medium">{task.title}</h3>
+                    <h3 className="font-medium">{task.name}</h3>
                     <Badge variant={
                       task.status === 'done' ? 'default' :
                       task.status === 'in_progress' ? 'secondary' :
