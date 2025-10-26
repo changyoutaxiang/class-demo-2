@@ -64,6 +64,7 @@ interface TreeNodeItemProps {
   prefetchByProject: (projectId: string, options?: PrefetchOptions) => void;
   prefetchList: (filters: any, options?: PrefetchOptions) => void;
   renderChildren?: () => React.ReactNode;
+  enableDroppable: boolean;
 }
 
 const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
@@ -79,10 +80,11 @@ const TreeNodeItem: React.FC<TreeNodeItemProps> = ({
   prefetchByProject,
   prefetchList,
   renderChildren,
+  enableDroppable,
 }) => {
   const { isOver, setNodeRef } = useDroppable({
     id: node.id,
-    disabled: !node.dropTarget,
+    disabled: !enableDroppable || !node.dropTarget,
     data: node.dropTarget,
   });
   // 🚀 性能优化: 延迟预热 + 防抖处理 + 清理机制
@@ -201,9 +203,10 @@ interface ProjectTreeProps {
   isCollapsed?: boolean;
   /** 🚀 性能优化: 从父组件传入，避免重复请求 */
   notebooks?: NotebookWithRelations[];
+  enableDroppable?: boolean;
 }
 
-export function ProjectTree({ selectedId, onSelect, isCollapsed = false, notebooks = [] }: ProjectTreeProps) {
+export function ProjectTree({ selectedId, onSelect, isCollapsed = false, notebooks = [], enableDroppable = true }: ProjectTreeProps) {
   // 🚀 性能优化: 移除重复的 useNotebooks 调用，使用传入的 notebooks
   // const { data: notebooks = [], isLoading: isLoadingNotebooks } = useNotebooks();
   const { projects, projectGroups, isLoading: isLoadingProjects, fetchAll } = useProjectStore();
@@ -373,6 +376,7 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
         getIcon={getIcon}
         prefetchByProject={prefetchByProject}
         prefetchList={prefetchList}
+        enableDroppable={enableDroppable}
         renderChildren={
           hasChildren && isExpanded
             ? () => (
