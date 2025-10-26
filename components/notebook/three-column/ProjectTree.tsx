@@ -310,12 +310,16 @@ export function ProjectTree({ selectedId, onSelect, isCollapsed = false, noteboo
       case 'trash':
         return <Trash2 className="h-4 w-4 text-red-500" />;
       case 'project':
-        return node.icon ? (
-          <span className="text-sm">{node.icon}</span>
-        ) : (
-          <Folder className="h-4 w-4 text-blue-500" />
-        );
+        // 🟢 安全渲染 icon：确保 icon 是字符串且不为空
+        if (node.icon && typeof node.icon === 'string' && node.icon.trim()) {
+          return <span className="text-sm">{node.icon}</span>;
+        }
+        return <Folder className="h-4 w-4 text-blue-500" />;
       case 'folder':
+        // 🟢 安全渲染 icon：对于文件夹类型也检查 icon
+        if (node.icon && typeof node.icon === 'string' && node.icon.trim()) {
+          return <span className="text-sm">{node.icon}</span>;
+        }
         return expandedNodes.has(node.id) ? (
           <FolderOpen className="h-4 w-4 text-blue-500" />
         ) : (

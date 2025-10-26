@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ProjectTree } from '@/components/notebook/three-column/ProjectTree';
 import { AIAssistant } from '@/components/notebook/AIAssistant';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 // import { AIToggleButton } from '@/components/notebook/AIToggleButton'; // Unused
 
 // ✅ 懒加载大型组件
@@ -288,13 +289,15 @@ function NotebooksPageWrapper() {
 // 主页面组件
 export default function NotebooksPage() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center h-screen">
-      <div className="text-muted-foreground flex items-center gap-2">
-        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-        加载中...
-      </div>
-    </div>}>
-      <NotebooksPageWrapper />
-    </Suspense>
+    <ErrorBoundary>
+      <Suspense fallback={<div className="flex items-center justify-center h-screen">
+        <div className="text-muted-foreground flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          加载中...
+        </div>
+      </div>}>
+        <NotebooksPageWrapper />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

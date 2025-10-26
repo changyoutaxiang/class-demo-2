@@ -234,8 +234,14 @@ export function NotebookList({
               const notebook = filteredAndSortedNotebooks[virtualItem.index];
 
               // 🟢 边界检查：防止筛选/搜索导致的数组访问越界
-              if (!notebook) {
-                console.warn(`[NotebookList] 虚拟滚动索引越界: ${virtualItem.index} >= ${filteredAndSortedNotebooks.length}`);
+              if (!notebook || !notebook.id) {
+                console.warn(`[NotebookList] 虚拟滚动索引越界或数据无效: ${virtualItem.index} >= ${filteredAndSortedNotebooks.length}`);
+                return null;
+              }
+
+              // 🟢 额外验证：确保 notebook 是有效对象
+              if (typeof notebook !== 'object') {
+                console.error(`[NotebookList] 数据类型错误: 索引 ${virtualItem.index} 不是对象`, notebook);
                 return null;
               }
 
@@ -255,11 +261,11 @@ export function NotebookList({
                 >
                   <NotebookCard
                     id={notebook.id}
-                    title={notebook.title}
+                    title={notebook.title || '未命名笔记'}
                     type={notebook.type || 'project_overview'}
                     content={notebook.content || ''}
                     updatedAt={notebook.updated_at}
-                    isFavorite={notebook.is_favorite}
+                    isFavorite={notebook.is_favorite || false}
                     isSelected={selectedNotebookId === notebook.id}
                     onClick={() => onSelectNotebook(notebook.id)}
                     aiSummary={notebook.ai_summary}

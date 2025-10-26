@@ -394,7 +394,7 @@ export function GalleryView({
         {Array.isArray(notebook.tags) && notebook.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-3">
             {notebook.tags
-              .filter(Boolean) // 过滤 null/undefined
+              .filter(tag => tag && typeof tag === 'string') // 🟢 严格过滤：只保留非空字符串
               .slice(0, 3)
               .map((tag, idx) => (
                 <span
@@ -402,12 +402,12 @@ export function GalleryView({
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-medium"
                 >
                   <Tag className="h-3 w-3" />
-                  {tag}
+                  {String(tag)} {/* 🟢 确保转换为字符串 */}
                 </span>
               ))}
-            {notebook.tags.length > 3 && (
+            {notebook.tags.filter(tag => tag && typeof tag === 'string').length > 3 && (
               <span className="text-xs text-muted-foreground px-2 py-0.5">
-                +{notebook.tags.length - 3}
+                +{notebook.tags.filter(tag => tag && typeof tag === 'string').length - 3}
               </span>
             )}
           </div>
