@@ -12,13 +12,14 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Wand2, MessageCircle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ContentType, SidebarMode } from '@/lib/stores/ai-assistant-store';
 import { AIAssistant } from './ai-assistant';
 import { Button } from '@/components/ui/button';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 interface UnifiedAISidebarProps {
   /** 侧边栏是否打开 */
@@ -88,6 +89,14 @@ export function UnifiedAISidebar({
           '[&>button]:hidden'
         )}
       >
+        {/* 可访问性：隐藏的标题和描述（屏幕阅读器可读） */}
+        <VisuallyHidden>
+          <SheetTitle>AI 助手</SheetTitle>
+          <SheetDescription>
+            {mode === 'quick-create' ? '快速创建任务、项目或笔记' : 'AI 对话助手'}
+          </SheetDescription>
+        </VisuallyHidden>
+
         {/* 头部：Tab 切换 + 关闭按钮 */}
         <div className="flex items-center justify-between h-16 px-6 border-b border-white/10 bg-slate-950/50 flex-shrink-0">
           {/* Tab 切换 */}
