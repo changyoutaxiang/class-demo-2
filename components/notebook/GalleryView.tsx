@@ -54,6 +54,7 @@ interface Project {
 interface GalleryViewProps {
   selectedProjectOrGroupId: string | null;
   projects: Project[];
+  isLoadingProjects?: boolean; // 🔧 P0修复：项目数据加载状态
   onSelectNotebook: (id: string) => void;
   onCreateNotebook: () => void;
   /** 🚀 性能优化: 从父组件传入，避免重复请求 */
@@ -74,6 +75,7 @@ const BUFFER_ROWS = 2; // 缓冲行数（上下各保留的行数）
 export function GalleryView({
   selectedProjectOrGroupId,
   projects,
+  isLoadingProjects = false,
   onSelectNotebook,
   onCreateNotebook,
   notebooks = [],
@@ -353,11 +355,32 @@ export function GalleryView({
   // 🆕 处理移动到项目（替代拖拽）
   const handleMoveToProject = useCallback((notebookId: string, targetProjectId: string | null) => {
     const notebook = notebooks.find(n => n.id === notebookId);
-    if (!notebook) return;
+    if (!notebook) {
+      toast.error('笔记不存在，请刷新页面后重试');
+      return;
+    }
+
+    // 🔧 修复P0问题：检查项目数据是否已加载（避免竞态条件）
+    if (targetProjectId && projects.length === 0) {
+      toast.warning('项目数据加载中，请稍后重试');
+      return;
+    }
+
+    // 🔧 添加归档状态检查
+    if (notebook.is_archived) {
+      toast.warning('已归档的笔记无法移动');
+      return;
+    }
 
     // 查找目标项目的项目组ID
     const targetProject = targetProjectId ? projects.find(p => p.id === targetProjectId) : null;
     const categoryId = targetProject?.project_group_id || null;
+
+    // 🔧 验证目标项目是否存在
+    if (targetProjectId && !targetProject) {
+      toast.error('目标项目不存在，请刷新页面后重试');
+      return;
+    }
 
     updateMutation.mutate(
       {
@@ -493,6 +516,7 @@ export function GalleryView({
                     position={getCardPosition(actualIndex)}
                     preview={notebookPreviews.get(notebook.id) || '暂无内容'}
                     projects={projects}
+                    isLoadingProjects={isLoadingProjects}
                     onSelectNotebook={onSelectNotebook}
                     onToggleFavorite={handleToggleFavorite}
                     onDeleteNotebook={handleDeleteClick}
@@ -550,6 +574,7 @@ interface NotebookCardProps {
   position: CSSProperties;
   preview: string;
   projects: Project[];
+  isLoadingProjects: boolean; // 🔧 P0修复：项目数据加载状态
   onSelectNotebook: (id: string) => void;
   onToggleFavorite: (event: React.MouseEvent, id: string) => void;
   onDeleteNotebook: (event: React.MouseEvent, id: string) => void;
@@ -561,6 +586,7 @@ function NotebookCard({
   position,
   preview,
   projects,
+  isLoadingProjects,
   onSelectNotebook,
   onToggleFavorite,
   onDeleteNotebook,
@@ -649,8 +675,13 @@ function NotebookCard({
                   独立笔记
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {/* 项目列表 */}
-                {projects.length === 0 ? (
+                {/* 🔧 P0修复：项目列表loading状态 */}
+                {isLoadingProjects ? (
+                  <DropdownMenuItem disabled>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    加载项目中...
+                  </DropdownMenuItem>
+                ) : projects.length === 0 ? (
                   <DropdownMenuItem disabled>
                     暂无项目
                   </DropdownMenuItem>

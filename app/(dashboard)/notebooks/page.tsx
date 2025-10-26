@@ -87,7 +87,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
   // 保留 Zustand 的 UI 状态
   const { setCurrentNotebook } = useNotebookStore();
   const { viewMode, sidebarState, setViewMode, toggleAIAssistant } = useNotebookLayoutStore();
-  const { projects, fetchAll: fetchProjectsAndGroups } = useProjectStore();
+  const { projects, isLoading: isLoadingProjects, fetchAll: fetchProjectsAndGroups } = useProjectStore();
 
   // 启用键盘快捷键
   useNotebookKeyboardShortcuts();
@@ -217,8 +217,9 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
     // TanStack Query 的乐观更新已经处理了数据更新
   };
 
-  // 获取当前笔记（从 TanStack Query 数据）
-  const notebook = notebooks.find(nb => nb.id === selectedNotebookId) || currentNotebook;
+  // 🔧 修复P0问题：优先使用完整的currentNotebook（包含content）
+  // 列表中的notebooks没有content字段，只用于显示基本信息
+  const notebook = currentNotebook || notebooks.find(nb => nb.id === selectedNotebookId);
 
   // 🔴 完全移除拖拽相关代码（activeNotebook, handleDragStart, handleDragEnd等）
   // 改用菜单方案：在NotebookCard上添加"移动到项目"按钮
@@ -242,6 +243,7 @@ function NotebooksContent({ projectId, taskId, notebookId }: NotebooksContentPro
             <GalleryView
               selectedProjectOrGroupId={selectedProjectId}
               projects={projects}
+              isLoadingProjects={isLoadingProjects}
               onSelectNotebook={handleNotebookSelect}
               onCreateNotebook={handleCreateNotebook}
               notebooks={notebooks}
