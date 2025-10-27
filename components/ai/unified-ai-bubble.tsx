@@ -10,7 +10,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Sparkles, Wand2, CheckSquare, FolderKanban, FileText, MessageCircle } from 'lucide-react';
+import { Plus, Wand2, CheckSquare, FolderKanban, FileText, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAIAssistantStore, ContentType, SidebarMode } from '@/lib/stores/ai-assistant-store';
 
@@ -112,7 +112,7 @@ export function UnifiedAIBubble({ onOpenSidebar, className }: UnifiedAIBubblePro
    */
   const startLongPress = () => {
     setLongPressing(true);
-    wasLongPressingRef.current = true;
+    // 不要在这里设置 wasLongPressingRef，因为用户可能只是快速点击
 
     // 使用 requestAnimationFrame 实现流畅的进度动画（性能优化）
     const startTime = Date.now();
@@ -133,6 +133,9 @@ export function UnifiedAIBubble({ onOpenSidebar, className }: UnifiedAIBubblePro
 
     // 0.7 秒后触发长按完成
     longPressTimerRef.current = setTimeout(() => {
+      // 只有在长按真正完成时才设置 wasLongPressingRef
+      wasLongPressingRef.current = true;
+
       clearLongPressTimers();
       triggerLongPress();
 

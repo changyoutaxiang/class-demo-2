@@ -10,7 +10,6 @@ import {
   BookOpen,
   DollarSign,
   Cog,
-  Sparkles,
   Briefcase,
   Network,
   BarChart3,
@@ -23,7 +22,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useAIAssistantStore } from "@/lib/stores/ai-assistant-store";
 
 // 导航项类型定义
 interface NavItem {
@@ -35,27 +33,16 @@ interface NavItem {
 }
 
 // 主导航配置
-const getMainNavigation = (): NavItem[] => {
-  const openAISidebar = useAIAssistantStore.getState().openSidebar;
-
-  return [
-    { name: "工作台", href: "/workspace", icon: Briefcase },
-    { name: "项目管理", href: "/projects", icon: FolderOpen },
-    { name: "统计视图", href: "/stats", icon: BarChart3 },
-    { name: "团队视角", href: "/team", icon: Users },
-    { name: "记事本", href: "/notebooks", icon: BookOpen },
-    { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
-    { name: "看板视图", href: "/kanban", icon: Kanban },
-    { name: "成本管理", href: "/budgets", icon: DollarSign },
-    {
-      name: "AI助手",
-      icon: Sparkles,
-      onClick: () => {
-        openAISidebar('ai-chat');
-      },
-    },
-  ];
-};
+const MAIN_NAVIGATION: NavItem[] = [
+  { name: "工作台", href: "/workspace", icon: Briefcase },
+  { name: "项目管理", href: "/projects", icon: FolderOpen },
+  { name: "统计视图", href: "/stats", icon: BarChart3 },
+  { name: "团队视角", href: "/team", icon: Users },
+  { name: "记事本", href: "/notebooks", icon: BookOpen },
+  { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
+  { name: "看板视图", href: "/kanban", icon: Kanban },
+  { name: "成本管理", href: "/budgets", icon: DollarSign },
+];
 
 // 设置导航配置
 const SETTINGS_NAVIGATION: NavItem[] = [
@@ -125,7 +112,6 @@ function NavItem({ item, isActive }: NavItemProps) {
 // 响应式侧边栏 - 移动端隐藏，桌面端102px宽度
 export function Sidebar() {
   const pathname = usePathname();
-  const mainNavigation = getMainNavigation();
 
   return (
     <aside className="hidden lg:block fixed left-0 top-[60px] bottom-0 w-[102px] bg-gradient-to-b from-[#1e293b] to-[#1a2332] border-r border-[#2d3748] overflow-y-auto z-40 shadow-2xl">
@@ -134,7 +120,7 @@ export function Sidebar() {
           <div className="flex-1 py-4 px-4">
             {/* 主导航 */}
             <nav className="space-y-2">
-              {mainNavigation.map((item) => (
+              {MAIN_NAVIGATION.map((item) => (
                 <NavItem
                   key={item.name}
                   item={item}
