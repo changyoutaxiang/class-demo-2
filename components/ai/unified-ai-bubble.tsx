@@ -2,13 +2,13 @@
  * 统一 AI 悬浮球组件
  *
  * 功能：
- * - 长按 0.7 秒：打开快速创建侧边栏
+ * - 单击：打开快速创建侧边栏
  * - 拖拽：调整悬浮球位置
  */
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAIAssistantStore } from '@/lib/stores/ai-assistant-store';
@@ -19,89 +19,12 @@ interface UnifiedAIBubbleProps {
 }
 
 export function UnifiedAIBubble({ className }: UnifiedAIBubbleProps) {
-  // 从 store 获取状态
-  const {
-    isLongPressing,
-    longPressProgress,
-    setLongPressing,
-    updateLongPressProgress,
-    resetLongPress,
-    triggerLongPress,
-  } = useAIAssistantStore();
-
-  // 长按计时器
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
+  // 从 store 获取打开侧边栏的方法
+  const { openSidebar } = useAIAssistantStore();
 
   // 是否正在拖拽（用于区分点击和拖拽）
   const [isDragging, setIsDragging] = useState(false);
   const mouseDownPosRef = useRef<{ x: number; y: number } | null>(null);
-
-  // 状态快照 refs（用于避免竞态条件）
-  const wasLongPressingRef = useRef(false);
-  const wasDraggingRef = useRef(false);
-
-  /**
-   * 清理长按相关的计时器
-   */
-  const clearLongPressTimers = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
-  };
-
-  /**
-   * 开始长按
-   */
-  const startLongPress = () => {
-    setLongPressing(true);
-    // 不要在这里设置 wasLongPressingRef，因为用户可能只是快速点击
-
-    // 使用 requestAnimationFrame 实现流畅的进度动画（性能优化）
-    const startTime = Date.now();
-    const LONG_PRESS_DURATION = 700; // 0.7秒（减少30%）
-
-    const updateProgress = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(100, (elapsed / LONG_PRESS_DURATION) * 100);
-
-      updateLongPressProgress(progress);
-
-      if (progress < 100) {
-        animationFrameRef.current = requestAnimationFrame(updateProgress);
-      }
-    };
-
-    animationFrameRef.current = requestAnimationFrame(updateProgress);
-
-    // 0.7 秒后触发长按完成
-    longPressTimerRef.current = setTimeout(() => {
-      // 只有在长按真正完成时才设置 wasLongPressingRef
-      wasLongPressingRef.current = true;
-
-      clearLongPressTimers();
-      triggerLongPress();
-
-      // 触觉反馈（如果支持）
-      if (typeof window !== 'undefined' && 'vibrate' in navigator) {
-        navigator.vibrate(50);
-      }
-    }, LONG_PRESS_DURATION);
-  };
-
-  /**
-   * 取消长按
-   */
-  const cancelLongPress = () => {
-    clearLongPressTimers();
-    resetLongPress();
-    wasLongPressingRef.current = false;
-  };
 
   /**
    * 处理鼠标按下
@@ -110,9 +33,6 @@ export function UnifiedAIBubble({ className }: UnifiedAIBubbleProps) {
     // 记录鼠标位置（用于判断是否拖拽）
     mouseDownPosRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(false);
-
-    // 开始长按检测
-    startLongPress();
   };
 
   /**
@@ -128,8 +48,6 @@ export function UnifiedAIBubble({ className }: UnifiedAIBubbleProps) {
     // 如果移动超过 5px，认为是拖拽
     if (deltaX > 5 || deltaY > 5) {
       setIsDragging(true);
-      wasDraggingRef.current = true;
-      cancelLongPress();
     }
   };
 
@@ -137,28 +55,16 @@ export function UnifiedAIBubble({ className }: UnifiedAIBubbleProps) {
    * 处理鼠标松开
    */
   const handleMouseUp = () => {
-    const currentProgress = longPressProgress;
-
-    // 如果长按进度未完成，取消长按
-    if (currentProgress < 100) {
-      cancelLongPress();
+    // 如果不是拖拽，则认为是点击
+    if (!isDragging && mouseDownPosRef.current) {
+      // 打开快速创建侧边栏
+      openSidebar('quick-create');
     }
 
     // 重置状态
     mouseDownPosRef.current = null;
     setIsDragging(false);
-    wasDraggingRef.current = false;
-    wasLongPressingRef.current = false;
   };
-
-  /**
-   * 组件卸载时清理计时器
-   */
-  useEffect(() => {
-    return () => {
-      clearLongPressTimers();
-    };
-  }, []);
 
   return (
     <div className={cn('relative', className)}>
@@ -171,66 +77,16 @@ export function UnifiedAIBubble({ className }: UnifiedAIBubbleProps) {
           'flex items-center justify-center',
           'text-white cursor-pointer',
           'transition-all duration-200',
-          'hover:shadow-xl hover:shadow-purple-500/40',
-          isLongPressing ? 'scale-95' : 'hover:scale-105',
+          'hover:shadow-xl hover:shadow-purple-500/40 hover:scale-105',
           isDragging && 'cursor-grabbing scale-105'
         )}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onMouseLeave={() => {
-          // 鼠标离开时取消长按
-          if (isLongPressing) {
-            cancelLongPress();
-          }
-        }}
       >
         {/* 图标 */}
-        <div className="relative z-10">
-          <Plus className="w-6 h-6 transition-transform duration-200" />
-        </div>
-
-        {/* 长按进度环 */}
-        {isLongPressing && longPressProgress > 0 && (
-          <svg
-            className="absolute inset-0 w-full h-full -rotate-90"
-            viewBox="0 0 56 56"
-          >
-            <circle
-              cx="28"
-              cy="28"
-              r="25"
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.3)"
-              strokeWidth="3"
-            />
-            <circle
-              cx="28"
-              cy="28"
-              r="25"
-              fill="none"
-              stroke="white"
-              strokeWidth="3"
-              strokeDasharray="157" // 圆周长 2πr ≈ 157
-              strokeDashoffset={157 - (157 * longPressProgress) / 100}
-              className="transition-all duration-100"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-
-        {/* 长按完成时的闪光效果 */}
-        {longPressProgress >= 100 && (
-          <div className="absolute inset-0 rounded-full bg-white animate-ping opacity-75" />
-        )}
+        <Plus className="w-6 h-6 transition-transform duration-200" />
       </div>
-
-      {/* 状态指示器（开发环境可见） */}
-      {process.env.NODE_ENV === 'development' && isLongPressing && (
-        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs text-slate-400 whitespace-nowrap">
-          长按中 ({Math.round(longPressProgress)}%)
-        </div>
-      )}
     </div>
   );
 }
