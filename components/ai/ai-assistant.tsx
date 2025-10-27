@@ -151,7 +151,21 @@ export function AIAssistant({ projectId, className }: AIAssistantProps) {
       return message;
     }
 
-    return command.explanation || '我理解了您的请求，但无法执行。';
+    // 🔧 优化：对 general_help 类型返回友好的对话内容
+    if (command?.type === 'general_help') {
+      return `您好！😊 我可以帮您：
+
+• 创建任务和项目
+• 查询任务状态
+• 更新任务信息
+
+您可以试试：
+"创建一个高优先级的登录功能任务"
+"显示所有待办任务"
+"查看项目进度"`;
+    }
+
+    return command?.explanation || '我理解了您的请求，但无法执行。';
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
