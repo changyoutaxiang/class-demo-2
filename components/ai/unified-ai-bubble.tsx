@@ -3,7 +3,7 @@
  *
  * 功能：
  * 1. 单击：显示/隐藏快捷菜单
- * 2. 长按 1 秒：触发 AI 对话模式
+ * 2. 长按 0.7 秒：触发 AI 对话模式
  * 3. 快捷菜单：智能创建、创建任务、创建项目、创建笔记、AI 对话
  */
 
@@ -116,7 +116,7 @@ export function UnifiedAIBubble({ onOpenSidebar, className }: UnifiedAIBubblePro
 
     // 使用 requestAnimationFrame 实现流畅的进度动画（性能优化）
     const startTime = Date.now();
-    const LONG_PRESS_DURATION = 1000; // 1秒
+    const LONG_PRESS_DURATION = 700; // 0.7秒（减少30%）
 
     const updateProgress = () => {
       const elapsed = Date.now() - startTime;
@@ -131,7 +131,7 @@ export function UnifiedAIBubble({ onOpenSidebar, className }: UnifiedAIBubblePro
 
     animationFrameRef.current = requestAnimationFrame(updateProgress);
 
-    // 1 秒后触发长按完成
+    // 0.7 秒后触发长按完成
     longPressTimerRef.current = setTimeout(() => {
       clearLongPressTimers();
       triggerLongPress();
