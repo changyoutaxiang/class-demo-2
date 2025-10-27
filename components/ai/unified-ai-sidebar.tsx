@@ -2,7 +2,7 @@
  * 统一 AI 侧边栏组件
  *
  * 功能：
- * 1. 从右侧滑入的侧边栏（宽度 50%，最小 600px，最大 1200px）
+ * 1. 从右侧滑入的侧边栏（宽度 65%，最小 800px，最大 1600px）
  * 2. 支持两种模式切换：
  *    - 快速创建模式：复用 QuickCreatePanel 的逻辑
  *    - AI 对话模式：嵌入 AIAssistant 组件
@@ -80,7 +80,7 @@ export function UnifiedAISidebar({
       <SheetContent
         side="right"
         className={cn(
-          'w-[50vw] min-w-[600px] max-w-[1200px] p-0',
+          'w-[65vw] min-w-[800px] max-w-[1600px] p-0',
           'bg-slate-900/95 backdrop-blur-xl',
           'border-l border-white/10',
           'shadow-2xl',
