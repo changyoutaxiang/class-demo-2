@@ -18,6 +18,7 @@ import { Wand2, MessageCircle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ContentType, SidebarMode } from '@/lib/stores/ai-assistant-store';
 import { AIAssistant } from './ai-assistant';
+import { QuickCreateContent } from './quick-create-content';
 import { Button } from '@/components/ui/button';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
@@ -143,25 +144,11 @@ export function UnifiedAISidebar({
         {/* 内容区域 */}
         <div className="flex-1 overflow-hidden">
           {mode === 'quick-create' ? (
-            // 快速创建模式
-            // TODO: 提取 QuickCreatePanel 的核心逻辑（不包含 Sheet）
-            // 临时方案：显示占位内容
-            <div className="h-full p-6 flex flex-col items-center justify-center gap-4">
-              <div className="text-center">
-                <Wand2 className="w-16 h-16 mx-auto mb-4 text-purple-500" />
-                <h3 className="text-xl font-semibold text-white mb-2">快速创建</h3>
-                <p className="text-slate-400 text-sm">
-                  创建类型: {createType === 'auto' ? '智能识别' : createType === 'task' ? '任务' : createType === 'project' ? '项目' : '笔记'}
-                </p>
-              </div>
-              <div className="mt-4 p-4 bg-slate-800/50 rounded-lg border border-slate-700">
-                <p className="text-xs text-slate-400 text-center">
-                  🚧 快速创建功能正在开发中
-                  <br />
-                  将在后续版本中实现核心逻辑的提取
-                </p>
-              </div>
-            </div>
+            // 快速创建模式 - 使用 QuickCreateContent 组件
+            <QuickCreateContent
+              type={createType}
+              onClose={onClose}
+            />
           ) : (
             // AI 对话模式
             <div className="h-full p-6 overflow-y-auto">
