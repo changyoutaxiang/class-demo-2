@@ -95,7 +95,9 @@ export function QuickCreateResultEditor({
       setIsLoadingGroups(true);
       const response = await fetch('/api/project-groups');
       if (response.ok) {
-        const groups = await response.json();
+        const result = await response.json();
+        // 🔧 修复：API 返回格式是 { data: { groups: [...] } }
+        const groups = result.data?.groups || result.groups || [];
         setProjectGroups(groups);
         if (groups.length > 0) {
           setSelectedGroupId(groups[0].id);
@@ -113,7 +115,9 @@ export function QuickCreateResultEditor({
     try {
       const response = await fetch('/api/project-groups');
       if (response.ok) {
-        const groups = await response.json();
+        const result = await response.json();
+        // 🔧 修复：API 返回格式是 { data: { groups: [...] } }
+        const groups = result.data?.groups || result.groups || [];
         const dailyProjectGroup = groups.find((g: ProjectGroup) =>
           g.name === '日常项目' || g.name.includes('日常')
         );
@@ -274,26 +278,34 @@ export function QuickCreateResultEditor({
           is_favorite: noteData.is_favorite || false,
         };
 
-        let finalProjectId = selectedProjectId;
-
+        // 🔧 修复：不能同时设置 project_id 和 task_id（违反数据库约束）
+        // 优先级：task_id > project_id > 独立笔记
         if (selectedTaskId && selectedTaskId !== '__none__') {
+          // 只关联任务，不设置 project_id
           body.task_id = selectedTaskId;
+
+          // 从任务获取项目组ID用于分类
           const selectedTask = tasks.find(t => t.id === selectedTaskId);
           if (selectedTask?.project_id) {
-            finalProjectId = selectedTask.project_id;
-            body.project_id = selectedTask.project_id;
+            const taskProject = projects.find(p => p.id === selectedTask.project_id);
+            if (taskProject?.project_group_id) {
+              body.category = taskProject.project_group_id;
+            }
           }
         } else if (selectedProjectId && selectedProjectId !== '__none__') {
+          // 只关联项目
           body.project_id = selectedProjectId;
-        }
 
-        if (finalProjectId && finalProjectId !== '__none__') {
-          const selectedProject = projects.find(p => p.id === finalProjectId);
+          // 从项目获取项目组ID用于分类
+          const selectedProject = projects.find(p => p.id === selectedProjectId);
           if (selectedProject?.project_group_id) {
             body.category = selectedProject.project_group_id;
           }
-        } else if (defaultCategoryId) {
-          body.category = defaultCategoryId;
+        } else {
+          // 独立笔记，使用默认分类
+          if (defaultCategoryId) {
+            body.category = defaultCategoryId;
+          }
         }
       }
 
