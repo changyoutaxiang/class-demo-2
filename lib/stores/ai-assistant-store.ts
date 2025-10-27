@@ -278,7 +278,7 @@ export const useAIAssistantStore = create<AIAssistantState>()(
           isLongPressing: false,
           longPressProgress: 0,
           sidebarOpen: true,
-          sidebarMode: 'ai-chat', // 长按总是进入 AI 对话模式
+          sidebarMode: 'quick-create', // 长按打开快速创建模式
           bubbleState: 'collapsed'
         });
       },

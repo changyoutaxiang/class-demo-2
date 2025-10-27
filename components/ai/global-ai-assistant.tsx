@@ -32,10 +32,8 @@ export function GlobalAIAssistant({ className }: GlobalAIAssistantProps) {
     sidebarMode,
     currentCreateType,
     bubblePosition,
-    openSidebar,
     closeSidebar,
     switchMode,
-    updateBubblePosition,
   } = useAIAssistantStore();
 
   return (
@@ -54,11 +52,7 @@ export function GlobalAIAssistant({ className }: GlobalAIAssistantProps) {
         // 注意：DraggableBubble 已经有自己的 localStorage 持久化
         // 这里我们可以监听位置变化来同步到 store（可选）
       >
-        <UnifiedAIBubble
-          onOpenSidebar={(mode, type) => {
-            openSidebar(mode, type);
-          }}
-        />
+        <UnifiedAIBubble />
       </DraggableBubble>
 
       {/* 统一侧边栏 */}
