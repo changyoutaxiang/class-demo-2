@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -87,6 +87,32 @@ export function ImageDialog({
       }
     }
   }, [url, activeTab]);
+
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setUrl(e.target.value);
+    setError('');
+  }, []);
+
+  const handleAltChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setAlt(e.target.value);
+  }, []);
+
+  const handleFileInputClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleClearFile = useCallback(() => {
+    setSelectedFile(null);
+    setPreviewUrl('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   // 处理文件选择
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -243,10 +269,7 @@ export function ImageDialog({
                 id="image-url"
                 placeholder="https://example.com/image.jpg"
                 value={url}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  setError('');
-                }}
+                onChange={handleUrlChange}
                 onKeyDown={handleKeyDown}
                 className={error && activeTab === 'url' ? 'border-red-500' : ''}
                 autoFocus
@@ -262,7 +285,7 @@ export function ImageDialog({
                 id="image-alt"
                 placeholder="描述这张图片的内容"
                 value={alt}
-                onChange={(e) => setAlt(e.target.value)}
+                onChange={handleAltChange}
                 onKeyDown={handleKeyDown}
               />
             </div>
@@ -285,7 +308,7 @@ export function ImageDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={handleFileInputClick}
                   className="w-full"
                   disabled={isUploading}
                 >
@@ -297,13 +320,7 @@ export function ImageDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    onClick={() => {
-                      setSelectedFile(null);
-                      setPreviewUrl('');
-                      if (fileInputRef.current) {
-                        fileInputRef.current.value = '';
-                      }
-                    }}
+                    onClick={handleClearFile}
                     disabled={isUploading}
                   >
                     <X className="h-4 w-4" />
@@ -329,7 +346,7 @@ export function ImageDialog({
                 id="upload-alt"
                 placeholder="描述这张图片的内容"
                 value={alt}
-                onChange={(e) => setAlt(e.target.value)}
+                onChange={handleAltChange}
                 disabled={isUploading}
               />
             </div>
@@ -365,7 +382,7 @@ export function ImageDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={handleCancel}
             disabled={isUploading}
           >
             取消
