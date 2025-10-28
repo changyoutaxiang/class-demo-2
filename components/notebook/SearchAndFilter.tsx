@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -207,6 +207,49 @@ export function SearchAndFilter({
     onSearch('');
   };
 
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleSearchInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setShowSuggestions(true);
+    setSelectedSuggestionIndex(-1);
+  }, []);
+
+  const handleSearchClear = useCallback(() => {
+    setSearchQuery('');
+    setSuggestions([]);
+    setShowSuggestions(false);
+  }, []);
+
+  const handleSearchBadgeClear = useCallback(() => {
+    setSearchQuery('');
+  }, []);
+
+  const handleTypeBadgeClear = useCallback(() => {
+    handleTypeChange('all');
+  }, [filters, onFiltersChange]);
+
+  const handleArchivedBadgeClear = useCallback(() => {
+    handleArchivedChange('all');
+  }, [filters, onFiltersChange]);
+
+  // ✅ 修复无限循环: 为 suggestions map 创建稳定的处理器 Map
+  const suggestionClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    suggestions.forEach((suggestion) => {
+      const key = `${suggestion.suggestion_type}-${suggestion.suggestion}`;
+      handlers.set(key, () => handleSuggestionClick(suggestion));
+    });
+    return handlers;
+  }, [suggestions]);
+
+  const suggestionHoverHandlers = useMemo(() => {
+    const handlers = new Map<number, () => void>();
+    suggestions.forEach((_, index) => {
+      handlers.set(index, () => setSelectedSuggestionIndex(index));
+    });
+    return handlers;
+  }, [suggestions]);
+
   const activeFilterCount = [
     filters.type,
     filters.tags?.length,
@@ -229,6 +272,24 @@ export function SearchAndFilter({
     '文档',
   ];
 
+  // ✅ 修复无限循环: 为 availableTags 创建稳定的点击处理器 Map（必须在 availableTags 定义后）
+  const tagClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    availableTags.forEach((tag) => {
+      handlers.set(tag, () => handleTagToggle(tag));
+    });
+    return handlers;
+  }, [selectedTags, filters, onFiltersChange]);
+
+  // ✅ 修复无限循环: 为 selectedTags 创建稳定的点击处理器 Map
+  const selectedTagClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    selectedTags.forEach((tag) => {
+      handlers.set(tag, () => handleTagToggle(tag));
+    });
+    return handlers;
+  }, [selectedTags, filters, onFiltersChange]);
+
   return (
     <div className="space-y-4">
       {/* 搜索栏 */}
@@ -240,11 +301,7 @@ export function SearchAndFilter({
             type="search"
             placeholder="搜索记事本标题、内容或标签..."
             value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setShowSuggestions(true);
-              setSelectedSuggestionIndex(-1);
-            }}
+            onChange={handleSearchInputChange}
             onFocus={() => {
               if (searchQuery && suggestions.length > 0) {
                 setShowSuggestions(true);
@@ -259,11 +316,7 @@ export function SearchAndFilter({
                 <Sparkles className="h-4 w-4 animate-pulse text-primary" />
               )}
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSuggestions([]);
-                  setShowSuggestions(false);
-                }}
+                onClick={handleSearchClear}
                 className="hover:text-destructive"
               >
                 <X className="h-4 w-4" />
@@ -280,16 +333,18 @@ export function SearchAndFilter({
               <div className="p-2 border-b">
                 <p className="text-xs text-muted-foreground font-medium">搜索建议</p>
               </div>
-              {suggestions.map((suggestion, index) => (
-                <button
-                  key={`${suggestion.suggestion_type}-${suggestion.suggestion}`}
-                  className={cn(
-                    "w-full px-3 py-2 text-left hover:bg-accent flex items-center justify-between group",
-                    selectedSuggestionIndex === index && "bg-accent"
-                  )}
-                  onClick={() => handleSuggestionClick(suggestion)}
-                  onMouseEnter={() => setSelectedSuggestionIndex(index)}
-                >
+              {suggestions.map((suggestion, index) => {
+                const key = `${suggestion.suggestion_type}-${suggestion.suggestion}`;
+                return (
+                  <button
+                    key={key}
+                    className={cn(
+                      "w-full px-3 py-2 text-left hover:bg-accent flex items-center justify-between group",
+                      selectedSuggestionIndex === index && "bg-accent"
+                    )}
+                    onClick={suggestionClickHandlers.get(key)}
+                    onMouseEnter={suggestionHoverHandlers.get(index)}
+                  >
                   <div className="flex items-center gap-2">
                     {suggestion.suggestion_type === 'title' && (
                       <FileText className="h-4 w-4 text-muted-foreground" />
@@ -314,7 +369,8 @@ export function SearchAndFilter({
                     </span>
                   </div>
                 </button>
-              ))}
+                );
+              })}
               <div className="p-2 border-t bg-muted/50">
                 <p className="text-xs text-muted-foreground">
                   按 ↑↓ 导航，Enter 选择，Esc 关闭
@@ -413,7 +469,7 @@ export function SearchAndFilter({
                       key={tag}
                       variant={selectedTags.includes(tag) ? 'default' : 'outline'}
                       className="cursor-pointer transition-colors"
-                      onClick={() => handleTagToggle(tag)}
+                      onClick={tagClickHandlers.get(tag)}
                     >
                       {tag}
                       {selectedTags.includes(tag) && (
@@ -437,7 +493,7 @@ export function SearchAndFilter({
             <Badge variant="secondary" className="gap-1">
               搜索: {searchQuery}
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={handleSearchBadgeClear}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
@@ -449,7 +505,7 @@ export function SearchAndFilter({
             <Badge variant="secondary" className="gap-1">
               类型: {typeOptions.find((o) => o.value === filters.type)?.label}
               <button
-                onClick={() => handleTypeChange('all')}
+                onClick={handleTypeBadgeClear}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
@@ -461,7 +517,7 @@ export function SearchAndFilter({
             <Badge variant="secondary" className="gap-1">
               {filters.is_archived ? '已归档' : '活跃'}
               <button
-                onClick={() => handleArchivedChange('all')}
+                onClick={handleArchivedBadgeClear}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
@@ -473,7 +529,7 @@ export function SearchAndFilter({
             <Badge key={tag} variant="secondary" className="gap-1">
               {tag}
               <button
-                onClick={() => handleTagToggle(tag)}
+                onClick={selectedTagClickHandlers.get(tag)}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
