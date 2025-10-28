@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, ExternalLink, ThumbsUp, BookOpen, X } from 'lucide-react';
@@ -192,6 +192,34 @@ export function RelatedNotebooks({
     );
   }
 
+  // ✅ 修复无限循环: 为每个笔记的反馈按钮创建稳定的点击处理器 Map
+  const feedbackHandlers = useMemo(() => {
+    const handlers = new Map<string, Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>>();
+
+    relatedNotebooks.forEach((notebook) => {
+      const notebookHandlers = new Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>();
+
+      notebookHandlers.set('accepted', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'accepted', notebook.similarity_score);
+      });
+
+      notebookHandlers.set('referenced', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'referenced', notebook.similarity_score);
+      });
+
+      notebookHandlers.set('rejected', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'rejected', notebook.similarity_score);
+      });
+
+      handlers.set(notebook.id, notebookHandlers);
+    });
+
+    return handlers;
+  }, [relatedNotebooks, notebookId]);
+
   return (
     <Card className={cn('w-full', className)}>
       <CardHeader>
@@ -251,10 +279,7 @@ export function RelatedNotebooks({
                       'h-7 px-2 text-xs',
                       currentFeedback === 'accepted' && 'bg-green-600 hover:bg-green-700'
                     )}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleFeedback(notebook.id, 'accepted', notebook.similarity_score);
-                    }}
+                    onClick={feedbackHandlers.get(notebook.id)?.get('accepted')}
                     disabled={!!currentFeedback}
                   >
                     <ThumbsUp className="h-3 w-3 mr-1" />
@@ -267,10 +292,7 @@ export function RelatedNotebooks({
                       'h-7 px-2 text-xs',
                       currentFeedback === 'referenced' && 'bg-blue-600 hover:bg-blue-700'
                     )}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleFeedback(notebook.id, 'referenced', notebook.similarity_score);
-                    }}
+                    onClick={feedbackHandlers.get(notebook.id)?.get('referenced')}
                     disabled={!!currentFeedback}
                   >
                     <BookOpen className="h-3 w-3 mr-1" />
@@ -283,10 +305,7 @@ export function RelatedNotebooks({
                       'h-7 px-2 text-xs',
                       currentFeedback === 'rejected' && 'bg-red-600 hover:bg-red-700'
                     )}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleFeedback(notebook.id, 'rejected', notebook.similarity_score);
-                    }}
+                    onClick={feedbackHandlers.get(notebook.id)?.get('rejected')}
                     disabled={!!currentFeedback}
                   >
                     <X className="h-3 w-3 mr-1" />
