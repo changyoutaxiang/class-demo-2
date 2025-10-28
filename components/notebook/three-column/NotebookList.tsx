@@ -124,6 +124,24 @@ export function NotebookList({
     }
   }, [sortBy]);
 
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  }, []);
+
+  const handleRefetchClick = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  // ✅ 为虚拟化列表中的每个笔记创建稳定的点击回调
+  const notebookClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    filteredAndSortedNotebooks.forEach(notebook => {
+      handlers.set(notebook.id, () => onSelectNotebook(notebook.id));
+    });
+    return handlers;
+  }, [filteredAndSortedNotebooks, onSelectNotebook]);
+
   return (
     <div className="h-full flex flex-col bg-background border-r border-border">
       {/* 头部 */}
@@ -141,7 +159,7 @@ export function NotebookList({
             type="text"
             placeholder="搜索笔记..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={handleSearchChange}
             className="pl-9 pr-9 h-9 bg-secondary/50 border-border"
           />
           {searchQuery && (
@@ -195,7 +213,7 @@ export function NotebookList({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => refetch()}
+              onClick={handleRefetchClick}
               className="mx-auto"
             >
               重试
@@ -267,7 +285,7 @@ export function NotebookList({
                     updatedAt={notebook.updated_at}
                     isFavorite={notebook.is_favorite || false}
                     isSelected={selectedNotebookId === notebook.id}
-                    onClick={() => onSelectNotebook(notebook.id)}
+                    onClick={notebookClickHandlers.get(notebook.id)!}
                     aiSummary={notebook.ai_summary}
                     aiKeywords={notebook.ai_keywords}
                     aiQualityScore={notebook.ai_quality_score}
