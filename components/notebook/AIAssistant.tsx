@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,6 +65,15 @@ export function AIAssistant({
     }
   };
 
+  // ✅ 修复无限循环: 为 3 种分析类型创建稳定的点击处理器 Map
+  const analyzeHandlers = useMemo(() => {
+    const handlers = new Map<'full' | 'quick' | 'quality', () => void>();
+    handlers.set('full', () => handleAnalyze('full'));
+    handlers.set('quick', () => handleAnalyze('quick'));
+    handlers.set('quality', () => handleAnalyze('quality'));
+    return handlers;
+  }, [analyze]);
+
   // 获取质量评分的颜色和标签
   const getQualityInfo = (score: number | null | undefined) => {
     if (!score) return { color: 'text-gray-400', label: '未评分', bg: 'bg-gray-100' };
@@ -103,21 +113,21 @@ export function AIAssistant({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleAnalyze('full')}>
+              <DropdownMenuItem onClick={analyzeHandlers.get('full')}>
                 <Sparkles className="h-4 w-4 mr-2" />
                 <div>
                   <div className="font-medium">完整分析</div>
                   <div className="text-xs text-muted-foreground">摘要、关键词、实体、评分</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleAnalyze('quick')}>
+              <DropdownMenuItem onClick={analyzeHandlers.get('quick')}>
                 <Zap className="h-4 w-4 mr-2" />
                 <div>
                   <div className="font-medium">快速分析</div>
                   <div className="text-xs text-muted-foreground">仅摘要和关键词</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleAnalyze('quality')}>
+              <DropdownMenuItem onClick={analyzeHandlers.get('quality')}>
                 <CheckCircle className="h-4 w-4 mr-2" />
                 <div>
                   <div className="font-medium">质量检查</div>
@@ -169,21 +179,21 @@ export function AIAssistant({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => handleAnalyze('full')}>
+                <DropdownMenuItem onClick={analyzeHandlers.get('full')}>
                   <Sparkles className="h-4 w-4 mr-2" />
                   <div>
                     <div className="font-medium">完整分析</div>
                     <div className="text-xs text-muted-foreground">摘要、关键词、实体、评分</div>
                   </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleAnalyze('quick')}>
+                <DropdownMenuItem onClick={analyzeHandlers.get('quick')}>
                   <Zap className="h-4 w-4 mr-2" />
                   <div>
                     <div className="font-medium">快速分析</div>
                     <div className="text-xs text-muted-foreground">仅摘要和关键词，更快速</div>
                   </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleAnalyze('quality')}>
+                <DropdownMenuItem onClick={analyzeHandlers.get('quality')}>
                   <CheckCircle className="h-4 w-4 mr-2" />
                   <div>
                     <div className="font-medium">质量检查</div>
