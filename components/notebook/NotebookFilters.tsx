@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { X, Star, Calendar, Tag, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,12 +52,60 @@ export function NotebookFilters({
   };
 
   // 清除所有筛选
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     onFiltersChange({
       projectOrGroupId: filters.projectOrGroupId, // 保留项目/项目组筛选
       projects: filters.projects,
     });
-  };
+  }, [onFiltersChange, filters.projectOrGroupId, filters.projects]);
+
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    updateFilter('search', e.target.value || undefined);
+  }, [filters, onFiltersChange]);
+
+  const handleSearchClear = useCallback(() => {
+    updateFilter('search', undefined);
+  }, [filters, onFiltersChange]);
+
+  const handleToggleFavorite = useCallback(() => {
+    updateFilter('isFavorite', filters.isFavorite ? undefined : true);
+  }, [filters, onFiltersChange]);
+
+  const handleDateRangeClear = useCallback(() => {
+    updateFilter('dateRange', undefined);
+  }, [filters, onFiltersChange]);
+
+  const handleLast7Days = useCallback(() => {
+    const today = new Date();
+    today.setDate(today.getDate() - 7);
+    updateFilter('dateRange', { start: today });
+  }, [filters, onFiltersChange]);
+
+  const handleLast30Days = useCallback(() => {
+    const today = new Date();
+    today.setDate(today.getDate() - 30);
+    updateFilter('dateRange', { start: today });
+  }, [filters, onFiltersChange]);
+
+  // ✅ 为标签和文档类型创建稳定的点击处理器 Map
+  const tagClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    availableTags.forEach(tag => {
+      handlers.set(tag, () => toggleTag(tag));
+    });
+    return handlers;
+  }, [availableTags, filters.tags, onFiltersChange]);
+
+  const typeClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    availableTypes.forEach(type => {
+      handlers.set(type, () => {
+        updateFilter('documentType', filters.documentType === type ? undefined : type);
+      });
+    });
+    return handlers;
+  }, [availableTypes, filters.documentType, filters, onFiltersChange]);
 
   // 计算活跃筛选器数量
   const activeFiltersCount = [
@@ -116,12 +164,12 @@ export function NotebookFilters({
                 type="text"
                 placeholder="搜索标题、内容、AI摘要..."
                 value={filters.search || ''}
-                onChange={(e) => updateFilter('search', e.target.value || undefined)}
+                onChange={handleSearchChange}
                 className="h-9 pr-8"
               />
               {filters.search && (
                 <button
-                  onClick={() => updateFilter('search', undefined)}
+                  onClick={handleSearchClear}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
@@ -136,9 +184,7 @@ export function NotebookFilters({
             <Button
               variant={filters.isFavorite ? 'secondary' : 'outline'}
               size="sm"
-              onClick={() =>
-                updateFilter('isFavorite', filters.isFavorite ? undefined : true)
-              }
+              onClick={handleToggleFavorite}
               className="w-full justify-start"
             >
               <Star className={cn("h-4 w-4 mr-2", filters.isFavorite && "fill-yellow-500 text-yellow-500")} />
@@ -158,7 +204,7 @@ export function NotebookFilters({
                       key={tag}
                       variant={isSelected ? 'default' : 'outline'}
                       className="cursor-pointer hover:bg-primary/80"
-                      onClick={() => toggleTag(tag)}
+                      onClick={tagClickHandlers.get(tag)}
                     >
                       {tag}
                       {isSelected && <X className="ml-1 h-3 w-3" />}
@@ -179,9 +225,7 @@ export function NotebookFilters({
                     key={type}
                     variant={filters.documentType === type ? 'secondary' : 'outline'}
                     size="sm"
-                    onClick={() =>
-                      updateFilter('documentType', filters.documentType === type ? undefined : type)
-                    }
+                    onClick={typeClickHandlers.get(type)}
                     className="justify-start h-9 text-xs"
                   >
                     <FileText className="h-3 w-3 mr-1" />
@@ -203,11 +247,7 @@ export function NotebookFilters({
                 variant={filters.dateRange?.start ? 'secondary' : 'outline'}
                 size="sm"
                 className="h-9 text-xs justify-start"
-                onClick={() => {
-                  const today = new Date();
-                  today.setDate(today.getDate() - 7);
-                  updateFilter('dateRange', { start: today });
-                }}
+                onClick={handleLast7Days}
               >
                 最近7天
               </Button>
@@ -215,11 +255,7 @@ export function NotebookFilters({
                 variant={filters.dateRange?.start ? 'secondary' : 'outline'}
                 size="sm"
                 className="h-9 text-xs justify-start"
-                onClick={() => {
-                  const today = new Date();
-                  today.setDate(today.getDate() - 30);
-                  updateFilter('dateRange', { start: today });
-                }}
+                onClick={handleLast30Days}
               >
                 最近30天
               </Button>
@@ -228,7 +264,7 @@ export function NotebookFilters({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => updateFilter('dateRange', undefined)}
+                onClick={handleDateRangeClear}
                 className="w-full h-8 text-xs"
               >
                 <X className="h-3 w-3 mr-1" />
