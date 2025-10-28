@@ -71,6 +71,27 @@ export default function NotebookEditPage() {
     setEditorInstance(editor);
   }, [setEditorInstance]);
 
+  // 标题输入处理器（使用 useCallback 避免无限循环）
+  const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setTitle(e.target.value);
+  }, []);
+
+  const handleTitleBlur = useCallback(() => {
+    if (currentNotebook && title !== currentNotebook.title) {
+      updateMutation.mutate({ id, data: { title } });
+    }
+    setIsEditingTitle(false);
+  }, [currentNotebook, title, id, updateMutation]);
+
+  const handleTitleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      if (currentNotebook && title !== currentNotebook.title) {
+        updateMutation.mutate({ id, data: { title } });
+      }
+      setIsEditingTitle(false);
+    }
+  }, [currentNotebook, title, id, updateMutation]);
+
 
   const handleSave = () => {
     if (!currentNotebook || isSaving) return;
@@ -306,21 +327,9 @@ export default function NotebookEditPage() {
         {isEditingTitle ? (
           <Input
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => {
-              if (title !== currentNotebook.title) {
-                updateMutation.mutate({ id, data: { title } });
-              }
-              setIsEditingTitle(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                if (title !== currentNotebook.title) {
-                  updateMutation.mutate({ id, data: { title } });
-                }
-                setIsEditingTitle(false);
-              }
-            }}
+            onChange={handleTitleChange}
+            onBlur={handleTitleBlur}
+            onKeyDown={handleTitleKeyDown}
             className="text-3xl font-bold border-none shadow-none focus-visible:ring-0 px-0 mb-6"
             placeholder="无标题"
             autoFocus
