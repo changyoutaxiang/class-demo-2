@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Editor } from '@tiptap/react';
 import { Button } from '@/components/ui/button';
 import {
@@ -64,8 +64,8 @@ export function EditorToolbar({
     onAIAction: !!onAIAction
   });
 
-  // 工具栏按钮定义
-  const formatButtons = [
+  // 工具栏按钮定义（使用 useMemo 避免无限循环）
+  const formatButtons = useMemo(() => [
     {
       name: 'bold',
       icon: Bold,
@@ -87,9 +87,9 @@ export function EditorToolbar({
       onClick: () => editor?.chain().focus().toggleCode().run(),
       isActive: () => editor?.isActive('code') || false,
     },
-  ];
+  ], [editor]);
 
-  const headingButtons = [
+  const headingButtons = useMemo(() => [
     {
       name: 'h1',
       icon: Heading1,
@@ -111,9 +111,9 @@ export function EditorToolbar({
       onClick: () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
       isActive: () => editor?.isActive('heading', { level: 3 }) || false,
     },
-  ];
+  ], [editor]);
 
-  const listButtons = [
+  const listButtons = useMemo(() => [
     {
       name: 'bulletList',
       icon: List,
@@ -128,9 +128,9 @@ export function EditorToolbar({
       onClick: () => editor?.chain().focus().toggleOrderedList().run(),
       isActive: () => editor?.isActive('orderedList') || false,
     },
-  ];
+  ], [editor]);
 
-  const insertButtons = [
+  const insertButtons = useMemo(() => [
     {
       name: 'blockquote',
       icon: Quote,
@@ -159,9 +159,9 @@ export function EditorToolbar({
       onClick: () => setIsImageDialogOpen(true),
       isActive: () => false,
     },
-  ];
+  ], [editor]);
 
-  const historyButtons = [
+  const historyButtons = useMemo(() => [
     {
       name: 'undo',
       icon: Undo,
@@ -178,9 +178,9 @@ export function EditorToolbar({
       isActive: () => false,
       disabled: !editor || !editor.can().redo(),
     },
-  ];
+  ], [editor]);
 
-  const aiButtons = showAIButtons
+  const aiButtons = useMemo(() => showAIButtons
     ? [
         {
           name: 'ai-title',
@@ -228,7 +228,7 @@ export function EditorToolbar({
           variant: 'ai' as const,
         },
       ]
-    : [];
+    : [], [showAIButtons, onAIAction]);
 
   // 渲染按钮组
   const renderButtonGroup = (
