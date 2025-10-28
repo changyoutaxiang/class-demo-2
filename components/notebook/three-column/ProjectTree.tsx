@@ -119,13 +119,25 @@ const TreeNodeItemBase: React.FC<TreeNodeItemBaseProps> = ({
     debouncedPrefetch.debounced();
   }, [debouncedPrefetch]);
 
+  // ✅ 修复无限循环: 使用 useCallback 包装 onClick 处理器
+  const handleClickCollapsed = useCallback(() => {
+    onSelect(node.id, node.type);
+  }, [onSelect, node.id, node.type]);
+
+  const handleClickExpanded = useCallback(() => {
+    if (hasChildren) {
+      toggleNode(node.id);
+    }
+    onSelect(node.id, node.type);
+  }, [hasChildren, toggleNode, onSelect, node.id, node.type]);
+
   // 折叠模式下的渲染
   if (isCollapsed) {
     return (
       <div key={node.id}>
         <button
           ref={dropRef}
-          onClick={() => onSelect(node.id, node.type)}
+          onClick={handleClickCollapsed}
           className={cn(
             'w-full flex items-center justify-center p-2 rounded-lg transition-colors',
             'hover:bg-accent',
@@ -146,12 +158,7 @@ const TreeNodeItemBase: React.FC<TreeNodeItemBaseProps> = ({
     <div key={node.id}>
       <button
         ref={dropRef}
-        onClick={() => {
-          if (hasChildren) {
-            toggleNode(node.id);
-          }
-          onSelect(node.id, node.type);
-        }}
+        onClick={handleClickExpanded}
         onMouseEnter={handleMouseEnter}
         className={cn(
           'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
