@@ -171,31 +171,31 @@ export function SearchAndFilter({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleTypeChange = (type: string) => {
+  const handleTypeChange = useCallback((type: string) => {
     onFiltersChange({
       ...filters,
       type: type === 'all' ? undefined : (type as NotebookType),
     });
-  };
+  }, [filters, onFiltersChange]);
 
-  const handleArchivedChange = (value: string) => {
+  const handleArchivedChange = useCallback((value: string) => {
     onFiltersChange({
       ...filters,
       is_archived: value === 'archived' ? true : value === 'active' ? false : undefined,
     });
-  };
+  }, [filters, onFiltersChange]);
 
-  const handleTagToggle = (tag: string) => {
+  const handleTagToggle = useCallback((tag: string) => {
     const newTags = selectedTags.includes(tag)
       ? selectedTags.filter((t: any) => t !== tag)
       : [...selectedTags, tag];
-    
+
     setSelectedTags(newTags);
     onFiltersChange({
       ...filters,
       tags: newTags.length > 0 ? newTags : undefined,
     });
-  };
+  }, [selectedTags, filters, onFiltersChange]);
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -226,11 +226,11 @@ export function SearchAndFilter({
 
   const handleTypeBadgeClear = useCallback(() => {
     handleTypeChange('all');
-  }, [filters, onFiltersChange]);
+  }, [handleTypeChange]);
 
   const handleArchivedBadgeClear = useCallback(() => {
     handleArchivedChange('all');
-  }, [filters, onFiltersChange]);
+  }, [handleArchivedChange]);
 
   // ✅ 修复无限循环: 为 suggestions map 创建稳定的处理器 Map
   const suggestionClickHandlers = useMemo(() => {
@@ -279,7 +279,7 @@ export function SearchAndFilter({
       handlers.set(tag, () => handleTagToggle(tag));
     });
     return handlers;
-  }, [selectedTags, filters, onFiltersChange]);
+  }, [availableTags, handleTagToggle]);
 
   // ✅ 修复无限循环: 为 selectedTags 创建稳定的点击处理器 Map
   const selectedTagClickHandlers = useMemo(() => {
@@ -288,7 +288,7 @@ export function SearchAndFilter({
       handlers.set(tag, () => handleTagToggle(tag));
     });
     return handlers;
-  }, [selectedTags, filters, onFiltersChange]);
+  }, [selectedTags, handleTagToggle]);
 
   return (
     <div className="space-y-4">

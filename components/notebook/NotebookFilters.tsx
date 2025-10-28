@@ -30,8 +30,8 @@ export function NotebookFilters({
 }: NotebookFiltersProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // 更新单个筛选条件
-  const updateFilter = <K extends keyof FilterType>(
+  // 更新单个筛选条件（用 useCallback 包装以避免依赖警告）
+  const updateFilter = useCallback(<K extends keyof FilterType>(
     key: K,
     value: FilterType[K]
   ) => {
@@ -39,17 +39,17 @@ export function NotebookFilters({
       ...filters,
       [key]: value,
     });
-  };
+  }, [filters, onFiltersChange]);
 
-  // 切换标签
-  const toggleTag = (tag: string) => {
+  // 切换标签（用 useCallback 包装以避免依赖警告）
+  const toggleTag = useCallback((tag: string) => {
     const currentTags = filters.tags || [];
     const newTags = currentTags.includes(tag)
       ? currentTags.filter(t => t !== tag)
       : [...currentTags, tag];
 
     updateFilter('tags', newTags.length > 0 ? newTags : undefined);
-  };
+  }, [filters.tags, updateFilter]);
 
   // 清除所有筛选
   const clearAll = useCallback(() => {
@@ -62,31 +62,31 @@ export function NotebookFilters({
   // ✅ 修复无限循环: 创建稳定的事件处理器
   const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     updateFilter('search', e.target.value || undefined);
-  }, [filters, onFiltersChange]);
+  }, [updateFilter]);
 
   const handleSearchClear = useCallback(() => {
     updateFilter('search', undefined);
-  }, [filters, onFiltersChange]);
+  }, [updateFilter]);
 
   const handleToggleFavorite = useCallback(() => {
     updateFilter('isFavorite', filters.isFavorite ? undefined : true);
-  }, [filters, onFiltersChange]);
+  }, [updateFilter, filters.isFavorite]);
 
   const handleDateRangeClear = useCallback(() => {
     updateFilter('dateRange', undefined);
-  }, [filters, onFiltersChange]);
+  }, [updateFilter]);
 
   const handleLast7Days = useCallback(() => {
     const today = new Date();
     today.setDate(today.getDate() - 7);
     updateFilter('dateRange', { start: today });
-  }, [filters, onFiltersChange]);
+  }, [updateFilter]);
 
   const handleLast30Days = useCallback(() => {
     const today = new Date();
     today.setDate(today.getDate() - 30);
     updateFilter('dateRange', { start: today });
-  }, [filters, onFiltersChange]);
+  }, [updateFilter]);
 
   // ✅ 为标签和文档类型创建稳定的点击处理器 Map
   const tagClickHandlers = useMemo(() => {
@@ -95,7 +95,7 @@ export function NotebookFilters({
       handlers.set(tag, () => toggleTag(tag));
     });
     return handlers;
-  }, [availableTags, filters.tags, onFiltersChange]);
+  }, [availableTags, toggleTag]);
 
   const typeClickHandlers = useMemo(() => {
     const handlers = new Map<string, () => void>();
@@ -105,7 +105,7 @@ export function NotebookFilters({
       });
     });
     return handlers;
-  }, [availableTypes, filters.documentType, filters, onFiltersChange]);
+  }, [availableTypes, filters.documentType, updateFilter]);
 
   // 计算活跃筛选器数量
   const activeFiltersCount = [

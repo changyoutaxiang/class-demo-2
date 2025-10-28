@@ -138,6 +138,35 @@ export function RelatedNotebooks({
     }
   };
 
+  // ✅ 修复无限循环: 为每个笔记的反馈按钮创建稳定的点击处理器 Map
+  // ⚠️ CRITICAL: 必须在所有条件返回之前调用 useMemo (React Hooks 规则)
+  const feedbackHandlers = useMemo(() => {
+    const handlers = new Map<string, Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>>();
+
+    relatedNotebooks.forEach((notebook) => {
+      const notebookHandlers = new Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>();
+
+      notebookHandlers.set('accepted', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'accepted', notebook.similarity_score);
+      });
+
+      notebookHandlers.set('referenced', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'referenced', notebook.similarity_score);
+      });
+
+      notebookHandlers.set('rejected', (e: React.MouseEvent) => {
+        e.preventDefault();
+        handleFeedback(notebook.id, 'rejected', notebook.similarity_score);
+      });
+
+      handlers.set(notebook.id, notebookHandlers);
+    });
+
+    return handlers;
+  }, [relatedNotebooks, handleFeedback]);
+
   if (isLoading) {
     return (
       <Card className={cn('w-full', className)}>
@@ -191,34 +220,6 @@ export function RelatedNotebooks({
       </Card>
     );
   }
-
-  // ✅ 修复无限循环: 为每个笔记的反馈按钮创建稳定的点击处理器 Map
-  const feedbackHandlers = useMemo(() => {
-    const handlers = new Map<string, Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>>();
-
-    relatedNotebooks.forEach((notebook) => {
-      const notebookHandlers = new Map<'accepted' | 'referenced' | 'rejected', (e: React.MouseEvent) => void>();
-
-      notebookHandlers.set('accepted', (e: React.MouseEvent) => {
-        e.preventDefault();
-        handleFeedback(notebook.id, 'accepted', notebook.similarity_score);
-      });
-
-      notebookHandlers.set('referenced', (e: React.MouseEvent) => {
-        e.preventDefault();
-        handleFeedback(notebook.id, 'referenced', notebook.similarity_score);
-      });
-
-      notebookHandlers.set('rejected', (e: React.MouseEvent) => {
-        e.preventDefault();
-        handleFeedback(notebook.id, 'rejected', notebook.similarity_score);
-      });
-
-      handlers.set(notebook.id, notebookHandlers);
-    });
-
-    return handlers;
-  }, [relatedNotebooks, notebookId]);
 
   return (
     <Card className={cn('w-full', className)}>
