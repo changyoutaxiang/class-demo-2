@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect, useCallback, type CSSProperties } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, memo, type CSSProperties } from 'react';
 // 🔴 临时禁用拖拽导入
 // import { useDraggable } from '@dnd-kit/core';
 // import { CSS } from '@dnd-kit/utilities';
@@ -312,6 +312,12 @@ export function GalleryView({
     setDeleteDialogOpen(true);
   }, []);
 
+  // 取消删除笔记
+  const handleCancelDelete = useCallback(() => {
+    setDeleteDialogOpen(false);
+    setNotebookToDelete(null);
+  }, []);
+
   // 确认删除笔记
   const handleConfirmDelete = useCallback(async () => {
     if (!notebookToDelete) return;
@@ -543,10 +549,7 @@ export function GalleryView({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel
-              onClick={() => {
-                setDeleteDialogOpen(false);
-                setNotebookToDelete(null);
-              }}
+              onClick={handleCancelDelete}
               disabled={deleteMutation.isPending}
             >
               取消
@@ -584,7 +587,7 @@ interface NotebookCardProps {
   onMoveToProject: (notebookId: string, projectId: string | null) => void;
 }
 
-function NotebookCard({
+const NotebookCard = memo(function NotebookCard({
   notebook,
   position,
   preview,
@@ -608,6 +611,40 @@ function NotebookCard({
     // zIndex: isDragging ? 20 : undefined,
   };
 
+  // 使用 useCallback 包裹所有事件处理器，避免无限循环
+  const handleClick = useCallback(() => {
+    onSelectNotebook(notebook.id);
+  }, [onSelectNotebook, notebook.id]);
+
+  const handleFavoriteClick = useCallback((e: React.MouseEvent) => {
+    onToggleFavorite(e, notebook.id);
+  }, [onToggleFavorite, notebook.id]);
+
+  const handleMenuClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+  }, []);
+
+  const handleMoveToNull = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    onMoveToProject(notebook.id, null);
+  }, [onMoveToProject, notebook.id]);
+
+  const handleDeleteClick = useCallback((e: React.MouseEvent) => {
+    onDeleteNotebook(e, notebook.id);
+  }, [onDeleteNotebook, notebook.id]);
+
+  // 为每个项目创建稳定的回调函数映射
+  const projectHandlers = useMemo(() => {
+    const handlers = new Map<string, (e: React.MouseEvent) => void>();
+    projects.forEach(project => {
+      handlers.set(project.id, (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onMoveToProject(notebook.id, project.id);
+      });
+    });
+    return handlers;
+  }, [projects, onMoveToProject, notebook.id]);
+
   const normalizedTags = Array.isArray(notebook.tags)
     ? notebook.tags.filter(tag => tag && typeof tag === 'string')
     : [];
@@ -620,7 +657,7 @@ function NotebookCard({
       style={style}
       // {...listeners}
       // {...attributes}
-      onClick={() => onSelectNotebook(notebook.id)}
+      onClick={handleClick}
       className={cn(
         'group absolute bg-card border border-border rounded-lg p-5 cursor-pointer transition-all duration-200',
         'hover:shadow-lg hover:border-primary/50 hover:-translate-y-1',
@@ -633,7 +670,7 @@ function NotebookCard({
           variant="ghost"
           size="sm"
           className="h-8 w-8 p-0 hover:bg-background/80"
-          onClick={(e) => onToggleFavorite(e, notebook.id)}
+          onClick={handleFavoriteClick}
           title={notebook.is_favorite ? '取消收藏' : '添加收藏'}
         >
           <Star
@@ -653,7 +690,7 @@ function NotebookCard({
               variant="ghost"
               size="sm"
               className="h-8 w-8 p-0 hover:bg-background/80"
-              onClick={(e) => e.stopPropagation()}
+              onClick={handleMenuClick}
               title="更多操作"
             >
               <MoreVertical className="h-4 w-4" />
@@ -669,10 +706,7 @@ function NotebookCard({
               <DropdownMenuSubContent className="max-h-[300px] overflow-y-auto">
                 {/* 独立笔记选项 */}
                 <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMoveToProject(notebook.id, null);
-                  }}
+                  onClick={handleMoveToNull}
                 >
                   <FileText className="mr-2 h-4 w-4" />
                   独立笔记
@@ -692,10 +726,7 @@ function NotebookCard({
                   projects.map((project) => (
                     <DropdownMenuItem
                       key={project.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onMoveToProject(notebook.id, project.id);
-                      }}
+                      onClick={projectHandlers.get(project.id)}
                       className={cn(
                         notebook.project_id === project.id && 'bg-accent'
                       )}
@@ -714,10 +745,7 @@ function NotebookCard({
 
             {/* 删除按钮 */}
             <DropdownMenuItem
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteNotebook(e, notebook.id);
-              }}
+              onClick={handleDeleteClick}
               className="text-red-600 focus:text-red-600"
             >
               <Trash2 className="mr-2 h-4 w-4" />
@@ -753,4 +781,4 @@ function NotebookCard({
       <p className="text-sm text-muted-foreground line-clamp-4">{preview}</p>
     </div>
   );
-}
+});
