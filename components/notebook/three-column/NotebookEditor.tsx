@@ -394,6 +394,22 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     };
   }, [debouncedSave, handleTitleChange]);
 
+  // ✅ 修复无限循环: 使用 useCallback 包装标题输入处理器
+  const handleTitleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTitle = e.target.value;
+    setTitleValue(newTitle);
+    if (notebookId) {
+      handleTitleChange(notebookId, newTitle);
+    }
+  }, [notebookId, handleTitleChange]);
+
+  const handleTitleInputKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.currentTarget.blur();
+    }
+  }, []);
+
   const handleGenerateTitle = useCallback(async () => {
     const notebook = activeNotebookRef.current;
     if (!notebook || !isMountedRef.current) {
@@ -818,19 +834,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
               ref={titleInputRef}
               type="text"
               value={titleValue}
-              onChange={(e) => {
-                const newTitle = e.target.value;
-                setTitleValue(newTitle);
-                if (notebookId) {
-                  handleTitleChange(notebookId, newTitle);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }
-              }}
+              onChange={handleTitleInputChange}
+              onKeyDown={handleTitleInputKeyDown}
               className={cn(
                 'font-semibold bg-transparent border-none focus:outline-none focus:ring-0 w-full text-foreground',
                 isFocusMode ? 'text-2xl' : 'text-lg'
