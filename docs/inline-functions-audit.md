@@ -45,10 +45,21 @@
 - 使用 useCallback 创建 5 个稳定事件处理器
 - 使用 useMemo Map 为搜索建议和标签创建稳定点击处理器
 
-### 9. RelatedNotebooks.tsx (commit 5b50eca)
+### 9. RelatedNotebooks.tsx (commit 5b50eca, 63df5ca)
 - 3 个内联函数全部修复
 - 使用 useMemo 创建嵌套 Map 结构（notebookId → feedbackType → handler）
 - 为每个相关笔记的 3 个反馈按钮创建稳定处理器
+- ⚠️ CRITICAL: 修复 React Hooks 规则违反（useMemo 必须在条件返回之前）
+
+### 10. AIAssistant.tsx (commit 3bef857)
+- 6 个内联函数全部修复（2个下拉菜单 × 3个分析选项）
+- 使用 useMemo 创建 analyzeHandlers Map
+- 为 'full', 'quick', 'quality' 三种分析类型创建稳定处理器
+
+### 11. ImageDialog.tsx (commit ef5d562)
+- 6 个内联函数全部修复
+- 使用 useCallback 创建 5 个稳定事件处理器
+- 修复场景：URL输入、Alt文本、文件选择、清除文件、取消按钮
 
 ---
 
@@ -58,24 +69,29 @@
 
 **已修复:**
 - ✅ NotebookList.tsx - 3 个（commit 7299fa5）
-- ✅ NotebookFilters.tsx - 8 个（commit 2dc4b9a）
-- ✅ SearchAndFilter.tsx - 9 个（commit 392289e）
-- ✅ RelatedNotebooks.tsx - 3 个（commit 5b50eca）
+- ✅ NotebookFilters.tsx - 8 个（commit 2dc4b9a, 63df5ca）
+- ✅ SearchAndFilter.tsx - 9 个（commit 392289e, 63df5ca）
+- ✅ RelatedNotebooks.tsx - 3 个（commit 5b50eca, 63df5ca）
 
 **总计：4个组件，23个内联函数**
 
-### 中优先级（对话框组件）
+### 中优先级（对话框组件） - 🔄 进行中（2/9 已完成）
 
-- **AIAssistant.tsx** - 6 个
-- **VersionHistory.tsx** - 3 个
-- **ImageDialog.tsx** - 6 个
-- **LinkDialog.tsx** - 4 个
-- **CodeBlockDialog.tsx** - 5 个
-- **template-selector.tsx** - 6 个
-- **CreateNotebookDialog.tsx** - 2 个
-- **PolishDialog.tsx** - 1 个
-- **TagsManager.tsx** - 5 个
-- **TagManager.tsx** - 4 个
+**已修复:**
+- ✅ AIAssistant.tsx - 6 个（commit 3bef857）
+- ✅ ImageDialog.tsx - 6 个（commit ef5d562）
+
+**待修复:**
+- ⏳ **LinkDialog.tsx** - 4 个
+- ⏳ **CodeBlockDialog.tsx** - 5 个
+- ⏳ **template-selector.tsx** - 6 个
+- ⏳ **CreateNotebookDialog.tsx** - 2 个
+- ⏳ **VersionHistory.tsx** - 3 个
+- ⏳ **TagsManager.tsx** - 5 个
+- ⏳ **TagManager.tsx** - 4 个
+- ⏳ **PolishDialog.tsx** - 1 个
+
+**总计：7个待修复组件，30个内联函数**
 
 ### 低优先级（任务、项目、看板）
 
