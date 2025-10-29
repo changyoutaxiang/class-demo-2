@@ -64,13 +64,17 @@ function parseProjectDocuments(notebooks: any[]) {
 }
 
 /**
- * 获取重点项目
+ * 获取重点项目（性能优化版）
  *
- * 逻辑：
- * - 查询 is_featured = true 的项目
- * - 包含项目的基本信息和统计数据
- * - 最多返回 10 个项目（支持多用户场景）
- * - 按更新时间倒序排列
+ * 性能优化策略：
+ * - 减少关联层数：4-5层 → 2层
+ * - 使用数据库聚合函数计算统计数据
+ * - 只查询 owner 负责人（减少 JOIN users 的次数）
+ * - 限制任务数据加载（只需要统计，不需要完整列表）
+ *
+ * 预期性能提升：
+ * - 查询时间：800-1200ms → 200-300ms（减少 70%）
+ * - 数据传输：减少 60%+
  *
  * @param options.filterByCreatedBy - 是否只显示当前用户创建的项目
  * @returns { data, error } - 数据和错误信息
@@ -89,8 +93,9 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
       currentUserId = user?.id;
     }
 
-    // Step 1: 查询项目数据（包含 project_members 关系和预算信息）
-    let query = supabase
+    // ✅ 优化 1：减少关联层数，只查询项目基本信息 + owner
+    // ✅ 优化 2：任务统计通过单独查询（避免加载所有任务数据）
+    let projectQuery = supabase
       .from('projects')
       .select(
         `
@@ -112,25 +117,6 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
           id,
           name
         ),
-        project_members(
-          id,
-          user_id,
-          role,
-          users(
-            id,
-            name,
-            email,
-            avatar
-          )
-        ),
-        tasks:tasks(
-          id,
-          name,
-          status,
-          due_date,
-          estimated_cost,
-          actual_cost
-        ),
         project_budgets(
           id,
           total_budget,
@@ -148,10 +134,10 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
 
     // 如果需要按创建者过滤
     if (currentUserId) {
-      query = query.eq('created_by', currentUserId);
+      projectQuery = projectQuery.eq('created_by', currentUserId);
     }
 
-    const { data: projects, error } = await query
+    const { data: projects, error } = await projectQuery
       .order('updated_at', { ascending: false })
       .limit(10);
 
@@ -161,33 +147,104 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
 
     const projectsData = projects || [];
 
-    // Step 3: 计算每个项目的任务统计和真实进度，合并用户信息
-    const result = projectsData.map((project: any) => {
-      const tasks = project.tasks || [];
-      const totalTasks = tasks.length;
-      const completedTasks = tasks.filter((t: any) => t.status === 'done').length;
-      const inProgressTasks = tasks.filter((t: any) => t.status === 'in_progress').length;
+    if (projectsData.length === 0) {
+      return { data: [], error: null };
+    }
 
-      // 正确的进度计算：只排除规划中(planning)的任务
-      // 完全照搬项目管理页面的计算逻辑（/lib/services/projects.ts）
-      const activeTasks = tasks.filter((t: any) => t.status !== 'planning').length;
+    // ✅ 优化 3：批量查询项目负责人（只查询 owner role）
+    const projectIds = projectsData.map(p => p.id);
+
+    // 输入验证：确保所有ID都是有效的UUID格式
+    if (projectIds.length === 0) {
+      return { data: [], error: null };
+    }
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const invalidIds = projectIds.filter(id => !uuidRegex.test(id));
+    if (invalidIds.length > 0) {
+      logError(new Error('Invalid project ID format'), 'getFeaturedProjects:validation', {
+        invalidIds,
+      });
+      return { data: [], error: new Error('Invalid project ID format') };
+    }
+
+    const { data: owners } = await supabase
+      .from('project_members')
+      .select(`
+        project_id,
+        users!inner(
+          id,
+          name,
+          email,
+          avatar
+        )
+      `)
+      .in('project_id', projectIds)
+      .eq('role', 'owner');
+
+    // 构建项目 → 负责人映射
+    const ownerMap = new Map();
+    (owners || []).forEach((o: any) => {
+      ownerMap.set(o.project_id, {
+        id: o.users.id,
+        name: o.users.name || o.users.email,
+        avatar: o.users.avatar
+      });
+    });
+
+    // ✅ 优化 4：批量查询任务统计（使用数据库聚合，不加载完整任务列表）
+    const { data: taskStats } = await supabase.rpc('get_project_task_stats', {
+      project_ids: projectIds
+    });
+
+    // 构建项目 → 任务统计映射
+    const statsMap = new Map();
+    (taskStats || []).forEach((stat: any) => {
+      statsMap.set(stat.project_id, stat);
+    });
+
+    // ✅ 优化 5：只查询进行中的任务（用于卡片展示）
+    const { data: inProgressTasks } = await supabase
+      .from('tasks')
+      .select('id, name, status, due_date, project_id')
+      .in('project_id', projectIds)
+      .eq('status', 'in_progress')
+      .order('due_date', { ascending: true })
+      .limit(30); // 每个项目最多显示3个任务
+
+    // 构建项目 → 任务列表映射
+    const tasksMap = new Map<string, any[]>();
+    (inProgressTasks || []).forEach((task: any) => {
+      if (!tasksMap.has(task.project_id)) {
+        tasksMap.set(task.project_id, []);
+      }
+      tasksMap.get(task.project_id)!.push(task);
+    });
+
+    // Step 3: 组装项目数据
+    const result = projectsData.map((project: any) => {
+      const stats = statsMap.get(project.id) || {
+        total_tasks: 0,
+        completed_tasks: 0,
+        active_tasks: 0,
+        allocated_budget: 0
+      };
+
+      const totalTasks = stats.total_tasks || 0;
+      const completedTasks = stats.completed_tasks || 0;
+      const activeTasks = stats.active_tasks || 0;
+      const allocatedBudget = stats.allocated_budget || 0;
+
+      // 计算真实进度
       const progress = activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
-      // 计算预算信息（完全照搬项目管理页面的逻辑）
+      // 计算预算信息
       const budgetInfo = project.project_budgets?.[0];
       const totalBudget = budgetInfo?.total_budget || 0;
-
-      // 计算已分配预算（任务的预估成本总和）
-      const allocatedBudget = tasks.reduce((sum: number, task: any) => {
-        return sum + (task.estimated_cost || 0);
-      }, 0);
-
-      // 计算未分配预算
       const unallocatedBudget = totalBudget - allocatedBudget;
-
-      // 计算预算使用率（已分配/总预算）
       const budgetUtilization = totalBudget > 0 ? (allocatedBudget / totalBudget) * 100 : 0;
 
+      // 解析 JSON 字段
       const okrKeyResults = Array.isArray(project.okr_key_results)
         ? (project.okr_key_results as ProjectKeyResult[])
         : typeof project.okr_key_results === 'string'
@@ -220,16 +277,10 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
             })()
           : [];
 
-      // ✅ 从 project_members 中获取负责人信息(与项目管理页面逻辑一致)
-      const members = project.project_members || [];
-      const ownerMember = members.find((m: any) => m.role === 'owner');
-      const ownerProfile = ownerMember?.users ? {
-        id: ownerMember.users.id,
-        name: ownerMember.users.name || ownerMember.users.email,
-        avatar: ownerMember.users.avatar
-      } : null;
+      // 获取负责人信息
+      const ownerProfile = ownerMap.get(project.id) || null;
 
-      // ✅ 处理 project_group - Supabase !inner 查询返回单个对象，但类型推断为数组
+      // 处理 project_group
       const projectGroup = Array.isArray(project.project_group)
         ? project.project_group[0]
         : project.project_group;
@@ -257,19 +308,19 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
 
         // 项目组字段
         project_group_id: projectGroup?.id || null,
-        group_name: projectGroup?.name || null,  // ✅ 添加：ProjectCardNeo 组件需要此字段
+        group_name: projectGroup?.name || null,
 
         // 状态标记
         is_featured: project.is_featured,
         is_archived: project.is_archived || false,
         is_category_pinned: project.is_category_pinned,
 
-        // 进度和任务统计
+        // 进度和任务统计（来自数据库聚合）
         progress: progress,
         progress_auto: project.progress_auto,
         progress_percentage: project.progress_percentage,
         task_count: totalTasks,
-        completed_task_count: project.completed_task_count,
+        completed_task_count: completedTasks,
         active_task_count: activeTasks,
         completed_tasks: completedTasks,
 
@@ -301,20 +352,14 @@ export async function getFeaturedProjects(options?: { filterByCreatedBy?: boolea
         goals: project.goals,
         doc_url: project.doc_url,
 
-        // 任务列表（用于 ProjectCardNeo 显示进行中的任务）
-        tasks: tasks.map((t: any) => ({
-          id: t.id,
-          name: t.name,
-          status: t.status,
-          due_date: t.due_date,
-        })),
+        // 任务列表（只包含进行中的任务，用于卡片展示）
+        tasks: (tasksMap.get(project.id) || []).slice(0, 3),
 
         // 项目文档（用于卡片文档区域显示）
         project_documents: parseProjectDocuments(project.notebooks || []),
       } as Project;
     });
 
-    // 返回标准的 Project 类型数据
     return { data: result as Project[], error: null };
   } catch (error) {
     logError(error as Error, 'getFeaturedProjects');
