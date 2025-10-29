@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -23,7 +25,7 @@ export async function GET(req: NextRequest) {
     })
 
     if (error) {
-      console.error('Resource stats error:', error)
+      logger.error('Resource stats error:', error)
       throw error
     }
 
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
       try {
         resourceData = JSON.parse(data[0])
       } catch (e) {
-        console.error('Failed to parse resource JSON:', e)
+        logger.error('Failed to parse resource JSON:', e)
       }
     }
 
@@ -51,7 +53,7 @@ export async function GET(req: NextRequest) {
     })
 
   } catch (error) {
-    console.error('API /stats/resources error:', error)
+    logger.error('API /stats/resources error:', error)
     return NextResponse.json(
       {
         success: false,

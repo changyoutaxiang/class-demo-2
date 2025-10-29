@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 项目成员服务层
  * 封装所有项目成员相关的业务逻辑和数据库操作
@@ -73,7 +74,7 @@ export async function getProjectMembers(
     // 验证用户权限
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      console.log('[getProjectMembers] Unauthorized: No user session')
+      logger.info('[getProjectMembers] Unauthorized: No user session')
       return {
         data: null,
         error: {
@@ -84,7 +85,7 @@ export async function getProjectMembers(
       }
     }
 
-    console.log('[getProjectMembers] User:', user.id, 'Project:', projectId)
+    logger.info('[getProjectMembers] User:', user.id, 'Project:', projectId)
 
     // 先查询所有成员(优化:减少1次数据库查询)
     const { data: members, error } = await supabase
@@ -95,7 +96,7 @@ export async function getProjectMembers(
       .order('joined_at', { ascending: true })
 
     if (error) {
-      console.error('[getProjectMembers] Database error:', error)
+      logger.error('[getProjectMembers] Database error:', error)
       return {
         data: null,
         error: {
@@ -106,7 +107,7 @@ export async function getProjectMembers(
       }
     }
 
-    console.log('[getProjectMembers] Found members:', members?.length || 0)
+    logger.info('[getProjectMembers] Found members:', members?.length || 0)
 
     // ✅ 扩展权限检查：允许项目创建者和负责人查看成员
     // 即使他们不在 project_members 表中
@@ -118,7 +119,7 @@ export async function getProjectMembers(
       .single()
 
     if (projectError) {
-      console.error('[getProjectMembers] Failed to fetch project:', projectError)
+      logger.error('[getProjectMembers] Failed to fetch project:', projectError)
       return {
         data: null,
         error: {
@@ -136,7 +137,7 @@ export async function getProjectMembers(
 
     const hasPermission = isProjectMember || isProjectCreator || isProjectOwner
 
-    console.log('[getProjectMembers] Permission check:', {
+    logger.info('[getProjectMembers] Permission check:', {
       isProjectMember,
       isProjectCreator,
       isProjectOwner,
@@ -144,7 +145,7 @@ export async function getProjectMembers(
     })
 
     if (!hasPermission) {
-      console.log('[getProjectMembers] Forbidden: User has no permission')
+      logger.info('[getProjectMembers] Forbidden: User has no permission')
       return {
         data: null,
         error: {
@@ -157,7 +158,7 @@ export async function getProjectMembers(
 
     // 如果没有成员，返回空数组
     if (!members || members.length === 0) {
-      console.log('[getProjectMembers] No members found, returning empty array')
+      logger.info('[getProjectMembers] No members found, returning empty array')
       return { data: [], error: null }
     }
 
@@ -190,7 +191,7 @@ export async function getProjectMembers(
 
     return { data: membersWithUser, error: null }
   } catch (err) {
-    console.error('[getProjectMembers] Unexpected error:', err)
+    logger.error('[getProjectMembers] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -218,7 +219,7 @@ export async function getUserProjectMemberships(
       .order('joined_at', { ascending: false })
 
     if (error) {
-      console.error('[getUserProjectMemberships] Database error:', error)
+      logger.error('[getUserProjectMemberships] Database error:', error)
       return {
         data: null,
         error: {
@@ -231,7 +232,7 @@ export async function getUserProjectMemberships(
 
     return { data: data || [], error: null }
   } catch (err) {
-    console.error('[getUserProjectMemberships] Unexpected error:', err)
+    logger.error('[getUserProjectMemberships] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -265,7 +266,7 @@ export async function isProjectMember(
         return { data: false, error: null }
       }
 
-      console.error('[isProjectMember] Database error:', error)
+      logger.error('[isProjectMember] Database error:', error)
       return {
         data: null,
         error: {
@@ -278,7 +279,7 @@ export async function isProjectMember(
 
     return { data: !!data, error: null }
   } catch (err) {
-    console.error('[isProjectMember] Unexpected error:', err)
+    logger.error('[isProjectMember] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -312,7 +313,7 @@ export async function getUserRoleInProject(
         return { data: null, error: null }
       }
 
-      console.error('[getUserRoleInProject] Database error:', error)
+      logger.error('[getUserRoleInProject] Database error:', error)
       return {
         data: null,
         error: {
@@ -325,7 +326,7 @@ export async function getUserRoleInProject(
 
     return { data: data.role as ProjectMemberRole, error: null }
   } catch (err) {
-    console.error('[getUserRoleInProject] Unexpected error:', err)
+    logger.error('[getUserRoleInProject] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -462,7 +463,7 @@ export async function addProjectMember(
       .single()
 
     if (error) {
-      console.error('[addProjectMember] Database error:', error)
+      logger.error('[addProjectMember] Database error:', error)
       return {
         data: null,
         error: {
@@ -475,7 +476,7 @@ export async function addProjectMember(
 
     return { data, error: null }
   } catch (err) {
-    console.error('[addProjectMember] Unexpected error:', err)
+    logger.error('[addProjectMember] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -630,7 +631,7 @@ export async function updateProjectMember(
       .eq('id', memberId)
 
     if (updateError) {
-      console.error('[updateProjectMember] Database error:', updateError)
+      logger.error('[updateProjectMember] Database error:', updateError)
       return {
         data: null,
         error: {
@@ -650,7 +651,7 @@ export async function updateProjectMember(
 
     if (selectError) {
       // 更新成功但查询失败（可能是 RLS 问题），返回一个占位对象
-      console.warn('[updateProjectMember] Select after update failed:', selectError)
+      logger.warn('[updateProjectMember] Select after update failed:', selectError)
       return {
         data: {
           id: memberId,
@@ -662,7 +663,7 @@ export async function updateProjectMember(
 
     return { data, error: null }
   } catch (err) {
-    console.error('[updateProjectMember] Unexpected error:', err)
+    logger.error('[updateProjectMember] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -776,7 +777,7 @@ export async function removeProjectMember(
       .select()
 
     if (error) {
-      console.error('[removeProjectMember] Database error:', error)
+      logger.error('[removeProjectMember] Database error:', error)
       return {
         data: null,
         error: {
@@ -789,9 +790,9 @@ export async function removeProjectMember(
 
     // ✅ 验证：检查是否真的删除了数据
     if (!deletedRows || deletedRows.length === 0) {
-      console.error('[removeProjectMember] Delete returned 0 rows - RLS may have blocked it')
-      console.error('[removeProjectMember] Member ID:', memberId)
-      console.error('[removeProjectMember] Current user:', currentUser.id)
+      logger.error('[removeProjectMember] Delete returned 0 rows - RLS may have blocked it')
+      logger.error('[removeProjectMember] Member ID:', memberId)
+      logger.error('[removeProjectMember] Current user:', currentUser.id)
 
       return {
         data: null,
@@ -803,10 +804,10 @@ export async function removeProjectMember(
       }
     }
 
-    console.log('[removeProjectMember] Successfully deleted member:', memberId)
+    logger.info('[removeProjectMember] Successfully deleted member:', memberId)
     return { data: null, error: null }
   } catch (err) {
-    console.error('[removeProjectMember] Unexpected error:', err)
+    logger.error('[removeProjectMember] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -906,7 +907,7 @@ export async function calculateMemberWorkload(
 
     return { data: workload, error: null }
   } catch (err) {
-    console.error('[calculateMemberWorkload] Unexpected error:', err)
+    logger.error('[calculateMemberWorkload] Unexpected error:', err)
     return {
       data: null,
       error: {

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -66,7 +67,7 @@ export async function POST(
       .single();
 
     if (error) {
-      console.error('Error restoring version:', error);
+      logger.error('Error restoring version:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -75,7 +76,7 @@ export async function POST(
       message: `成功恢复到版本 ${version.version}`,
     });
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

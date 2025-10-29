@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { isValidTimezone, isTimezoneMode } from '@/types/timezone'
@@ -49,7 +51,11 @@ export async function GET(req: NextRequest) {
           .single()
 
         if (insertError) {
-          console.error('[GET /api/settings/timezone] Auto-create error for user:', user.id, insertError)
+          logger.error(
+            '[GET /api/settings/timezone] Auto-create error for user:',
+            user.id,
+            insertError,
+          )
           return NextResponse.json(
             { data: null, error: 'Failed to initialize timezone preference' } as GetTimezonePreferenceResponse,
             { status: 500 }
@@ -61,7 +67,7 @@ export async function GET(req: NextRequest) {
         } as GetTimezonePreferenceResponse)
       }
 
-      console.error('[GET /api/settings/timezone] Error for user:', user.id, error)
+      logger.error('[GET /api/settings/timezone] Error for user:', user.id, error)
       return NextResponse.json(
         { data: null, error: 'Failed to fetch timezone preference' } as GetTimezonePreferenceResponse,
         { status: 500 }
@@ -79,7 +85,7 @@ export async function GET(req: NextRequest) {
     } as GetTimezonePreferenceResponse)
 
   } catch (error) {
-    console.error('[GET /api/settings/timezone] Unexpected error:', error)
+    logger.error('[GET /api/settings/timezone] Unexpected error:', error)
     return NextResponse.json(
       { data: null, error: 'Internal server error' } as GetTimezonePreferenceResponse,
       { status: 500 }
@@ -159,7 +165,7 @@ export async function PUT(req: NextRequest) {
       .single()
 
     if (error) {
-      console.error('[PUT /api/settings/timezone] Error for user:', user.id, {
+      logger.error('[PUT /api/settings/timezone] Error for user:', user.id, {
         error,
         input: { timezone_mode, timezone_value }
       })
@@ -180,7 +186,7 @@ export async function PUT(req: NextRequest) {
     } as UpdateTimezonePreferenceResponse)
 
   } catch (error) {
-    console.error('[PUT /api/settings/timezone] Unexpected error:', error)
+    logger.error('[PUT /api/settings/timezone] Unexpected error:', error)
     return NextResponse.json(
       { data: null, error: 'Internal server error' } as UpdateTimezonePreferenceResponse,
       { status: 500 }

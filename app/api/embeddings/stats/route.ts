@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { createClient } from '@/lib/supabase/server';
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
       notebooks: notebookStats || {},
     });
   } catch (error) {
-    console.error('Get embedding stats error:', error);
+    logger.error('Get embedding stats error:', error);
     return NextResponse.json(
       { error: 'Failed to get embedding stats', details: (error as Error).message },
       { status: 500 }

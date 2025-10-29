@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ report });
   } catch (error) {
-    console.error('Report generation error:', error);
+    logger.error('Report generation error:', error);
     return NextResponse.json(
       { error: 'Failed to generate report' },
       { status: 500 }
@@ -191,7 +192,7 @@ async function fetchReportData(
       reportType: 'weekly' // 默认值，实际从参数传入
     };
   } catch (error) {
-    console.error('Error fetching report data:', error);
+    logger.error('Error fetching report data:', error);
     return null;
   }
 }
@@ -339,7 +340,7 @@ ${group.projects.map(project => `
       }
     };
   } catch (error) {
-    console.error('AI report generation error:', error);
+    logger.error('AI report generation error:', error);
     throw error;
   }
 }

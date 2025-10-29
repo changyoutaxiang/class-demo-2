@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -102,7 +103,7 @@ export async function POST(
       .single();
 
     if (error) {
-      console.error('[API] Rollback error:', error);
+      logger.error('[API] Rollback error:', error);
       return NextResponse.json(
         { error: 'Failed to rollback configuration' },
         { status: 500 }
@@ -123,7 +124,7 @@ export async function POST(
       message: `Successfully rolled back to version ${version_to_restore}`,
     });
   } catch (error: unknown) {
-    console.error('[API] Rollback exception:', error);
+    logger.error('[API] Rollback exception:', error);
     return NextResponse.json(
       { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }

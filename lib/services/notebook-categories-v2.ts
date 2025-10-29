@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 // 记事本分类服务 v2 - 使用project关联而不是category字段
 import { supabase } from '@/lib/supabase/client';
 
@@ -102,7 +103,7 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
       .order('display_order', { ascending: true });
 
     if (error) {
-      console.error('获取项目组失败:', error);
+      logger.error('获取项目组失败:', error);
       return [];
     }
 
@@ -115,7 +116,7 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
       project_group_id: group.id
     }));
   } catch (error) {
-    console.error('获取记事本分类失败:', error);
+    logger.error('获取记事本分类失败:', error);
     return [];
   }
 }
@@ -130,7 +131,7 @@ export async function getNotebookCategoryById(projectGroupId: string): Promise<N
       .single();
 
     if (error || !projectGroup) {
-      console.error('获取项目组失败:', error);
+      logger.error('获取项目组失败:', error);
       return null;
     }
 
@@ -143,7 +144,7 @@ export async function getNotebookCategoryById(projectGroupId: string): Promise<N
       project_group_id: (projectGroup as any).id
     };
   } catch (error) {
-    console.error('获取记事本分类失败:', error);
+    logger.error('获取记事本分类失败:', error);
     return null;
   }
 }
@@ -169,11 +170,11 @@ export async function getCategoryColor(categoryId: string): Promise<string> {
 // 处理项目组名称变更
 export async function handleProjectGroupNameChange(projectGroupId: string, newName: string) {
   try {
-    console.log(`项目组 ${projectGroupId} 名称已更新为: ${newName}`);
+    logger.info(`项目组 ${projectGroupId} 名称已更新为: ${newName}`);
     clearCategoriesCache();
     return true;
   } catch (error) {
-    console.error('处理项目组名称变更失败:', error);
+    logger.error('处理项目组名称变更失败:', error);
     return false;
   }
 }
@@ -215,7 +216,7 @@ export async function getNotebookCategoryByProject(projectId: string): Promise<N
       .single();
 
     if (projectError || !project) {
-      console.error('获取项目失败:', projectError);
+      logger.error('获取项目失败:', projectError);
       return null;
     }
 
@@ -226,7 +227,7 @@ export async function getNotebookCategoryByProject(projectId: string): Promise<N
     }
     return await getNotebookCategoryById((project as any).project_group_id);
   } catch (error) {
-    console.error('通过项目获取分类失败:', error);
+    logger.error('通过项目获取分类失败:', error);
     return null;
   }
 }

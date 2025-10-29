@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 单个项目成员 API 路由
  * PATCH /api/project-members/[id] - 更新项目成员信息
@@ -33,7 +34,7 @@ export async function PATCH(
 
     return NextResponse.json({ member: result.data })
   } catch (error) {
-    console.error('[PATCH /api/project-members/[id]] Error:', error)
+    logger.error('[PATCH /api/project-members/[id]] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -65,7 +66,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {
-    console.error('[DELETE /api/project-members/[id]] Error:', error)
+    logger.error('[DELETE /api/project-members/[id]] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

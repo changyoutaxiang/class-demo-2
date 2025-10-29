@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Day 12: Notebooks API 优化版本
  * 基于 Day 11 Projects API 优化模式
@@ -111,7 +112,9 @@ export const GET = withValidation(
       const cacheKey = getCacheKey(user.id, filters, page, limit);
       const cachedData = getCache(cacheKey);
       if (cachedData) {
-        console.log(`✅ Cache hit for notebooks list (user: ${user.id}, ${performance.now() - startTime}ms)`);
+        logger.info(
+          `✅ Cache hit for notebooks list (user: ${user.id}, ${performance.now() - startTime}ms)`,
+        );
         return createSuccessResponse(cachedData);
       }
 
@@ -178,7 +181,7 @@ export const GET = withValidation(
       const { data: notebooks, error, count } = await dbQuery;
 
       if (error) {
-        console.error('❌ Error fetching notebooks:', {
+        logger.error('❌ Error fetching notebooks:', {
           user_id: user.id,
           filters,
           error: getErrorMessage(error),
@@ -241,11 +244,11 @@ export const GET = withValidation(
       setCache(cacheKey, responseData);
 
       const endTime = performance.now();
-      console.log(`✅ Fetched notebooks list (user: ${user.id}, ${endTime - startTime}ms)`);
+      logger.info(`✅ Fetched notebooks list (user: ${user.id}, ${endTime - startTime}ms)`);
 
       return createSuccessResponse(responseData);
     } catch (error) {
-      console.error('❌ Unexpected error in GET /api/notebooks:', {
+      logger.error('❌ Unexpected error in GET /api/notebooks:', {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -306,7 +309,7 @@ export const POST = withValidation(
         .single();
 
       if (error) {
-        console.error('❌ Error creating notebook:', {
+        logger.error('❌ Error creating notebook:', {
           user_id: user.id,
           error: getErrorMessage(error),
           code: (error as any).code,
@@ -322,11 +325,13 @@ export const POST = withValidation(
       }
 
       const endTime = performance.now();
-      console.log(`✅ Created notebook (user: ${user.id}, notebook: ${data.id}, ${endTime - startTime}ms)`);
+      logger.info(
+        `✅ Created notebook (user: ${user.id}, notebook: ${data.id}, ${endTime - startTime}ms)`,
+      );
 
       return createSuccessResponse(data, '笔记本创建成功', 201);
     } catch (error) {
-      console.error('❌ Unexpected error in POST /api/notebooks:', {
+      logger.error('❌ Unexpected error in POST /api/notebooks:', {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });

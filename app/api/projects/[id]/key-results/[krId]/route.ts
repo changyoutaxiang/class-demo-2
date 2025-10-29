@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { createClient } from '@/lib/supabase/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { NextRequest, NextResponse } from 'next/server';
@@ -56,7 +57,7 @@ export async function PATCH(
     const hasCreatedByPermission = project.created_by && project.created_by === user.id;
 
     if (!hasUserIdPermission && !hasCreatedByPermission) {
-      console.error('权限验证失败:', {
+      logger.error('权限验证失败:', {
         userId: user.id,
         projectUserId: project.user_id,
         projectCreatedBy: project.created_by
@@ -83,7 +84,7 @@ export async function PATCH(
       .eq('id', projectId);
 
     if (updateError) {
-      console.error('更新关键结果失败:', updateError);
+      logger.error('更新关键结果失败:', updateError);
       return NextResponse.json(
         { error: '更新失败，请重试' },
         { status: 500 }
@@ -102,7 +103,7 @@ export async function PATCH(
     });
 
   } catch (error) {
-    console.error('API错误:', error);
+    logger.error('API错误:', error);
     return NextResponse.json(
       { error: '服务器内部错误' },
       { status: 500 }

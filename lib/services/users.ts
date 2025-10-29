@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 用户服务层
  * 封装所有用户相关的业务逻辑和数据库操作
@@ -74,7 +75,7 @@ export async function getActiveUsers(): Promise<ServiceResponse<User[]>> {
       .order('name')
 
     if (error) {
-      console.error('[getActiveUsers] Database error:', error)
+      logger.error('[getActiveUsers] Database error:', error)
       return {
         data: null,
         error: {
@@ -87,7 +88,7 @@ export async function getActiveUsers(): Promise<ServiceResponse<User[]>> {
 
     return { data: data || [], error: null }
   } catch (err) {
-    console.error('[getActiveUsers] Unexpected error:', err)
+    logger.error('[getActiveUsers] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -124,7 +125,7 @@ export async function getUserById(userId: string): Promise<ServiceResponse<User>
         }
       }
 
-      console.error('[getUserById] Database error:', error)
+      logger.error('[getUserById] Database error:', error)
       return {
         data: null,
         error: {
@@ -137,7 +138,7 @@ export async function getUserById(userId: string): Promise<ServiceResponse<User>
 
     return { data, error: null }
   } catch (err) {
-    console.error('[getUserById] Unexpected error:', err)
+    logger.error('[getUserById] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -174,7 +175,7 @@ export async function getUserByEmail(email: string): Promise<ServiceResponse<Use
         }
       }
 
-      console.error('[getUserByEmail] Database error:', error)
+      logger.error('[getUserByEmail] Database error:', error)
       return {
         data: null,
         error: {
@@ -187,7 +188,7 @@ export async function getUserByEmail(email: string): Promise<ServiceResponse<Use
 
     return { data, error: null }
   } catch (err) {
-    console.error('[getUserByEmail] Unexpected error:', err)
+    logger.error('[getUserByEmail] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -212,7 +213,7 @@ export async function getUsersByIds(userIds: string[]): Promise<ServiceResponse<
       .in('id', userIds)
 
     if (error) {
-      console.error('[getUsersByIds] Database error:', error)
+      logger.error('[getUsersByIds] Database error:', error)
       return {
         data: null,
         error: {
@@ -225,7 +226,7 @@ export async function getUsersByIds(userIds: string[]): Promise<ServiceResponse<
 
     return { data: data || [], error: null }
   } catch (err) {
-    console.error('[getUsersByIds] Unexpected error:', err)
+    logger.error('[getUsersByIds] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -300,7 +301,7 @@ export async function searchUsers(
     const { data, error, count } = await query
 
     if (error) {
-      console.error('[searchUsers] Database error:', error)
+      logger.error('[searchUsers] Database error:', error)
       return {
         data: null,
         error: {
@@ -319,7 +320,7 @@ export async function searchUsers(
       error: null
     }
   } catch (err) {
-    console.error('[searchUsers] Unexpected error:', err)
+    logger.error('[searchUsers] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -368,7 +369,7 @@ export async function createUser(userData: UserInsert): Promise<ServiceResponse<
       .single()
 
     if (error) {
-      console.error('[createUser] Database error:', error)
+      logger.error('[createUser] Database error:', error)
       return {
         data: null,
         error: {
@@ -381,7 +382,7 @@ export async function createUser(userData: UserInsert): Promise<ServiceResponse<
 
     return { data, error: null }
   } catch (err) {
-    console.error('[createUser] Unexpected error:', err)
+    logger.error('[createUser] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -443,7 +444,7 @@ export async function updateUser(
         }
       }
 
-      console.error('[updateUser] Database error:', error)
+      logger.error('[updateUser] Database error:', error)
       return {
         data: null,
         error: {
@@ -456,7 +457,7 @@ export async function updateUser(
 
     return { data, error: null }
   } catch (err) {
-    console.error('[updateUser] Unexpected error:', err)
+    logger.error('[updateUser] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -542,7 +543,7 @@ export async function deleteUser(userId: string): Promise<ServiceResponse<void>>
       .eq('id', userId)
 
     if (error) {
-      console.error('[deleteUser] Database error:', error)
+      logger.error('[deleteUser] Database error:', error)
       return {
         data: null,
         error: {
@@ -555,7 +556,7 @@ export async function deleteUser(userId: string): Promise<ServiceResponse<void>>
 
     return { data: null, error: null }
   } catch (err) {
-    console.error('[deleteUser] Unexpected error:', err)
+    logger.error('[deleteUser] Unexpected error:', err)
     return {
       data: null,
       error: {

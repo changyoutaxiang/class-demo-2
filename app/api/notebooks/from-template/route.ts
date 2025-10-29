@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (templateError || !template) {
-      console.error('获取模板失败:', templateError)
+      logger.error('获取模板失败:', templateError)
       return NextResponse.json(
         { error: '模板不存在' },
         { status: 404 }
@@ -76,7 +78,7 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (notebookError) {
-      console.error('创建记事本失败:', notebookError)
+      logger.error('创建记事本失败:', notebookError)
       return NextResponse.json(
         { error: '创建记事本失败' },
         { status: 500 }
@@ -91,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(notebook)
   } catch (error) {
-    console.error('从模板创建记事本出错:', error)
+    logger.error('从模板创建记事本出错:', error)
     return NextResponse.json(
       { error: '服务器错误' },
       { status: 500 }

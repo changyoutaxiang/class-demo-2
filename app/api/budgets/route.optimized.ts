@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await query;
 
     if (error) {
-      console.error('[Budgets API] 获取预算列表失败:', error);
+      logger.error('[Budgets API] 获取预算列表失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -117,7 +118,7 @@ export async function GET(request: NextRequest) {
       }
     });
   } catch (error) {
-    console.error('[Budgets API] 获取预算列表错误:', error);
+    logger.error('[Budgets API] 获取预算列表错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -181,7 +182,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('[Budgets API] 创建预算失败:', error);
+      logger.error('[Budgets API] 创建预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -190,7 +191,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 });
   } catch (error) {
-    console.error('[Budgets API] 创建预算错误:', error);
+    logger.error('[Budgets API] 创建预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -261,7 +262,7 @@ export async function PUT(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('[Budgets API] 更新预算失败:', error);
+      logger.error('[Budgets API] 更新预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -270,7 +271,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error('[Budgets API] 更新预算错误:', error);
+    logger.error('[Budgets API] 更新预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -319,7 +320,7 @@ export async function DELETE(request: NextRequest) {
       .eq('created_by', user.id);
 
     if (error) {
-      console.error('[Budgets API] 删除预算失败:', error);
+      logger.error('[Budgets API] 删除预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -328,7 +329,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Budgets API] 删除预算错误:', error);
+    logger.error('[Budgets API] 删除预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

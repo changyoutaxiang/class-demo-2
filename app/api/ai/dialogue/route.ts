@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { dialogueOrchestrator } from '@/lib/ai/dialogue';
@@ -73,7 +74,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       const { error: dbError } = await supabase.from('ai_conversations').insert(conversationData as any);
 
       if (dbError) {
-        console.error('Failed to save conversation:', dbError);
+        logger.error('Failed to save conversation:', dbError);
       }
 
       // 保存消息到 ai_messages 表,包含 token_count 和 model_used
@@ -117,7 +118,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
         .eq('user_id', user.id);
 
       if (dbError) {
-        console.error('Failed to update conversation:', {
+        logger.error('Failed to update conversation:', {
           conversationId: response.conversationId,
           userId: user.id,
           error: dbError,
@@ -147,7 +148,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
 
     return NextResponse.json(response);
   } catch (error: any) {
-    console.error('Dialogue API error:', error);
+    logger.error('Dialogue API error:', error);
     return NextResponse.json(
       {
         error: 'Failed to process dialogue',
@@ -192,7 +193,7 @@ export const GET = withAuth(async (request, { user, supabase }) => {
 
     return NextResponse.json({ conversation: data });
   } catch (error: any) {
-    console.error('Get conversation error:', error);
+    logger.error('Get conversation error:', error);
     return NextResponse.json(
       {
         error: 'Failed to get conversation',

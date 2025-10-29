@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
@@ -41,7 +42,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       success: true
     });
   } catch (error) {
-    console.error('Natural language processing error:', error);
+    logger.error('Natural language processing error:', error);
     return NextResponse.json(
       { error: 'Failed to process natural language command' },
       { status: 500 }
@@ -86,7 +87,7 @@ async function getProjectContext(projectId: string, supabase: SupabaseClient<Dat
       tasks: tasks || []
     };
   } catch (error) {
-    console.error('Error getting project context:', error);
+    logger.error('Error getting project context:', error);
     return null;
   }
 }
@@ -233,7 +234,7 @@ ${contextInfo}
       explanation: '抱歉，我无法理解您的指令，请尝试更明确的表达。'
     };
   } catch (error) {
-    console.error('AI parsing error:', error);
+    logger.error('AI parsing error:', error);
     throw error;
   }
 }
@@ -294,7 +295,7 @@ async function createTask(params: any, projectId: string | undefined, supabase: 
       task: data
     };
   } catch (error) {
-    console.error('Error creating task:', error);
+    logger.error('Error creating task:', error);
     return { error: '创建任务失败' };
   }
 }
@@ -338,7 +339,7 @@ async function updateTask(params: any, projectId: string | undefined, supabase: 
       task: data
     };
   } catch (error) {
-    console.error('Error updating task:', error);
+    logger.error('Error updating task:', error);
     return { error: '更新任务失败' };
   }
 }
@@ -387,7 +388,7 @@ async function queryStatus(params: any, projectId: string | undefined, supabase:
       message: `找到${tasks?.length || 0}个匹配的任务`
     };
   } catch (error) {
-    console.error('Error querying status:', error);
+    logger.error('Error querying status:', error);
     return { error: '查询状态失败' };
   }
 }
@@ -428,7 +429,7 @@ async function createProject(params: any, supabase: SupabaseClient<Database>, us
       project: data
     };
   } catch (error) {
-    console.error('Error creating project:', error);
+    logger.error('Error creating project:', error);
     return { error: '创建项目失败' };
   }
 }

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * API: 更新任务的象限
  *
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
       .eq('id', taskId);
 
     if (error) {
-      console.error('更新任务失败:', error);
+      logger.error('更新任务失败:', error);
       return NextResponse.json(
         { error: '更新任务失败' },
         { status: 500 }
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('API错误:', error);
+    logger.error('API错误:', error);
     return NextResponse.json(
       { error: '服务器错误' },
       { status: 500 }

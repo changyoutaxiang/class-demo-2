@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Risk alert error:', getErrorMessage(error));
+    logger.error('Risk alert error:', getErrorMessage(error));
     return NextResponse.json(
       { error: '风险分析失败' },
       { status: 500 }
@@ -200,7 +201,7 @@ ${project.tasks?.map((task: any) =>
       blockageRate
     });
   } catch (error) {
-    console.error('AI risk analysis error:', error);
+    logger.error('AI risk analysis error:', error);
     return generateRuleBasedRiskAnalysis(project, {
       totalTasks,
       completedTasks,

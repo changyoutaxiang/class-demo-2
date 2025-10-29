@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (error) {
-      console.error('Search error:', error);
+      logger.error('Search error:', error);
       return NextResponse.json(
         { error: '搜索失败', details: error.message },
         { status: 500 }
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
       has_more: (offset + limit) < (count || 0)
     });
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: '服务器错误' },
       { status: 500 }
@@ -89,13 +90,13 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
-      console.error('Suggestions error:', error);
+      logger.error('Suggestions error:', error);
       return NextResponse.json({ suggestions: [] });
     }
 
     return NextResponse.json({ suggestions: data || [] });
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json({ suggestions: [] });
   }
 }

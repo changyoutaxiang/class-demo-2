@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Team Statistics API Endpoint
  * GET /api/team/stats
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
       .select('*')
 
     if (membersError) {
-      console.error('[GET /api/team/stats] Members query error:', membersError)
+      logger.error('[GET /api/team/stats] Members query error:', membersError)
       return NextResponse.json({ error: membersError.message }, { status: 400 })
     }
 
@@ -99,7 +100,7 @@ export async function GET(req: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('[GET /api/team/stats] Error:', error)
+    logger.error('[GET /api/team/stats] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

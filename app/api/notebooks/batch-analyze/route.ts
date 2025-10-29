@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     const { data: notebooks, error: fetchError } = await query;
 
     if (fetchError) {
-      console.error('获取笔记列表失败:', fetchError);
+      logger.error('获取笔记列表失败:', fetchError);
       return NextResponse.json(
         { error: '获取笔记列表失败' },
         { status: 500 }
@@ -151,7 +152,7 @@ export async function POST(request: NextRequest) {
         await new Promise(resolve => setTimeout(resolve, 500));
 
       } catch (error: any) {
-        console.error(`分析笔记 ${notebook.id} 失败:`, error);
+        logger.error(`分析笔记 ${notebook.id} 失败:`, error);
         results.push({
           id: notebook.id,
           title: notebook.title,
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error: any) {
-    console.error('批量 AI 分析失败:', error);
+    logger.error('批量 AI 分析失败:', error);
     return NextResponse.json(
       { error: getErrorMessage(error) || '批量分析失败' },
       { status: 500 }

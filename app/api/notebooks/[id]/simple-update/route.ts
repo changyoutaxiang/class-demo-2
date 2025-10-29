@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -31,14 +32,14 @@ export async function PUT(
       .single();
 
     if (error) {
-      console.error('Error updating notebook (simple):', error);
+      logger.error('Error updating notebook (simple):', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data);
 
   } catch (error) {
-    console.error('Unexpected error (simple):', error);
+    logger.error('Unexpected error (simple):', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

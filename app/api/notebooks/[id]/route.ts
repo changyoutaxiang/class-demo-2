@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -40,13 +41,13 @@ export async function GET(
       if (error.code === 'PGRST116') {
         return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
       }
-      console.error('Error fetching notebook:', error);
+      logger.error('Error fetching notebook:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -123,7 +124,7 @@ export async function PUT(
       .single();
 
     if (error) {
-      console.error('Error updating notebook:', error);
+      logger.error('Error updating notebook:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -135,13 +136,13 @@ export async function PUT(
       priority: getPriorityByOperation('update'),
       userId: user.id,
     }).catch(err => {
-      console.error('[Notebooks API] 入队失败:', err);
+      logger.error('[Notebooks API] 入队失败:', err);
       // 不影响主业务流程,仅记录错误
     });
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -173,13 +174,13 @@ export async function DELETE(
       if (error.code === 'PGRST116') {
         return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
       }
-      console.error('Error deleting notebook:', error);
+      logger.error('Error deleting notebook:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

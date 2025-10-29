@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 推荐反馈 API
  *
@@ -174,7 +175,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (error) {
-      console.error('记录反馈失败:', error);
+      logger.error('记录反馈失败:', error);
       return NextResponse.json(
         {
           error: '记录反馈失败',
@@ -193,7 +194,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('反馈 API 错误:', error);
+    logger.error('反馈 API 错误:', error);
     return NextResponse.json(
       {
         error: '记录反馈失败',
@@ -242,7 +243,7 @@ export async function GET(req: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('反馈 GET API 错误:', error);
+    logger.error('反馈 GET API 错误:', error);
     return NextResponse.json(
       {
         error: '获取数据失败',
@@ -278,7 +279,7 @@ async function getUserFeedbackHistory(
   });
 
   if (error) {
-    console.error('获取反馈历史失败:', error);
+    logger.error('获取反馈历史失败:', error);
     return NextResponse.json(
       {
         error: '获取反馈历史失败',
@@ -335,7 +336,7 @@ async function getQualityReport(
   });
 
   if (error) {
-    console.error('获取质量报告失败:', error);
+    logger.error('获取质量报告失败:', error);
     return NextResponse.json(
       {
         error: '获取质量报告失败',
@@ -363,7 +364,7 @@ async function getQualityDashboard(supabase: any) {
     .select('*');
 
   if (error) {
-    console.error('获取仪表板数据失败:', error);
+    logger.error('获取仪表板数据失败:', error);
     return NextResponse.json(
       {
         error: '获取仪表板数据失败',
@@ -431,7 +432,7 @@ export async function DELETE(req: NextRequest) {
       .eq('user_id', user.id);
 
     if (error) {
-      console.error('删除反馈失败:', error);
+      logger.error('删除反馈失败:', error);
       return NextResponse.json(
         {
           error: '删除反馈失败',
@@ -446,7 +447,7 @@ export async function DELETE(req: NextRequest) {
       message: '反馈已删除',
     });
   } catch (error) {
-    console.error('删除反馈 API 错误:', error);
+    logger.error('删除反馈 API 错误:', error);
     return NextResponse.json(
       {
         error: '删除反馈失败',

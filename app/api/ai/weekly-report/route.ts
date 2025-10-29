@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Weekly report error:', error);
+    logger.error('Weekly report error:', error);
     return NextResponse.json(
       { error: '生成周报失败' },
       { status: 500 }
@@ -258,7 +259,7 @@ ${projects.slice(0, 10).map(project => {
     // 返回基于模板的周报
     return generateTemplateReport(projects, weekStats, startDate, endDate);
   } catch (error) {
-    console.error('AI weekly report error:', error);
+    logger.error('AI weekly report error:', error);
     return generateTemplateReport(projects, weekStats, startDate, endDate);
   }
 }

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createRouteHandlerClient } from '@/lib/supabase/server';
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       });
 
     if (saveError) {
-      console.error('Failed to save generation log:', saveError);
+      logger.error('Failed to save generation log:', saveError);
     }
 
     return NextResponse.json({
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
       structure
     });
   } catch (error: any) {
-    console.error('Generate markdown error:', error);
+    logger.error('Generate markdown error:', error);
     return NextResponse.json(
       {
         success: false,

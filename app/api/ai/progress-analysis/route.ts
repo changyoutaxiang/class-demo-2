@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ analysis });
   } catch (error) {
-    console.error('Progress analysis error:', error);
+    logger.error('Progress analysis error:', error);
     return NextResponse.json(
       { error: 'Failed to analyze project progress' },
       { status: 500 }
@@ -155,7 +156,7 @@ async function fetchProjectData(projectId: string, supabase: Awaited<ReturnType<
       statistics
     };
   } catch (error) {
-    console.error('Error fetching project data:', error);
+    logger.error('Error fetching project data:', error);
     return null;
   }
 }
@@ -330,7 +331,7 @@ ${data.tasks.slice(0, 15).map(task =>
       }
     };
   } catch (error) {
-    console.error('AI analysis error:', error);
+    logger.error('AI analysis error:', error);
     throw error;
   }
 }

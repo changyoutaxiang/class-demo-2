@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 向量生成任务队列服务
  *
@@ -77,7 +78,7 @@ export async function insertEmbeddingJob(
   try {
     // 1. 验证内容长度
     if (!content || content.trim().length < 10) {
-      console.warn('[EmbeddingQueue] 内容过短,跳过向量生成:', {
+      logger.warn('[EmbeddingQueue] 内容过短,跳过向量生成:', {
         entityType,
         entityId,
         contentLength: content?.length || 0,
@@ -102,13 +103,13 @@ export async function insertEmbeddingJob(
       .maybeSingle();
 
     if (checkError) {
-      console.error('[EmbeddingQueue] 检查任务失败:', checkError);
+      logger.error('[EmbeddingQueue] 检查任务失败:', checkError);
       return { success: false, error: checkError.message };
     }
 
     // 已存在且未失败 → 跳过
     if (existing && existing.status !== 'failed') {
-      console.log('[EmbeddingQueue] 任务已存在,跳过:', {
+      logger.info('[EmbeddingQueue] 任务已存在,跳过:', {
         entityType,
         entityId,
         status: existing.status,
@@ -132,11 +133,11 @@ export async function insertEmbeddingJob(
       .single();
 
     if (insertError) {
-      console.error('[EmbeddingQueue] 插入任务失败:', insertError);
+      logger.error('[EmbeddingQueue] 插入任务失败:', insertError);
       return { success: false, error: insertError.message };
     }
 
-    console.log('[EmbeddingQueue] 任务已入队:', {
+    logger.info('[EmbeddingQueue] 任务已入队:', {
       entityType,
       entityId,
       jobId: job.id,
@@ -146,7 +147,7 @@ export async function insertEmbeddingJob(
 
     return { success: true, jobId: job.id };
   } catch (error: any) {
-    console.error('[EmbeddingQueue] 意外错误:', error);
+    logger.error('[EmbeddingQueue] 意外错误:', error);
     return { success: false, error: error.message };
   }
 }

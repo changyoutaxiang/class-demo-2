@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export async function GET(
 
     return NextResponse.json(enrichedTask);
   } catch (error) {
-    console.error("Error fetching task:", error);
+    logger.error("Error fetching task:", error);
     return NextResponse.json(
       { error: "获取任务详情失败" },
       { status: 500 }
@@ -133,7 +134,7 @@ export async function PUT(
     // 获取当前用户
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
-      console.error('[Tasks API] 用户未认证,跳过向量生成');
+      logger.error('[Tasks API] 用户未认证,跳过向量生成');
     } else {
       // 异步入队向量生成任务 (不阻塞响应)
       insertEmbeddingJob({
@@ -143,14 +144,14 @@ export async function PUT(
         priority: getPriorityByOperation('update'),
         userId: user.id,
       }).catch(err => {
-        console.error('[Tasks API] 入队失败:', err);
+        logger.error('[Tasks API] 入队失败:', err);
         // 不影响主业务流程,仅记录错误
       });
     }
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error("Error updating task:", error);
+    logger.error("Error updating task:", error);
     return NextResponse.json(
       { error: "更新任务失败" },
       { status: 500 }
@@ -205,7 +206,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "任务删除成功" });
   } catch (error) {
-    console.error("Error deleting task:", error);
+    logger.error("Error deleting task:", error);
     return NextResponse.json(
       { error: "删除任务失败" },
       { status: 500 }

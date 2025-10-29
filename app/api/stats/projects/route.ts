@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -94,7 +96,7 @@ export async function GET(req: NextRequest) {
     const { data: projects, error, count } = await query
 
     if (error) {
-      console.error('Projects query error:', error)
+      logger.error('Projects query error:', error)
       throw error
     }
 
@@ -162,7 +164,7 @@ export async function GET(req: NextRequest) {
     })
 
   } catch (error) {
-    console.error('API /stats/projects error:', error)
+    logger.error('API /stats/projects error:', error)
     return NextResponse.json(
       {
         success: false,

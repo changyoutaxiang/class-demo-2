@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -12,7 +13,7 @@ export async function GET() {
       .order('display_order');
 
     if (error) {
-      console.error('获取项目组失败:', error);
+      logger.error('获取项目组失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -21,7 +22,7 @@ export async function GET() {
       data: { groups: data || [] }
     });
   } catch (error) {
-    console.error('获取项目组错误:', error);
+    logger.error('获取项目组错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('创建项目组失败:', error);
+      logger.error('创建项目组失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
       data
     }, { status: 201 });
   } catch (error) {
-    console.error('创建项目组错误:', error);
+    logger.error('创建项目组错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

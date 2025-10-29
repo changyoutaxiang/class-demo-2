@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -73,7 +74,7 @@ export async function GET(
       });
     }
 
-    console.log(`[Related API] Searching using ${dimension}D vectors`);
+    logger.info(`[Related API] Searching using ${dimension}D vectors`);
 
     // 调用数据库函数获取相关记事本 (优先使用 V4)
     let data, error;
@@ -110,7 +111,7 @@ export async function GET(
     }
 
     if (error) {
-      console.error('[Related API] Search error:', error);
+      logger.error('[Related API] Search error:', error);
       return NextResponse.json(
         { error: '查询相关笔记失败', details: error.message },
         { status: 500 }
@@ -151,7 +152,7 @@ export async function GET(
       .in('id', notebookIds);
 
     if (detailsError) {
-      console.error('[Related API] Details error:', detailsError);
+      logger.error('[Related API] Details error:', detailsError);
       // 降级：只返回基本信息
       return NextResponse.json({
         related_notebooks: data.map((item: any) => ({
@@ -195,7 +196,9 @@ export async function GET(
 
     const executionTime = Date.now() - startTime;
 
-    console.log(`[Related API] Found ${enrichedNotebooks.length} related notebooks in ${executionTime}ms`);
+    logger.info(
+      `[Related API] Found ${enrichedNotebooks.length} related notebooks in ${executionTime}ms`,
+    );
 
     return NextResponse.json({
       related_notebooks: enrichedNotebooks,
@@ -208,7 +211,7 @@ export async function GET(
 
   } catch (error: any) {
     const executionTime = Date.now() - startTime;
-    console.error('[Related API] Error:', error);
+    logger.error('[Related API] Error:', error);
     
     return NextResponse.json(
       {

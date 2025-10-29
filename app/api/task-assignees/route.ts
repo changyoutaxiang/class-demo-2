@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Task Assignees API Routes
  * 任务责任人 CRUD 操作
@@ -87,7 +88,7 @@ export async function GET(req: NextRequest) {
       .order('assigned_at')
 
     if (error) {
-      console.error('Error fetching task assignees:', error)
+      logger.error('Error fetching task assignees:', error)
       throw createAPIError.database('获取责任人列表失败', { error: error.message })
     }
 
@@ -216,7 +217,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (error) {
-      console.error('Error adding task assignee:', error)
+      logger.error('Error adding task assignee:', error)
       throw createAPIError.database('添加责任人失败', { error: error.message })
     }
 

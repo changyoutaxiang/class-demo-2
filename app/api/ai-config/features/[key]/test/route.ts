@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { unifiedAIService } from '@/lib/ai/unified-service';
@@ -50,7 +51,7 @@ export async function POST(
       return NextResponse.json(response, { status: 500 });
     }
   } catch (error: unknown) {
-    console.error('[API] Test config exception:', error);
+    logger.error('[API] Test config exception:', error);
     return NextResponse.json(
       { error: (error instanceof Error ? (error as Error).message : String(error)) || 'Internal server error' },
       { status: 500 }

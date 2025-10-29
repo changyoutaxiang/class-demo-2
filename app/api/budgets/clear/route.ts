@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -15,7 +16,7 @@ export async function DELETE(request: NextRequest) {
       .neq('id', '00000000-0000-0000-0000-000000000000'); // 删除所有记录
 
     if (error) {
-      console.error('清空预算记录失败:', error);
+      logger.error('清空预算记录失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -24,7 +25,7 @@ export async function DELETE(request: NextRequest) {
       success: true
     });
   } catch (error) {
-    console.error('清空预算错误:', error);
+    logger.error('清空预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

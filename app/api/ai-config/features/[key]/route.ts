@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -37,7 +38,7 @@ export async function GET(
 
     return NextResponse.json(feature);
   } catch (error: unknown) {
-    console.error('[API] Get feature error:', error);
+    logger.error('[API] Get feature error:', error);
     return NextResponse.json(
       { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }
@@ -112,7 +113,7 @@ export async function PUT(
       .single();
 
     if (error) {
-      console.error('[API] Update feature error:', error);
+      logger.error('[API] Update feature error:', error);
       return NextResponse.json(
         { error: 'Failed to update feature' },
         { status: 500 }
@@ -133,7 +134,7 @@ export async function PUT(
       message: 'Feature configuration updated successfully',
     });
   } catch (error: unknown) {
-    console.error('[API] Update feature exception:', error);
+    logger.error('[API] Update feature exception:', error);
     return NextResponse.json(
       { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }

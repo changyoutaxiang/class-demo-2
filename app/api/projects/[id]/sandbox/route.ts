@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 
 /**
@@ -58,7 +59,7 @@ export async function GET(
       { status: 200 }
     )
   } catch (error) {
-    console.error('Project sandbox API error:', error)
+    logger.error('Project sandbox API error:', error)
 
     // 处理特定错误
     if (error instanceof Error) {

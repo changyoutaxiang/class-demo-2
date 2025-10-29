@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
       .eq('status', 'active'); // 只包含活跃任务
 
     if (tasksError) {
-      console.error('获取任务数据失败:', tasksError);
+      logger.error('获取任务数据失败:', tasksError);
       return NextResponse.json({ error: tasksError.message }, { status: 500 });
     }
 
@@ -75,14 +76,14 @@ export async function GET(request: NextRequest) {
           created_at: new Date().toISOString()
         });
     } catch (saveError) {
-      console.warn('保存分析结果失败:', saveError);
+      logger.warn('保存分析结果失败:', saveError);
       // 不影响主要功能，继续返回结果
     }
 
     return NextResponse.json(analysis);
 
   } catch (error) {
-    console.error('关键路径分析错误:', error);
+    logger.error('关键路径分析错误:', error);
     return NextResponse.json({
       error: '分析失败',
       details: error instanceof Error ? error.message : '未知错误'
@@ -156,7 +157,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('方案分析错误:', error);
+    logger.error('方案分析错误:', error);
     return NextResponse.json({ error: '方案分析失败' }, { status: 500 });
   }
 }

@@ -65,6 +65,12 @@ const eslintConfig = [
 
       // JSX 引号转义 - 保持警告
       "react/no-unescaped-entities": "warn",
+
+      // 禁止 console 调用（使用 logger 替代）
+      // 允许 console.warn 和 console.error（用于极端情况）
+      "no-console": ["error", {
+        allow: ["warn", "error"]
+      }],
     },
   },
 ];

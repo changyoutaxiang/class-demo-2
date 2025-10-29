@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -172,7 +173,7 @@ export async function POST(
       .eq('id', id);
 
     if (updateError) {
-      console.error('更新 AI 分析结果失败:', updateError);
+      logger.error('更新 AI 分析结果失败:', updateError);
       return NextResponse.json(
         { error: '保存分析结果失败' },
         { status: 500 }
@@ -191,7 +192,7 @@ export async function POST(
     });
 
   } catch (error: any) {
-    console.error('AI 分析失败:', error);
+    logger.error('AI 分析失败:', error);
     return NextResponse.json(
       { error: getErrorMessage(error) || 'AI 分析失败' },
       { status: 500 }

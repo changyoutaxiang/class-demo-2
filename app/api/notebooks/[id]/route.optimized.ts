@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Day 12: Notebooks Detail API 优化版本
  * 基于 Day 11 Projects API 优化模式
@@ -109,7 +110,7 @@ export async function GET(
     const cacheKey = getCacheKey(id, user.id);
     const cachedData = getCache(cacheKey);
     if (cachedData) {
-      console.log(`✅ Cache hit for notebook ${id} (${performance.now() - startTime}ms)`);
+      logger.info(`✅ Cache hit for notebook ${id} (${performance.now() - startTime}ms)`);
       return NextResponse.json(cachedData);
     }
 
@@ -128,7 +129,7 @@ export async function GET(
           { status: 404 }
         );
       }
-      console.error('❌ Error fetching notebook:', {
+      logger.error('❌ Error fetching notebook:', {
         notebook_id: id,
         user_id: user.id,
         error: getErrorMessage(error),
@@ -165,11 +166,11 @@ export async function GET(
     setCache(cacheKey, enrichedNotebook);
 
     const endTime = performance.now();
-    console.log(`✅ Fetched notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
+    logger.info(`✅ Fetched notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
 
     return NextResponse.json(enrichedNotebook);
   } catch (error) {
-    console.error('❌ Unexpected error in GET /api/notebooks/[id]:', {
+    logger.error('❌ Unexpected error in GET /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -237,7 +238,7 @@ export async function PUT(
           { status: 404 }
         );
       }
-      console.error('❌ Error updating notebook:', {
+      logger.error('❌ Error updating notebook:', {
         notebook_id: id,
         user_id: user.id,
         error: getErrorMessage(error),
@@ -253,11 +254,11 @@ export async function PUT(
     invalidateNotebookCache(id);
 
     const endTime = performance.now();
-    console.log(`✅ Updated notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
+    logger.info(`✅ Updated notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error('❌ Unexpected error in PUT /api/notebooks/[id]:', {
+    logger.error('❌ Unexpected error in PUT /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -317,7 +318,7 @@ export async function DELETE(
           { status: 404 }
         );
       }
-      console.error('❌ Error deleting notebook:', {
+      logger.error('❌ Error deleting notebook:', {
         notebook_id: id,
         user_id: user.id,
         error: getErrorMessage(error),
@@ -333,11 +334,11 @@ export async function DELETE(
     invalidateNotebookCache(id);
 
     const endTime = performance.now();
-    console.log(`✅ Deleted notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
+    logger.info(`✅ Deleted notebook ${id} (user: ${user.id}, ${endTime - startTime}ms)`);
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('❌ Unexpected error in DELETE /api/notebooks/[id]:', {
+    logger.error('❌ Unexpected error in DELETE /api/notebooks/[id]:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 相关笔记推荐 API
  * 
@@ -127,7 +128,7 @@ export async function GET(
       });
 
     if (similarError) {
-      console.error('查询相关笔记失败:', similarError);
+      logger.error('查询相关笔记失败:', similarError);
       return NextResponse.json(
         { error: '查询相关笔记失败' },
         { status: 500 }
@@ -182,7 +183,7 @@ export async function GET(
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('推荐 API 错误:', error);
+    logger.error('推荐 API 错误:', error);
     return NextResponse.json(
       { error: '服务器内部错误' },
       { status: 500 }

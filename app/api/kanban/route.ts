@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 
 import { supabase } from "@/lib/supabase/client";
@@ -173,7 +174,7 @@ export async function GET(req: NextRequest) {
       lastUpdated: new Date().toISOString()
     });
   } catch (error) {
-    console.error("Error fetching kanban data:", error);
+    logger.error("Error fetching kanban data:", error);
     return NextResponse.json(
       { error: "获取看板数据失败" },
       { status: 500 }
@@ -261,7 +262,7 @@ export async function PUT(req: NextRequest) {
       newStatus: targetStatus
     });
   } catch (error) {
-    console.error("Error updating task status:", error);
+    logger.error("Error updating task status:", error);
     return NextResponse.json(
       { error: "更新任务状态失败" },
       { status: 500 }

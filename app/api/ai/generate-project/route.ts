@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { withAuth } from '@/lib/middleware/with-auth';
@@ -91,7 +92,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       confidence: quality?.confidence || 0,
     };
 
-    console.log(`[Generate Project] Starting for conversation ${conversationId}`);
+    logger.info(`[Generate Project] Starting for conversation ${conversationId}`);
 
     const { structure, generationTimeMs, usage, modelUsed } = await structureGenerator.generateStructure(
       conversationHistory,
@@ -99,8 +100,10 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       intent
     );
 
-    console.log(`[Generate Project] Structure generated: ${structureGenerator.getStructureSummary(structure)}`);
-    console.log(`[Generate Project] Model used: ${modelUsed}`);
+    logger.info(
+      `[Generate Project] Structure generated: ${structureGenerator.getStructureSummary(structure)}`,
+    );
+    logger.info(`[Generate Project] Model used: ${modelUsed}`);
 
     let finalProjectGroupId = projectGroupIdOverride;
     let matchConfidence = 100;
@@ -116,8 +119,8 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       structure.project.projectGroupName = matchResult.projectGroupName;
       structure.project.matchReasoning = matchResult.reasoning;
 
-      console.log(
-        `[Generate Project] Matched to group: ${matchResult.projectGroupName} (confidence: ${matchResult.confidence}%)`
+      logger.info(
+        `[Generate Project] Matched to group: ${matchResult.projectGroupName} (confidence: ${matchResult.confidence}%)`,
       );
     }
 
@@ -199,8 +202,8 @@ export const POST = withAuth(async (request, { user, supabase }) => {
 
     const totalTime = Date.now() - startTime;
 
-    console.log(
-      `[Generate Project] Success! Project ${result.projectId} created in ${totalTime}ms (${result.createdCounts?.tasks} tasks, ${result.createdCounts?.subtasks} subtasks)`
+    logger.info(
+      `[Generate Project] Success! Project ${result.projectId} created in ${totalTime}ms (${result.createdCounts?.tasks} tasks, ${result.createdCounts?.subtasks} subtasks)`,
     );
 
     return NextResponse.json({
@@ -213,7 +216,7 @@ export const POST = withAuth(async (request, { user, supabase }) => {
       generationTimeMs: totalTime,
     });
   } catch (error: any) {
-    console.error('[Generate Project] Unexpected error:', error);
+    logger.error('[Generate Project] Unexpected error:', error);
 
     return NextResponse.json(
       {

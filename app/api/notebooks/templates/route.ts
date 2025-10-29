@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -14,13 +15,13 @@ export async function GET(request: NextRequest) {
       .order('usage_count', { ascending: false });
 
     if (error) {
-      console.error('Error fetching templates:', error);
+      logger.error('Error fetching templates:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json(data || []);
   } catch (error) {
-    console.error('Unexpected error:', error);
+    logger.error('Unexpected error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 单个用户 API 路由
  * GET /api/users/[id] - 获取用户信息
@@ -26,7 +27,7 @@ export async function GET(
 
     return NextResponse.json({ user: result.data })
   } catch (error) {
-    console.error('[GET /api/users/[id]] Error:', error)
+    logger.error('[GET /api/users/[id]] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -54,7 +55,7 @@ export async function PATCH(
 
     return NextResponse.json({ user: result.data })
   } catch (error) {
-    console.error('[PATCH /api/users/[id]] Error:', error)
+    logger.error('[PATCH /api/users/[id]] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -80,7 +81,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {
-    console.error('[DELETE /api/users/[id]] Error:', error)
+    logger.error('[DELETE /api/users/[id]] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

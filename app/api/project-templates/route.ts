@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createRouteHandlerClient } from '@/lib/supabase/server';
@@ -29,7 +30,7 @@ export async function GET() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Database error:', error);
+      logger.error('Database error:', error);
       throw error;
     }
 
@@ -50,7 +51,7 @@ export async function GET() {
 
     return NextResponse.json({ templates });
   } catch (error) {
-    console.error('Error fetching templates:', error);
+    logger.error('Error fetching templates:', error);
     return NextResponse.json(
       { error: 'Failed to fetch templates' },
       { status: 500 }
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Database error:', error);
+      logger.error('Database error:', error);
       throw error;
     }
 
@@ -118,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ template: newTemplate }, { status: 201 });
   } catch (error) {
-    console.error('Error creating template:', error);
+    logger.error('Error creating template:', error);
     return NextResponse.json(
       { error: 'Failed to create template' },
       { status: 500 }
@@ -163,7 +164,7 @@ export async function PUT(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Database error:', error);
+      logger.error('Database error:', error);
       throw error;
     }
 
@@ -183,7 +184,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ template: updatedTemplate });
   } catch (error) {
-    console.error('Error updating template:', error);
+    logger.error('Error updating template:', error);
     return NextResponse.json(
       { error: 'Failed to update template' },
       { status: 500 }
@@ -217,13 +218,13 @@ export async function DELETE(request: NextRequest) {
       .eq('id', id);
 
     if (error) {
-      console.error('Database error:', error);
+      logger.error('Database error:', error);
       throw error;
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting template:', error);
+    logger.error('Error deleting template:', error);
     return NextResponse.json(
       { error: 'Failed to delete template' },
       { status: 500 }

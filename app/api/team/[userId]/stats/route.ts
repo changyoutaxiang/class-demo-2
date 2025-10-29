@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Member Detail Statistics API Endpoint
  * GET /api/team/[userId]/stats
@@ -49,7 +50,7 @@ export async function GET(
       if (statsError.code === 'PGRST116') {
         return NextResponse.json({ error: 'Member not found' }, { status: 404 })
       }
-      console.error('[GET /api/team/[userId]/stats] Stats query error:', statsError)
+      logger.error('[GET /api/team/[userId]/stats] Stats query error:', statsError)
       return NextResponse.json({ error: statsError.message }, { status: 400 })
     }
 
@@ -61,7 +62,7 @@ export async function GET(
       .single()
 
     if (userError) {
-      console.error('[GET /api/team/[userId]/stats] User query error:', userError)
+      logger.error('[GET /api/team/[userId]/stats] User query error:', userError)
       // Continue with memberStats even if userInfo fails
     }
 
@@ -104,7 +105,7 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error('[GET /api/team/[userId]/stats] Error:', error)
+    logger.error('[GET /api/team/[userId]/stats] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

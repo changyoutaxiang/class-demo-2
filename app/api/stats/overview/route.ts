@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { statsQuerySchema } from '@/lib/validations/stats'
@@ -81,7 +83,7 @@ export async function GET(req: NextRequest) {
       .rpc('get_stats_overview', params)
 
     if (error) {
-      console.error('Stats overview error:', error)
+      logger.error('Stats overview error:', error)
       throw error
     }
 
@@ -101,7 +103,7 @@ export async function GET(req: NextRequest) {
     })
 
   } catch (error) {
-    console.error('API /stats/overview error:', error)
+    logger.error('API /stats/overview error:', error)
     return NextResponse.json(
       {
         success: false,

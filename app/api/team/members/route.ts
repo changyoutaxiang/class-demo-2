@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Team Members List API Endpoint
  * GET /api/team/members
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
     const { data: members, error: membersError, count } = await query
 
     if (membersError) {
-      console.error('[GET /api/team/members] Query error:', membersError)
+      logger.error('[GET /api/team/members] Query error:', membersError)
       return NextResponse.json({ error: membersError.message }, { status: 400 })
     }
 
@@ -105,7 +106,7 @@ export async function GET(req: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('[GET /api/team/members] Error:', error)
+    logger.error('[GET /api/team/members] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

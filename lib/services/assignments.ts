@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 任务分配服务层 (简化版)
  * 封装任务分配相关的业务逻辑
@@ -95,7 +96,7 @@ export async function assignTaskToUser(
       .eq('id', taskId)
 
     if (updateError) {
-      console.error('[assignTaskToUser] Database error:', updateError)
+      logger.error('[assignTaskToUser] Database error:', updateError)
       return {
         data: null,
         error: {
@@ -108,7 +109,7 @@ export async function assignTaskToUser(
 
     return { data: null, error: null }
   } catch (err) {
-    console.error('[assignTaskToUser] Unexpected error:', err)
+    logger.error('[assignTaskToUser] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -133,7 +134,7 @@ export async function unassignTask(taskId: string): Promise<ServiceResponse<void
       .eq('id', taskId)
 
     if (error) {
-      console.error('[unassignTask] Database error:', error)
+      logger.error('[unassignTask] Database error:', error)
       return {
         data: null,
         error: {
@@ -146,7 +147,7 @@ export async function unassignTask(taskId: string): Promise<ServiceResponse<void
 
     return { data: null, error: null }
   } catch (err) {
-    console.error('[unassignTask] Unexpected error:', err)
+    logger.error('[unassignTask] Unexpected error:', err)
     return {
       data: null,
       error: {
@@ -171,7 +172,7 @@ export async function getUserAssignedTasks(userId: string): Promise<ServiceRespo
       .eq('assignee', userId)
 
     if (error) {
-      console.error('[getUserAssignedTasks] Database error:', error)
+      logger.error('[getUserAssignedTasks] Database error:', error)
       return {
         data: null,
         error: {
@@ -185,7 +186,7 @@ export async function getUserAssignedTasks(userId: string): Promise<ServiceRespo
     const taskIds = data?.map(t => t.id) || []
     return { data: taskIds, error: null }
   } catch (err) {
-    console.error('[getUserAssignedTasks] Unexpected error:', err)
+    logger.error('[getUserAssignedTasks] Unexpected error:', err)
     return {
       data: null,
       error: {

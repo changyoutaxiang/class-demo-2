@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Member Projects API Endpoint
  * GET /api/team/[userId]/projects
@@ -53,7 +54,7 @@ export async function GET(
       .order('joined_at', { ascending: false })
 
     if (membersError) {
-      console.error('[GET /api/team/[userId]/projects] Query error:', {
+      logger.error('[GET /api/team/[userId]/projects] Query error:', {
         userId,
         error: membersError,
         message: membersError.message,
@@ -81,7 +82,7 @@ export async function GET(
       total: projects.length,
     })
   } catch (error) {
-    console.error('[GET /api/team/[userId]/projects] Error:', error)
+    logger.error('[GET /api/team/[userId]/projects] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

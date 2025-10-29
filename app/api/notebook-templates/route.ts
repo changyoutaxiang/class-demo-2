@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
@@ -17,7 +19,7 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('获取模板失败:', error)
+      logger.error('获取模板失败:', error)
       return NextResponse.json(
         { error: '获取模板失败' },
         { status: 500 }
@@ -26,7 +28,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(templates || [])
   } catch (error) {
-    console.error('获取模板出错:', error)
+    logger.error('获取模板出错:', error)
     return NextResponse.json(
       { error: '服务器错误' },
       { status: 500 }
@@ -63,7 +65,7 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      console.error('创建模板失败:', error)
+      logger.error('创建模板失败:', error)
       return NextResponse.json(
         { error: '创建模板失败' },
         { status: 500 }
@@ -72,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(template)
   } catch (error) {
-    console.error('创建模板出错:', error)
+    logger.error('创建模板出错:', error)
     return NextResponse.json(
       { error: '服务器错误' },
       { status: 500 }

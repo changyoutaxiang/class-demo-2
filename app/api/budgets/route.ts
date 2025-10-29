@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
         if (error.code === 'PGRST116') {
           return NextResponse.json({ error: '预算不存在' }, { status: 404 });
         }
-        console.error('获取预算失败:', error);
+        logger.error('获取预算失败:', error);
         return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
       }
 
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await query;
 
     if (error) {
-      console.error('获取预算列表失败:', error);
+      logger.error('获取预算列表失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -190,7 +191,7 @@ export async function GET(request: NextRequest) {
       headers: { 'X-Cache': 'MISS' }
     });
   } catch (error) {
-    console.error('获取预算列表错误:', error);
+    logger.error('获取预算列表错误:', error);
     const duration = performance.now() - startTime;
     performanceMonitor.recordRequest({
       timestamp: Date.now(),
@@ -265,7 +266,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('创建预算失败:', error);
+      logger.error('创建预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -284,7 +285,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(enrichedData, { status: 201 });
   } catch (error) {
-    console.error('创建预算错误:', error);
+    logger.error('创建预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -344,7 +345,7 @@ export async function PUT(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('更新预算失败:', error);
+      logger.error('更新预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -363,7 +364,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json(enrichedData);
   } catch (error) {
-    console.error('更新预算错误:', error);
+    logger.error('更新预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -418,7 +419,7 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('增量更新预算失败:', error);
+      logger.error('增量更新预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -437,7 +438,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(enrichedData);
   } catch (error) {
-    console.error('增量更新预算错误:', error);
+    logger.error('增量更新预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -476,7 +477,7 @@ export async function DELETE(request: NextRequest) {
       .eq('id', id);
 
     if (error) {
-      console.error('删除预算失败:', error);
+      logger.error('删除预算失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -485,7 +486,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: '预算已删除' });
   } catch (error) {
-    console.error('删除预算错误:', error);
+    logger.error('删除预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

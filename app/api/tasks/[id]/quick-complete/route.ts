@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { createClient } from '@/lib/supabase/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { NextRequest, NextResponse } from 'next/server';
@@ -76,7 +77,7 @@ export async function PATCH(
       .eq('id', taskId);
 
     if (updateError) {
-      console.error('快速完成任务失败:', updateError);
+      logger.error('快速完成任务失败:', updateError);
       return NextResponse.json(
         { error: '更新任务失败，请重试' },
         { status: 500 }
@@ -95,7 +96,7 @@ export async function PATCH(
     });
 
   } catch (error) {
-    console.error('API 错误:', error);
+    logger.error('API 错误:', error);
     return NextResponse.json(
       { error: '服务器内部错误' },
       { status: 500 }

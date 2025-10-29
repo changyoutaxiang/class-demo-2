@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 向量队列处理器核心模块
  *
@@ -69,7 +70,7 @@ export async function processEmbeddingJob(
   const startTime = Date.now();
 
   try {
-    console.log(`[Processor] 开始处理:`, {
+    logger.info(`[Processor] 开始处理:`, {
       type: job.entity_type,
       id: job.entity_id.slice(0, 8),
       priority: job.priority,
@@ -82,7 +83,7 @@ export async function processEmbeddingJob(
       textType: 'document',
     });
 
-    console.log(`[Processor] 向量生成成功:`, {
+    logger.info(`[Processor] 向量生成成功:`, {
       model: embeddingResult.model,
       dimensions: embeddingResult.dimensions,
       tokens: embeddingResult.token_usage,
@@ -101,7 +102,7 @@ export async function processEmbeddingJob(
       throw new Error(`更新 ${tableName} 表失败: ${updateError.message}`);
     }
 
-    console.log(`[Processor] 向量存储成功:`, {
+    logger.info(`[Processor] 向量存储成功:`, {
       table: tableName,
       id: job.entity_id.slice(0, 8),
     });
@@ -115,11 +116,11 @@ export async function processEmbeddingJob(
     });
 
     if (completeError) {
-      console.error(`[Processor] 完成标记失败 (但向量已存储):`, completeError);
+      logger.error(`[Processor] 完成标记失败 (但向量已存储):`, completeError);
       // 不抛出异常,因为向量已成功存储
     }
 
-    console.log(`✅ 完成 (${processingTime}ms):`, job.entity_type, job.entity_id.slice(0, 8));
+    logger.info(`✅ 完成 (${processingTime}ms):`, job.entity_type, job.entity_id.slice(0, 8));
 
     return {
       success: true,
@@ -132,7 +133,7 @@ export async function processEmbeddingJob(
     const processingTime = Date.now() - startTime;
     const errorMessage = error.message || String(error);
 
-    console.error(`❌ 失败 (${processingTime}ms):`, {
+    logger.error(`❌ 失败 (${processingTime}ms):`, {
       type: job.entity_type,
       id: job.entity_id.slice(0, 8),
       error: errorMessage,
@@ -146,7 +147,7 @@ export async function processEmbeddingJob(
         p_user_id: userId,
       });
     } catch (failError: any) {
-      console.error(`[Processor] 失败标记失败:`, failError.message);
+      logger.error(`[Processor] 失败标记失败:`, failError.message);
     }
 
     return {
@@ -177,7 +178,7 @@ export async function processBatchEmbeddings(
 ): Promise<BatchProcessResult> {
   const startTime = Date.now();
 
-  console.log(`[Batch Processor] 开始批量处理:`, {
+  logger.info(`[Batch Processor] 开始批量处理:`, {
     userId: userId.slice(0, 8),
     batchSize,
     maxConcurrent,
@@ -199,7 +200,7 @@ export async function processBatchEmbeddings(
     }
 
     if (!jobs || jobs.length === 0) {
-      console.log(`[Batch Processor] 队列为空,无任务处理`);
+      logger.info(`[Batch Processor] 队列为空,无任务处理`);
       return {
         total: 0,
         success: 0,
@@ -209,7 +210,7 @@ export async function processBatchEmbeddings(
       };
     }
 
-    console.log(`[Batch Processor] 获取到 ${jobs.length} 个任务`);
+    logger.info(`[Batch Processor] 获取到 ${jobs.length} 个任务`);
 
     // 2. 转换为 EmbeddingJob 格式
     const embeddingJobs: EmbeddingJob[] = jobs.map((job) => ({
@@ -225,8 +226,8 @@ export async function processBatchEmbeddings(
     for (let i = 0; i < embeddingJobs.length; i += maxConcurrent) {
       const batch = embeddingJobs.slice(i, i + maxConcurrent);
 
-      console.log(
-        `[Batch Processor] 处理批次 ${Math.floor(i / maxConcurrent) + 1}/${Math.ceil(embeddingJobs.length / maxConcurrent)} (${batch.length} 个任务)`
+      logger.info(
+        `[Batch Processor] 处理批次 ${Math.floor(i / maxConcurrent) + 1}/${Math.ceil(embeddingJobs.length / maxConcurrent)} (${batch.length} 个任务)`,
       );
 
       const batchResults = await Promise.all(
@@ -241,7 +242,7 @@ export async function processBatchEmbeddings(
     const failedCount = results.filter((r) => !r.success).length;
     const totalTime = Date.now() - startTime;
 
-    console.log(`[Batch Processor] 批量处理完成:`, {
+    logger.info(`[Batch Processor] 批量处理完成:`, {
       total: results.length,
       success: successCount,
       failed: failedCount,
@@ -258,7 +259,7 @@ export async function processBatchEmbeddings(
     };
   } catch (error: any) {
     const totalTime = Date.now() - startTime;
-    console.error(`[Batch Processor] 批量处理失败:`, error.message);
+    logger.error(`[Batch Processor] 批量处理失败:`, error.message);
 
     return {
       total: 0,
@@ -310,7 +311,7 @@ export async function getNextEmbeddingJob(
       priority: job.priority,
     };
   } catch (error: any) {
-    console.error(`[Processor] 获取任务失败:`, error.message);
+    logger.error(`[Processor] 获取任务失败:`, error.message);
     return null;
   }
 }
@@ -331,7 +332,7 @@ export async function processAllPendingJobs(
   const startTime = Date.now();
   const results: ProcessResult[] = [];
 
-  console.log(`[All Jobs Processor] 开始处理用户所有待处理任务:`, {
+  logger.info(`[All Jobs Processor] 开始处理用户所有待处理任务:`, {
     userId: userId.slice(0, 8),
     maxJobs,
   });
@@ -343,7 +344,7 @@ export async function processAllPendingJobs(
     const job = await getNextEmbeddingJob(supabase, userId);
 
     if (!job) {
-      console.log(`[All Jobs Processor] 队列为空,已处理 ${processedCount} 个任务`);
+      logger.info(`[All Jobs Processor] 队列为空,已处理 ${processedCount} 个任务`);
       break;
     }
 
@@ -362,7 +363,7 @@ export async function processAllPendingJobs(
   const failedCount = results.filter((r) => !r.success).length;
   const totalTime = Date.now() - startTime;
 
-  console.log(`[All Jobs Processor] 所有任务处理完成:`, {
+  logger.info(`[All Jobs Processor] 所有任务处理完成:`, {
     total: results.length,
     success: successCount,
     failed: failedCount,

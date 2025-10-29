@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 
 import { openRouterService } from "@/lib/openrouter/service";
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(report);
   } catch (error) {
-    console.error("Report generation error:", error);
+    logger.error("Report generation error:", error);
     return NextResponse.json(
       { error: "生成报告失败，请稍后重试" },
       { status: 500 }

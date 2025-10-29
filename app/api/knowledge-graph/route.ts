@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     );
 
     if (error) {
-      console.error('Get knowledge graph error:', error);
+      logger.error('Get knowledge graph error:', error);
       throw new Error('获取知识图谱失败');
     }
 
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Knowledge graph API error:', error);
+    logger.error('Knowledge graph API error:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : '获取知识图谱失败',
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Knowledge graph POST error:', error);
+    logger.error('Knowledge graph POST error:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : '获取知识图谱失败',

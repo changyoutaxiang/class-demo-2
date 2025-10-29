@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
       .select('*');
 
     if (projectsError) {
-      console.error('获取项目列表失败:', projectsError);
+      logger.error('获取项目列表失败:', projectsError);
       return NextResponse.json({ error: projectsError.message }, { status: 500 });
     }
 
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 调试日志 - 查看实际的项目数据和所有可能的预算字段
-    console.log('项目数据示例:', projects[0] ? {
+    logger.info('项目数据示例:', projects[0] ? {
       name: projects[0].name,
       budget: projects[0].budget,
       planned_budget: projects[0].planned_budget,
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
       .select('project_id');
 
     if (budgetsError) {
-      console.error('获取预算列表失败:', budgetsError);
+      logger.error('获取预算列表失败:', budgetsError);
       return NextResponse.json({ error: budgetsError.message }, { status: 500 });
     }
 
@@ -106,7 +107,9 @@ export async function POST(request: NextRequest) {
             ? parseFloat(rawActualCost)
             : rawActualCost;
 
-          console.log(`更新成本管理 - 项目: ${project.name}, 计划价值(项目预算): ¥${budgetValue}, 实际成本: ¥${actualCostValue}`);
+          logger.info(
+            `更新成本管理 - 项目: ${project.name}, 计划价值(项目预算): ¥${budgetValue}, 实际成本: ¥${actualCostValue}`,
+          );
 
           // 获取现有的预算记录看是否已有编号
           const { data: existingBudget } = await supabase
@@ -158,7 +161,9 @@ export async function POST(request: NextRequest) {
             ? parseFloat(rawActualCost)
             : rawActualCost;
 
-          console.log(`创建成本记录 - 项目: ${project.name}, 计划价值(项目预算): ¥${budgetValue}, 实际成本: ¥${actualCostValue}`);
+          logger.info(
+            `创建成本记录 - 项目: ${project.name}, 计划价值(项目预算): ¥${budgetValue}, 实际成本: ¥${actualCostValue}`,
+          );
 
           const { error: insertError } = await supabase
             .from('project_budgets')
@@ -204,7 +209,7 @@ export async function POST(request: NextRequest) {
       }
     });
   } catch (error) {
-    console.error('同步预算错误:', error);
+    logger.error('同步预算错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -248,7 +253,7 @@ export async function GET() {
       }))
     });
   } catch (error) {
-    console.error('获取同步状态错误:', error);
+    logger.error('获取同步状态错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

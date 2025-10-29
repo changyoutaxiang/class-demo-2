@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { supabase } from '@/lib/supabase/client';
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     ].filter(Boolean);
 
     if (errors.length > 0) {
-      console.error('Backup errors:', errors);
+      logger.error('Backup errors:', errors);
       return NextResponse.json(
         { error: '备份数据时出错', details: errors },
         { status: 500 }
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Backup error:', error);
+    logger.error('Backup error:', error);
     return NextResponse.json(
       { error: '备份失败', details: error },
       { status: 500 }
@@ -167,7 +168,7 @@ export async function POST(request: NextRequest) {
       results,
     });
   } catch (error) {
-    console.error('Restore error:', error);
+    logger.error('Restore error:', error);
     return NextResponse.json(
       { error: '恢复失败', details: error },
       { status: 500 }

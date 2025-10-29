@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { withValidation, createSuccessResponse, createErrorResponse } from '@/lib/validations/middleware';
@@ -16,7 +17,7 @@ export const POST = withAuth(async (request, { user }) => {
     const startTime = Date.now();
     const requestId = crypto.randomUUID();
 
-    console.log(`[AI Quick Analyze] ${requestId} - Request started`, {
+    logger.info(`[AI Quick Analyze] ${requestId} - Request started`, {
       userId: user.id,
       type: body.type,
       textLength: body.text.length,
@@ -36,7 +37,7 @@ export const POST = withAuth(async (request, { user }) => {
       );
 
       const duration = Date.now() - startTime;
-      console.log(`[AI Quick Analyze] ${requestId} - Request completed`, {
+      logger.info(`[AI Quick Analyze] ${requestId} - Request completed`, {
         userId: user.id,
         duration,
         type: result.type,
@@ -56,7 +57,7 @@ export const POST = withAuth(async (request, { user }) => {
           ? 'NETWORK_ERROR'
           : 'UNKNOWN_ERROR';
 
-      console.error(`[AI Quick Analyze] ${requestId} - Request failed`, {
+      logger.error(`[AI Quick Analyze] ${requestId} - Request failed`, {
         userId: user.id,
         duration,
         errorType,
@@ -66,7 +67,7 @@ export const POST = withAuth(async (request, { user }) => {
       throw error;
     }
   } catch (error: any) {
-    console.error('[AI Quick Analyze] Error:', error);
+    logger.error('[AI Quick Analyze] Error:', error);
     return createErrorResponse(error.message || '分析失败', 500);
   }
 });

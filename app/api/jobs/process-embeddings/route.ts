@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 向量队列处理器 API Route
  *
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '未授权访问,请先登录' }, { status: 401 });
     }
 
-    console.log(`[Process API] 收到处理请求:`, {
+    logger.info(`[Process API] 收到处理请求:`, {
       userId: user.id.slice(0, 8),
       email: user.email,
     });
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     const maxConcurrent = parseInt(searchParams.get('maxConcurrent') || '3', 10);
     const maxJobs = parseInt(searchParams.get('maxJobs') || '100', 10);
 
-    console.log(`[Process API] 处理模式: ${mode}`, {
+    logger.info(`[Process API] 处理模式: ${mode}`, {
       batchSize,
       maxConcurrent,
       maxJobs,
@@ -101,7 +102,7 @@ export async function POST(req: NextRequest) {
           : `成功处理 ${result.success}/${result.total} 个任务`,
     });
   } catch (error: any) {
-    console.error('[Process API] 处理失败:', error);
+    logger.error('[Process API] 处理失败:', error);
 
     return NextResponse.json(
       {
@@ -180,7 +181,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error('[Process API] 查询队列失败:', error);
+    logger.error('[Process API] 查询队列失败:', error);
 
     return NextResponse.json(
       {

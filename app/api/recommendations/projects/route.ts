@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 项目推荐 API
  *
@@ -118,7 +119,7 @@ export async function POST(req: NextRequest) {
       ? `${name}\n${description}`
       : name;
 
-    console.log(`[Project Recommendation] Generating embedding for: "${name}"`);
+    logger.info(`[Project Recommendation] Generating embedding for: "${name}"`);
 
     // 5. 生成查询向量
     const embeddingResult = await generateEmbedding(queryText, {
@@ -144,8 +145,8 @@ export async function POST(req: NextRequest) {
 
     const totalTime = Date.now() - startTime;
 
-    console.log(
-      `[Project Recommendation] Found ${enrichedRecommendations.length} recommendations in ${totalTime}ms`
+    logger.info(
+      `[Project Recommendation] Found ${enrichedRecommendations.length} recommendations in ${totalTime}ms`,
     );
 
     return NextResponse.json<ProjectRecommendationResponse>({
@@ -155,7 +156,7 @@ export async function POST(req: NextRequest) {
       generation_time_ms: totalTime,
     });
   } catch (error) {
-    console.error('[Project Recommendation] Error:', error);
+    logger.error('[Project Recommendation] Error:', error);
 
     return NextResponse.json(
       {
@@ -195,12 +196,12 @@ async function findSimilarProjects(
     });
 
     if (error) {
-      console.error('[Find Similar Projects] Database error:', error);
+      logger.error('[Find Similar Projects] Database error:', error);
       throw new Error(`Failed to search projects: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {
-      console.log('[Find Similar Projects] No similar projects found');
+      logger.info('[Find Similar Projects] No similar projects found');
       return [];
     }
 
@@ -238,7 +239,7 @@ async function findSimilarProjects(
       })
     );
   } catch (error) {
-    console.error('[Find Similar Projects] Unexpected error:', error);
+    logger.error('[Find Similar Projects] Unexpected error:', error);
     throw error;
   }
 }
@@ -321,7 +322,7 @@ export async function GET(req: NextRequest) {
       })
     );
   } catch (error) {
-    console.error('[Project Recommendation GET] Error:', error);
+    logger.error('[Project Recommendation GET] Error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

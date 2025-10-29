@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -21,7 +22,7 @@ export async function GET(
       .limit(limit);
 
     if (error) {
-      console.error('[API] Get history error:', error);
+      logger.error('[API] Get history error:', error);
       return NextResponse.json(
         { error: 'Failed to fetch history' },
         { status: 500 }
@@ -33,7 +34,7 @@ export async function GET(
       total: data?.length || 0,
     });
   } catch (error: unknown) {
-    console.error('[API] Get history exception:', error);
+    logger.error('[API] Get history exception:', error);
     return NextResponse.json(
       { error: (error instanceof Error ? error.message : String(error)) || 'Internal server error' },
       { status: 500 }

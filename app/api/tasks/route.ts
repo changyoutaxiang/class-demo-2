@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest} from "next/server";
 
 import { createClient } from '@/lib/supabase/server';
@@ -44,11 +45,11 @@ export const GET = withValidation(
       // 尝试从缓存获取
       const cached = globalCache.get<any>(cacheKey);
       if (cached) {
-        console.log(`[Cache HIT] ${cacheKey}`);
+        logger.info(`[Cache HIT] ${cacheKey}`);
         return createSuccessResponse(cached);
       }
 
-      console.log(`[Cache MISS] ${cacheKey}`);
+      logger.info(`[Cache MISS] ${cacheKey}`);
 
       // 优化后的查询：使用预计算的统计字段，避免加载完整的关联数据
       let dbQuery = supabase
@@ -149,12 +150,12 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       throw createAPIError.missingField('project_id');
     }
 
-    console.log('[API /api/tasks POST] 接收到的请求体:', JSON.stringify(body, null, 2));
+    logger.info('[API /api/tasks POST] 接收到的请求体:', JSON.stringify(body, null, 2));
 
     const dbStatus = statusMap[status] || status;
     const dbPriority = priorityMap[priority] || priority;
 
-    console.log('[API /api/tasks POST] 映射后的值:', {
+    logger.info('[API /api/tasks POST] 映射后的值:', {
       status: `${status} → ${dbStatus}`,
       priority: `${priority} → ${dbPriority}`
     });
@@ -205,7 +206,7 @@ export const POST = withAuth(async (req, { user, supabase }) => {
       priority: getPriorityByOperation('create'),
       userId: user!.id,
     }).catch(err => {
-      console.error('[Tasks API] 入队失败:', err);
+      logger.error('[Tasks API] 入队失败:', err);
       // 不影响主业务流程,仅记录错误
     });
 

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createRouteHandlerClient } from '@/lib/supabase/server';
@@ -141,7 +142,7 @@ ${tasks?.map(t => `- ${t.name} (${t.status}, 优先级: ${t.priority})`).join('\
       analysis,
     });
   } catch (error: any) {
-    console.error('Progress analysis error:', error);
+    logger.error('Progress analysis error:', error);
     return NextResponse.json(
       {
         success: false,

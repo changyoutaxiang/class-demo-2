@@ -1,5 +1,7 @@
 
 
+import { logger } from '@/lib/utils/logger';
+
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { riskQuerySchema } from '@/lib/validations/stats'
@@ -101,7 +103,7 @@ export async function GET(req: NextRequest) {
     const { data: projects, error: projectsError } = await query
 
     if (projectsError) {
-      console.error('Projects query error:', projectsError)
+      logger.error('Projects query error:', projectsError)
       throw projectsError
     }
 
@@ -126,10 +128,10 @@ export async function GET(req: NextRequest) {
       // 风险评分计算 (0-100)
       // 移除了 blocked_tasks，调整权重分配
       const risk_score = (
+        (// 逾期任务权重增加
         (project.priority === 'urgent' ? 35 : project.priority === 'high' ? 25 : 15) + // 优先级权重增加
         (project.estimated_end_date && new Date(project.estimated_end_date) < new Date() && project.status !== 'completed' ? 30 : 0) + // 逾期权重增加
-        (overdue_tasks > 2 ? 20 : overdue_tasks > 0 ? 15 : 0) + // 逾期任务权重增加
-        (project.progress_percentage < 30 && project.status === 'in_progress' ? 15 : 0) // 低进度权重增加
+        (overdue_tasks > 2 ? 20 : overdue_tasks > 0 ? 15 : 0) + (project.progress_percentage < 30 && project.status === 'in_progress' ? 15 : 0)) // 低进度权重增加
       )
 
       // 风险等级
@@ -183,7 +185,7 @@ export async function GET(req: NextRequest) {
     })
 
   } catch (error) {
-    console.error('API /stats/risks error:', error)
+    logger.error('API /stats/risks error:', error)
     return NextResponse.json(
       {
         success: false,

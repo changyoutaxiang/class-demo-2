@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 笔记本关联推荐 API
  *
@@ -352,10 +353,7 @@ export async function POST(req: NextRequest) {
         }
       } else {
         // 记录错误但不中断整体流程
-        console.error(
-          `推荐查询失败 (query ${index}):`,
-          result.reason
-        );
+        logger.error(`推荐查询失败 (query ${index}):`, result.reason);
       }
     });
 
@@ -379,7 +377,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('笔记本关联推荐 API 错误:', error);
+    logger.error('笔记本关联推荐 API 错误:', error);
     return NextResponse.json(
       {
         error: '生成推荐失败',
@@ -435,7 +433,7 @@ export async function GET(req: NextRequest) {
 
     return await POST(jsonReq);
   } catch (error) {
-    console.error('GET 请求处理错误:', error);
+    logger.error('GET 请求处理错误:', error);
     return NextResponse.json(
       {
         error: '请求处理失败',

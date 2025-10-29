@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { withAuth } from '@/lib/middleware/with-auth';
@@ -14,7 +15,7 @@ export const GET = withAuth(async (req, { user }) => {
 
     return NextResponse.json({ conversations });
   } catch (error: any) {
-    console.error('获取对话列表失败:', error);
+    logger.error('获取对话列表失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 });
@@ -33,7 +34,7 @@ export const POST = withAuth(async (req, { user }) => {
 
     return NextResponse.json({ conversation }, { status: 201 });
   } catch (error: any) {
-    console.error('创建对话失败:', error);
+    logger.error('创建对话失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 });

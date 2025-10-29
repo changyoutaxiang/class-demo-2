@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 项目成员 API 路由
  * GET /api/project-members - 获取项目成员或用户成员关系
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     )
   } catch (error) {
-    console.error('[GET /api/project-members] Error:', error)
+    logger.error('[GET /api/project-members] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ member: result.data }, { status: 201 })
   } catch (error) {
-    console.error('[POST /api/project-members] Error:', error)
+    logger.error('[POST /api/project-members] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

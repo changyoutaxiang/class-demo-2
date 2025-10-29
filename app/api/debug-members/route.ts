@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 调试 API - 详细检查 project_members 查询问题
  */
@@ -86,7 +87,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 })
   } catch (error) {
-    console.error('[DEBUG] Error:', error)
+    logger.error('[DEBUG] Error:', error)
     return NextResponse.json({
       error: 'Internal server error',
       details: error instanceof Error ? error.message : String(error)

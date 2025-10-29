@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { createClient } from '@/lib/supabase/server';
 
 import { DashScopeClient } from '@/lib/ai/dashscope-client';
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
       stats,
     });
   } catch (error) {
-    console.error('Generate embeddings error:', error);
+    logger.error('Generate embeddings error:', error);
     return NextResponse.json(
       { error: 'Failed to generate embeddings', details: (error as Error).message },
       { status: 500 }

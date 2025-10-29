@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 // 动态记事本分类服务 - 基于项目组数据
 import { supabase } from '@/lib/supabase/client';
 
@@ -98,7 +99,7 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
       .order('display_order', { ascending: true });
 
     if (error) {
-      console.error('获取项目组失败:', error);
+      logger.error('获取项目组失败:', error);
       return [];
     }
 
@@ -111,7 +112,7 @@ export async function getNotebookCategories(): Promise<NotebookCategory[]> {
       project_group_id: group.id
     }));
   } catch (error) {
-    console.error('获取记事本分类失败:', error);
+    logger.error('获取记事本分类失败:', error);
     return [];
   }
 }
@@ -126,7 +127,7 @@ export async function getNotebookCategoryById(projectGroupId: string): Promise<N
       .single();
 
     if (error || !projectGroup) {
-      console.error('获取项目组失败:', error);
+      logger.error('获取项目组失败:', error);
       return null;
     }
 
@@ -139,7 +140,7 @@ export async function getNotebookCategoryById(projectGroupId: string): Promise<N
       project_group_id: (projectGroup as any).id
     };
   } catch (error) {
-    console.error('获取记事本分类失败:', error);
+    logger.error('获取记事本分类失败:', error);
     return null;
   }
 }
@@ -166,14 +167,14 @@ export async function getCategoryColor(categoryId: string): Promise<string> {
 export async function handleProjectGroupNameChange(projectGroupId: string, newName: string) {
   try {
     // 这里可以添加额外的逻辑，比如更新缓存、发送通知等
-    console.log(`项目组 ${projectGroupId} 名称已更新为: ${newName}`);
+    logger.info(`项目组 ${projectGroupId} 名称已更新为: ${newName}`);
 
     // 由于记事本分类是动态从项目组获取的，所以名称会自动同步
     // 如果需要清理缓存，可以在这里添加相关逻辑
 
     return true;
   } catch (error) {
-    console.error('处理项目组名称变更失败:', error);
+    logger.error('处理项目组名称变更失败:', error);
     return false;
   }
 }

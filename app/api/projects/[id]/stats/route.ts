@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { supabase } from "@/lib/supabase/client";
@@ -127,7 +128,7 @@ export async function GET(
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error("Error fetching project stats:", error);
+    logger.error("Error fetching project stats:", error);
     return NextResponse.json(
       { error: "获取项目统计失败" },
       { status: 500 }

@@ -6,7 +6,18 @@
  * 2. 支持多种日志级别（debug, info, warn, error）
  * 3. 结构化日志输出
  * 4. 可配置的敏感字段列表
+ * 5. Sentry 错误监控和性能追踪（生产环境）
+ * 6. 面包屑（Breadcrumbs）追踪用户行为
+ * 7. 生产环境禁用 console.log，强制使用结构化日志
  */
+
+// Sentry 延迟加载（避免在没有配置时报错）
+let Sentry: typeof import('@sentry/nextjs') | null = null;
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_SENTRY_DSN) {
+  Sentry = require('@sentry/nextjs');
+} else if (typeof window === 'undefined' && process.env.SENTRY_DSN) {
+  Sentry = require('@sentry/nextjs');
+}
 
 /**
  * 敏感字段模式定义
@@ -50,6 +61,9 @@ interface LoggerConfig {
   maxStringLength?: number;       // 最大字符串长度（超过则截断）
   includeTimestamp?: boolean;     // 是否包含时间戳
   includeLocation?: boolean;      // 是否包含调用位置
+  enableSentry?: boolean;         // 是否启用Sentry（生产环境推荐）
+  enableBreadcrumbs?: boolean;    // 是否启用面包屑追踪
+  disableConsole?: boolean;       // 是否禁用console输出（生产环境推荐）
 }
 
 /**
@@ -61,6 +75,9 @@ const DEFAULT_CONFIG: Required<LoggerConfig> = {
   maxStringLength: 500,
   includeTimestamp: true,
   includeLocation: process.env.NODE_ENV === 'development',
+  enableSentry: process.env.NODE_ENV === 'production' && !!Sentry,
+  enableBreadcrumbs: process.env.NODE_ENV === 'production' && !!Sentry,
+  disableConsole: process.env.NODE_ENV === 'production',
 };
 
 /**
@@ -238,6 +255,65 @@ function sanitizeValue(value: unknown, depth = 0, seen = new WeakSet()): any {
 }
 
 /**
+ * 添加面包屑到Sentry（追踪用户行为）
+ */
+function addBreadcrumb(level: LogLevel, message: string, data?: Record<string, any>): void {
+  if (!globalConfig.enableBreadcrumbs || !Sentry) return;
+
+  try {
+    Sentry.addBreadcrumb({
+      level: level.toLowerCase() as 'debug' | 'info' | 'warning' | 'error',
+      message,
+      data: data ? sanitizeValue(data) : undefined,
+      timestamp: Date.now() / 1000,
+    });
+  } catch (error) {
+    // 静默失败，不影响主流程
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[Logger] Failed to add breadcrumb:', error);
+    }
+  }
+}
+
+/**
+ * 发送错误到Sentry
+ */
+function captureException(error: Error, context?: Record<string, any>): void {
+  if (!globalConfig.enableSentry || !Sentry) return;
+
+  try {
+    Sentry.captureException(error, {
+      extra: context ? sanitizeValue(context) : undefined,
+      level: 'error',
+    });
+  } catch (err) {
+    // 静默失败
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[Logger] Failed to capture exception:', err);
+    }
+  }
+}
+
+/**
+ * 发送消息到Sentry（非错误的警告或重要信息）
+ */
+function captureMessage(message: string, level: 'info' | 'warning' | 'error', context?: Record<string, any>): void {
+  if (!globalConfig.enableSentry || !Sentry) return;
+
+  try {
+    Sentry.captureMessage(message, {
+      level,
+      extra: context ? sanitizeValue(context) : undefined,
+    });
+  } catch (err) {
+    // 静默失败
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[Logger] Failed to capture message:', err);
+    }
+  }
+}
+
+/**
  * 获取调用位置信息（支持多种stack trace格式）
  */
 function getCallerLocation(): string {
@@ -277,32 +353,63 @@ function getCallerLocation(): string {
  * 格式化日志消息
  */
 function formatLogMessage(level: LogLevel, args: any[]): void {
-  const timestamp = globalConfig.includeTimestamp
-    ? new Date().toISOString()
-    : '';
-
-  const location = globalConfig.includeLocation
-    ? `[${getCallerLocation()}]`
-    : '';
-
-  const prefix = [timestamp, `[${level}]`, location]
-    .filter(Boolean)
-    .join(' ');
-
   // 脱敏所有参数
   const sanitizedArgs = globalConfig.enableSanitization
     ? args.map(arg => sanitizeValue(arg))
     : args;
 
-  // 根据级别选择console方法
-  const consoleMethod = level === LogLevel.ERROR ? console.error :
-                       level === LogLevel.WARN ? console.warn :
-                       console.log;
+  // 提取消息和上下文
+  const message = sanitizedArgs[0];
+  const context = sanitizedArgs.length > 1 ? sanitizedArgs.slice(1) : undefined;
 
-  if (prefix) {
-    consoleMethod(prefix, ...sanitizedArgs);
-  } else {
-    consoleMethod(...sanitizedArgs);
+  // 添加面包屑（所有级别）
+  if (globalConfig.enableBreadcrumbs) {
+    const messageStr = typeof message === 'string' ? message : JSON.stringify(message);
+    const contextData = context && context.length > 0
+      ? (context.length === 1 && typeof context[0] === 'object' ? context[0] : { args: context })
+      : undefined;
+    addBreadcrumb(level, messageStr, contextData);
+  }
+
+  // 发送到Sentry（仅ERROR和WARN）
+  if (globalConfig.enableSentry) {
+    if (level === LogLevel.ERROR) {
+      if (message instanceof Error) {
+        captureException(message, context?.[0]);
+      } else {
+        const messageStr = typeof message === 'string' ? message : JSON.stringify(message);
+        captureMessage(messageStr, 'error', context?.[0]);
+      }
+    } else if (level === LogLevel.WARN) {
+      const messageStr = typeof message === 'string' ? message : JSON.stringify(message);
+      captureMessage(messageStr, 'warning', context?.[0]);
+    }
+  }
+
+  // Console输出（开发环境或未禁用）
+  if (!globalConfig.disableConsole) {
+    const timestamp = globalConfig.includeTimestamp
+      ? new Date().toISOString()
+      : '';
+
+    const location = globalConfig.includeLocation
+      ? `[${getCallerLocation()}]`
+      : '';
+
+    const prefix = [timestamp, `[${level}]`, location]
+      .filter(Boolean)
+      .join(' ');
+
+    // 根据级别选择console方法
+    const consoleMethod = level === LogLevel.ERROR ? console.error :
+                         level === LogLevel.WARN ? console.warn :
+                         console.log;
+
+    if (prefix) {
+      consoleMethod(prefix, ...sanitizedArgs);
+    } else {
+      consoleMethod(...sanitizedArgs);
+    }
   }
 }
 
@@ -364,6 +471,93 @@ export const logger = {
       error: (...args: any[]) => logger.error(sanitizedContext, ...args),
     };
   },
+
+  /**
+   * 性能监控：开始一个性能追踪
+   *
+   * @example
+   * const trace = logger.startTrace('database-query');
+   * await performQuery();
+   * trace.finish(); // 自动记录到Sentry
+   */
+  startTrace(name: string, data?: Record<string, any>): { finish: () => void } {
+    const startTime = Date.now();
+
+    // Sentry性能追踪
+    let transaction: any = null;
+    if (globalConfig.enableSentry && Sentry) {
+      try {
+        transaction = Sentry.startTransaction({
+          name,
+          op: 'custom',
+          data: data ? sanitizeValue(data) : undefined,
+        });
+      } catch (error) {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('[Logger] Failed to start transaction:', error);
+        }
+      }
+    }
+
+    return {
+      finish: () => {
+        const duration = Date.now() - startTime;
+
+        // 开发环境记录到console
+        if (process.env.NODE_ENV === 'development') {
+          logger.debug(`[Performance] ${name} completed in ${duration}ms`, data);
+        }
+
+        // 结束Sentry transaction
+        if (transaction) {
+          try {
+            transaction.finish();
+          } catch (error) {
+            if (process.env.NODE_ENV === 'development') {
+              console.error('[Logger] Failed to finish transaction:', error);
+            }
+          }
+        }
+      },
+    };
+  },
+
+  /**
+   * 设置用户上下文（用于Sentry追踪）
+   *
+   * @example
+   * logger.setUser({ id: '123', email: 'user@example.com' });
+   */
+  setUser(user: { id: string; email?: string; username?: string }) {
+    if (!globalConfig.enableSentry || !Sentry) return;
+
+    try {
+      Sentry.setUser({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+      });
+    } catch (error) {
+      if (process.env.NODE_ENV === 'development') {
+        console.error('[Logger] Failed to set user:', error);
+      }
+    }
+  },
+
+  /**
+   * 清除用户上下文
+   */
+  clearUser() {
+    if (!globalConfig.enableSentry || !Sentry) return;
+
+    try {
+      Sentry.setUser(null);
+    } catch (error) {
+      if (process.env.NODE_ENV === 'development') {
+        console.error('[Logger] Failed to clear user:', error);
+      }
+    }
+  },
 };
 
 /**
@@ -391,5 +585,23 @@ export default logger;
  * // 手动脱敏
  * const sanitized = logger.sanitize({ password: '123456', email: 'test@example.com' });
  * console.log(sanitized); // { password: '***', email: 'te***om' }
+ *
+ * // 性能监控
+ * const trace = logger.startTrace('fetch-projects', { userId: '123' });
+ * const projects = await fetchProjects();
+ * trace.finish(); // 自动记录到Sentry并计算耗时
+ *
+ * // 设置用户上下文（登录后）
+ * logger.setUser({ id: user.id, email: user.email });
+ *
+ * // 清除用户上下文（登出时）
+ * logger.clearUser();
+ *
+ * // 错误会自动发送到Sentry（生产环境）
+ * try {
+ *   await riskyOperation();
+ * } catch (error) {
+ *   logger.error(error, { context: 'user-action' }); // 自动上报到Sentry
+ * }
  * ```
  */

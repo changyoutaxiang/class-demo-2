@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 用户 API 路由
  * GET /api/users - 获取用户列表
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
       total: result.data?.total || 0
     })
   } catch (error) {
-    console.error('[GET /api/users] Error:', error)
+    logger.error('[GET /api/users] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ user: result.data }, { status: 201 })
   } catch (error) {
-    console.error('[POST /api/users] Error:', error)
+    logger.error('[POST /api/users] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

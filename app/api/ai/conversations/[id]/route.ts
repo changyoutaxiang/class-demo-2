@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -35,7 +36,7 @@ export async function GET(
 
     return NextResponse.json({ conversation });
   } catch (error: any) {
-    console.error('获取对话详情失败:', error);
+    logger.error('获取对话详情失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
@@ -74,7 +75,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    console.error('更新对话失败:', error);
+    logger.error('更新对话失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
@@ -106,7 +107,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    console.error('删除对话失败:', error);
+    logger.error('删除对话失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

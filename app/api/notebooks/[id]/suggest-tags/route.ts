@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -79,14 +80,14 @@ export async function POST(
     const content = notebook.content || '';
     const currentTags = notebook.tags || [];
 
-    console.log(`[Suggest Tags API] Processing notebook ${id}`);
-    console.log(`[Suggest Tags API] Current tags:`, currentTags);
+    logger.info(`[Suggest Tags API] Processing notebook ${id}`);
+    logger.info(`[Suggest Tags API] Current tags:`, currentTags);
 
     // 提取或使用现有关键词
     let keywords: string[] = [];
 
     if (regenerate_keywords || !notebook.ai_keywords || notebook.ai_keywords.length === 0) {
-      console.log('[Suggest Tags API] Extracting new keywords with GPT-5-nano...');
+      logger.info('[Suggest Tags API] Extracting new keywords with GPT-5-nano...');
       
       // 使用 GPT-5-nano 提取关键词
       try {
@@ -98,15 +99,15 @@ export async function POST(
           .update({ ai_keywords: keywords })
           .eq('id', id);
         
-        console.log(`[Suggest Tags API] Extracted ${keywords.length} keywords:`, keywords);
+        logger.info(`[Suggest Tags API] Extracted ${keywords.length} keywords:`, keywords);
       } catch (error: any) {
-        console.error('[Suggest Tags API] Keyword extraction failed:', error);
+        logger.error('[Suggest Tags API] Keyword extraction failed:', error);
         // 降级：使用空关键词列表
         keywords = [];
       }
     } else {
       keywords = notebook.ai_keywords;
-      console.log('[Suggest Tags API] Using cached keywords:', keywords);
+      logger.info('[Suggest Tags API] Using cached keywords:', keywords);
     }
 
     // 获取用户的热门标签
@@ -118,7 +119,7 @@ export async function POST(
       });
 
     const popularTags = popularTagsData?.map((item: any) => item.tag) || [];
-    console.log('[Suggest Tags API] Popular tags:', popularTags);
+    logger.info('[Suggest Tags API] Popular tags:', popularTags);
 
     // 生成标签建议
     const suggestedTags = generateTagSuggestions(
@@ -127,7 +128,7 @@ export async function POST(
       popularTags
     ).slice(0, max_suggestions);
 
-    console.log('[Suggest Tags API] Suggested tags:', suggestedTags);
+    logger.info('[Suggest Tags API] Suggested tags:', suggestedTags);
 
     // 如果有新建议的标签，更新统计
     if (suggestedTags.length > 0) {
@@ -148,7 +149,7 @@ export async function POST(
 
   } catch (error: any) {
     const executionTime = Date.now() - startTime;
-    console.error('[Suggest Tags API] Error:', error);
+    logger.error('[Suggest Tags API] Error:', error);
 
     return NextResponse.json(
       {
@@ -177,7 +178,7 @@ export async function GET(
     const response = await POST(request, context);
     return response;
   } catch (error: any) {
-    console.error('[Suggest Tags API GET] Error:', error);
+    logger.error('[Suggest Tags API GET] Error:', error);
     return NextResponse.json(
       { error: getErrorMessage(error) || '获取标签建议失败' },
       { status: 500 }
@@ -250,7 +251,7 @@ export async function PATCH(
       .eq('id', id);
 
     if (updateError) {
-      console.error('[Suggest Tags API PATCH] Update failed:', updateError);
+      logger.error('[Suggest Tags API PATCH] Update failed:', updateError);
       return NextResponse.json(
         { error: '更新标签失败' },
         { status: 500 }
@@ -266,7 +267,9 @@ export async function PATCH(
       });
     }
 
-    console.log(`[Suggest Tags API PATCH] Added ${tags_to_add.length} tags to notebook ${id}`);
+    logger.info(
+      `[Suggest Tags API PATCH] Added ${tags_to_add.length} tags to notebook ${id}`,
+    );
 
     return NextResponse.json({
       success: true,
@@ -275,7 +278,7 @@ export async function PATCH(
     });
 
   } catch (error: any) {
-    console.error('[Suggest Tags API PATCH] Error:', error);
+    logger.error('[Suggest Tags API PATCH] Error:', error);
     return NextResponse.json(
       { error: getErrorMessage(error) || '应用标签失败' },
       { status: 500 }

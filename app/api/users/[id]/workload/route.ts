@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 用户工作负载 API 路由
  * GET /api/users/[id]/workload - 获取用户工作负载
@@ -24,7 +25,7 @@ export async function GET(
 
     return NextResponse.json({ workload: result.data })
   } catch (error) {
-    console.error('[GET /api/users/[id]/workload] Error:', error)
+    logger.error('[GET /api/users/[id]/workload] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

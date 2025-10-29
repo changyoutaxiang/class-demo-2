@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
       task_id
     } = await request.json();
 
-    console.log('开始知识库同步:', {
+    logger.info('开始知识库同步:', {
       source_type,
       force_refresh,
       scope_level,
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
         .eq('source_type', source_type);
 
       if (deleteError) {
-        console.error('清空知识库失败:', deleteError);
+        logger.error('清空知识库失败:', deleteError);
       }
     }
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       const { data: projects, error: projectError } = await projectQuery;
 
       if (projectError) {
-        console.error('获取项目数据失败:', projectError);
+        logger.error('获取项目数据失败:', projectError);
       } else if (projects) {
         for (const project of projects) {
           const content = [
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
             if (!insertError) {
               syncCount++;
             } else {
-              console.error('项目同步失败:', project.id, insertError);
+              logger.error('项目同步失败:', project.id, insertError);
             }
           }
         }
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
       const { data: tasks, error: taskError } = await taskQuery;
 
       if (taskError) {
-        console.error('获取任务数据失败:', taskError);
+        logger.error('获取任务数据失败:', taskError);
       } else if (tasks) {
         for (const task of tasks) {
           const content = [
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
             if (!insertError) {
               syncCount++;
             } else {
-              console.error('任务同步失败:', task.id, insertError);
+              logger.error('任务同步失败:', task.id, insertError);
             }
           }
         }
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
         .select('id, title, description, notes, priority, status');
 
       if (subtaskError) {
-        console.error('获取子任务数据失败:', subtaskError);
+        logger.error('获取子任务数据失败:', subtaskError);
       } else if (subtasks) {
         for (const subtask of subtasks) {
           const content = [
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
             if (!insertError) {
               syncCount++;
             } else {
-              console.error('子任务同步失败:', subtask.id, insertError);
+              logger.error('子任务同步失败:', subtask.id, insertError);
             }
           }
         }
@@ -222,7 +223,7 @@ export async function POST(request: NextRequest) {
       const { data: notebooks, error: notebookError } = await notebookQuery;
 
       if (notebookError) {
-        console.error('获取记事本数据失败:', notebookError);
+        logger.error('获取记事本数据失败:', notebookError);
       } else if (notebooks) {
         for (const notebook of notebooks) {
           if (notebook.content?.trim()) {
@@ -239,7 +240,7 @@ export async function POST(request: NextRequest) {
             if (!insertError) {
               syncCount++;
             } else {
-              console.error('记事本同步失败:', notebook.id, insertError);
+              logger.error('记事本同步失败:', notebook.id, insertError);
             }
           }
         }
@@ -253,7 +254,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('知识库同步错误:', error);
+    logger.error('知识库同步错误:', error);
     return NextResponse.json(
       { error: '知识库同步失败' },
       { status: 500 }
@@ -341,7 +342,7 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('获取知识库统计失败:', error);
+    logger.error('获取知识库统计失败:', error);
     return NextResponse.json(
       { error: '获取知识库统计失败' },
       { status: 500 }

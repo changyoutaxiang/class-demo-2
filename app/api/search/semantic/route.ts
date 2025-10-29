@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -35,12 +36,14 @@ export async function POST(request: NextRequest) {
     }
 
     // 生成查询的 embedding（使用重构后的函数）
-    console.log('[Semantic Search] 生成搜索查询 embedding...');
+    logger.info('[Semantic Search] 生成搜索查询 embedding...');
     const startTime = Date.now();
     const embeddingResult = await generateQueryEmbedding(query);
     const embeddingTime = Date.now() - startTime;
 
-    console.log(`[Semantic Search] Embedding 生成完成，耗时: ${embeddingTime}ms, tokens: ${embeddingResult.token_usage}, provider: ${embeddingResult.provider}`);
+    logger.info(
+      `[Semantic Search] Embedding 生成完成，耗时: ${embeddingTime}ms, tokens: ${embeddingResult.token_usage}, provider: ${embeddingResult.provider}`,
+    );
 
     let results;
     let searchType: 'semantic' | 'hybrid' = searchMode;
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
       });
 
       if (error) {
-        console.error('Hybrid search error:', error);
+        logger.error('Hybrid search error:', error);
         throw new Error(`混合搜索失败: ${getErrorMessage(error)}`);
       }
 
@@ -78,7 +81,7 @@ export async function POST(request: NextRequest) {
       });
 
       if (error) {
-        console.error('Semantic search error:', error);
+        logger.error('Semantic search error:', error);
         throw new Error(`语义搜索失败: ${getErrorMessage(error)}`);
       }
 
@@ -121,7 +124,7 @@ export async function POST(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Semantic search API error:', error);
+    logger.error('Semantic search API error:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : '语义搜索失败',
@@ -161,7 +164,7 @@ export async function GET(request: NextRequest) {
       }),
     }));
   } catch (error) {
-    console.error('Semantic search GET error:', error);
+    logger.error('Semantic search GET error:', error);
     return NextResponse.json(
       { error: '搜索失败' },
       { status: 500 }

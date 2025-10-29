@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 缓存优化的数据服务
  * 整合多个API调用，减少网络请求次数
@@ -28,11 +29,11 @@ export class CachedDataService {
     // 尝试从缓存获取
     const cached = apiCache.get(cacheKey);
     if (cached) {
-      console.log('Cache hit: Project tasks data');
+      logger.info('Cache hit: Project tasks data');
       return cached;
     }
 
-    console.log('Cache miss: Loading project tasks from server');
+    logger.info('Cache miss: Loading project tasks from server');
 
     // 并发获取项目信息和任务
     const [projectResult, tasksResult] = await Promise.allSettled([
@@ -85,11 +86,11 @@ export class CachedDataService {
     // 尝试从缓存获取
     const cached = apiCache.get(cacheKey);
     if (cached) {
-      console.log('Cache hit: AI config data');
+      logger.info('Cache hit: AI config data');
       return cached;
     }
 
-    console.log('Cache miss: Loading AI config from server');
+    logger.info('Cache miss: Loading AI config from server');
 
     try {
       // 这里应该调用实际的AI配置API
@@ -106,7 +107,7 @@ export class CachedDataService {
 
       return aiConfig;
     } catch (error) {
-      console.error('Failed to load AI config:', error);
+      logger.error('Failed to load AI config:', error);
       return null;
     }
   }
@@ -173,7 +174,7 @@ export class CachedDataService {
    */
   invalidateTasksCache(projectId: string): void {
     apiCache.delete(`project_tasks_${projectId}`);
-    console.log(`Invalidated cache for project: ${projectId}`);
+    logger.info(`Invalidated cache for project: ${projectId}`);
   }
 
   /**
@@ -181,7 +182,7 @@ export class CachedDataService {
    */
   invalidateProjectsCache(): void {
     apiCache.deleteByPattern('project_tasks');
-    console.log('Invalidated all projects cache');
+    logger.info('Invalidated all projects cache');
   }
 
   /**
@@ -207,7 +208,7 @@ if (typeof window !== 'undefined') {
   setInterval(() => {
     const cleaned = cachedDataService.cleanupCache();
     if (cleaned > 0) {
-      console.log(`Cleaned up ${cleaned} expired cache entries`);
+      logger.info(`Cleaned up ${cleaned} expired cache entries`);
     }
   }, 5 * 60 * 1000);
 }

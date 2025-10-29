@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -57,7 +58,7 @@ export async function GET(
           }
           return ctx;
         } catch (error) {
-          console.error('获取上下文详情失败:', error);
+          logger.error('获取上下文详情失败:', error);
           return ctx;
         }
       })
@@ -65,7 +66,7 @@ export async function GET(
 
     return NextResponse.json({ contexts: enrichedContexts });
   } catch (error: any) {
-    console.error('获取上下文列表失败:', error);
+    logger.error('获取上下文列表失败:', error);
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
@@ -149,7 +150,7 @@ export async function POST(
 
     return NextResponse.json({ context }, { status: 201 });
   } catch (error: any) {
-    console.error('添加上下文失败:', error);
+    logger.error('添加上下文失败:', error);
 
     // 处理唯一约束违反（重复添加）
     if (error.message.includes('unique')) {

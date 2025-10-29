@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
       .order('created_at', { ascending: true });
 
     if (budgetsError) {
-      console.error('获取预算列表失败:', budgetsError);
+      logger.error('获取预算列表失败:', budgetsError);
       return NextResponse.json({ error: budgetsError.message }, { status: 500 });
     }
 
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
           });
         } else {
           fixedCount++;
-          console.log(`修复预算记录 - 项目: ${project?.name}, 编号: ${updateData.budget_id}`);
+          logger.info(`修复预算记录 - 项目: ${project?.name}, 编号: ${updateData.budget_id}`);
         }
       } catch (error) {
         errors.push({
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
       errors: errors.length > 0 ? errors : undefined
     });
   } catch (error) {
-    console.error('修复预算记录错误:', error);
+    logger.error('修复预算记录错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

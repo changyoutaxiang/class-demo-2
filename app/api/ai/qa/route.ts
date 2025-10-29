@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (searchError) {
-      console.error('知识库搜索失败:', searchError);
+      logger.error('知识库搜索失败:', searchError);
     }
 
     // 第二步：构建AI提示词
@@ -352,7 +353,7 @@ ${contextText}`;
       }
 
     } catch (aiError) {
-      console.error('AI API调用失败:', aiError);
+      logger.error('AI API调用失败:', aiError);
       aiResponse = '抱歉，AI服务暂时不可用。请稍后再试。';
     }
 
@@ -374,7 +375,7 @@ ${contextText}`;
       .single();
 
     if (saveError) {
-      console.error('保存对话记录失败:', saveError);
+      logger.error('保存对话记录失败:', saveError);
     }
 
     return NextResponse.json({
@@ -386,7 +387,7 @@ ${contextText}`;
     });
 
   } catch (error) {
-    console.error('AI问答错误:', error);
+    logger.error('AI问答错误:', error);
     return NextResponse.json(
       { error: '问答服务异常' },
       { status: 500 }
@@ -421,7 +422,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(conversations || []);
 
   } catch (error) {
-    console.error('获取对话历史失败:', error);
+    logger.error('获取对话历史失败:', error);
     return NextResponse.json(
       { error: '获取对话历史失败' },
       { status: 500 }
@@ -454,7 +455,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: true });
 
   } catch (error) {
-    console.error('评价回答失败:', error);
+    logger.error('评价回答失败:', error);
     return NextResponse.json(
       { error: '评价回答失败' },
       { status: 500 }

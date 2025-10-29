@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -31,7 +32,7 @@ export async function PUT(
       .single();
 
     if (error) {
-      console.error('更新项目组失败:', error);
+      logger.error('更新项目组失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
@@ -44,7 +45,7 @@ export async function PUT(
 
     return NextResponse.json(data);
   } catch (error) {
-    console.error('更新项目组错误:', error);
+    logger.error('更新项目组错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }
@@ -65,7 +66,7 @@ export async function DELETE(
       .limit(1);
 
     if (projectsError) {
-      console.error('检查关联项目失败:', projectsError);
+      logger.error('检查关联项目失败:', projectsError);
       return NextResponse.json({ error: projectsError.message }, { status: 500 });
     }
 
@@ -82,13 +83,13 @@ export async function DELETE(
       .eq('id', id);
 
     if (error) {
-      console.error('删除项目组失败:', error);
+      logger.error('删除项目组失败:', error);
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 
     return NextResponse.json({ message: '项目组删除成功' });
   } catch (error) {
-    console.error('删除项目组错误:', error);
+    logger.error('删除项目组错误:', error);
     return NextResponse.json({ error: '服务器错误' }, { status: 500 });
   }
 }

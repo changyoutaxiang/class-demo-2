@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest} from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { NotebookFilters, NotebookType } from '@/types/notebook';
@@ -103,7 +104,7 @@ export const GET = withValidation(
       const { data, error, count } = await dbQuery;
 
       if (error) {
-        console.error('Error fetching notebooks:', error);
+        logger.error('Error fetching notebooks:', error);
         return createErrorResponse(error.message, 500);
       }
 
@@ -115,7 +116,7 @@ export const GET = withValidation(
           ? recordCount * 5 // 假设每条记录约 5KB（包含 content）
           : recordCount * 0.5; // 假设每条记录约 0.5KB（不含 content）
 
-        console.log('[Notebooks API] Performance metrics:', {
+        logger.info('[Notebooks API] Performance metrics:', {
           recordCount,
           includesContent: actuallyIncludeContent,
           forcedBySearch: needsContentForSearch,
@@ -145,7 +146,7 @@ export const GET = withValidation(
         }
       });
     } catch (error) {
-      console.error('Unexpected error:', error);
+      logger.error('Unexpected error:', error);
       return createErrorResponse('获取笔记本列表失败', 500);
     }
   },
@@ -194,7 +195,7 @@ export const POST = withValidation(
         .single();
 
       if (error) {
-        console.error('Error creating notebook:', error);
+        logger.error('Error creating notebook:', error);
         return createErrorResponse(error.message, 500);
       }
 
@@ -206,13 +207,13 @@ export const POST = withValidation(
         priority: getPriorityByOperation('create'),
         userId: user.id,
       }).catch(err => {
-        console.error('[Notebooks API] 入队失败:', err);
+        logger.error('[Notebooks API] 入队失败:', err);
         // 不影响主业务流程,仅记录错误
       });
 
       return createSuccessResponse(data, '笔记本创建成功', 201);
     } catch (error) {
-      console.error('Unexpected error:', error);
+      logger.error('Unexpected error:', error);
       return createErrorResponse('创建笔记本失败', 500);
     }
   },

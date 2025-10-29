@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * 任务推荐 API
  *
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
     // 4. 构建查询文本
     const queryText = description ? `${title}\n${description}` : title;
 
-    console.log(`[Task Recommendation] Generating embedding for: "${title}"`);
+    logger.info(`[Task Recommendation] Generating embedding for: "${title}"`);
 
     // 5. 生成查询向量
     const embeddingResult = await generateEmbedding(queryText, {
@@ -194,13 +195,13 @@ export async function POST(req: NextRequest) {
     const totalTime = Date.now() - startTime;
     response.generation_time_ms = totalTime;
 
-    console.log(
-      `[Task Recommendation] Completed in ${totalTime}ms: ${response.total_tasks || 0} tasks, ${response.total_assignees || 0} assignees`
+    logger.info(
+      `[Task Recommendation] Completed in ${totalTime}ms: ${response.total_tasks || 0} tasks, ${response.total_assignees || 0} assignees`,
     );
 
     return NextResponse.json<TaskRecommendationResponse>(response);
   } catch (error) {
-    console.error('[Task Recommendation] Error:', error);
+    logger.error('[Task Recommendation] Error:', error);
 
     return NextResponse.json(
       {
@@ -240,12 +241,12 @@ async function findSimilarTasks(
     });
 
     if (error) {
-      console.error('[Find Similar Tasks] Database error:', error);
+      logger.error('[Find Similar Tasks] Database error:', error);
       throw new Error(`Failed to search tasks: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {
-      console.log('[Find Similar Tasks] No similar tasks found');
+      logger.info('[Find Similar Tasks] No similar tasks found');
       return [];
     }
 
@@ -300,7 +301,7 @@ async function findSimilarTasks(
       })
     );
   } catch (error) {
-    console.error('[Find Similar Tasks] Unexpected error:', error);
+    logger.error('[Find Similar Tasks] Unexpected error:', error);
     throw error;
   }
 }
@@ -326,12 +327,12 @@ async function recommendAssignees(
     });
 
     if (error) {
-      console.error('[Recommend Assignees] Database error:', error);
+      logger.error('[Recommend Assignees] Database error:', error);
       throw new Error(`Failed to recommend assignees: ${getErrorMessage(error)}`);
     }
 
     if (!data || data.length === 0) {
-      console.log('[Recommend Assignees] No assignees found');
+      logger.info('[Recommend Assignees] No assignees found');
       return [];
     }
 
@@ -360,7 +361,7 @@ async function recommendAssignees(
       })
     );
   } catch (error) {
-    console.error('[Recommend Assignees] Unexpected error:', error);
+    logger.error('[Recommend Assignees] Unexpected error:', error);
     // 不抛出错误，返回空数组
     return [];
   }
@@ -497,7 +498,7 @@ export async function GET(req: NextRequest) {
       })
     );
   } catch (error) {
-    console.error('[Task Recommendation GET] Error:', error);
+    logger.error('[Task Recommendation GET] Error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage} from '@/lib/utils/type-guards';
 import { supabase } from "@/lib/supabase/client";
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
         );
     }
   } catch (error) {
-    console.error("Error in batch operation:", error);
+    logger.error("Error in batch operation:", error);
     return NextResponse.json(
       { error: "批量操作失败" },
       { status: 500 }

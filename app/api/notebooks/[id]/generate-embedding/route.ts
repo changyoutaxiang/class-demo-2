@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from '@/lib/supabase/server';
@@ -120,10 +121,10 @@ export async function POST(
     const estimatedTokens = estimateTokenCount(text);
     const estimatedCost = estimateEmbeddingCost(estimatedTokens, 'v4');
 
-    console.log(`[Embedding API] Generating for notebook ${id}`);
-    console.log(`[Embedding API] Text length: ${text.length} chars`);
-    console.log(`[Embedding API] Estimated tokens: ${estimatedTokens}`);
-    console.log(`[Embedding API] Estimated cost: $${estimatedCost.toFixed(6)}`);
+    logger.info(`[Embedding API] Generating for notebook ${id}`);
+    logger.info(`[Embedding API] Text length: ${text.length} chars`);
+    logger.info(`[Embedding API] Estimated tokens: ${estimatedTokens}`);
+    logger.info(`[Embedding API] Estimated cost: $${estimatedCost.toFixed(6)}`);
 
     // 生成嵌入 (自动使用 DashScope V4 模型)
     const embeddingResult = await generateEmbedding(text, {
@@ -152,7 +153,7 @@ export async function POST(
       .eq('id', id);
 
     if (updateError) {
-      console.error('[Embedding API] Update failed:', updateError);
+      logger.error('[Embedding API] Update failed:', updateError);
       return NextResponse.json(
         { 
           error: '保存嵌入失败',
@@ -181,9 +182,9 @@ export async function POST(
 
     const executionTime = Date.now() - startTime;
 
-    console.log(`[Embedding API] Success in ${executionTime}ms`);
-    console.log(`[Embedding API] Dimensions: ${embeddingResult.dimensions}`);
-    console.log(`[Embedding API] Tokens used: ${embeddingResult.token_usage}`);
+    logger.info(`[Embedding API] Success in ${executionTime}ms`);
+    logger.info(`[Embedding API] Dimensions: ${embeddingResult.dimensions}`);
+    logger.info(`[Embedding API] Tokens used: ${embeddingResult.token_usage}`);
 
     return NextResponse.json({
       success: true,
@@ -198,7 +199,7 @@ export async function POST(
 
   } catch (error: any) {
     const executionTime = Date.now() - startTime;
-    console.error('[Embedding API] Error:', error);
+    logger.error('[Embedding API] Error:', error);
 
     // 记录错误到迁移日志
     try {
@@ -292,7 +293,7 @@ export async function GET(
     });
 
   } catch (error: any) {
-    console.error('[Embedding API GET] Error:', error);
+    logger.error('[Embedding API GET] Error:', error);
     return NextResponse.json(
       { error: getErrorMessage(error) || '获取状态失败' },
       { status: 500 }

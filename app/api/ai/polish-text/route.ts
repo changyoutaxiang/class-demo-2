@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { NotebookAssistant } from '@/lib/ai/notebook-assistant';
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Polish text error:', error);
+    logger.error('Polish text error:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'AI润色失败',

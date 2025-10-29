@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (similarError) {
-      console.error('Similar tags error:', similarError);
+      logger.error('Similar tags error:', similarError);
     }
 
     const similarTags = (similarTagsData || []).map((item: any) => ({
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
       );
 
       if (coError) {
-        console.error('Co-occurring tags error:', coError);
+        logger.error('Co-occurring tags error:', coError);
       }
 
       coOccurringTags = (coOccurringData || []).map((item: any) => ({
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
       );
 
       if (projectError) {
-        console.error('Project tags error:', projectError);
+        logger.error('Project tags error:', projectError);
       }
 
       projectPopularTags = (projectTagsData || [])
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (userError) {
-      console.error('User tags error:', userError);
+      logger.error('User tags error:', userError);
     }
 
     const userPopularTags = (userTagsData || [])
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Suggest tags API error:', error);
+    logger.error('Suggest tags API error:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : '标签推荐失败',
@@ -209,7 +210,7 @@ export async function GET(request: NextRequest) {
       })
     );
   } catch (error) {
-    console.error('Suggest tags GET error:', error);
+    logger.error('Suggest tags GET error:', error);
     return NextResponse.json(
       { error: '标签推荐失败' },
       { status: 500 }

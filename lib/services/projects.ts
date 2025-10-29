@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { supabase } from '@/lib/supabase/client'
 import { calculateBudgetSummary } from '@/lib/utils/budget'
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types'
@@ -13,7 +14,7 @@ function parseJsonArray<T>(value: unknown, fallback: T[] = []): T[] {
       const parsed = JSON.parse(value)
       return Array.isArray(parsed) ? (parsed as T[]) : fallback
     } catch (error) {
-      console.warn('Failed to parse JSON array field:', error)
+      logger.warn('Failed to parse JSON array field:', error)
       return fallback
     }
   }
@@ -38,13 +39,13 @@ function parseBudgetValue(value: unknown): number | null {
 
   // 验证是否为有效数字
   if (isNaN(parsed)) {
-    console.warn(`[parseBudgetValue] 无效的预算值: ${value}`)
+    logger.warn(`[parseBudgetValue] 无效的预算值: ${value}`)
     return null
   }
 
   // 验证是否为非负数
   if (parsed < 0) {
-    console.warn(`[parseBudgetValue] 负数预算值: ${parsed}`)
+    logger.warn(`[parseBudgetValue] 负数预算值: ${parsed}`)
     return null
   }
 
@@ -78,7 +79,7 @@ export async function getProjectGroups() {
     .order('display_order')
 
   if (error) {
-    console.error('获取项目组失败:', error.message)
+    logger.error('获取项目组失败:', error.message)
     return []
   }
 
@@ -144,7 +145,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
   const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
-    console.error('获取项目失败:', error)
+    logger.error('获取项目失败:', error)
     return []
   }
 
@@ -175,7 +176,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
 
     // 调试: 打印所有成员
     if (members.length > 0) {
-      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+      logger.info(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
         role: m.role,
         userName: m.users?.name || m.users?.email,
       })));
@@ -184,12 +185,12 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     const ownerMember = members.find((m: any) => m.role === 'owner');
 
     if (ownerMember) {
-      console.log(`✅ 找到负责人:`, {
+      logger.info(`✅ 找到负责人:`, {
         role: ownerMember.role,
         name: ownerMember.users?.name || ownerMember.users?.email,
       });
     } else {
-      console.log(`❌ 未找到负责人`);
+      logger.info(`❌ 未找到负责人`);
     }
 
     const ownerProfile = ownerMember?.users ? {
@@ -227,10 +228,13 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
     }
   })
 
-  console.log("✅ [getProjects] Final data sample:", projectsWithProgress.slice(0, 1).map(p => ({
-    name: p.name,
-    ownerProfile: p.owner_profile,
-  })));
+  logger.info(
+    "✅ [getProjects] Final data sample:",
+    projectsWithProgress.slice(0, 1).map(p => ({
+      name: p.name,
+      ownerProfile: p.owner_profile,
+    })),
+  );
 
   return projectsWithProgress
 }
@@ -288,7 +292,7 @@ export async function createProject(project: {
       .single()
 
     if (projectError) {
-      console.error('创建项目失败:', projectError.message)
+      logger.error('创建项目失败:', projectError.message)
       throw projectError
     }
 
@@ -327,7 +331,7 @@ export async function createProject(project: {
         .insert(budgetData)
 
       if (budgetError) {
-        console.error('创建项目预算失败:', {
+        logger.error('创建项目预算失败:', {
           message: budgetError.message,
           code: budgetError.code,
           details: budgetError.details,
@@ -340,7 +344,7 @@ export async function createProject(project: {
 
     return projectData
   } catch (err) {
-    console.error('创建项目失败:', err)
+    logger.error('创建项目失败:', err)
     throw err
   }
 }
@@ -386,7 +390,7 @@ export async function updateProject(id: string, updates: unknown) {
     .single()
 
   if (error) {
-    console.error('更新项目失败:', error)
+    logger.error('更新项目失败:', error)
     throw error
   }
 
@@ -412,7 +416,7 @@ export async function updateProject(id: string, updates: unknown) {
         .single()
 
       if (checkError && checkError.code !== 'PGRST116') {
-        console.error('检查预算记录失败:', checkError)
+        logger.error('检查预算记录失败:', checkError)
       }
 
       if (existingBudget) {
@@ -431,7 +435,7 @@ export async function updateProject(id: string, updates: unknown) {
           .eq('project_id', id)
 
         if (updateBudgetError) {
-          console.error('更新项目预算失败:', updateBudgetError)
+          logger.error('更新项目预算失败:', updateBudgetError)
         }
       } else {
         // 创建新的预算记录
@@ -452,7 +456,7 @@ export async function updateProject(id: string, updates: unknown) {
           .insert(insertData)
 
         if (createBudgetError) {
-          console.error('创建项目预算失败:', {
+          logger.error('创建项目预算失败:', {
             message: createBudgetError.message,
             code: createBudgetError.code,
             details: createBudgetError.details,
@@ -469,7 +473,7 @@ export async function updateProject(id: string, updates: unknown) {
         .eq('project_id', id)
 
       if (deleteBudgetError) {
-        console.error('删除项目预算失败:', deleteBudgetError)
+        logger.error('删除项目预算失败:', deleteBudgetError)
       }
     }
   }
@@ -491,7 +495,7 @@ export async function deleteProject(id: string) {
     .eq('id', id)
 
   if (error) {
-    console.error('删除项目失败:', error)
+    logger.error('删除项目失败:', error)
     throw error
   }
 
@@ -556,7 +560,7 @@ export async function getProject(id: string) {
     .single()
 
   if (error) {
-    console.error('获取项目详情失败:', error)
+    logger.error('获取项目详情失败:', error)
     return null
   }
 
@@ -615,7 +619,7 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
       .eq('is_featured', true)
 
     if (countError) {
-      console.error('查询重点项目数量失败:', countError)
+      logger.error('查询重点项目数量失败:', countError)
       throw countError
     }
 
@@ -635,7 +639,7 @@ export async function toggleFeaturedProject(projectId: string, isFeatured: boole
     .single()
 
   if (error) {
-    console.error('更新重点项目状态失败:', error)
+    logger.error('更新重点项目状态失败:', error)
     throw error
   }
 
@@ -688,7 +692,7 @@ export async function toggleCategoryPinned(
       .eq('is_archived', false)
 
     if (countError) {
-      console.error('查询固定项目数量失败:', countError)
+      logger.error('查询固定项目数量失败:', countError)
       throw countError
     }
 
@@ -708,7 +712,7 @@ export async function toggleCategoryPinned(
     .single()
 
   if (error) {
-    console.error('更新Category固定状态失败:', error)
+    logger.error('更新Category固定状态失败:', error)
     throw error
   }
 
@@ -793,7 +797,7 @@ export async function getFeaturedProjects() {
     .limit(3)
 
   if (error) {
-    console.error('获取重点项目失败:', error)
+    logger.error('获取重点项目失败:', error)
     return []
   }
 
@@ -824,7 +828,7 @@ export async function getFeaturedProjects() {
 
     // 调试: 打印所有成员
     if (members.length > 0) {
-      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+      logger.info(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
         role: m.role,
         userName: m.users?.name || m.users?.email,
       })));
@@ -833,12 +837,12 @@ export async function getFeaturedProjects() {
     const ownerMember = members.find((m: any) => m.role === 'owner');
 
     if (ownerMember) {
-      console.log(`✅ 找到负责人:`, {
+      logger.info(`✅ 找到负责人:`, {
         role: ownerMember.role,
         name: ownerMember.users?.name || ownerMember.users?.email,
       });
     } else {
-      console.log(`❌ 未找到负责人`);
+      logger.info(`❌ 未找到负责人`);
     }
 
     const ownerProfile = ownerMember?.users ? {
@@ -911,7 +915,7 @@ export async function toggleArchiveProject(projectId: string, isArchived: boolea
     .single()
 
   if (error) {
-    console.error('归档项目失败:', error)
+    logger.error('归档项目失败:', error)
     throw error
   }
 
@@ -992,7 +996,7 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
   const { data, error } = await query.order('updated_at', { ascending: false });  // 按最近归档时间排序
 
   if (error) {
-    console.error('获取已归档项目失败:', error)
+    logger.error('获取已归档项目失败:', error)
     return []
   }
 
@@ -1023,7 +1027,7 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
 
     // 调试: 打印所有成员
     if (members.length > 0) {
-      console.log(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
+      logger.info(`\n📋 项目 "${project.name}" 的成员列表:`, members.map((m: any) => ({
         role: m.role,
         userName: m.users?.name || m.users?.email,
       })));
@@ -1032,12 +1036,12 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
     const ownerMember = members.find((m: any) => m.role === 'owner');
 
     if (ownerMember) {
-      console.log(`✅ 找到负责人:`, {
+      logger.info(`✅ 找到负责人:`, {
         role: ownerMember.role,
         name: ownerMember.users?.name || ownerMember.users?.email,
       });
     } else {
-      console.log(`❌ 未找到负责人`);
+      logger.info(`❌ 未找到负责人`);
     }
 
     const ownerProfile = ownerMember?.users ? {

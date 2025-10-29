@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Task Assignee Single Resource API Routes
  * 单个任务责任人的更新和删除操作
@@ -109,7 +110,7 @@ export async function PATCH(
       .single()
 
     if (error) {
-      console.error('Error updating task assignee:', error)
+      logger.error('Error updating task assignee:', error)
       throw createAPIError.database('更新责任人角色失败', { error: error.message })
     }
 
@@ -191,7 +192,7 @@ export async function DELETE(
       .eq('id', assigneeId)
 
     if (error) {
-      console.error('Error deleting task assignee:', error)
+      logger.error('Error deleting task assignee:', error)
       throw createAPIError.database('移除责任人失败', { error: error.message })
     }
 

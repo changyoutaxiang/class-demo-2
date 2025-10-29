@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createRouteHandlerClient } from '@/lib/supabase/server';
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
       createdCounts: result.createdCounts
     });
   } catch (error: any) {
-    console.error('Create from markdown error:', error);
+    logger.error('Create from markdown error:', error);
     return NextResponse.json(
       {
         success: false,

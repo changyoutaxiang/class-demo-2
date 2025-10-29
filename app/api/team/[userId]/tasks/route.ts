@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 /**
  * Member Tasks API Endpoint
  * GET /api/team/[userId]/tasks
@@ -73,7 +74,7 @@ export async function GET(
     const { data: tasks, error: tasksError } = await query
 
     if (tasksError) {
-      console.error('[GET /api/team/[userId]/tasks] Query error:', {
+      logger.error('[GET /api/team/[userId]/tasks] Query error:', {
         userId,
         statusFilter,
         error: tasksError,
@@ -110,7 +111,7 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error('[GET /api/team/[userId]/tasks] Error:', error)
+    logger.error('[GET /api/team/[userId]/tasks] Error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

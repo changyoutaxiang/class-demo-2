@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { callAIModel, parseAIResponse } from '@/lib/ai/model-client';
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Task recommendation error:', error);
+    logger.error('Task recommendation error:', error);
     return NextResponse.json(
       { error: '生成任务推荐失败' },
       { status: 500 }
@@ -135,7 +136,7 @@ ${project.tasks?.map((task: any) => `- ${task.name} (${task.status})`).join('\n'
     // 返回默认推荐
     return getDefaultRecommendations(project);
   } catch (error) {
-    console.error('AI recommendation error:', error);
+    logger.error('AI recommendation error:', error);
     return getDefaultRecommendations(project);
   }
 }
