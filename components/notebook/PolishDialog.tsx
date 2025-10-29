@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,16 @@ export function PolishDialog({
   const [isPolishing, setIsPolishing] = useState(false);
   const [polishedText, setPolishedText] = useState('');
   const [error, setError] = useState('');
+
+  // ✅ 修复无限循环: 使用 useCallback 创建稳定的事件处理器
+  const handleStyleChange = useCallback((v: string) => {
+    setStyle(v as 'formal' | 'casual' | 'technical');
+  }, []);
+
+  const handleRePolish = useCallback(() => {
+    setPolishedText('');
+    setError('');
+  }, []);
 
   const handlePolish = async () => {
     if (!originalText || originalText.trim().length < 10) {
@@ -98,7 +108,7 @@ export function PolishDialog({
           {!polishedText && (
             <div className="space-y-3">
               <Label>选择润色风格</Label>
-              <RadioGroup value={style} onValueChange={(v) => setStyle(v as any)}>
+              <RadioGroup value={style} onValueChange={handleStyleChange}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="formal" id="formal" />
                   <Label htmlFor="formal" className="cursor-pointer">
@@ -183,10 +193,7 @@ export function PolishDialog({
             <>
               <Button
                 variant="outline"
-                onClick={() => {
-                  setPolishedText('');
-                  setError('');
-                }}
+                onClick={handleRePolish}
               >
                 重新润色
               </Button>
