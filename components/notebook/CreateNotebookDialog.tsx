@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Dialog,
@@ -141,6 +141,19 @@ export function CreateNotebookDialog({
     );
   };
 
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setTitle(e.target.value);
+  }, []);
+
+  const handleTypeChange = useCallback((value: string) => {
+    setType(value as NotebookType);
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[525px]">
@@ -183,7 +196,7 @@ export function CreateNotebookDialog({
             <Input
               id="title"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={handleTitleChange}
               placeholder="输入记事本标题"
               required
               autoFocus
@@ -192,7 +205,7 @@ export function CreateNotebookDialog({
 
           <div className="space-y-2">
             <Label htmlFor="type">类型</Label>
-            <Select value={type} onValueChange={(value) => setType(value as NotebookType)}>
+            <Select value={type} onValueChange={handleTypeChange}>
               <SelectTrigger id="type">
                 <SelectValue />
               </SelectTrigger>
@@ -229,7 +242,7 @@ export function CreateNotebookDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={handleCancel}
               disabled={creating}
             >
               取消
