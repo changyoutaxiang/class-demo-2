@@ -86,7 +86,7 @@ export function ProjectEditDialog({
   const [formData, setFormData] = useState<ProjectFormData>({
     name: "",
     group_id: "",
-    status: "todo" as DBProjectStatus,
+    status: "planning" as DBProjectStatus,
     priority: "medium" as ProjectPriority,
     start_date: "",
     end_date: "",
@@ -142,7 +142,7 @@ export function ProjectEditDialog({
     setFormData({
       name: "",
       group_id: "",
-      status: "todo" as DBProjectStatus,
+      status: "planning" as DBProjectStatus,
       priority: "medium" as ProjectPriority,
       start_date: "",
       end_date: "",
@@ -187,7 +187,7 @@ export function ProjectEditDialog({
     setFormData({
       name: project.name,
       group_id: project.project_group_id || "",
-      status: (project.status || "todo") as DBProjectStatus,
+      status: (project.status || "planning") as DBProjectStatus,
       priority: (project.priority || "medium") as ProjectPriority,
       start_date: project.start_date || "",
       end_date: project.estimated_end_date || "",
@@ -429,6 +429,7 @@ export function ProjectEditDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
                     <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                     <SelectItem value="completed" className="text-white">已完成</SelectItem>
                     <SelectItem value="archived" className="text-white">已归档</SelectItem>

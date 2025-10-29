@@ -108,7 +108,7 @@ function ProjectsContent() {
   const [formData, setFormData] = useState({
     name: "",
     group_id: "",
-    status: "todo" as ProjectStatus,
+    status: "planning" as ProjectStatus,
     priority: "medium" as ProjectPriority,
     start_date: "",
     end_date: "",
@@ -148,7 +148,7 @@ function ProjectsContent() {
     setFormData({
       name: "",
       group_id: "",
-      status: "todo",
+      status: "planning",
       priority: "medium",
       start_date: "",
       end_date: "",
@@ -882,6 +882,7 @@ function ProjectsContent() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
+                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
                     <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                     <SelectItem value="completed" className="text-white">已完成</SelectItem>
                     <SelectItem value="on_hold" className="text-white">搁置中</SelectItem>
