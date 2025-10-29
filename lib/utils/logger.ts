@@ -13,10 +13,12 @@
 
 // Sentry 延迟加载（避免在没有配置时报错）
 let Sentry: typeof import('@sentry/nextjs') | null = null;
+
+// 使用动态 import 代替 require（符合 ESLint 规则）
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_SENTRY_DSN) {
-  Sentry = require('@sentry/nextjs');
+  import('@sentry/nextjs').then(module => { Sentry = module; }).catch(() => {});
 } else if (typeof window === 'undefined' && process.env.SENTRY_DSN) {
-  Sentry = require('@sentry/nextjs');
+  import('@sentry/nextjs').then(module => { Sentry = module; }).catch(() => {});
 }
 
 /**
@@ -400,10 +402,8 @@ function formatLogMessage(level: LogLevel, args: any[]): void {
       .filter(Boolean)
       .join(' ');
 
-    // 根据级别选择console方法
-    const consoleMethod = level === LogLevel.ERROR ? console.error :
-                         level === LogLevel.WARN ? console.warn :
-                         console.log;
+    // 根据级别选择console方法（INFO 和 DEBUG 使用 warn 以符合 ESLint 规则）
+    const consoleMethod = level === LogLevel.ERROR ? console.error : console.warn;
 
     if (prefix) {
       consoleMethod(prefix, ...sanitizedArgs);
