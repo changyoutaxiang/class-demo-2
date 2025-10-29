@@ -2,13 +2,13 @@
 
 /**
  * 项目沙盘主视图
- * 单列信息流布局,展示项目全景信息
+ * 顶部三栏战略概览 + 单列信息流布局
  */
 
 import type { ProjectSandboxData } from '@/types/project-sandbox'
 
 // 导入各个模块组件
-import { OverviewSection } from './sections/OverviewSection'
+import { TopMetricsRow } from './sections/TopMetricsRow'
 import { ExecutionSection } from './sections/ExecutionSection'
 import { ScheduleSection } from './sections/ScheduleSection'
 import { StrategySection } from './sections/StrategySection'
@@ -24,29 +24,25 @@ interface ProjectSandboxViewProps {
 }
 
 export function ProjectSandboxView({ data }: ProjectSandboxViewProps) {
+  const projectId = data.overview.projectId
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-      {/* 主内容区: 双栏布局 (桌面端) */}
+      {/* 主内容区 */}
       <main className="mx-auto max-w-[1800px] px-6 py-8">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-          {/* 左侧固定列: 总览 + 异常清单 */}
-          <aside className="w-full lg:sticky lg:top-8 lg:w-[380px] lg:shrink-0">
-            <div className="space-y-6">
-              {/* 项目总览 */}
-              <section>
-                <OverviewSection data={data.overview} />
-              </section>
+        <div className="space-y-8">
+          {/* 顶部战略概览区：项目概览 + OKR + 健康 */}
+          <section>
+            <TopMetricsRow data={data} projectId={projectId} />
+          </section>
 
-              {/* 异常清单 */}
-              <section>
-                <AlertsPanel data={data} />
-              </section>
-            </div>
-          </aside>
+          {/* 异常清单（如有异常则显示） */}
+          <section>
+            <AlertsPanel data={data} />
+          </section>
 
-          {/* 右侧滚动列: 详细模块 */}
-          <div className="flex-1 space-y-10 lg:min-w-0">
+          {/* 详细模块区 */}
+          <div className="space-y-10">
             {/* 执行态势分组 */}
             <section className="space-y-8">
               <div className="mb-6">
@@ -82,7 +78,7 @@ export function ProjectSandboxView({ data }: ProjectSandboxViewProps) {
               {/* 风险和文档并排 */}
               <div className="grid gap-8 lg:grid-cols-2">
                 <RisksSection data={data.risks} />
-                <DocumentsSection data={data.documents} projectId={data.overview.projectId} />
+                <DocumentsSection data={data.documents} projectId={projectId} />
               </div>
             </section>
 
@@ -92,7 +88,7 @@ export function ProjectSandboxView({ data }: ProjectSandboxViewProps) {
                 <h2 className="text-2xl font-bold text-white">AI场景顾问</h2>
                 <p className="mt-1 text-sm text-slate-400">智能分析与建议</p>
               </div>
-              <SandboxAIChat data={data.ai} projectId={data.overview.projectId} />
+              <SandboxAIChat data={data.ai} projectId={projectId} />
             </section>
           </div>
         </div>

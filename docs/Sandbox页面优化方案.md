@@ -1390,6 +1390,242 @@ import { motion } from 'framer-motion'
 
 ---
 
+### 讨论 3: 顶部三栏布局设计方案
+
+**时间**: 2025-10-29 23:15
+**参与人**: 用户 + Claude Code
+
+**需求分析**:
+
+用户希望在 Sandbox 页面最顶部创建一个三栏并排的"战略概览区"，从左到右依次为：
+
+1. **项目概览卡片**（左栏）
+   - 项目名称 + 进度圆环 + 负责人/项目组
+   - 4 个指标卡片（整体进度、任务完成度、逾期任务、紧急任务）
+   - 来源：当前 OverviewSection 组件
+
+2. **项目健康卡片**（中栏）
+   - 健康状态图标（绿色 CheckCircle2）
+   - "项目健康" 标题
+   - "暂无异常项目" 描述
+   - 来源：AlertsPanel 的健康状态部分
+
+3. **OKR 目标卡片**（右栏）
+   - Objective 显示
+   - Key Results 列表（最多 3 个）
+   - **关键需求**：复用 `project-card-neo` 的 OKRSection 组件
+   - **互动效果**：保留点击 Key Result 后的奖杯动画（Trophy 图标 + animate-pulse + 金色渐变背景）
+   - 来源：project-card-neo/index.tsx 的 OKRSection 组件
+
+**设计方案**:
+
+#### 1. 布局策略
+
+```tsx
+// 桌面端固定三栏布局（仅考虑桌面端，不做响应式）
+<div className="flex gap-6">
+  {/* 项目概览 - 40% */}
+  <div className="w-[40%]">
+    <ProjectOverviewCard />
+  </div>
+
+  {/* OKR 目标 - 40% */}
+  <div className="w-[40%]">
+    <OKRCard />
+  </div>
+
+  {/* 项目健康 - 20% */}
+  <div className="w-[20%]">
+    <ProjectHealthCard />
+  </div>
+</div>
+```
+
+**布局规则**（简化版）:
+- 🖥️ **仅桌面端**（不考虑响应式优化）
+- 📐 **宽度比例**: 40% (概览) + 40% (OKR) + 20% (健康) = 100%
+- 📏 **间距**: 统一使用 `gap-6` (24px)
+- 🔝 **对齐方式**: 顶部对齐（`items-start`）
+
+#### 2. 组件结构
+
+```
+components/project-sandbox/sections/
+├── TopMetricsRow.tsx           # 新建：顶部三栏容器组件
+├── ProjectOverviewCard.tsx     # 提取：项目概览（从 OverviewSection）
+├── ProjectHealthCard.tsx       # 新建：项目健康状态
+└── OKRCard.tsx                 # 适配：OKR 组件（复用 project-card-neo）
+```
+
+#### 3. 技术实现
+
+##### 3.1 复用 project-card-neo 的 OKRSection
+
+**核心代码**（已分析）：
+- **位置**: `components/projects/project-card-neo/index.tsx` Line 414-533
+- **关键特性**:
+  - Trophy 图标 + `animate-pulse` 动画
+  - 点击切换状态（`onToggleAchieved` 回调）
+  - 金色渐变背景：`bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20`
+  - 光晕效果：`shadow-[0_0_15px_rgba(251,191,36,0.3)]`
+  - 键盘可访问性（Enter/Space 键支持）
+
+**复用策略**:
+1. 将 OKRSection 组件导出为独立组件
+2. 在 Sandbox 中导入并传入数据和回调
+3. 回调函数通过 API 更新数据库的 `projects.okr_key_results` 字段
+
+##### 3.2 数据流
+
+```typescript
+// Sandbox 页面数据结构
+interface ProjectSandboxData {
+  overview: {
+    projectName: string;
+    progressPercentage: number;
+    owner: string;
+    groupName: string;
+    metrics: Array<{...}>;  // 4个指标卡片
+  };
+  strategy: {
+    objective: string | null;
+    keyResults: Array<{
+      id: string;
+      title: string;
+      isAchieved: boolean;
+      metric?: string;
+      target?: number;
+      current?: number;
+    }>;
+  };
+  // ... 其他数据
+}
+```
+
+##### 3.3 OKR 互动实现
+
+```typescript
+// 在 TopMetricsRow 中处理 OKR 状态切换
+const handleToggleKeyResult = async (krId: string, isAchieved: boolean) => {
+  // 1. 乐观更新（本地状态）
+  setLocalKeyResults(prev =>
+    prev.map(kr => kr.id === krId ? {...kr, isAchieved} : kr)
+  );
+
+  // 2. 调用 API 持久化
+  try {
+    await fetch(`/api/projects/${projectId}/okr/key-results/${krId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isAchieved })
+    });
+  } catch (error) {
+    // 回滚乐观更新
+    setLocalKeyResults(prev =>
+      prev.map(kr => kr.id === krId ? {...kr, isAchieved: !isAchieved} : kr)
+    );
+  }
+};
+```
+
+#### 4. 视觉一致性
+
+**统一风格**:
+- 背景：`bg-slate-900/50 backdrop-blur-xl`
+- 边框：`border-white/10`
+- 圆角：`rounded-xl`
+- 内边距：`p-6`
+- 卡片间距：`gap-6`
+
+**OKR 模块配色**:
+- 保持 project-card-neo 的红色主题：`text-red-300`, `bg-red-500/5`
+- 与 StrategySection 的紫色主题区分开
+
+#### 5. 实施步骤
+
+1. ✅ **讨论并确认设计方案**（当前步骤）
+2. ⬜ **导出 OKRSection 为独立组件**
+   - 从 project-card-neo/index.tsx 提取
+   - 创建 `components/shared/OKRSection.tsx`
+3. ⬜ **创建 TopMetricsRow 组件**
+   - 实现三栏布局
+   - 集成项目概览、健康、OKR 三个子组件
+4. ⬜ **创建 ProjectHealthCard 组件**
+   - 从 AlertsPanel 提取健康状态逻辑
+   - 添加居中布局和美化
+5. ⬜ **修改 ProjectSandboxView**
+   - 删除左侧栏（OverviewSection + AlertsPanel）
+   - 在顶部插入 TopMetricsRow
+   - 调整右侧内容区布局
+6. ⬜ **实现 OKR 状态切换 API**
+   - 创建 `/api/projects/[id]/okr/key-results/[krId]/route.ts`
+   - 更新数据库中的 `isAchieved` 字段
+7. ⬜ **测试与优化**
+   - 测试响应式布局（移动端/平板/桌面）
+   - 测试 OKR 奖杯互动效果
+   - 测试状态持久化
+
+#### 6. 潜在问题与解决方案
+
+**问题 1**: OKR 数据持久化
+- **现状**: `projects` 表有 `okr_objective` 和 `okr_key_results` (JSONB) 字段
+- **验证**: 需确认生产数据库是否已有这两个字段（见 docs/OKR功能修复说明.md）
+- **解决**: 如未迁移，运行 `supabase/migrations/20251014_add_okr_fields_to_projects.sql`
+
+**问题 2**: OKRSection 的依赖隔离
+- **挑战**: project-card-neo 可能有其他内部依赖（Section、Trophy、Circle 等）
+- **解决**: 一并提取相关组件到 `components/shared/`
+
+**问题 3**: AlertsPanel 功能冲突
+- **现状**: AlertsPanel 既显示健康状态，也显示异常清单
+- **解决**:
+  - 健康状态提取到顶部
+  - 异常清单保留在下方（作为独立 section）
+
+**问题 4**: 布局平衡性
+- **挑战**: 三栏内容量不均衡（项目概览内容最多）
+- **解决**:
+  - 项目概览使用更紧凑的布局（进度圆环缩小到 100px）
+  - 健康和 OKR 使用纵向居中对齐
+
+#### 7. 性能影响评估
+
+**正面影响**:
+- ✅ **视觉层级更清晰**：战略信息（OKR、健康、进度）前置
+- ✅ **信息密度提升**：三栏并排节省垂直空间 ~300px
+- ✅ **认知负荷降低**：目标优先，符合"从战略到战术"的阅读习惯
+
+**负面影响**（可忽略）:
+- ⚠️ 增加 1 个 API 端点（OKR 状态切换）
+- ⚠️ 增加客户端状态管理（OKR 本地状态）
+- ⚠️ 代码量增加 ~200 行（新组件 + API）
+
+**净收益**: 强烈正向 ✅
+
+#### 8. 验收标准
+
+- [ ] 三栏在桌面端完美对齐（高度一致或上对齐）
+- [ ] 响应式布局在移动端/平板端正常
+- [ ] OKR 点击后显示奖杯图标和金色光晕
+- [ ] OKR 状态切换后页面刷新数据仍保持
+- [ ] 健康状态根据实际异常数量动态显示（绿色/黄色/红色）
+- [ ] 代码通过 ESLint 检查
+- [ ] 本地构建成功，Vercel 部署成功
+
+**达成共识**:
+- ✅ **设计方案已确认**：三栏并排（项目概览 + 健康 + OKR）
+- ✅ **技术路径已明确**：复用 project-card-neo 的 OKRSection
+- ✅ **响应式策略已定**：移动端垂直堆叠，桌面端三栏平分
+- ✅ **互动效果已保留**：奖杯动画 + 状态持久化
+
+**下一步**:
+- [ ] 等待用户确认设计方案后开始实施
+- [ ] 先导出 OKRSection 组件并测试
+- [ ] 创建 TopMetricsRow 并集成三个子组件
+
+**状态**: 🟡 设计方案已完成，等待用户确认后开始编码
+
+---
+
 ## 📚 附录
 
 ### 相关文档
