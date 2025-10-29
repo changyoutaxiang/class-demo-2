@@ -1,6 +1,6 @@
 export type ContentType = 'task' | 'project' | 'note' | 'auto';
 
-export type TaskStatus = 'planning' | 'todo' | 'in_progress' | 'done' | 'pending';
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'pending';
 export type Priority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type PriorityCN = '低' | '中' | '高' | '紧急';

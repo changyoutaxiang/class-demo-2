@@ -93,11 +93,11 @@ describe('Projects Service', () => {
       expect(result.every((p: any) => p.is_archived === false)).toBe(true)
     })
 
-    it('应该正确计算项目进度（排除 planning 和 pending）', async () => {
-      // project1 有 6 个任务：planning, todo, in_progress, done, blocked, pending
-      // 活动任务（排除 planning 和 pending）：todo, in_progress, done, blocked = 4个
+    it('应该正确计算项目进度（排除 pending）', async () => {
+      // project1 有 6 个任务：todo(planning改为todo), todo, in_progress, done, blocked, pending
+      // 活动任务（排除 pending）：todo(2个), in_progress, done, blocked = 5个
       // 完成任务：done = 1个
-      // 进度 = 1/4 * 100 = 25%
+      // 进度 = 1/5 * 100 = 20%
       setTableResponses('projects', {
         select: { data: [projects.project1], error: null },
       })
@@ -105,8 +105,8 @@ describe('Projects Service', () => {
       const result = await getProjects()
 
       expect(result).toHaveLength(1)
-      expect(result[0].progress).toBe(25)
-      expect(result[0].active_task_count).toBe(4)
+      expect(result[0].progress).toBe(20)
+      expect(result[0].active_task_count).toBe(5)
       expect(result[0].completed_tasks).toBe(1)
     })
 

@@ -80,7 +80,6 @@ export function GroupProjectTable({
                     variant="outline"
                     className={cn(
                       project.status === 'in_progress' && 'bg-green-500/10 text-green-500 border-green-500/20',
-                      project.status === 'planning' && 'bg-blue-500/10 text-blue-500 border-blue-500/20',
                       project.status === 'completed' && 'bg-purple-500/10 text-purple-500 border-purple-500/20',
                       project.status === 'archived' && 'bg-gray-500/10 text-gray-500 border-gray-500/20'
                     )}
@@ -132,7 +131,6 @@ export function GroupProjectTable({
  */
 function getStatusLabel(status: string): string {
   const labels: Record<string, string> = {
-    planning: '规划中',
     in_progress: '进行中',
     completed: '已完成',
     archived: '已归档'

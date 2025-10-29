@@ -11,7 +11,7 @@ import { createAPIError, handleAPIError } from '@/lib/errors/api-errors';
 import { insertEmbeddingJob, buildEntityContent, getPriorityByOperation } from '@/lib/services/embedding-queue';
 
 const statusMap: Record<string, string> = {
-  '规划中': 'planning',
+  '规划中': 'todo',
   '待办': 'todo',
   '进行中': 'in_progress',
   '已完成': 'done'

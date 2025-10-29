@@ -51,7 +51,7 @@ export const PLANNER_SYSTEM_PROMPT = `你是一个专业的项目管理专家和
     },
     "risks": ["string", ...] (2-4个关键风险),
     "priority": "low | medium | high",
-    "status": "planning"
+    "status": "todo"
   },
   "tasks": [
     {

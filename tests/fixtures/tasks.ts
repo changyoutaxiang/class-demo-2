@@ -9,7 +9,7 @@ export const taskPlanning = {
   project_id: 'proj_001',
   name: '需求分析',
   description: '进行详细的需求分析',
-  status: 'planning' as TaskStatus,
+  status: 'todo' as TaskStatus,
   priority: 'medium' as Priority,
   owner: 'u_test_001',
   position: 0,
@@ -121,11 +121,11 @@ export const allTasks = [
   taskPending,
 ]
 
-// 活动任务（排除 planning 和 pending）
-export const activeTasks = [taskTodo, taskInProgress, taskDone, taskBlocked]
+// 活动任务（排除 pending，原先的 taskPlanning 已改为 todo 状态）
+export const activeTasks = [taskPlanning, taskTodo, taskInProgress, taskDone, taskBlocked]
 
 export const tasks = {
-  planning: taskPlanning,
+  planning: taskPlanning, // 注意：现在状态是 'todo'，只是变量名保留了
   todo: taskTodo,
   inProgress: taskInProgress,
   done: taskDone,

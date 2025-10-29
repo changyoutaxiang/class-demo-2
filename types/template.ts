@@ -22,7 +22,7 @@ export interface ProjectTemplate {
 export interface TaskTemplate {
   name: string;
   description?: string;
-  status: 'planning' | 'todo' | 'in_progress';
+  status: 'todo' | 'in_progress';
   estimatedHours?: number;
   dependencies?: string[];
   tags?: string[];

@@ -47,7 +47,7 @@ export function CreateTemplateDialog({
         {
           name: '',
           description: '',
-          status: 'planning' as const,
+          status: 'todo' as const,
           estimatedHours: 0,
           tags: []
         }
@@ -321,7 +321,6 @@ export function CreateTemplateDialog({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="planning">规划中</SelectItem>
                               <SelectItem value="todo">待办</SelectItem>
                               <SelectItem value="in_progress">进行中</SelectItem>
                             </SelectContent>

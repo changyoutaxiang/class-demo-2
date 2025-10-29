@@ -11,7 +11,7 @@ export interface TaskDecomposition {
   description: string;
   priority: "urgent" | "high" | "medium" | "low";
   estimated_hours: number;
-  status: "planning" | "todo" | "in_progress" | "done" | "blocked" | "pending";
+  status: "todo" | "in_progress" | "done" | "blocked" | "pending";
   owner?: string;
   subtasks?: SubtaskDecomposition[];
 }

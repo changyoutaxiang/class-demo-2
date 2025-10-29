@@ -150,7 +150,6 @@ export class CachedDataService {
    */
   private convertToKanbanData(tasks: any[]): Record<string, any[]> {
     const kanbanData: Record<string, any[]> = {
-      planning: [],
       todo: [],
       in_progress: [],
       done: [],

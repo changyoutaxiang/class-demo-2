@@ -321,7 +321,6 @@ export function downloadMarkdown(content: string, filename?: string) {
 // 辅助函数
 function getStatusLabel(status: string): string {
   const statusMap: Record<string, string> = {
-    planning: "规划中",
     todo: "待办",
     in_progress: "进行中",
     done: "已完成",
@@ -329,6 +328,8 @@ function getStatusLabel(status: string): string {
     blocked: "阻塞中",
     archived: "已归档",
   };
+  // 向后兼容：将旧的 planning 状态映射为待办
+  if (status === 'planning') return '待办';
   return statusMap[status] || status;
 }
 

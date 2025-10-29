@@ -112,14 +112,12 @@ const PRIORITY_COLOR: Record<ProjectCardSummary["priority"], string> = {
 };
 
 const STATUS_TEXT: Record<string, string> = {
-  planning: "规划中",
   in_progress: "进行中",
   completed: "已完成",
   archived: "已归档",
 };
 
 const STATUS_DOT: Record<string, string> = {
-  planning: "bg-slate-500",
   in_progress: "bg-blue-500 shadow-sm shadow-blue-500/50",
   completed: "bg-emerald-500 shadow-sm shadow-emerald-500/50",
   archived: "bg-amber-500 shadow-sm shadow-amber-500/50",

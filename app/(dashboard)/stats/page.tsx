@@ -254,7 +254,6 @@ export default function StatsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">全部状态</SelectItem>
-                  <SelectItem value="planning">规划中</SelectItem>
                   <SelectItem value="in_progress">进行中</SelectItem>
                   <SelectItem value="completed">已完成</SelectItem>
                   <SelectItem value="archived">已归档</SelectItem>

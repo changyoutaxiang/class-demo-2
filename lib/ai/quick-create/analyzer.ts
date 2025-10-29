@@ -195,7 +195,6 @@ export class QuickAnalyzer {
 **当前日期**: ${todayStr}
 
 任务状态(status):
-- planning: 规划中,还在思考阶段
 - todo: 待办,已确定要做但未开始
 - in_progress: 进行中,正在执行
 - done: 已完成

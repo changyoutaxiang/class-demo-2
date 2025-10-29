@@ -34,7 +34,6 @@ export async function GET(
     const allTimeEntries = tasks.flatMap((t: any) => t.time_entries || []);
 
     const statusDistribution = {
-      planning: tasks.filter((t: any) => t.status === "规划中").length,
       todo: tasks.filter((t: any) => t.status === "待办").length,
       inProgress: tasks.filter((t: any) => t.status === "进行中").length,
       completed: tasks.filter((t: any) => t.status === "已完成").length,

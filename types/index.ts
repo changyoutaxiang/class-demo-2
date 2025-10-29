@@ -9,7 +9,7 @@ import type { ProjectMember } from './user'
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'archived'
 
 // 任务状态
-export type TaskStatus = 'planning' | 'todo' | 'in_progress' | 'done'
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
 
 // 任务类型
 export type TaskType = 'task' | 'milestone'

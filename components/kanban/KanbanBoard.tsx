@@ -107,12 +107,6 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     icon: any;
   }>>(() => [
     {
-      id: "planning",
-      title: "规划中",
-      color: "bg-gray-500",
-      icon: Clock,
-    },
-    {
       id: "todo",
       title: "待办",
       color: "bg-yellow-500",
@@ -256,7 +250,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
     // 判断目标列
     let targetColumn: TaskStatus = sourceColumn;
-    const validStatuses: TaskStatus[] = ["planning", "todo", "in_progress", "done"];
+    const validStatuses: TaskStatus[] = ["todo", "in_progress", "done"];
 
     if (validStatuses.includes(overId as TaskStatus)) {
       targetColumn = overId as TaskStatus;

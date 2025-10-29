@@ -41,7 +41,7 @@ export interface Task {
   project_id: string | null;  // ✅ 允许 null（任务可以不属于任何项目）
   name: string;
   description?: string;
-  status: 'planning' | 'todo' | 'in_progress' | 'done';
+  status: 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'urgent';
   /** @deprecated 已废弃！已迁移到 assigned_to (UUID) 字段，关联 auth.users 表 */
   owner?: string;
@@ -122,7 +122,6 @@ export const FIXED_PROJECT_GROUPS = [
 
 // 任务状态配置
 export const TASK_STATUS = {
-  planning: { label: '规划中', color: '#94a3b8' },
   todo: { label: '待办', color: '#3b82f6' },
   in_progress: { label: '进行中', color: '#f59e0b' },
   done: { label: '已完成', color: '#10b981' }

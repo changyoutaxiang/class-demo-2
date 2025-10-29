@@ -166,7 +166,6 @@ export const taskService = {
 
     // 按状态分组，并格式化负责人信息
     const kanbanData: Record<TaskStatus, any[]> = {
-      planning: [],
       todo: [],
       in_progress: [],
       done: []

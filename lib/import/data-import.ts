@@ -423,7 +423,7 @@ function isVersionCompatible(version: string): boolean {
 
 function mapStatus(status: string): string {
   const statusMap: Record<string, string> = {
-    规划中: "planning",
+    规划中: "todo",
     待办: "todo",
     进行中: "in_progress",
     已完成: "done",

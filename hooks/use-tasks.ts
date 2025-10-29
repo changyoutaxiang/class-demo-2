@@ -114,7 +114,6 @@ export function useTasks(projectId?: string) {
 
 export function useKanbanTasks(projectId?: string) {
   const [kanbanData, setKanbanData] = useState<Record<TaskStatus, Task[]>>({
-    planning: [],
     todo: [],
     in_progress: [],
     done: []

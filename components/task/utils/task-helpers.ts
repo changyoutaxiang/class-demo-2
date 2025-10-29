@@ -9,7 +9,6 @@ import type { Task, TaskCardData, TaskStatus, Priority } from '../types';
  */
 export function getStatusName(status: TaskStatus): string {
   const names: Record<TaskStatus, string> = {
-    planning: '规划中',
     todo: '待办',
     in_progress: '进行中',
     done: '已完成',
@@ -25,7 +24,6 @@ export function getStatusName(status: TaskStatus): string {
  */
 export function getStatusColor(status: TaskStatus): string {
   const colors: Record<TaskStatus, string> = {
-    planning: 'bg-blue-500 text-white',
     todo: 'bg-gray-500 text-white',
     in_progress: 'bg-yellow-500 text-black',
     done: 'bg-green-500 text-white',
@@ -40,7 +38,6 @@ export function getStatusColor(status: TaskStatus): string {
  * 任务状态选项(用于下拉菜单)
  */
 export const TASK_STATUS_OPTIONS: Array<{ value: TaskStatus; label: string; color: string }> = [
-  { value: 'planning', label: '规划中', color: 'bg-blue-500' },
   { value: 'todo', label: '待办', color: 'bg-gray-500' },
   { value: 'in_progress', label: '进行中', color: 'bg-yellow-500' },
   { value: 'blocked', label: '阻塞', color: 'bg-red-500' },

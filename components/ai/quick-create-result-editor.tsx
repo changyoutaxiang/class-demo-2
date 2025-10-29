@@ -242,8 +242,9 @@ export function QuickCreateResultEditor({
         endpoint = '/api/tasks';
         const taskData = editableData as TaskData;
 
+        // 向后兼容：将旧的 planning 状态映射为 todo
         const statusMapCN: Record<string, string> = {
-          'planning': '规划中',
+          'planning': '待办',
           'todo': '待办',
           'in_progress': '进行中',
           'done': '已完成',
@@ -566,7 +567,6 @@ export function QuickCreateResultEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="planning">规划中</SelectItem>
                 <SelectItem value="todo">待办</SelectItem>
                 <SelectItem value="in_progress">进行中</SelectItem>
                 <SelectItem value="done">已完成</SelectItem>

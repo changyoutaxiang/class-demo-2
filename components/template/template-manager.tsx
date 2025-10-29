@@ -133,7 +133,7 @@ export function TemplateManager() {
             project_id: project.id,
             name: taskTemplate.name,
             description: taskTemplate.description,
-            status: taskTemplate.status || 'planning',
+            status: taskTemplate.status || 'todo',
             estimated_hours: taskTemplate.estimatedHours || 0,
             user_id: user.id, // 必填字段
             created_by: user.id, // 必填字段

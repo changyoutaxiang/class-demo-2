@@ -8,7 +8,7 @@ import type { Tables } from '@/lib/supabase/database.types';
 
 // ============ 基础类型 ============
 
-export type TaskStatus = 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending' | 'cancelled';
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending' | 'cancelled';
 export type Priority = 'urgent' | 'high' | 'medium' | 'low';
 
 // ============ 数据库类型扩展 ============

@@ -110,7 +110,6 @@ export const prefetchStrategies = {
 
         // ✅ 按状态分组 - 使用明确的类型定义
         const columns: Record<string, TaskWithRelations[]> = {
-          planning: [],
           todo: [],
           in_progress: [],
           completed: [],

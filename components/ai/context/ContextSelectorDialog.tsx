@@ -41,7 +41,6 @@ const getPriorityDisplay = (priority?: string | null) => {
 // 状态显示映射 - ✅ 接受 null 或 undefined
 const getStatusDisplay = (status?: string | null, isProject: boolean = false) => {
   const map: Record<string, { label: string; className: string }> = {
-    planning: { label: '规划中', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
     todo: { label: '待办', className: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
     in_progress: { label: '进行中', className: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400' },
     done: { label: '已完成', className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
@@ -49,7 +48,11 @@ const getStatusDisplay = (status?: string | null, isProject: boolean = false) =>
     blocked: { label: '阻塞中', className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
     archived: { label: '已归档', className: 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400' },
   };
-  const defaultStatus = isProject ? 'planning' : 'todo';
+  const defaultStatus = 'todo';
+  // 向后兼容：将旧的 planning 状态映射为 todo
+  if (status === 'planning') {
+    return map['todo'];
+  }
   return map[status || defaultStatus] || map[defaultStatus];
 };
 

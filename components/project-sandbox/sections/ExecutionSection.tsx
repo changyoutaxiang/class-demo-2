@@ -204,7 +204,6 @@ function TaskCard({ task }: { task: SandboxTaskSummary }) {
 // 状态标签
 function getStatusLabel(status: string): string {
   const labels: Record<string, string> = {
-    planning: '规划中',
     todo: '待办',
     in_progress: '进行中',
     done: '已完成',

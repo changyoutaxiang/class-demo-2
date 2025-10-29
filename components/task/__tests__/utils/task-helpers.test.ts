@@ -27,7 +27,6 @@ import type { Task, TaskStatus } from '../../types';
 describe('task-helpers', () => {
   describe('getStatusName', () => {
     it('应该返回正确的状态名称', () => {
-      expect(getStatusName('planning')).toBe('规划中');
       expect(getStatusName('todo')).toBe('待办');
       expect(getStatusName('in_progress')).toBe('进行中');
       expect(getStatusName('done')).toBe('已完成');
@@ -43,7 +42,6 @@ describe('task-helpers', () => {
 
   describe('getStatusColor', () => {
     it('应该返回正确的状态颜色类名', () => {
-      expect(getStatusColor('planning')).toBe('bg-blue-500 text-white');
       expect(getStatusColor('todo')).toBe('bg-gray-500 text-white');
       expect(getStatusColor('in_progress')).toBe('bg-yellow-500 text-black');
       expect(getStatusColor('done')).toBe('bg-green-500 text-white');
@@ -245,10 +243,9 @@ describe('task-helpers', () => {
 
   describe('TASK_STATUS_OPTIONS', () => {
     it('应该包含所有任务状态选项', () => {
-      expect(TASK_STATUS_OPTIONS).toHaveLength(7);
+      expect(TASK_STATUS_OPTIONS).toHaveLength(6);
 
       const values = TASK_STATUS_OPTIONS.map((opt) => opt.value);
-      expect(values).toContain('planning');
       expect(values).toContain('todo');
       expect(values).toContain('in_progress');
       expect(values).toContain('done');

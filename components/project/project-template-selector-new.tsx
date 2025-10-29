@@ -80,7 +80,7 @@ export function ProjectTemplateSelectorNew({
     name: "",
     description: "",
     projectGroupId: "",
-    status: "planning" as "planning" | "in_progress" | "completed" | "on_hold" | "cancelled",
+    status: "todo" as "todo" | "in_progress" | "completed" | "on_hold" | "cancelled",
     priority: "medium" as "urgent" | "high" | "medium" | "low",
     start_date: "",
     end_date: "",
@@ -176,7 +176,7 @@ export function ProjectTemplateSelectorNew({
       name: "",
       description: "",
       projectGroupId: "",
-      status: "planning",
+      status: "todo",
       priority: "medium",
       start_date: "",
       end_date: "",
@@ -272,7 +272,7 @@ export function ProjectTemplateSelectorNew({
       name: template.name,
       description: template.description,
       projectGroupId: projectGroups[0]?.id || "",
-      status: "planning",
+      status: "todo",
       priority: "medium",
       start_date: "",
       end_date: "",
@@ -314,7 +314,7 @@ export function ProjectTemplateSelectorNew({
             project_group_id: createForm.projectGroupId,
             goals: selectedTemplate!.structure.goals || '',
             priority: selectedTemplate!.structure.defaultSettings?.priority || 'medium',
-            status: 'planning',
+            status: 'todo',
             progress_percentage: 0
           },
           tasks: selectedTemplate!.structure.tasks?.map((task: any, index: number) => ({
@@ -774,7 +774,6 @@ export function ProjectTemplateSelectorNew({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
                     <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                     <SelectItem value="completed" className="text-white">已完成</SelectItem>
                     <SelectItem value="on_hold" className="text-white">搁置中</SelectItem>

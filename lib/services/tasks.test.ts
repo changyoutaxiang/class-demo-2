@@ -387,14 +387,12 @@ describe('Tasks Service', () => {
 
       const result = await taskService.getKanbanData('proj_001')
 
-      expect(result).toHaveProperty('planning')
       expect(result).toHaveProperty('todo')
       expect(result).toHaveProperty('in_progress')
       expect(result).toHaveProperty('done')
       expect(result).toHaveProperty('blocked')
       expect(result).toHaveProperty('pending')
-      
-      expect(result.planning).toHaveLength(1)
+
       expect(result.todo).toHaveLength(1)
       expect(result.in_progress).toHaveLength(1)
       expect(result.done).toHaveLength(1)
@@ -409,7 +407,6 @@ describe('Tasks Service', () => {
 
       const result = await taskService.getKanbanData('proj_001')
 
-      expect(result.planning[0].status).toBe('planning')
       expect(result.todo[0].status).toBe('todo')
       expect(result.in_progress[0].status).toBe('in_progress')
       expect(result.done[0].status).toBe('done')
@@ -422,7 +419,6 @@ describe('Tasks Service', () => {
 
       const result = await taskService.getKanbanData('proj_001')
 
-      expect(result.planning).toEqual([])
       expect(result.todo).toEqual([])
       expect(result.in_progress).toEqual([])
       expect(result.done).toEqual([])
@@ -485,8 +481,7 @@ describe('Tasks Service', () => {
 
       expect(result.total).toBe(6)
       expect(result.byStatus).toEqual({
-        planning: 1,
-        todo: 1,
+        todo: 2,
         in_progress: 1,
         done: 1,
         blocked: 1,

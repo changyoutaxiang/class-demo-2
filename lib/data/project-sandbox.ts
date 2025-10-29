@@ -756,7 +756,6 @@ function mapToTaskSummary(task: any): SandboxTaskSummary {
  */
 function getStatusColor(status: string): string {
   const colorMap: Record<string, string> = {
-    planning: '#6b7280',
     todo: '#3b82f6',
     in_progress: '#8b5cf6',
     done: '#10b981',

@@ -14,7 +14,6 @@ type TaskWithRelations = Tables<'tasks'> & {
 }
 
 const STATUS_COLUMNS = [
-  { id: "planning", title: "规划中", status: "规划中" },
   { id: "todo", title: "待办", status: "待办" },
   { id: "in_progress", title: "进行中", status: "进行中" },
   { id: "completed", title: "已完成", status: "已完成" },

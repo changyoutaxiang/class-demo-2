@@ -107,7 +107,6 @@ export const TaskEditDialog = memo(function TaskEditDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1e293b] border-[#475569]">
-                  <SelectItem value="planning" className="text-white">规划中</SelectItem>
                   <SelectItem value="todo" className="text-white">待办</SelectItem>
                   <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                   <SelectItem value="done" className="text-white">已完成</SelectItem>

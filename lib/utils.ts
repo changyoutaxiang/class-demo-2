@@ -36,7 +36,6 @@ export type StatusDisplayFn = (status: string | null) => React.ReactNode | strin
  */
 export function getStatusColor(status: string | null): string {
   const colors: Record<string, string> = {
-    planning: "bg-gray-500",
     todo: "bg-blue-500",
     in_progress: "bg-yellow-500",
     done: "bg-green-500",
@@ -52,7 +51,6 @@ export function getStatusColor(status: string | null): string {
  */
 export function getProjectStatusColor(status: string | null): string {
   const colors: Record<string, string> = {
-    planning: "bg-gray-500",
     active: "bg-blue-500",
     completed: "bg-green-500",
     on_hold: "bg-yellow-500",

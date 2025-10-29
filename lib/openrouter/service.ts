@@ -355,7 +355,7 @@ class OpenRouterService {
       "description": "任务描述",
       "priority": "urgent/high/medium/low",
       "estimated_hours": 预估工时（数字）,
-      "status": "planning/todo",
+      "status": "todo",
       "subtasks": [
         {
           "name": "子任务名称",

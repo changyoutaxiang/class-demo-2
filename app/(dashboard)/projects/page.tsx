@@ -108,7 +108,7 @@ function ProjectsContent() {
   const [formData, setFormData] = useState({
     name: "",
     group_id: "",
-    status: "planning" as ProjectStatus,
+    status: "todo" as ProjectStatus,
     priority: "medium" as ProjectPriority,
     start_date: "",
     end_date: "",
@@ -148,7 +148,7 @@ function ProjectsContent() {
     setFormData({
       name: "",
       group_id: "",
-      status: "planning",
+      status: "todo",
       priority: "medium",
       start_date: "",
       end_date: "",
@@ -546,7 +546,7 @@ function ProjectsContent() {
       // 回滚：恢复原状态
       setProjects(prevProjects =>
         prevProjects.map(p =>
-          p.id === projectId ? { ...p, status: isArchived ? 'planning' : 'archived' } as Project : p
+          p.id === projectId ? { ...p, status: isArchived ? 'todo' : 'archived' } as Project : p
         )
       );
       toast.error((error as Error)?.message || "操作失败，请重试");
@@ -882,7 +882,6 @@ function ProjectsContent() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#1e293b] border-[#475569]">
-                    <SelectItem value="planning" className="text-white">规划中</SelectItem>
                     <SelectItem value="in_progress" className="text-white">进行中</SelectItem>
                     <SelectItem value="completed" className="text-white">已完成</SelectItem>
                     <SelectItem value="on_hold" className="text-white">搁置中</SelectItem>

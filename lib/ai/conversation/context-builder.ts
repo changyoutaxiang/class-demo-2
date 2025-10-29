@@ -339,7 +339,6 @@ ${entries.slice(0, 10).map(entry =>
 
   private getStatusIcon(status: string): string {
     const iconMap: Record<string, string> = {
-      planning: '📋',
       todo: '📝',
       in_progress: '🔄',
       done: '✅',
@@ -350,12 +349,13 @@ ${entries.slice(0, 10).map(entry =>
 
   private getStatusDisplay(status: string): string {
     const displayMap: Record<string, string> = {
-      planning: '规划中',
       todo: '待办',
       in_progress: '进行中',
       done: '已完成',
       blocked: '阻塞中',
     };
+    // 向后兼容：将旧的 planning 状态映射为待办
+    if (status === 'planning') return '待办';
     return displayMap[status] || status;
   }
 
