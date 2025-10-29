@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -88,7 +88,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
     }
   }
 
-  const handleTemplateSelect = (template: NotebookTemplate) => {
+  const handleTemplateSelect = useCallback((template: NotebookTemplate) => {
     setSelectedTemplate(template)
     setNotebookTitle(template.name)
     // 初始化变量
@@ -100,7 +100,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
       })
       setVariables(initialVars)
     }
-  }
+  }, [])
 
   const handleCreateFromTemplate = async () => {
     if (!selectedTemplate || !notebookTitle) {
@@ -181,15 +181,69 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
     }
   }
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setSelectedTemplate(null)
     setNotebookTitle('')
     setVariables({})
     onClose()
-  }
+  }, [onClose])
+
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setNotebookTitle(e.target.value)
+  }, [])
+
+  const handleBack = useCallback(() => {
+    setSelectedTemplate(null)
+  }, [])
+
+  const handleCreateBlank = useCallback(() => {
+    setSelectedTemplate({
+      id: 'blank',
+      name: '空白记事本',
+      description: '创建一个全新的空白记事本',
+      content: '',
+      variables: {},
+      is_system: true,
+      usage_count: 0,
+      created_at: new Date().toISOString()
+    } as NotebookTemplate)
+    setNotebookTitle('新建记事本')
+  }, [])
 
   const systemTemplates = templates.filter(t => t.is_system)
   const customTemplates = templates.filter(t => !t.is_system)
+
+  // 为系统模板创建 Map
+  const systemTemplateClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>()
+    systemTemplates.forEach((template) => {
+      handlers.set(template.id, () => handleTemplateSelect(template))
+    })
+    return handlers
+  }, [systemTemplates, handleTemplateSelect])
+
+  // 为自定义模板创建 Map
+  const customTemplateClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>()
+    customTemplates.forEach((template) => {
+      handlers.set(template.id, () => handleTemplateSelect(template))
+    })
+    return handlers
+  }, [customTemplates, handleTemplateSelect])
+
+  // 为变量输入创建 Map
+  const variableChangeHandlers = useMemo(() => {
+    if (!selectedTemplate?.variables) return new Map()
+
+    const handlers = new Map<string, (e: React.ChangeEvent<HTMLInputElement>) => void>()
+    Object.keys(selectedTemplate.variables).forEach((key) => {
+      handlers.set(key, (e) => {
+        setVariables(prev => ({ ...prev, [key]: e.target.value }))
+      })
+    })
+    return handlers
+  }, [selectedTemplate?.variables])
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -215,7 +269,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
                     <Card
                       key={template.id}
                       className="cursor-pointer hover:border-primary transition-colors"
-                      onClick={() => handleTemplateSelect(template)}
+                      onClick={systemTemplateClickHandlers.get(template.id)}
                     >
                       <CardHeader className="pb-3">
                         <div className="flex items-center justify-between">
@@ -257,7 +311,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
                       <Card
                         key={template.id}
                         className="cursor-pointer hover:border-primary transition-colors"
-                        onClick={() => handleTemplateSelect(template)}
+                        onClick={customTemplateClickHandlers.get(template.id)}
                       >
                         <CardHeader className="pb-3">
                           <div className="flex items-center justify-between">
@@ -302,7 +356,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
               <Input
                 id="title"
                 value={notebookTitle}
-                onChange={(e) => setNotebookTitle(e.target.value)}
+                onChange={handleTitleChange}
                 placeholder="输入记事本标题"
                 className="mt-1"
               />
@@ -321,7 +375,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
                         <Input
                           id={key}
                           value={variables[key] || ''}
-                          onChange={(e) => setVariables({ ...variables, [key]: e.target.value })}
+                          onChange={variableChangeHandlers.get(key)}
                           placeholder={`输入${label}`}
                           className="mt-1"
                         />
@@ -337,7 +391,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
         <DialogFooter>
           {selectedTemplate ? (
             <>
-              <Button variant="outline" onClick={() => setSelectedTemplate(null)}>
+              <Button variant="outline" onClick={handleBack}>
                 返回
               </Button>
               <Button onClick={handleCreateFromTemplate}>
@@ -349,20 +403,7 @@ export function TemplateSelector({ open, onClose, onSelect, projectId, taskId }:
               <Button variant="outline" onClick={handleClose}>
                 取消
               </Button>
-              <Button variant="outline" onClick={() => {
-                // 创建空白记事本
-                setSelectedTemplate({
-                  id: 'blank',
-                  name: '空白记事本',
-                  description: '创建一个全新的空白记事本',
-                  content: '',
-                  variables: {},
-                  is_system: true,
-                  usage_count: 0,
-                  created_at: new Date().toISOString()
-                } as NotebookTemplate);
-                setNotebookTitle('新建记事本');
-              }}>
+              <Button variant="outline" onClick={handleCreateBlank}>
                 创建空白记事本
               </Button>
             </>
