@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -63,7 +63,7 @@ export function VersionHistory({
     }
   };
 
-  const handleRestore = async (version: NotebookVersion) => {
+  const handleRestore = useCallback(async (version: NotebookVersion) => {
     if (!confirm(`确定要恢复到版本 ${version.version} 吗？当前内容将被保存为新的版本。`)) {
       return;
     }
@@ -88,11 +88,11 @@ export function VersionHistory({
     } finally {
       setIsRestoring(false);
     }
-  };
+  }, [notebookId, onRestore]);
 
   const createSnapshot = async () => {
     const summary = prompt('请输入版本说明（可选）：');
-    
+
     try {
       const response = await fetch(`/api/notebooks/${notebookId}/versions`, {
         method: 'POST',
@@ -110,12 +110,32 @@ export function VersionHistory({
     }
   };
 
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleOpenDialog = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const handleRestoreSelected = useCallback(() => {
+    if (selectedVersion) {
+      handleRestore(selectedVersion);
+    }
+  }, [selectedVersion, handleRestore]);
+
+  // 为版本列表项创建 Map
+  const versionClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    versions.forEach((version) => {
+      handlers.set(version.id, () => setSelectedVersion(version));
+    });
+    return handlers;
+  }, [versions]);
+
   return (
     <>
       <Button
         variant="outline"
         size="sm"
-        onClick={() => setIsOpen(true)}
+        onClick={handleOpenDialog}
         className="gap-2"
       >
         <History className="h-4 w-4" />
@@ -159,7 +179,7 @@ export function VersionHistory({
                             ? 'border-primary bg-accent'
                             : 'hover:bg-accent/50'
                         }`}
-                        onClick={() => setSelectedVersion(version)}
+                        onClick={versionClickHandlers.get(version.id)}
                       >
                         <CardHeader className="p-3">
                           <div className="flex items-center justify-between">
@@ -201,7 +221,7 @@ export function VersionHistory({
                     {selectedVersion.version !== currentVersion && (
                       <Button
                         size="sm"
-                        onClick={() => handleRestore(selectedVersion)}
+                        onClick={handleRestoreSelected}
                         disabled={isRestoring}
                       >
                         {isRestoring ? (
