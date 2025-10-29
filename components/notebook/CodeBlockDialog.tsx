@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -123,22 +123,73 @@ export function CodeBlockDialog({
   }, [searchQuery]);
 
   // 处理确认
-  const handleConfirm = () => {
+  const handleConfirm = useCallback(() => {
     onConfirm(selectedLanguage);
     onOpenChange(false);
-  };
+  }, [selectedLanguage, onConfirm, onOpenChange]);
 
   // 处理语言选择
-  const handleLanguageSelect = (language: string | null) => {
+  const handleLanguageSelect = useCallback((language: string | null) => {
     setSelectedLanguage(language);
-  };
+  }, []);
 
   // 双击直接插入
-  const handleLanguageDoubleClick = (language: string | null) => {
+  const handleLanguageDoubleClick = useCallback((language: string | null) => {
     setSelectedLanguage(language);
     onConfirm(language);
     onOpenChange(false);
-  };
+  }, [onConfirm, onOpenChange]);
+
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
+
+  const handleNoSyntaxClick = useCallback(() => {
+    handleLanguageSelect(null);
+  }, [handleLanguageSelect]);
+
+  const handleNoSyntaxDoubleClick = useCallback(() => {
+    handleLanguageDoubleClick(null);
+  }, [handleLanguageDoubleClick]);
+
+  // 为热门语言按钮创建 Map
+  const popularLanguageClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    POPULAR_LANGUAGES.forEach((lang) => {
+      handlers.set(`click-${lang.value}`, () => handleLanguageSelect(lang.value));
+    });
+    return handlers;
+  }, [handleLanguageSelect]);
+
+  const popularLanguageDoubleClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    POPULAR_LANGUAGES.forEach((lang) => {
+      handlers.set(`dblclick-${lang.value}`, () => handleLanguageDoubleClick(lang.value));
+    });
+    return handlers;
+  }, [handleLanguageDoubleClick]);
+
+  // 为过滤语言列表创建 Map
+  const filteredLanguageClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    filteredLanguages.forEach((lang) => {
+      handlers.set(`click-${lang.value}`, () => handleLanguageSelect(lang.value));
+    });
+    return handlers;
+  }, [filteredLanguages, handleLanguageSelect]);
+
+  const filteredLanguageDoubleClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    filteredLanguages.forEach((lang) => {
+      handlers.set(`dblclick-${lang.value}`, () => handleLanguageDoubleClick(lang.value));
+    });
+    return handlers;
+  }, [filteredLanguages, handleLanguageDoubleClick]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -160,7 +211,7 @@ export function CodeBlockDialog({
             <Input
               placeholder="搜索语言..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={handleSearchChange}
               className="pl-9"
               autoFocus
             />
@@ -177,8 +228,8 @@ export function CodeBlockDialog({
                     type="button"
                     variant={selectedLanguage === lang.value ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => handleLanguageSelect(lang.value)}
-                    onDoubleClick={() => handleLanguageDoubleClick(lang.value)}
+                    onClick={popularLanguageClickHandlers.get(`click-${lang.value}`)}
+                    onDoubleClick={popularLanguageDoubleClickHandlers.get(`dblclick-${lang.value}`)}
                     className="h-auto py-2 flex flex-col items-center gap-1 text-xs"
                   >
                     <span className="text-base">{lang.icon}</span>
@@ -199,8 +250,8 @@ export function CodeBlockDialog({
                 {/* 无语法高亮选项 */}
                 <button
                   type="button"
-                  onClick={() => handleLanguageSelect(null)}
-                  onDoubleClick={() => handleLanguageDoubleClick(null)}
+                  onClick={handleNoSyntaxClick}
+                  onDoubleClick={handleNoSyntaxDoubleClick}
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
                     'hover:bg-accent',
@@ -220,8 +271,8 @@ export function CodeBlockDialog({
                     <button
                       key={lang.value}
                       type="button"
-                      onClick={() => handleLanguageSelect(lang.value)}
-                      onDoubleClick={() => handleLanguageDoubleClick(lang.value)}
+                      onClick={filteredLanguageClickHandlers.get(`click-${lang.value}`)}
+                      onDoubleClick={filteredLanguageDoubleClickHandlers.get(`dblclick-${lang.value}`)}
                       className={cn(
                         'w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
                         'hover:bg-accent',
@@ -252,7 +303,7 @@ export function CodeBlockDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={handleCancel}
           >
             取消
           </Button>
