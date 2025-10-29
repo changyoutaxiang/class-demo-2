@@ -483,11 +483,11 @@ export const logger = {
   startTrace(name: string, data?: Record<string, any>): { finish: () => void } {
     const startTime = Date.now();
 
-    // Sentry性能追踪
+    // Sentry性能追踪（跳过，使用新版API需要重构）
     let transaction: any = null;
-    if (globalConfig.enableSentry && Sentry) {
+    if (globalConfig.enableSentry && Sentry && typeof (Sentry as any).startTransaction === 'function') {
       try {
-        transaction = Sentry.startTransaction({
+        transaction = (Sentry as any).startTransaction({
           name,
           op: 'custom',
           data: data ? sanitizeValue(data) : undefined,

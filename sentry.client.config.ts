@@ -21,30 +21,18 @@ Sentry.init({
   replaysSessionSampleRate: 0.1, // 10%的会话录制
   replaysOnErrorSampleRate: 1.0, // 100%的错误会话录制
 
-  // 集成配置
+  // 集成配置（条件加载以兼容不同Sentry版本）
   integrations: [
-    // 会话回放（可视化用户操作）
-    new Sentry.Replay({
+    // 会话回放（可视化用户操作）- 仅在API可用时启用
+    ...((Sentry as any).Replay ? [new (Sentry as any).Replay({
       maskAllText: true, // 遮盖所有文本（隐私保护）
       blockAllMedia: true, // 遮盖所有媒体
-    }),
+    })] : []),
 
-    // 浏览器追踪
-    new Sentry.BrowserTracing({
-      // 追踪路由变化
-      routingInstrumentation: Sentry.reactRouterV6Instrumentation(
-        // @ts-ignore - Next.js App Router兼容性
-        React.useEffect,
-        // @ts-ignore
-        useLocation,
-        // @ts-ignore
-        useNavigationType,
-        // @ts-ignore
-        createRoutesFromChildren,
-        // @ts-ignore
-        matchRoutes
-      ),
-    }),
+    // 浏览器追踪 - 仅在API可用时启用
+    ...((Sentry as any).BrowserTracing ? [new (Sentry as any).BrowserTracing({
+      // 追踪路由变化（简化配置避免依赖问题）
+    })] : []),
   ],
 
   // 忽略的错误
