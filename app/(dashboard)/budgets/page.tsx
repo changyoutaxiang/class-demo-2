@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, Suspense } from 'react';
-
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useBudgetStore } from '@/store/budgetStore';
 import { useProjectStore } from '@/store/project-store';
@@ -9,7 +9,6 @@ import { getProjectGroups } from '@/lib/services/projects';
 import { BudgetSummary } from '@/components/budget/BudgetSummary';
 import { BudgetRiskList } from '@/components/budget/BudgetRiskList';
 import { BudgetTable } from '@/components/budget/BudgetTable';
-import { BudgetDrawer } from '@/components/budget/BudgetDrawer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -20,6 +19,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DollarSign, Plus, RefreshCw } from 'lucide-react';
+
+// ✅ 性能优化：只懒加载 Modal 组件（用户可能不打开，约 15KB）
+const BudgetDrawer = dynamic(
+  () => import('@/components/budget/BudgetDrawer').then(mod => ({ default: mod.BudgetDrawer })),
+  { loading: () => null, ssr: false }
+);
 import { ProjectBudget } from '@/types/professional';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
