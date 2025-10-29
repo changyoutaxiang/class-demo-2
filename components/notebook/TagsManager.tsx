@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -95,9 +95,9 @@ export function TagsManager({
   };
 
   // 添加标签
-  const handleAddTag = (tag: string) => {
+  const handleAddTag = useCallback((tag: string) => {
     const trimmedTag = tag.trim();
-    
+
     if (!trimmedTag) {
       return;
     }
@@ -117,21 +117,21 @@ export function TagsManager({
     onTagsChange(newTags);
     setNewTag('');
     toast.success('标签已添加');
-  };
+  }, [tags, onTagsChange]);
 
   // 从建议中添加标签
-  const handleAddSuggestedTag = (tag: string) => {
+  const handleAddSuggestedTag = useCallback((tag: string) => {
     handleAddTag(tag);
-    setSuggestedTags(suggestedTags.filter(t => t !== tag));
-  };
+    setSuggestedTags(prev => prev.filter(t => t !== tag));
+  }, [handleAddTag]);
 
   // 删除标签
-  const handleRemoveTag = (tagToRemove: string) => {
+  const handleRemoveTag = useCallback((tagToRemove: string) => {
     const newTags = tags.filter(tag => tag !== tagToRemove);
     setTags(newTags);
     onTagsChange(newTags);
     toast.success('标签已删除');
-  };
+  }, [tags, onTagsChange]);
 
   // 处理键盘事件
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -181,6 +181,45 @@ export function TagsManager({
       setIsLoadingSmartSuggestions(false);
     }
   };
+
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleNewTagChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewTag(e.target.value);
+  }, []);
+
+  const handleAddNewTag = useCallback(() => {
+    handleAddTag(newTag);
+  }, [newTag, handleAddTag]);
+
+  // 为当前标签删除按钮创建 Map
+  const removeTagHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    tags.forEach((tag) => {
+      handlers.set(tag, () => handleRemoveTag(tag));
+    });
+    return handlers;
+  }, [tags, handleRemoveTag]);
+
+  // 为AI生成标签创建 Map
+  const addSuggestedTagHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    suggestedTags.forEach((tag) => {
+      handlers.set(tag, () => handleAddSuggestedTag(tag));
+    });
+    return handlers;
+  }, [suggestedTags, handleAddSuggestedTag]);
+
+  // 为智能推荐标签创建 Map
+  const addSmartSuggestionHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    smartSuggestions.forEach((tag) => {
+      handlers.set(tag, () => {
+        handleAddTag(tag);
+        setSmartSuggestions(prev => prev.filter(t => t !== tag));
+      });
+    });
+    return handlers;
+  }, [smartSuggestions, handleAddTag]);
 
   return (
     <Card className={cn('w-full', className)}>
@@ -251,7 +290,7 @@ export function TagsManager({
                 >
                   <span>{tag}</span>
                   <button
-                    onClick={() => handleRemoveTag(tag)}
+                    onClick={removeTagHandlers.get(tag)}
                     className="ml-1 rounded-full hover:bg-background/50 p-0.5"
                   >
                     <X className="h-3 w-3" />
@@ -275,7 +314,7 @@ export function TagsManager({
                   key={tag}
                   variant="outline"
                   className="pl-2.5 pr-1 py-1 flex items-center gap-1 border-purple-200 text-purple-700 hover:bg-purple-50 cursor-pointer"
-                  onClick={() => handleAddSuggestedTag(tag)}
+                  onClick={addSuggestedTagHandlers.get(tag)}
                 >
                   <span>{tag}</span>
                   <Plus className="h-3 w-3" />
@@ -298,10 +337,7 @@ export function TagsManager({
                   key={tag}
                   variant="outline"
                   className="pl-2.5 pr-1 py-1 flex items-center gap-1 border-blue-200 text-blue-700 hover:bg-blue-50 cursor-pointer"
-                  onClick={() => {
-                    handleAddTag(tag);
-                    setSmartSuggestions(smartSuggestions.filter(t => t !== tag));
-                  }}
+                  onClick={addSmartSuggestionHandlers.get(tag)}
                 >
                   <span>{tag}</span>
                   <Plus className="h-3 w-3" />
@@ -317,14 +353,14 @@ export function TagsManager({
           <div className="flex gap-2">
             <Input
               value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
+              onChange={handleNewTagChange}
               onKeyDown={handleKeyDown}
               placeholder="输入标签名称（2-15字符）"
               maxLength={15}
               className="flex-1"
             />
             <Button
-              onClick={() => handleAddTag(newTag)}
+              onClick={handleAddNewTag}
               disabled={!newTag.trim()}
               size="sm"
             >
