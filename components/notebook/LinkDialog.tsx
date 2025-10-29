@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -110,6 +110,24 @@ export function LinkDialog({
     }
   };
 
+  // ✅ 修复无限循环: 创建稳定的事件处理器
+  const handleTextChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setText(e.target.value);
+  }, []);
+
+  const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setUrl(e.target.value);
+    setError('');
+  }, []);
+
+  const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
@@ -133,7 +151,7 @@ export function LinkDialog({
               id="link-text"
               placeholder="显示的文本（留空则使用链接地址）"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={handleTextChange}
               onKeyDown={handleKeyDown}
             />
           </div>
@@ -147,10 +165,7 @@ export function LinkDialog({
               id="link-url"
               placeholder="https://example.com 或 mailto:email@example.com"
               value={url}
-              onChange={(e) => {
-                setUrl(e.target.value);
-                setError('');
-              }}
+              onChange={handleUrlChange}
               onKeyDown={handleKeyDown}
               className={error ? 'border-red-500 focus-visible:ring-red-500' : ''}
               autoFocus
@@ -174,7 +189,7 @@ export function LinkDialog({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary hover:underline break-all"
-                onClick={(e) => e.preventDefault()}
+                onClick={handlePreviewClick}
               >
                 {text || url}
               </a>
@@ -186,7 +201,7 @@ export function LinkDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={handleCancel}
           >
             取消
           </Button>
