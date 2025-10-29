@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, KeyboardEvent } from 'react';
+import { useState, useEffect, KeyboardEvent, useCallback, useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -44,7 +44,8 @@ export function TagManager({
     }
   }, [inputValue, suggestions, tags]);
 
-  const handleAddTag = (tag: string) => {
+  // ✅ 修复无限循环: 使用 useCallback 创建稳定的事件处理器
+  const handleAddTag = useCallback((tag: string) => {
     const trimmedTag = tag.trim();
     if (
       trimmedTag &&
@@ -55,13 +56,13 @@ export function TagManager({
       setInputValue('');
       setShowSuggestions(false);
     }
-  };
+  }, [tags, maxTags, onTagsChange]);
 
-  const handleRemoveTag = (tagToRemove: string) => {
+  const handleRemoveTag = useCallback((tagToRemove: string) => {
     onTagsChange(tags.filter(tag => tag !== tagToRemove));
-  };
+  }, [tags, onTagsChange]);
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleAddTag(inputValue);
@@ -69,11 +70,43 @@ export function TagManager({
       // 删除最后一个标签
       handleRemoveTag(tags[tags.length - 1]);
     }
-  };
+  }, [inputValue, tags, handleAddTag, handleRemoveTag]);
 
-  const handleSuggestionClick = (suggestion: string) => {
+  const handleSuggestionClick = useCallback((suggestion: string) => {
     handleAddTag(suggestion);
-  };
+  }, [handleAddTag]);
+
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+  }, []);
+
+  // 为标签删除按钮创建 Map
+  const removeTagHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    tags.forEach((tag) => {
+      handlers.set(tag, () => handleRemoveTag(tag));
+    });
+    return handlers;
+  }, [tags, handleRemoveTag]);
+
+  // 为建议标签点击创建 Map
+  const suggestionClickHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    filteredSuggestions.forEach((suggestion) => {
+      handlers.set(suggestion, () => handleSuggestionClick(suggestion));
+    });
+    return handlers;
+  }, [filteredSuggestions, handleSuggestionClick]);
+
+  // 为快速添加按钮创建 Map
+  const quickAddHandlers = useMemo(() => {
+    const handlers = new Map<string, () => void>();
+    const availableSuggestions = suggestions.filter(s => !tags.includes(s)).slice(0, 5);
+    availableSuggestions.forEach((suggestion) => {
+      handlers.set(suggestion, () => handleAddTag(suggestion));
+    });
+    return handlers;
+  }, [suggestions, tags, handleAddTag]);
 
   // 预定义的标签颜色
   const colorClasses = [
@@ -108,7 +141,7 @@ export function TagManager({
           >
             {tag}
             <button
-              onClick={() => handleRemoveTag(tag)}
+              onClick={removeTagHandlers.get(tag)}
               className="ml-1 hover:text-destructive"
             >
               <X className="h-3 w-3" />
@@ -123,7 +156,7 @@ export function TagManager({
                 <Input
                   type="text"
                   value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
+                  onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
                   placeholder={placeholder}
                   className="h-7 w-40"
@@ -137,7 +170,7 @@ export function TagManager({
                   {filteredSuggestions.map(suggestion => (
                     <button
                       key={suggestion}
-                      onClick={() => handleSuggestionClick(suggestion)}
+                      onClick={suggestionClickHandlers.get(suggestion)}
                       className="flex w-full items-center rounded px-2 py-1 text-sm hover:bg-accent hover:text-accent-foreground"
                     >
                       {suggestion}
@@ -164,7 +197,7 @@ export function TagManager({
                   variant="ghost"
                   size="sm"
                   className="h-6 px-2 text-xs"
-                  onClick={() => handleAddTag(suggestion)}
+                  onClick={quickAddHandlers.get(suggestion)}
                 >
                   <Plus className="mr-1 h-3 w-3" />
                   {suggestion}
