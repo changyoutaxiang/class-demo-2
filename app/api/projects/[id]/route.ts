@@ -50,8 +50,25 @@ export async function GET(
       .single();
 
     if (error) {
+      logger.error("Error querying project:", { id, error });
+
+      // 检查是否是权限问题
+      if (error.code === 'PGRST116') {
+        return NextResponse.json(
+          { error: "项目不存在或您没有访问权限" },
+          { status: 404 }
+        );
+      }
+
       return NextResponse.json(
-        { error: getErrorMessage(error) },
+        { error: `查询项目失败: ${getErrorMessage(error)}` },
+        { status: 500 }
+      );
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { error: "项目不存在" },
         { status: 404 }
       );
     }
