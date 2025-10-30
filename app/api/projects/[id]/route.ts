@@ -11,10 +11,41 @@ export async function GET(
   try {
     const supabase = await createClient();
     const { id } = await params;
-    // 获取项目基础信息
+
+    // 获取项目完整信息（包含关联数据）
     const { data, error } = await supabase
       .from("projects")
-      .select("*")
+      .select(`
+        *,
+        project_budgets (
+          id,
+          total_budget,
+          actual_cost,
+          currency
+        ),
+        project_members (
+          user_id,
+          role,
+          users:user_id (
+            id,
+            name,
+            email,
+            avatar
+          )
+        ),
+        tasks (
+          id,
+          title,
+          status,
+          priority,
+          estimated_cost
+        ),
+        notebooks (
+          id,
+          title,
+          document_type
+        )
+      `)
       .eq("id", id)
       .single();
 
@@ -25,20 +56,32 @@ export async function GET(
       );
     }
 
-    // 获取项目预算信息
-    const { data: budgetData } = await supabase
-      .from("project_budgets")
-      .select("total_budget, actual_cost")
-      .eq("project_id", id)
-      .single();
+    // 计算预算相关数据
+    const budgetDetail = data.project_budgets?.[0];
+    const totalBudget = budgetDetail?.total_budget ?? null;
+    const actualCost = budgetDetail?.actual_cost ?? null;
 
-    // 合并预算数据到项目数据
+    // 计算任务的预估成本总和（allocated_budget）
+    const tasks = data.tasks || [];
+    const allocatedBudget = tasks.reduce((sum: number, task: { estimated_cost: number | null }) =>
+      sum + (task.estimated_cost || 0), 0
+    );
+
+    // 计算预算使用率
+    const budgetUtilization = totalBudget && totalBudget > 0
+      ? Math.round((allocatedBudget / totalBudget) * 100)
+      : 0;
+
+    // 合并预算数据到顶层（保持向后兼容，同时添加计算字段）
     const projectWithBudget = {
       ...data,
-      ...(budgetData && {
-        budget: budgetData.total_budget,
-        actual_cost: budgetData.actual_cost
-      })
+      ...(budgetDetail && {
+        budget: totalBudget,
+        actual_cost: actualCost
+      }),
+      // 添加服务端计算的预算字段
+      allocated_budget: allocatedBudget,
+      budget_utilization: budgetUtilization,
     };
 
     return NextResponse.json({ data: projectWithBudget });

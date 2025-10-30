@@ -129,6 +129,46 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   }>
 }
 
+// ✅ 项目（带嵌套关联数据）- 用于 API 响应
+// 当 API 使用 .select() 查询嵌套关系时返回此类型
+export interface ProjectWithRelations extends Omit<Project, 'tasks'> {
+  // 预算信息（嵌套查询）
+  project_budgets?: Array<{
+    id: string
+    total_budget: number | null
+    actual_cost: number | null
+    currency: string
+  }>
+  // 任务列表（嵌套查询，仅部分字段）
+  tasks?: Array<{
+    id: string
+    title: string
+    status: TaskStatus
+    priority: Priority
+    estimated_cost: number | null
+  }>
+  // 笔记本/文档（嵌套查询）
+  notebooks?: Array<{
+    id: string
+    title: string
+    document_type: 'background' | 'process' | 'decision' | 'value' | null
+  }>
+  // 项目成员（嵌套查询）
+  project_members?: Array<{
+    user_id: string
+    role: string
+    users?: {
+      id: string
+      name: string | null
+      email: string
+      avatar: string | null
+    } | null
+  }>
+  // 服务端计算的预算字段
+  allocated_budget?: number      // 已分配预算（任务预估成本总和）
+  budget_utilization?: number    // 预算使用率（%）
+}
+
 // ✅ 标签：直接使用数据库类型
 export type Tag = Tables<'tags'>
 

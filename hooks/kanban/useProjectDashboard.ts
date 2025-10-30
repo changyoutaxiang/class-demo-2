@@ -1,0 +1,217 @@
+/**
+ * 项目仪表板数据Hook
+ *
+ * 统一加载项目综合数据，包括：
+ * - 项目基础信息
+ * - OKR数据
+ * - 预算数据
+ * - 文档数据（通过notebooks）
+ * - 任务数据
+ * - 团队成员数据
+ *
+ * 数据源：/api/projects/[id] - 一次请求获取所有关联数据
+ */
+
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import type { Project, ProjectWithRelations, ProjectKeyResult, ProjectRiskEntry } from '@/types';
+
+export interface ProjectDashboardData {
+  // 项目基础信息
+  project: Project | null;
+
+  // OKR数据
+  okr: {
+    objective: string | null;
+    keyResults: ProjectKeyResult[];
+  };
+
+  // 预算数据
+  budget: {
+    total: number | null;
+    actual: number | null;
+    allocated: number;
+    utilization: number;
+  };
+
+  // 文档数据（从notebooks解析）
+  documents: Array<{
+    id: string;
+    title: string;
+    document_type: 'background' | 'process' | 'decision' | 'value';
+    url: string;
+  }>;
+
+  // 任务统计
+  taskStats: {
+    total: number;
+    completed: number;
+    inProgress: number;
+    todo: number;
+  };
+
+  // 团队成员
+  members: Array<{
+    userId: string;
+    role: string;
+    name: string;
+    avatar?: string | null;
+  }>;
+
+  // 风险列表
+  risks: ProjectRiskEntry[];
+
+  // 负责人信息
+  owner: {
+    id?: string | null;
+    name: string;
+    avatar?: string | null;
+  } | null;
+}
+
+interface UseProjectDashboardReturn {
+  data: ProjectDashboardData | null;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => Promise<void>;
+}
+
+/**
+ * 项目仪表板数据Hook
+ * @param projectId - 项目ID
+ * @returns 项目仪表板数据和控制函数
+ */
+export function useProjectDashboard(projectId: string | null): UseProjectDashboardReturn {
+  const [data, setData] = useState<ProjectDashboardData | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const fetchProjectData = useCallback(async () => {
+    if (!projectId) {
+      setData(null);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // 调用现有API获取项目完整数据
+      const response = await fetch(`/api/projects/${projectId}`);
+
+      if (!response.ok) {
+        // 处理认证失败，重定向到登录页
+        if (response.status === 401) {
+          window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+          return;
+        }
+        throw new Error(`获取项目数据失败: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      const project: ProjectWithRelations = result.data;
+
+      // 解析OKR数据
+      const okrKeyResults = Array.isArray(project.okr_key_results)
+        ? project.okr_key_results
+        : [];
+
+      // 解析预算数据（优先使用 API 计算的值，向后兼容）
+      const budgetDetail = project.project_budgets?.[0];
+      const totalBudget = budgetDetail?.total_budget ?? project.budget ?? null;
+      const actualCost = budgetDetail?.actual_cost ?? project.actual_cost ?? null;
+
+      // 使用 API 返回的计算值（服务端已计算）
+      const allocatedBudget = project.allocated_budget ?? 0;
+      const budgetUtilization = project.budget_utilization ?? 0;
+
+      // 获取任务列表（用于任务统计）
+      const tasks = project.tasks || [];
+
+      // 解析文档数据（从notebooks）
+      const notebooks = project.notebooks || [];
+      const documents = notebooks
+        .filter(nb => nb.document_type)
+        .map(nb => ({
+          id: nb.id,
+          title: nb.title,
+          document_type: nb.document_type as 'background' | 'process' | 'decision' | 'value',
+          url: `/notebooks?notebookId=${nb.id}`,
+        }));
+
+      // 计算任务统计
+      const taskStats = {
+        total: tasks.length,
+        completed: tasks.filter(t => t.status === 'done').length,
+        inProgress: tasks.filter(t => t.status === 'in_progress').length,
+        todo: tasks.filter(t => t.status === 'todo').length,
+      };
+
+      // 解析团队成员
+      const projectMembers = project.project_members || [];
+      const members = projectMembers.map(pm => ({
+        userId: pm.user_id,
+        role: pm.role,
+        name: pm.users?.name || pm.users?.email || '未知用户',
+        avatar: pm.users?.avatar,
+      }));
+
+      // 获取负责人
+      const ownerMember = projectMembers.find(pm => pm.role === 'owner');
+      const owner = ownerMember?.users ? {
+        id: ownerMember.users.id,
+        name: ownerMember.users.name || ownerMember.users.email,
+        avatar: ownerMember.users.avatar,
+      } : null;
+
+      // 解析风险数据
+      const risks = Array.isArray(project.risk_register)
+        ? project.risk_register
+        : [];
+
+      // 从 ProjectWithRelations 中提取 Project 基础字段
+      // 移除嵌套的关联数据（已经在上面提取到独立字段中）
+      const { project_budgets, project_members, notebooks: _notebooks, ...projectBase } = project;
+
+      // 组装仪表板数据
+      const dashboardData: ProjectDashboardData = {
+        project: projectBase as Project,
+        okr: {
+          objective: project.okr_objective || null,
+          keyResults: okrKeyResults,
+        },
+        budget: {
+          total: totalBudget,
+          actual: actualCost,
+          allocated: allocatedBudget,
+          utilization: budgetUtilization,
+        },
+        documents,
+        taskStats,
+        members,
+        risks,
+        owner,
+      };
+
+      setData(dashboardData);
+    } catch (err) {
+      console.error('加载项目仪表板数据失败:', err);
+      setError(err instanceof Error ? err : new Error('未知错误'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [projectId]);
+
+  // 初始加载
+  useEffect(() => {
+    fetchProjectData();
+  }, [fetchProjectData]);
+
+  return {
+    data,
+    isLoading,
+    error,
+    refetch: fetchProjectData,
+  };
+}
