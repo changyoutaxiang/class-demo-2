@@ -1,4 +1,3 @@
-import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from "next/server";
 import { getErrorMessage, isError, isProject, isStatsObject, hasProperty } from '@/lib/utils/type-guards';
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +49,7 @@ export async function GET(
       .single();
 
     if (error) {
-      logger.error("Error querying project:", { id, error });
+      console.error("Error querying project:", { id, error });
 
       // 检查是否是权限问题
       if (error.code === 'PGRST116') {
@@ -103,7 +102,7 @@ export async function GET(
 
     return NextResponse.json({ data: projectWithBudget });
   } catch (error) {
-    logger.error("Error fetching project:", error);
+    console.error("Error fetching project:", error);
     return NextResponse.json(
       { error: "获取项目详情失败" },
       { status: 500 }
@@ -206,7 +205,7 @@ export async function PUT(
     // 获取当前用户
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
-      logger.error('[Projects API] 用户未认证,跳过向量生成');
+      console.error('[Projects API] 用户未认证,跳过向量生成');
     } else {
       // 异步入队向量生成任务 (不阻塞响应)
       insertEmbeddingJob({
@@ -216,14 +215,14 @@ export async function PUT(
         priority: getPriorityByOperation('update'),
         userId: user.id,
       }).catch(err => {
-        logger.error('[Projects API] 入队失败:', err);
+        console.error('[Projects API] 入队失败:', err);
         // 不影响主业务流程,仅记录错误
       });
     }
 
     return NextResponse.json(projectWithBudget);
   } catch (error) {
-    logger.error("Error updating project:", error);
+    console.error("Error updating project:", error);
     return NextResponse.json(
       { error: "更新项目失败" },
       { status: 500 }
@@ -264,7 +263,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "项目删除成功" });
   } catch (error) {
-    logger.error("Error deleting project:", error);
+    console.error("Error deleting project:", error);
     return NextResponse.json(
       { error: "删除项目失败" },
       { status: 500 }
