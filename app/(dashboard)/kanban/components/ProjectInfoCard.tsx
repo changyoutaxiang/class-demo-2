@@ -13,12 +13,12 @@
 'use client';
 
 import { memo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar, User, Camera, Pin, Clock } from 'lucide-react';
+import { Calendar, User, Camera, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Project, Priority } from '@/types';
@@ -36,7 +36,6 @@ interface ProjectInfoCardProps {
   };
   progress: number;           // 任务完成进度 (0-100)
   timeProgress?: number;      // 时间进度 (0-100)，可选
-  keyTask?: string | null;    // 关键任务（可选）
   className?: string;
 }
 
@@ -91,7 +90,6 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   budget,
   progress,
   timeProgress = 0,
-  keyTask,
   className,
 }: ProjectInfoCardProps) {
   const priorityConfig = PRIORITY_CONFIG[project.priority as Priority] || PRIORITY_CONFIG.medium;
@@ -140,21 +138,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         className
       )}
     >
-      <CardHeader>
-        {/* 项目名称居中 + 渐变分割线（复制自 project-card-neo） */}
-        <div className="space-y-3">
-          <div className="text-center">
-            <CardTitle className="text-2xl font-bold text-white">
-              {project.name}
-            </CardTitle>
-          </div>
-
-          {/* 渐变分割线 */}
-          <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-6">
         {/* 负责人和预算同一行 */}
         <div className="flex items-center justify-between">
           {/* 左侧：负责人区域 */}
@@ -245,19 +229,6 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
             </div>
             <div className="font-medium text-slate-200">
               {formatDate(project.estimated_end_date)}
-            </div>
-          </div>
-        </div>
-
-        {/* 关键任务卡片（始终显示） */}
-        <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5 text-sm">
-          <div className="flex items-start gap-2">
-            <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-            <div className="space-y-1 flex-1">
-              <div className="font-medium text-blue-400">关键任务</div>
-              <div className="text-slate-300 leading-relaxed">
-                {keyTask || '暂无关键任务'}
-              </div>
             </div>
           </div>
         </div>

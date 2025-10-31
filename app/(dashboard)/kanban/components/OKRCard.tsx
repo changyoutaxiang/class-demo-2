@@ -9,14 +9,13 @@
 
 import { memo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertTriangle, Trophy, Circle } from 'lucide-react';
+import { Trophy, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
+import type { ProjectKeyResult } from '@/types';
 
 interface OKRCardProps {
   objective?: string | null;
   keyResults: ProjectKeyResult[];
-  risks?: ProjectRiskEntry[];   // 完整风险列表
   onToggleKeyResultAchieved?: (krId: string, isAchieved: boolean) => void; // 切换关键结果达成状态
   className?: string;
 }
@@ -27,7 +26,6 @@ interface OKRCardProps {
 export const OKRCard = memo(function OKRCard({
   objective,
   keyResults,
-  risks = [],
   onToggleKeyResultAchieved,
   className,
 }: OKRCardProps) {
@@ -36,10 +34,6 @@ export const OKRCard = memo(function OKRCard({
 
   // 判断关键结果是否有效
   const hasKeyResults = Array.isArray(keyResults) && keyResults.length > 0;
-
-  // 判断是否有风险数据
-  const hasRisks = Array.isArray(risks) && risks.length > 0;
-  const MAX_RISKS_DISPLAY = 3;
 
   // 键盘和鼠标事件处理函数（复制自 project-card-neo）
   const handleKeyResultToggle = (
@@ -151,31 +145,6 @@ export const OKRCard = memo(function OKRCard({
         {/* 无关键结果提示 */}
         {!hasKeyResults && (
           <p className="text-sm text-slate-500 pl-2">尚未设置关键结果</p>
-        )}
-
-        {/* 项目风险区域（参考 project-card-neo 的 RiskSection） */}
-        {hasRisks && (
-          <div className="space-y-2 rounded-xl bg-amber-500/5 px-4 py-3 backdrop-blur-sm mt-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
-              <AlertTriangle className="h-4 w-4" />
-              风险
-            </div>
-            <div className="space-y-2">
-              {risks.slice(0, MAX_RISKS_DISPLAY).map((risk, index) => (
-                <div key={risk.id || index} className="text-sm text-amber-100">
-                  <div className="font-medium">{risk.title}</div>
-                  {risk.description && (
-                    <div className="text-xs text-amber-200/80">{risk.description}</div>
-                  )}
-                </div>
-              ))}
-              {risks.length > MAX_RISKS_DISPLAY && (
-                <div className="text-xs text-amber-200/80">
-                  还有 {risks.length - MAX_RISKS_DISPLAY} 条风险待查看…
-                </div>
-              )}
-            </div>
-          </div>
         )}
       </CardContent>
     </Card>

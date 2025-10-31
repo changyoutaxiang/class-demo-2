@@ -11,8 +11,10 @@ import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 
 // 静态导入小型、总是可见的组件（提升初始渲染速度，减少网络请求）
+import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectInfoCard } from "./components/ProjectInfoCard";
 import { OKRCard } from "./components/OKRCard";
+import { KeyInfoCard } from "./components/KeyInfoCard";
 import { DocumentsCard } from "./components/DocumentsCard";
 import { GanttPlaceholder } from "./components/GanttPlaceholder";
 import { TeamMembersCard } from "./components/TeamMembersCard";
@@ -110,24 +112,31 @@ function KanbanDashboardWrapper() {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* 响应式网格布局：移动端单列，桌面端双列 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 左上：项目信息 */}
+      {/* 母元素：项目标题 */}
+      <ProjectHeader projectName={project.name} />
+
+      {/* 子元素：三列布局 */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 第一列：项目信息 */}
         <ProjectInfoCard
           project={project}
           owner={data.owner}
           budget={data.budget}
           progress={project.progress || 0}
           timeProgress={project.timeProgress || 0}
-          keyTask={data.keyTask}
         />
 
-        {/* 右上：OKR */}
+        {/* 第二列：OKR */}
         <OKRCard
           objective={data.okr.objective}
           keyResults={data.okr.keyResults}
-          risks={data.risks}
           onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
+        />
+
+        {/* 第三列：关键任务 + 风险 */}
+        <KeyInfoCard
+          keyTask={data.keyTask}
+          risks={data.risks}
         />
       </div>
 
