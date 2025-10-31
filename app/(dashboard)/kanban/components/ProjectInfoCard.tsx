@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar, DollarSign, User, Camera, Pin } from 'lucide-react';
+import { Calendar, User, Camera, Pin, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Project, Priority } from '@/types';
@@ -34,8 +34,9 @@ interface ProjectInfoCardProps {
     total: number | null;
     actual: number | null;
   };
-  progress: number;
-  keyTask?: string | null;  // 关键任务（可选）
+  progress: number;           // 任务完成进度 (0-100)
+  timeProgress?: number;      // 时间进度 (0-100)，可选
+  keyTask?: string | null;    // 关键任务（可选）
   className?: string;
 }
 
@@ -89,10 +90,18 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   owner,
   budget,
   progress,
+  timeProgress = 0,
   keyTask,
   className,
 }: ProjectInfoCardProps) {
   const priorityConfig = PRIORITY_CONFIG[project.priority as Priority] || PRIORITY_CONFIG.medium;
+
+  // 🎨 智能颜色选择：时钟在绿色进度条上时使用白色，在灰色背景上时使用蓝色
+  const isClockOnProgress = timeProgress <= progress;
+  const clockColor = isClockOnProgress ? 'text-white' : 'text-sky-400';
+  const clockShadow = isClockOnProgress
+    ? 'drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]'
+    : 'drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]';
 
   // 处理更换负责人头像
   const handleChangeAvatar = () => {
@@ -187,11 +196,24 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
               </Badge>
             </div>
           </div>
-          <Progress
-            value={progress}
-            className="h-2 bg-slate-800"
-            indicatorClassName="bg-emerald-500"
-          />
+          <div className="relative">
+            <Progress
+              value={progress}
+              className="h-2 bg-slate-800"
+              indicatorClassName="bg-emerald-500"
+            />
+            {/* 时钟图标：叠加在进度条上，表示时间进度 */}
+            {timeProgress > 0 && (
+              <div
+                className="absolute top-1/2 -translate-y-1/2 z-20 pointer-events-none"
+                style={{ left: `${timeProgress}%` }}
+                role="img"
+                aria-label={`时间进度：${Math.round(timeProgress)}%`}
+              >
+                <Clock className={cn('h-3.5 w-3.5 -translate-x-1/2', clockColor, clockShadow)} />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 时间信息 */}

@@ -216,13 +216,36 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');
       const riskWarning = highRisks.length > 0 ? (highRisks[0].description || null) : null;
 
+      // 计算项目进度（参考 project-card-neo 逻辑）
+      const taskProgress = taskStats.total > 0
+        ? Math.round((taskStats.completed / taskStats.total) * 100)
+        : 0;
+
+      // 计算时间进度（如果有开始和结束时间）
+      let timeProgress = 0;
+      if (project.start_date && project.estimated_end_date) {
+        const start = new Date(project.start_date).getTime();
+        const end = new Date(project.estimated_end_date).getTime();
+        const now = Date.now();
+
+        if (now >= start && now <= end) {
+          timeProgress = Math.round(((now - start) / (end - start)) * 100);
+        } else if (now > end) {
+          timeProgress = 100;
+        }
+      }
+
       // 从 ProjectWithRelations 中提取 Project 基础字段
       // 移除嵌套的关联数据（已经在上面提取到独立字段中）
       const { project_budgets, project_members, notebooks: _notebooks, ...projectBase } = project;
 
-      // 组装仪表板数据
+      // 组装仪表板数据（添加进度信息）
       const dashboardData: ProjectDashboardData = {
-        project: projectBase as Project,
+        project: {
+          ...projectBase as Project,
+          progress: taskProgress,  // 添加任务完成进度
+          timeProgress,            // 添加时间进度（可选）
+        },
         okr: {
           objective: project.okr_objective || null,
           keyResults: okrKeyResults,

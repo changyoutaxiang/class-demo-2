@@ -104,6 +104,7 @@ function KanbanDashboardWrapper() {
           owner={data.owner}
           budget={data.budget}
           progress={project.progress || 0}
+          timeProgress={(project as any).timeProgress || 0}
           keyTask={data.keyTask}
         />
 
@@ -112,6 +113,7 @@ function KanbanDashboardWrapper() {
           objective={data.okr.objective}
           keyResults={data.okr.keyResults}
           riskWarning={data.riskWarning}
+          risks={data.risks}
         />
       </div>
 
