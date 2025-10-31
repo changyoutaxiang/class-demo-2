@@ -444,7 +444,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         ...prev,
         key_task_id: newKeyTaskId,
         key_task: newKeyTaskId
-          ? kanbanData.tasks.find((t: any) => t.id === taskId)?.name || null
+          ? Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || null
           : null,
       }));
 
@@ -475,7 +475,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       // ✅ 无论成功或失败，都要释放加载状态
       setIsTogglingKeyTask(false);
     }
-  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData.tasks, reload]);
+  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload]);
 
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
