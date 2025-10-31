@@ -278,3 +278,84 @@ export async function DELETE(
     );
   }
 }
+
+/**
+ * PATCH /api/projects/[id]
+ * 更新项目信息（例如：标记关键任务）
+ */
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const supabase = await createClient();
+    const { id } = await params;
+    const body = await req.json();
+
+    // 获取当前用户
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "未授权" },
+        { status: 401 }
+      );
+    }
+
+    // 只允许更新 key_task_id 字段（可以扩展其他字段）
+    const { key_task_id } = body;
+
+    // 构建更新对象
+    const updates: any = {};
+    if (key_task_id !== undefined) {
+      updates.key_task_id = key_task_id;
+
+      // 如果设置了关键任务，同时更新 key_task 描述
+      if (key_task_id) {
+        // 获取任务详情
+        const { data: task, error: taskError } = await supabase
+          .from('tasks')
+          .select('name')
+          .eq('id', key_task_id)
+          .single();
+
+        if (!taskError && task) {
+          updates.key_task = task.name;
+        }
+      } else {
+        // 如果取消标记，清空描述
+        updates.key_task = null;
+      }
+    }
+
+    // 更新项目
+    const { data, error } = await supabase
+      .from('projects')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating project:", { id, error });
+      return NextResponse.json(
+        { error: `更新项目失败: ${getErrorMessage(error)}` },
+        { status: 500 }
+      );
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { error: "项目不存在" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ data, message: "更新成功" });
+  } catch (error) {
+    console.error("Error in PATCH /api/projects/[id]:", error);
+    return NextResponse.json(
+      { error: "更新项目失败" },
+      { status: 500 }
+    );
+  }
+}

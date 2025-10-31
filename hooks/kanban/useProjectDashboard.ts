@@ -208,11 +208,9 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         ? project.risk_register
         : [];
 
-      // 提取关键任务（从项目字段或高优先级任务）
+      // 提取关键任务（仅使用手动标记，不再自动提取）
       // @ts-expect-error - key_task 可能存在于 project 但不在类型定义中
-      const keyTask = project.key_task ||
-        tasks.find(t => t.priority === 'urgent' && t.status === 'in_progress')?.name ||
-        null;
+      const keyTask = project.key_task || null;
 
       // 提取风险提示（从最高影响程度风险）
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');

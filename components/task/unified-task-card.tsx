@@ -14,7 +14,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, GripVertical, MoreVertical } from 'lucide-react';
+import { Clock, GripVertical, MoreVertical, Pin } from 'lucide-react';
 import { TaskDetailDialog } from '@/components/task/task-detail';
 import { cn } from '@/lib/utils';
 import {
@@ -31,6 +31,7 @@ interface UnifiedTaskCardProps {
   task: TaskCardData;
   variant: 'matrix' | 'kanban';
   isDragging?: boolean;
+  isKeyTask?: boolean;          // 是否为关键任务
 
   // 交互回调
   onClick?: () => void;
@@ -39,6 +40,7 @@ interface UnifiedTaskCardProps {
   onEdit?: () => void;          // 编辑（看板模式）
   onDelete?: () => void;        // 删除（看板模式）
   onNotebook?: () => void;      // 记事本（看板模式）
+  onToggleKeyTask?: () => void; // 标记/取消关键任务（看板模式）
 }
 
 /**
@@ -101,12 +103,14 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
   task,
   variant,
   isDragging = false,
+  isKeyTask = false,
   onClick,
   onUpdate,
   onQuickComplete,
   onEdit,
   onDelete,
   onNotebook,
+  onToggleKeyTask,
 }: UnifiedTaskCardProps) {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
@@ -182,6 +186,27 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
 
             {/* 右上角菜单 */}
             <div className="flex items-center gap-1">
+              {/* 看板模式：关键任务标记按钮 */}
+              {variant === 'kanban' && onToggleKeyTask && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    'h-6 w-6 transition-all',
+                    isKeyTask
+                      ? 'text-blue-400 opacity-100'
+                      : 'text-gray-400 hover:text-blue-400 opacity-0 group-hover:opacity-100'
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleKeyTask();
+                  }}
+                  title={isKeyTask ? '取消关键任务标记' : '标记为关键任务'}
+                >
+                  <Pin className={cn('h-3.5 w-3.5', isKeyTask && 'fill-current')} />
+                </Button>
+              )}
+
               {/* 看板模式：下拉菜单 */}
               {variant === 'kanban' && (onEdit || onDelete || onNotebook) && (
                 <DropdownMenu>

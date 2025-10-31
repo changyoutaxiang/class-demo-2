@@ -415,6 +415,43 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     router.push(`/notebooks?task_id=${taskId}`);
   }, [router]);
 
+  // 处理标记/取消关键任务
+  const handleToggleKeyTask = useCallback(async (taskId: string) => {
+    if (!projectId) return;
+
+    try {
+      // 判断是标记还是取消
+      const isCurrentlyKeyTask = projectDetails?.key_task_id === taskId;
+      const newKeyTaskId = isCurrentlyKeyTask ? null : taskId;
+
+      // 调用 API 更新项目的 key_task_id
+      const response = await fetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ key_task_id: newKeyTaskId }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || '更新失败');
+      }
+
+      // 更新本地状态
+      const project = await getProject(projectId);
+      setProjectDetails(project);
+
+      // 刷新任务列表
+      await reload();
+
+      toast.success(isCurrentlyKeyTask ? '已取消关键任务标记' : '已标记为关键任务 📌');
+    } catch (error) {
+      console.error('标记关键任务失败:', error);
+      toast.error(error instanceof Error ? error.message : '操作失败，请重试');
+    }
+  }, [projectId, projectDetails, reload]);
+
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {
     setFormData({
@@ -500,12 +537,14 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
                     color={column.color}
                     icon={column.icon}
                     tasks={columnTasks}
+                    keyTaskId={projectDetails?.key_task_id}
                     getPriorityColor={getPriorityColor}
                     onEditTask={openEditDialog}
                     onDeleteTask={handleDeleteTask}
                     onTaskClick={handleTaskClick}
                     onNotebookClick={handleNotebookClick}
                     onUpdate={reload}
+                    onToggleKeyTask={handleToggleKeyTask}
                   />
                 );
               })}

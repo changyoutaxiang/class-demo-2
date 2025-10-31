@@ -21,11 +21,13 @@ import { adaptKanbanTask } from '@/lib/adapters/task-adapter';
 
 interface UnifiedKanbanCardProps {
   task: any; // 看板任务数据（宽松类型）
+  isKeyTask?: boolean; // 是否为关键任务
   onEdit?: (task: any) => void;
   onDelete?: (taskId: string) => void;
   onClick?: (taskId: string) => void;
   onNotebook?: (taskId: string) => void;
   onUpdate?: () => void;
+  onToggleKeyTask?: (taskId: string) => void; // 标记/取消关键任务
 }
 
 /**
@@ -36,11 +38,13 @@ interface UnifiedKanbanCardProps {
  */
 export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
   task,
+  isKeyTask,
   onEdit,
   onDelete,
   onClick,
   onNotebook,
   onUpdate,
+  onToggleKeyTask,
 }: UnifiedKanbanCardProps) {
   // 集成 @dnd-kit/sortable 拖拽
   const {
@@ -85,6 +89,13 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
     onNotebook?.(task.id);
   };
 
+  /**
+   * 处理标记/取消关键任务
+   */
+  const handleToggleKeyTask = () => {
+    onToggleKeyTask?.(task.id);
+  };
+
   // 适配数据格式为 TaskCardData
   const cardData = adaptKanbanTask(task);
 
@@ -99,11 +110,13 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
         task={cardData}
         variant="kanban"
         isDragging={isDragging}
+        isKeyTask={isKeyTask}
         onClick={handleClick}
         onUpdate={onUpdate}
         onEdit={handleEdit}
         onDelete={handleDelete}
         onNotebook={handleNotebook}
+        onToggleKeyTask={handleToggleKeyTask}
       />
     </div>
   );
