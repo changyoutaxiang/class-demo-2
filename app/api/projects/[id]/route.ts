@@ -24,7 +24,7 @@ export async function GET(
         ),
         tasks (
           id,
-          title,
+          name,
           status,
           priority,
           estimated_cost
