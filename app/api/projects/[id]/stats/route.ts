@@ -13,7 +13,7 @@ export async function GET(
       .from("projects")
       .select(`
         *,
-        tasks(
+        tasks!tasks_project_id_fkey(
           *,
           subtasks(*),
           time_entries(*)

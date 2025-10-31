@@ -104,7 +104,7 @@ export async function getProjects(options?: { filterByCreatedBy?: boolean }): Pr
         name,
         description
       ),
-      tasks(
+      tasks!tasks_project_id_fkey(
         id,
         name,
         status,
@@ -535,7 +535,7 @@ export async function getProject(id: string) {
         name,
         description
       ),
-      tasks(
+      tasks!tasks_project_id_fkey(
         *,
         subtasks(
           *
@@ -760,7 +760,7 @@ export async function getFeaturedProjects() {
         name,
         description
       ),
-      tasks(
+      tasks!tasks_project_id_fkey(
         id,
         name,
         status,
@@ -960,7 +960,7 @@ export async function getArchivedProjects(options?: { filterByCreatedBy?: boolea
         name,
         description
       ),
-      tasks(
+      tasks!tasks_project_id_fkey(
         id,
         name,
         status,

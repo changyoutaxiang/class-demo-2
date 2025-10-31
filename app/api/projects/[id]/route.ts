@@ -22,7 +22,7 @@ export async function GET(
           actual_cost,
           currency
         ),
-        tasks (
+        tasks!tasks_project_id_fkey (
           id,
           name,
           status,
