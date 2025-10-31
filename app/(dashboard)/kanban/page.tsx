@@ -53,6 +53,22 @@ function KanbanDashboardWrapper() {
   // 加载项目仪表板数据
   const { data, isLoading, error, refetch } = useProjectDashboard(projectId);
 
+  // 处理关键结果达成状态切换
+  const handleToggleKeyResultAchieved = async (krId: string, isAchieved: boolean) => {
+    // TODO: 实现后端 API 更新关键结果达成状态
+    // 目前先显示提示信息
+    toast.success(
+      isAchieved ? '🏆 已标记为达成！' : '已取消达成标记',
+      {
+        description: '关键结果状态持久化功能开发中',
+        duration: 2000,
+      }
+    );
+
+    // 刷新数据
+    await refetch();
+  };
+
   // 无项目时显示提示
   if (!projectId) {
     return (
@@ -114,6 +130,7 @@ function KanbanDashboardWrapper() {
           keyResults={data.okr.keyResults}
           riskWarning={data.riskWarning}
           risks={data.risks}
+          onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
         />
       </div>
 
