@@ -110,6 +110,12 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       }
 
       const result = await response.json();
+
+      // 如果响应中包含错误信息，抛出详细错误
+      if (result.error) {
+        throw new Error(result.details ? `${result.error}\n详情: ${result.details}` : result.error);
+      }
+
       const project: ProjectWithRelations = result.data;
 
       // 解析OKR数据

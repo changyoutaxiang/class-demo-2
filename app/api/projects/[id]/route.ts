@@ -103,8 +103,15 @@ export async function GET(
     return NextResponse.json({ data: projectWithBudget });
   } catch (error) {
     console.error("Error fetching project:", error);
+
+    // 返回详细错误信息用于调试（临时）
+    const errorMessage = error instanceof Error ? error.message : '未知错误';
+
     return NextResponse.json(
-      { error: "获取项目详情失败" },
+      {
+        error: `获取项目详情失败: ${errorMessage}`,
+        details: String(error)
+      },
       { status: 500 }
     );
   }
