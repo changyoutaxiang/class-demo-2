@@ -55,7 +55,7 @@ export const OKRCard = memo(function OKRCard({
   if (!hasObjective && !hasKeyResults) {
     return (
       <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
-        <CardContent className="pt-6">
+        <CardContent className="p-6">
           <p className="text-sm text-slate-400">暂无目标和关键结果，请在项目编辑页面设置</p>
         </CardContent>
       </Card>
@@ -65,7 +65,7 @@ export const OKRCard = memo(function OKRCard({
 
   return (
     <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 p-6">
         {/* 目标区域 */}
         <div className="space-y-2">
           <div className="text-sm font-medium text-red-300">目标 (Objective)</div>

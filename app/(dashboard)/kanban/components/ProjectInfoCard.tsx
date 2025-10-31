@@ -138,7 +138,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         className
       )}
     >
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 p-6">
         {/* 负责人和预算同一行 */}
         <div className="flex items-center justify-between">
           {/* 左侧：负责人区域 */}
