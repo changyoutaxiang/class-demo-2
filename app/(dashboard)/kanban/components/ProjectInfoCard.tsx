@@ -141,7 +141,17 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       )}
     >
       <CardHeader>
-        <CardTitle className="text-2xl font-bold text-white">{project.name}</CardTitle>
+        {/* 项目名称居中 + 渐变分割线（复制自 project-card-neo） */}
+        <div className="space-y-3">
+          <div className="text-center">
+            <CardTitle className="text-2xl font-bold text-white">
+              {project.name}
+            </CardTitle>
+          </div>
+
+          {/* 渐变分割线 */}
+          <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
