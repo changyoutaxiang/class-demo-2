@@ -55,18 +55,35 @@ function KanbanDashboardWrapper() {
 
   // 处理关键结果达成状态切换
   const handleToggleKeyResultAchieved = async (krId: string, isAchieved: boolean) => {
-    // TODO: 实现后端 API 更新关键结果达成状态
-    // 目前先显示提示信息
-    toast.success(
-      isAchieved ? '🏆 已标记为达成！' : '已取消达成标记',
-      {
-        description: '关键结果状态持久化功能开发中',
-        duration: 2000,
-      }
-    );
+    if (!projectId) return;
 
-    // 刷新数据
-    await refetch();
+    try {
+      // 调用后端 API 更新关键结果达成状态
+      const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAchieved }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || '更新失败');
+      }
+
+      // 成功：刷新数据并显示成功提示
+      await refetch();
+      toast.success(
+        isAchieved ? '🏆 已标记为达成！' : '已取消达成标记',
+        { duration: 2000 }
+      );
+    } catch (error) {
+      // 失败：显示错误提示
+      console.error('更新关键结果失败:', error);
+      toast.error('更新失败', {
+        description: error instanceof Error ? error.message : '请稍后重试',
+        duration: 3000,
+      });
+    }
   };
 
   // 无项目时显示提示
