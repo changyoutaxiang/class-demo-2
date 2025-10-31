@@ -169,9 +169,9 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       // 解析团队成员（含任务列表）
       const projectMembers = project.project_members || [];
       const members = projectMembers.map(pm => {
-        // 筛选该成员负责的任务（使用 owner 字段）
+        // 筛选该成员负责的任务（使用 assigned_to 字段）
         const memberTasks = tasks
-          .filter(task => task.owner === pm.user_id)
+          .filter(task => task.assigned_to === pm.user_id)
           .map(task => ({
             id: task.id,
             name: task.name,

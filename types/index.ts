@@ -153,7 +153,7 @@ export interface ProjectWithRelations extends Omit<Project, 'tasks'> {
     status: TaskStatus
     priority: Priority
     estimated_cost: number | null
-    owner: string | null      // 任务负责人（user_id）
+    assigned_to: string | null  // 任务负责人（UUID，指向 users 表）
   }>
   // 笔记本/文档（嵌套查询）
   notebooks?: Array<{

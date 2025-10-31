@@ -28,7 +28,7 @@ export async function GET(
           status,
           priority,
           estimated_cost,
-          owner
+          assigned_to
         )
       `)
       .eq("id", id)
