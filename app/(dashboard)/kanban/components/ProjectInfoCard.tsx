@@ -18,10 +18,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar, User, Camera, Clock } from 'lucide-react';
+import { User, Camera, Clock, Pin, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import type { Project, Priority } from '@/types';
+import type { Project, Priority, ProjectRiskEntry } from '@/types';
 
 interface ProjectInfoCardProps {
   project: Project;
@@ -36,6 +36,8 @@ interface ProjectInfoCardProps {
   };
   progress: number;           // 任务完成进度 (0-100)
   timeProgress?: number;      // 时间进度 (0-100)，可选
+  keyTask?: string | null;    // 关键任务
+  risks?: ProjectRiskEntry[]; // 风险列表
   className?: string;
 }
 
@@ -59,16 +61,6 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> = 
   },
 };
 
-// 格式化日期
-const formatDate = (date?: string | null) => {
-  if (!date) return '未设置';
-  try {
-    return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' }).format(new Date(date));
-  } catch {
-    return date.slice(0, 10);
-  }
-};
-
 // 格式化预算
 const formatBudget = (value: number | null) => {
   if (value === null || value === undefined) return '—';
@@ -90,6 +82,8 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   budget,
   progress,
   timeProgress = 0,
+  keyTask,
+  risks = [],
   className,
 }: ProjectInfoCardProps) {
   const priorityConfig = PRIORITY_CONFIG[project.priority as Priority] || PRIORITY_CONFIG.medium;
@@ -100,6 +94,16 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   const clockShadow = isClockOnProgress
     ? 'drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]'
     : 'drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]';
+
+  // 获取最高优先级的风险（按 impact: critical > high > medium > low 排序）
+  const topRisk = risks.length > 0
+    ? risks.sort((a, b) => {
+        const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
+        const aScore = severityOrder[a.impact || 'low'] || 0;
+        const bScore = severityOrder[b.impact || 'low'] || 0;
+        return bScore - aScore;
+      })[0]
+    : null;
 
   // 处理更换负责人头像
   const handleChangeAvatar = () => {
@@ -210,25 +214,39 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           </div>
         </div>
 
-        {/* 时间信息 */}
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1 text-slate-400">
-              <Calendar className="h-3 w-3" />
-              <span>开始时间</span>
-            </div>
-            <div className="font-medium text-slate-200">
-              {formatDate(project.start_date)}
+        {/* 关键任务区域 */}
+        <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
+          <div className="flex items-start gap-2">
+            <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
+            <div className="space-y-1 flex-1">
+              <div className="font-medium text-blue-400 text-sm">关键任务</div>
+              <div className="text-slate-300 text-sm leading-relaxed">
+                {keyTask || '暂无关键任务'}
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center gap-1 text-slate-400">
-              <Calendar className="h-3 w-3" />
-              <span>截止时间</span>
-            </div>
-            <div className="font-medium text-slate-200">
-              {formatDate(project.estimated_end_date)}
+        {/* 项目风险区域 */}
+        <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-400 mt-0.5 flex-shrink-0" />
+            <div className="space-y-1 flex-1">
+              <div className="font-medium text-amber-400 text-sm">项目风险</div>
+              {topRisk ? (
+                <div className="space-y-1">
+                  <div className="text-amber-100 text-sm font-medium">
+                    {topRisk.title}
+                  </div>
+                  {topRisk.description && (
+                    <div className="text-amber-200/80 text-xs leading-relaxed">
+                      {topRisk.description}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-slate-400 text-sm">暂无风险</div>
+              )}
             </div>
           </div>
         </div>

@@ -124,6 +124,8 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
           progress={project.progress || 0}
           timeProgress={project.timeProgress || 0}
+          keyTask={data.keyTask}
+          risks={data.risks}
         />
 
         {/* 第二列：OKR */}
@@ -133,11 +135,8 @@ function KanbanDashboardWrapper() {
           onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
         />
 
-        {/* 第三列：关键任务 + 风险 */}
-        <KeyInfoCard
-          keyTask={data.keyTask}
-          risks={data.risks}
-        />
+        {/* 第三列：文档区 */}
+        <KeyInfoCard />
       </div>
 
       {/* 中：任务看板（占满全宽） */}

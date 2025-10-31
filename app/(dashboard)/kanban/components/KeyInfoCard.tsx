@@ -1,47 +1,60 @@
 /**
- * 关键信息卡片组件
+ * 文档区卡片组件
  *
- * 显示项目最关键的1个任务和1个最高优先级风险
+ * 显示四个文档类型的快捷入口
  * 位于看板页面右上角的第三列
+ * 复用 DocumentsCard 的便签纸风格
  */
 
 'use client';
 
 import { memo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Pin, AlertTriangle } from 'lucide-react';
+import { FileText, TrendingUp, Target, Gem } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ProjectRiskEntry } from '@/types';
 
 interface KeyInfoCardProps {
-  keyTask?: string | null;        // 关键任务
-  risks?: ProjectRiskEntry[];     // 风险列表（只显示最高优先级的1个）
   className?: string;
 }
 
+// 便签纸样式常量（统一管理，避免重复）
+const STICKY_NOTE_STYLES = {
+  // 便签纸样式：淡黄色
+  base: 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200/40 border-dashed',
+  // 文字颜色（深色主题下使用）
+  textColor: 'text-slate-700',
+} as const;
+
+// 四个固定坑位配置 - 便签纸风格
+const DOCUMENT_SLOTS = [
+  {
+    id: 'background' as const,
+    label: '背景',
+    icon: FileText,
+  },
+  {
+    id: 'process' as const,
+    label: '进程',
+    icon: TrendingUp,
+  },
+  {
+    id: 'decision' as const,
+    label: '决策',
+    icon: Target,
+  },
+  {
+    id: 'value' as const,
+    label: '价值',
+    icon: Gem,
+  },
+] as const;
+
 /**
- * 关键信息卡片
- *
- * 特点：
- * - 上半部分：1个关键任务
- * - 下半部分：1个最高优先级风险
- * - 简洁明了，突出最关键信息
+ * 文档区卡片
  */
 export const KeyInfoCard = memo(function KeyInfoCard({
-  keyTask,
-  risks = [],
   className,
 }: KeyInfoCardProps) {
-  // 获取最高优先级的风险（按 impact: critical > high > medium > low 排序）
-  const topRisk = risks.length > 0
-    ? risks.sort((a, b) => {
-        const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
-        const aScore = severityOrder[a.impact || 'low'] || 0;
-        const bScore = severityOrder[b.impact || 'low'] || 0;
-        return bScore - aScore;
-      })[0]
-    : null;
-
   return (
     <Card
       className={cn(
@@ -49,42 +62,29 @@ export const KeyInfoCard = memo(function KeyInfoCard({
         className
       )}
     >
-      <CardContent className="space-y-4 p-6">
-        {/* 关键任务区域 */}
-        <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
-          <div className="flex items-start gap-2">
-            <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-            <div className="space-y-1 flex-1">
-              <div className="font-medium text-blue-400 text-sm">关键任务</div>
-              <div className="text-slate-300 text-sm leading-relaxed">
-                {keyTask || '暂无关键任务'}
-              </div>
-            </div>
-          </div>
-        </div>
+      <CardContent className="p-6">
+        <div className="grid grid-cols-2 gap-3">
+          {DOCUMENT_SLOTS.map((slot) => {
+            const Icon = slot.icon;
 
-        {/* 项目风险区域 */}
-        <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400 mt-0.5 flex-shrink-0" />
-            <div className="space-y-1 flex-1">
-              <div className="font-medium text-amber-400 text-sm">项目风险</div>
-              {topRisk ? (
-                <div className="space-y-1">
-                  <div className="text-amber-100 text-sm font-medium">
-                    {topRisk.title}
-                  </div>
-                  {topRisk.description && (
-                    <div className="text-amber-200/80 text-xs leading-relaxed">
-                      {topRisk.description}
-                    </div>
-                  )}
+            return (
+              <div
+                key={slot.id}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-2 rounded-md border-2 px-3 py-4 text-xs transition-all duration-200',
+                  STICKY_NOTE_STYLES.base
+                )}
+              >
+                {/* 便签纸图标 */}
+                <Icon className="h-6 w-6 text-slate-400" />
+
+                {/* 便签纸标签 */}
+                <div className="font-semibold text-sm text-slate-500">
+                  {slot.label}
                 </div>
-              ) : (
-                <div className="text-slate-400 text-sm">暂无风险</div>
-              )}
-            </div>
-          </div>
+              </div>
+            );
+          })}
         </div>
       </CardContent>
     </Card>
