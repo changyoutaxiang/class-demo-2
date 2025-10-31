@@ -148,10 +148,12 @@ export interface ProjectWithRelations extends Omit<Project, 'tasks'> {
   // 任务列表（嵌套查询，仅部分字段）
   tasks?: Array<{
     id: string
-    title: string
+    name: string              // 任务名称（数据库字段名）
+    title?: string            // 兼容旧代码（已废弃）
     status: TaskStatus
     priority: Priority
     estimated_cost: number | null
+    owner: string | null      // 任务负责人（user_id）
   }>
   // 笔记本/文档（嵌套查询）
   notebooks?: Array<{
