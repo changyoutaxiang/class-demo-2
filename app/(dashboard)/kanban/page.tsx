@@ -3,10 +3,10 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { toast } from "sonner";
 import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useProjectDashboard } from "@/hooks/kanban/useProjectDashboard";
+import { useToggleKeyResult } from "@/hooks/kanban/useToggleKeyResult";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 
@@ -51,39 +51,20 @@ function KanbanDashboardWrapper() {
   const projectId = searchParams.get('projectId');
 
   // 加载项目仪表板数据
-  const { data, isLoading, error, refetch } = useProjectDashboard(projectId);
+  const { data, isLoading, error } = useProjectDashboard(projectId);
+
+  // 使用 mutation hook 处理 OKR 切换（带乐观更新）
+  const toggleKeyResultMutation = useToggleKeyResult();
 
   // 处理关键结果达成状态切换
-  const handleToggleKeyResultAchieved = async (krId: string, isAchieved: boolean) => {
+  const handleToggleKeyResultAchieved = (krId: string, isAchieved: boolean) => {
     if (!projectId) return;
 
-    try {
-      // 调用后端 API 更新关键结果达成状态
-      const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isAchieved }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '更新失败');
-      }
-
-      // 成功：刷新数据并显示成功提示
-      await refetch();
-      toast.success(
-        isAchieved ? '🏆 已标记为达成！' : '已取消达成标记',
-        { duration: 2000 }
-      );
-    } catch (error) {
-      // 失败：显示错误提示
-      console.error('更新关键结果失败:', error);
-      toast.error('更新失败', {
-        description: error instanceof Error ? error.message : '请稍后重试',
-        duration: 3000,
-      });
-    }
+    toggleKeyResultMutation.mutate({
+      projectId,
+      krId,
+      isAchieved,
+    });
   };
 
   // 无项目时显示提示
