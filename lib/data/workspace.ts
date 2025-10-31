@@ -437,7 +437,7 @@ export async function getWeekTasksForMatrix(
         manual_urgency,
         assigned_to,
         assignee:users!assigned_to(id, name, email, avatar),
-        project:projects!inner(
+        project:projects!tasks_project_id_fkey!inner(
           id,
           name,
           project_group:project_groups(
