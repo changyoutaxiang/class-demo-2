@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar, DollarSign, User, Camera } from 'lucide-react';
+import { Calendar, DollarSign, User, Camera, Pin } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Project, Priority } from '@/types';
@@ -35,6 +35,7 @@ interface ProjectInfoCardProps {
     actual: number | null;
   };
   progress: number;
+  keyTask?: string | null;  // 关键任务（可选）
   className?: string;
 }
 
@@ -88,6 +89,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   owner,
   budget,
   progress,
+  keyTask,
   className,
 }: ProjectInfoCardProps) {
   const priorityConfig = PRIORITY_CONFIG[project.priority as Priority] || PRIORITY_CONFIG.medium;
@@ -220,10 +222,16 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           </div>
         </div>
 
-        {/* 项目描述（如果有） */}
-        {project.description && (
-          <div className="rounded-lg bg-primary/10 border border-primary/20 px-3 py-2 text-sm text-slate-300">
-            {project.description}
+        {/* 关键任务卡片（如果有） */}
+        {keyTask && (
+          <div className="rounded-lg bg-primary/10 border border-primary/20 px-3 py-2.5 text-sm">
+            <div className="flex items-start gap-2">
+              <Pin className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+              <div className="space-y-1 flex-1">
+                <div className="font-medium text-primary">关键任务</div>
+                <div className="text-slate-300 leading-relaxed">{keyTask}</div>
+              </div>
+            </div>
           </div>
         )}
       </CardContent>

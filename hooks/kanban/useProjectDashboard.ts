@@ -75,6 +75,12 @@ export interface ProjectDashboardData {
     name: string;
     avatar?: string | null;
   } | null;
+
+  // 关键任务（可选）
+  keyTask: string | null;
+
+  // 风险提示（可选）
+  riskWarning: string | null;
 }
 
 interface UseProjectDashboardReturn {
@@ -202,6 +208,16 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         ? project.risk_register
         : [];
 
+      // 提取关键任务（从项目字段或高优先级任务）
+      // @ts-expect-error - key_task 可能存在于 project 但不在类型定义中
+      const keyTask = project.key_task ||
+        tasks.find(t => t.priority === 'urgent' && t.status === 'in_progress')?.name ||
+        null;
+
+      // 提取风险提示（从最高优先级风险）
+      const highRisks = risks.filter(r => r.severity === 'high' || r.severity === 'critical');
+      const riskWarning = highRisks.length > 0 ? highRisks[0].description : null;
+
       // 从 ProjectWithRelations 中提取 Project 基础字段
       // 移除嵌套的关联数据（已经在上面提取到独立字段中）
       const { project_budgets, project_members, notebooks: _notebooks, ...projectBase } = project;
@@ -224,6 +240,8 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         members,
         risks,
         owner,
+        keyTask,
+        riskWarning,
       };
 
       setData(dashboardData);

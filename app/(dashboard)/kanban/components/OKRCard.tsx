@@ -9,13 +9,14 @@
 
 import { memo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Target, Trophy, Circle } from 'lucide-react';
+import { Target, Trophy, Circle, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ProjectKeyResult } from '@/types';
 
 interface OKRCardProps {
   objective?: string | null;
   keyResults: ProjectKeyResult[];
+  riskWarning?: string | null;  // 风险提示（可选）
   onToggleAchieved?: (krId: string, isAchieved: boolean) => void;
   className?: string;
 }
@@ -26,6 +27,7 @@ interface OKRCardProps {
 export const OKRCard = memo(function OKRCard({
   objective,
   keyResults,
+  riskWarning,
   onToggleAchieved,
   className,
 }: OKRCardProps) {
@@ -163,6 +165,16 @@ export const OKRCard = memo(function OKRCard({
         {/* 无关键结果提示 */}
         {!hasKeyResults && (
           <p className="text-sm text-slate-500 pl-2">尚未设置关键结果</p>
+        )}
+
+        {/* 风险提示警告框 */}
+        {riskWarning && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 px-3 py-2.5 text-sm mt-4">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="text-destructive leading-relaxed">{riskWarning}</div>
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>

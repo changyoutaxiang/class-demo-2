@@ -131,12 +131,14 @@ function KanbanDashboardWrapper() {
           owner={data.owner}
           budget={data.budget}
           progress={project.progress || 0}
+          keyTask={data.keyTask}
         />
 
         {/* 右上：OKR */}
         <OKRCard
           objective={data.okr.objective}
           keyResults={data.okr.keyResults}
+          riskWarning={data.riskWarning}
           onToggleAchieved={handleToggleAchieved}
         />
       </div>
