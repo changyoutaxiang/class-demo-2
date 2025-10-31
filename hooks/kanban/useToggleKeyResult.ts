@@ -18,6 +18,10 @@ interface ToggleKeyResultResponse {
   };
 }
 
+interface MutationContext {
+  previousData?: ProjectDashboardData;
+}
+
 /**
  * 切换关键结果达成状态的 mutation hook
  * 实现乐观更新以提升用户体验
@@ -25,7 +29,12 @@ interface ToggleKeyResultResponse {
 export function useToggleKeyResult() {
   const queryClient = useQueryClient();
 
-  return useMutation<ToggleKeyResultResponse, Error, ToggleKeyResultParams>({
+  return useMutation<
+    ToggleKeyResultResponse,
+    Error,
+    ToggleKeyResultParams,
+    MutationContext
+  >({
     mutationFn: async ({ projectId, krId, isAchieved }) => {
       const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
         method: 'PATCH',
