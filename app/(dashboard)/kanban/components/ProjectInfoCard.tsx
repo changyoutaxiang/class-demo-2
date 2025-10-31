@@ -136,8 +136,9 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {/* 负责人区域 */}
+        {/* 负责人和预算同一行 */}
         <div className="flex items-center justify-between">
+          {/* 左侧：负责人区域 */}
           <div className="flex items-center gap-2">
             {owner ? (
               <>
@@ -167,30 +168,24 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
             )}
           </div>
 
-          {/* 优先级徽章 */}
-          <Badge variant="outline" className={cn('border', priorityConfig.className)}>
-            {priorityConfig.label}
-          </Badge>
+          {/* 右侧：预算信息 */}
+          {budget.total !== null && budget.total > 0 && (
+            <div className="text-sm font-medium text-slate-100">
+              {formatBudget(budget.total)}
+            </div>
+          )}
         </div>
 
-        {/* 预算信息 */}
-        {budget.total !== null && budget.total > 0 && (
-          <div className="flex items-center justify-between rounded-lg bg-slate-900/40 px-3 py-2 text-sm">
-            <span className="flex items-center gap-2 text-slate-300">
-              <DollarSign className="h-4 w-4" />
-              预算
-            </span>
-            <span className="font-medium text-slate-100">
-              {formatBudget(budget.actual)} / {formatBudget(budget.total)}
-            </span>
-          </div>
-        )}
-
-        {/* 进度条 */}
+        {/* 进度条和优先级 */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span>项目进度</span>
-            <span className="font-medium">{Math.round(progress)}%</span>
+            <div className="flex items-center gap-2">
+              <span className="font-medium">{Math.round(progress)}%</span>
+              <Badge variant="outline" className={cn('border', priorityConfig.className)}>
+                {priorityConfig.label}
+              </Badge>
+            </div>
           </div>
           <Progress
             value={progress}
@@ -224,11 +219,11 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
 
         {/* 关键任务卡片（如果有） */}
         {keyTask && (
-          <div className="rounded-lg bg-primary/10 border border-primary/20 px-3 py-2.5 text-sm">
+          <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5 text-sm">
             <div className="flex items-start gap-2">
-              <Pin className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+              <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
               <div className="space-y-1 flex-1">
-                <div className="font-medium text-primary">关键任务</div>
+                <div className="font-medium text-blue-400">关键任务</div>
                 <div className="text-slate-300 leading-relaxed">{keyTask}</div>
               </div>
             </div>

@@ -53,33 +53,6 @@ function KanbanDashboardWrapper() {
   // 加载项目仪表板数据
   const { data, isLoading, error, refetch } = useProjectDashboard(projectId);
 
-  // 处理 OKR 关键结果达成状态切换
-  const handleToggleAchieved = async (krId: string, isAchieved: boolean) => {
-    if (!projectId) return;
-
-    try {
-      const response = await fetch(`/api/projects/${projectId}/key-results/${krId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ isAchieved }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '更新失败');
-      }
-
-      // 成功后重新加载数据
-      await refetch();
-      toast.success(isAchieved ? '关键结果已标记为达成 🎉' : '关键结果状态已更新');
-    } catch (error) {
-      console.error('更新关键结果失败:', error);
-      toast.error(error instanceof Error ? error.message : '更新失败，请重试');
-    }
-  };
-
   // 无项目时显示提示
   if (!projectId) {
     return (
@@ -139,7 +112,6 @@ function KanbanDashboardWrapper() {
           objective={data.okr.objective}
           keyResults={data.okr.keyResults}
           riskWarning={data.riskWarning}
-          onToggleAchieved={handleToggleAchieved}
         />
       </div>
 

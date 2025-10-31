@@ -9,7 +9,7 @@
 
 import { memo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Target, Trophy, Circle, AlertTriangle } from 'lucide-react';
+import { Target, TrendingUp, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ProjectKeyResult } from '@/types';
 
@@ -17,7 +17,6 @@ interface OKRCardProps {
   objective?: string | null;
   keyResults: ProjectKeyResult[];
   riskWarning?: string | null;  // 风险提示（可选）
-  onToggleAchieved?: (krId: string, isAchieved: boolean) => void;
   className?: string;
 }
 
@@ -28,7 +27,6 @@ export const OKRCard = memo(function OKRCard({
   objective,
   keyResults,
   riskWarning,
-  onToggleAchieved,
   className,
 }: OKRCardProps) {
   // 判断目标是否有效
@@ -54,21 +52,6 @@ export const OKRCard = memo(function OKRCard({
     );
   }
 
-  // 键盘和鼠标事件处理函数
-  const handleKeyResultToggle = (
-    e: React.MouseEvent | React.KeyboardEvent,
-    krId: string,
-    currentAchieved: boolean
-  ) => {
-    if (!onToggleAchieved) return;
-
-    // 如果是键盘事件，只响应 Enter 和 Space
-    if ('key' in e && !['Enter', ' '].includes(e.key)) return;
-
-    e.stopPropagation();
-    e.preventDefault(); // 防止 Space 触发页面滚动
-    onToggleAchieved(krId, !currentAchieved);
-  };
 
   return (
     <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
@@ -92,69 +75,32 @@ export const OKRCard = memo(function OKRCard({
         {hasKeyResults && (
           <div className="space-y-2">
             <div className="text-sm font-medium text-red-300">关键结果 (Key Results)</div>
-            <div className="space-y-1.5 pl-2">
+            <div className="space-y-2 pl-2">
               {keyResults.slice(0, 3).map((kr, index) => {
-                const isAchieved = kr.isAchieved || false;
                 const krId = kr.id || `kr-${index}`;
-                const hasValidId = Boolean(kr.id);
 
                 return (
                   <div
                     key={krId}
-                    role={onToggleAchieved && hasValidId ? 'button' : undefined}
-                    tabIndex={onToggleAchieved && hasValidId ? 0 : undefined}
-                    aria-label={
-                      onToggleAchieved && hasValidId
-                        ? `${kr.title}，${isAchieved ? '已达成' : '未达成'}，点击切换状态`
-                        : undefined
-                    }
-                    aria-pressed={onToggleAchieved && hasValidId ? isAchieved : undefined}
-                    className={cn(
-                      'group flex items-center gap-2 text-sm rounded-lg px-2 py-1.5 -mx-2 transition-all duration-300',
-                      isAchieved
-                        ? 'bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 shadow-[0_0_15px_rgba(251,191,36,0.3)]'
-                        : 'hover:bg-white/5',
-                      onToggleAchieved &&
-                        hasValidId &&
-                        'cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:ring-offset-2 focus:ring-offset-slate-900'
-                    )}
-                    onClick={(e) => {
-                      if (hasValidId) {
-                        handleKeyResultToggle(e, kr.id!, isAchieved);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (hasValidId) {
-                        handleKeyResultToggle(e, kr.id!, isAchieved);
-                      }
-                    }}
+                    className="flex items-center gap-3 text-sm rounded-lg px-3 py-2.5 bg-secondary/50"
                   >
-                    {/* 复选框图标 */}
-                    {isAchieved ? (
-                      <Trophy className="h-4 w-4 flex-shrink-0 text-amber-400 animate-pulse" />
-                    ) : (
-                      <Circle className="h-4 w-4 flex-shrink-0 text-slate-500 group-hover:text-slate-400 transition-colors" />
-                    )}
+                    {/* 编号圆形徽章 */}
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
+                      <span className="text-xs font-semibold text-blue-400">{index + 1}</span>
+                    </div>
 
                     {/* 关键结果文字 */}
-                    <span
-                      className={cn(
-                        'leading-relaxed transition-colors',
-                        isAchieved ? 'text-amber-200 font-medium' : 'text-slate-300'
-                      )}
-                    >
+                    <span className="flex-1 leading-relaxed text-slate-300">
                       {kr.title}
                       {kr.metric && kr.target !== undefined && (
-                        <span
-                          className={cn(
-                            'ml-2 text-xs',
-                            isAchieved ? 'text-amber-300/80' : 'text-slate-400'
-                          )}
-                        >
+                        <span className="ml-2 text-xs text-slate-400">
                           {kr.current ?? 0}/{kr.target} {kr.unit || ''}
                         </span>
                       )}
                     </span>
+
+                    {/* TrendingUp 图标 */}
+                    <TrendingUp className="flex-shrink-0 h-4 w-4 text-emerald-400" />
                   </div>
                 );
               })}
