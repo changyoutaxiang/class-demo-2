@@ -16,8 +16,7 @@ import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
 interface OKRCardProps {
   objective?: string | null;
   keyResults: ProjectKeyResult[];
-  riskWarning?: string | null;  // 风险提示（可选，向后兼容）
-  risks?: ProjectRiskEntry[];   // 完整风险列表（新增）
+  risks?: ProjectRiskEntry[];   // 完整风险列表
   onToggleKeyResultAchieved?: (krId: string, isAchieved: boolean) => void; // 切换关键结果达成状态
   className?: string;
 }
@@ -28,7 +27,6 @@ interface OKRCardProps {
 export const OKRCard = memo(function OKRCard({
   objective,
   keyResults,
-  riskWarning,
   risks = [],
   onToggleKeyResultAchieved,
   className,
@@ -124,13 +122,13 @@ export const OKRCard = memo(function OKRCard({
                       onToggleKeyResultAchieved && hasValidId && "cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:ring-offset-2 focus:ring-offset-slate-900"
                     )}
                     onClick={(e) => {
-                      if (hasValidId) {
-                        handleKeyResultToggle(e, kr.id!, isAchieved);
+                      if (kr.id) {
+                        handleKeyResultToggle(e, kr.id, isAchieved);
                       }
                     }}
                     onKeyDown={(e) => {
-                      if (hasValidId) {
-                        handleKeyResultToggle(e, kr.id!, isAchieved);
+                      if (kr.id) {
+                        handleKeyResultToggle(e, kr.id, isAchieved);
                       }
                     }}
                   >

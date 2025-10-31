@@ -115,7 +115,8 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
   task_count?: number
   active_task_count?: number
   completed_tasks?: number
-  progress?: number
+  progress?: number              // 任务完成进度 (0-100)
+  timeProgress?: number          // 时间进度 (0-100)，基于开始/结束时间计算
   // 项目组名称（从 project_groups 表关联，用于工作台页面显示）
   group_name?: string | null
   // 任务关联（可选，用于级联查询）
