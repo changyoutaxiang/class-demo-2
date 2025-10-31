@@ -51,12 +51,19 @@ export interface ProjectDashboardData {
     todo: number;
   };
 
-  // 团队成员
+  // 团队成员（含任务列表）
   members: Array<{
     userId: string;
     role: string;
     name: string;
     avatar?: string | null;
+    taskCount: number;
+    tasks: Array<{
+      id: string;
+      name: string;
+      status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';
+      priority: 'urgent' | 'high' | 'medium' | 'low';
+    }>;
   }>;
 
   // 风险列表
@@ -64,7 +71,7 @@ export interface ProjectDashboardData {
 
   // 负责人信息
   owner: {
-    id?: string | null;
+    id: string;        // 用户 ID（来自 auth.users，用于权限检查和数据更新）
     name: string;
     avatar?: string | null;
   } | null;
@@ -159,14 +166,28 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         todo: tasks.filter(t => t.status === 'todo').length,
       };
 
-      // 解析团队成员
+      // 解析团队成员（含任务列表）
       const projectMembers = project.project_members || [];
-      const members = projectMembers.map(pm => ({
-        userId: pm.user_id,
-        role: pm.role,
-        name: pm.users?.name || pm.users?.email || '未知用户',
-        avatar: pm.users?.avatar,
-      }));
+      const members = projectMembers.map(pm => {
+        // 筛选该成员负责的任务（使用 owner 字段）
+        const memberTasks = tasks
+          .filter(task => task.owner === pm.user_id)
+          .map(task => ({
+            id: task.id,
+            name: task.name,
+            status: task.status,  // 移除强制类型转换，保留原始状态
+            priority: (task.priority || 'medium') as 'urgent' | 'high' | 'medium' | 'low',
+          }));
+
+        return {
+          userId: pm.user_id,
+          role: pm.role,
+          name: pm.users?.name || pm.users?.email || '未知用户',
+          avatar: pm.users?.avatar,
+          taskCount: memberTasks.length,
+          tasks: memberTasks,
+        };
+      });
 
       // 获取负责人
       const ownerMember = projectMembers.find(pm => pm.role === 'owner');

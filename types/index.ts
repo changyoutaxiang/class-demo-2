@@ -23,6 +23,17 @@ export type ProjectPriority = Priority
 // 依赖类型
 export type DependencyType = 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish'
 
+// 文档类型（与数据库 notebooks.document_type 枚举对应）
+export type DocumentType = 'background' | 'process' | 'decision' | 'value'
+
+// 项目文档项（用于项目仪表板文档区域显示）
+export interface DocumentItem {
+  id: string
+  title: string
+  document_type: DocumentType
+  url: string
+}
+
 // ============================================
 // 数据库类型重导出（统一使用 Supabase 生成的类型）
 // ============================================
@@ -121,12 +132,7 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
     avatar?: string | null
   } | null
   // 项目文档（用于卡片文档区域显示）
-  project_documents?: Array<{
-    id: string
-    title: string
-    document_type: 'background' | 'process' | 'decision' | 'value'
-    url: string
-  }>
+  project_documents?: DocumentItem[]
 }
 
 // ✅ 项目（带嵌套关联数据）- 用于 API 响应
@@ -151,7 +157,7 @@ export interface ProjectWithRelations extends Omit<Project, 'tasks'> {
   notebooks?: Array<{
     id: string
     title: string
-    document_type: 'background' | 'process' | 'decision' | 'value' | null
+    document_type: DocumentType | null
   }>
   // 项目成员（嵌套查询）
   project_members?: Array<{

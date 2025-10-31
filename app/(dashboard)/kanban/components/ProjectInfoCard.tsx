@@ -15,15 +15,18 @@
 import { memo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Calendar, DollarSign, User } from 'lucide-react';
+import { Calendar, DollarSign, User, Camera } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Project, Priority } from '@/types';
 
 interface ProjectInfoCardProps {
   project: Project;
   owner: {
+    id: string;        // 用户 ID（来自 auth.users，用于权限检查和数据更新）
     name: string;
     avatar?: string | null;
   } | null;
@@ -89,6 +92,36 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
 }: ProjectInfoCardProps) {
   const priorityConfig = PRIORITY_CONFIG[project.priority as Priority] || PRIORITY_CONFIG.medium;
 
+  // 处理更换负责人头像
+  const handleChangeAvatar = () => {
+    // 边界检查：确保有负责人
+    if (!owner) {
+      toast.warning('请先分配项目负责人');
+      return;
+    }
+
+    // TODO: 未来实现完整的头像更换功能
+    // 1. 添加权限检查（只有项目管理员或负责人本人可以更换）
+    // 2. 实现文件上传（参考 app/(dashboard)/settings/page.tsx 的 handleAvatarChange）
+    // 3. 图片压缩和验证（类型、大小限制）
+    // 4. 更新数据库（auth.users 表或项目成员表）
+
+    toast.info('功能开发中', {
+      description: '更换负责人头像功能正在开发中，敬请期待！',
+      duration: 3000,
+    });
+
+    // 开发环境调试日志（包含完整信息）
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[ProjectInfoCard] 更换头像:', {
+        ownerId: owner.id,
+        ownerName: owner.name,
+        projectId: project.id,
+        projectName: project.name,
+      });
+    }
+  };
+
   return (
     <Card
       className={cn(
@@ -112,6 +145,16 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
                     {owner.name.slice(0, 2)}
                   </AvatarFallback>
                 </Avatar>
+                {/* 相机图标按钮（悬停时放大） */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:scale-110 transition-all duration-200"
+                  onClick={handleChangeAvatar}
+                  aria-label="更换负责人头像"
+                >
+                  <Camera className="h-4 w-4" />
+                </Button>
                 <span className="text-sm text-slate-300">{owner.name}</span>
               </>
             ) : (

@@ -3,6 +3,7 @@
  *
  * 从 project-card-neo 提取的 DocumentsSection
  * 四个固定坑位：背景、进程、决策、价值
+ * 设计风格：黄色便签纸效果
  */
 
 'use client';
@@ -10,56 +11,50 @@
 import { memo, useMemo } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, FileText, TrendingUp, Target, Gem } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { BookOpen, FileText, TrendingUp, Target, Gem, Link as LinkIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-
-export interface DocumentItem {
-  id: string;
-  title: string;
-  document_type: 'background' | 'process' | 'decision' | 'value';
-  url: string;
-}
+import type { DocumentItem, DocumentType } from '@/types';
 
 interface DocumentsCardProps {
   documents: DocumentItem[];
   className?: string;
 }
 
-// 四个固定坑位配置
+// 便签纸样式常量（统一管理，避免重复）
+const STICKY_NOTE_STYLES = {
+  // 有文档时的样式：亮黄色 + 阴影 + 悬停效果
+  active: 'bg-gradient-to-br from-yellow-100 to-yellow-200 border-yellow-300 shadow-[0_2px_8px_rgba(234,179,8,0.2)] hover:shadow-[0_4px_12px_rgba(234,179,8,0.3)] hover:-translate-y-0.5',
+  // 无文档时的样式：淡黄色 + 虚线边框
+  inactive: 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200/40 border-dashed',
+  // 文字颜色（深色主题下使用）
+  textColor: 'text-slate-700',
+} as const;
+
+// 四个固定坑位配置 - 便签纸风格
 const DOCUMENT_SLOTS = [
   {
     id: 'background' as const,
-    label: '背景',
+    label: '背景文档',
     icon: FileText,
-    color: 'text-blue-400',
-    bgActive: 'bg-blue-500/10 border-blue-400/60 hover:border-blue-400',
-    bgInactive: 'bg-black/10 border-white/10',
   },
   {
     id: 'process' as const,
-    label: '进程',
+    label: '进程文档',
     icon: TrendingUp,
-    color: 'text-green-400',
-    bgActive: 'bg-green-500/10 border-green-400/60 hover:border-green-400',
-    bgInactive: 'bg-black/10 border-white/10',
   },
   {
     id: 'decision' as const,
-    label: '决策',
+    label: '决策文档',
     icon: Target,
-    color: 'text-amber-400',
-    bgActive: 'bg-amber-500/10 border-amber-400/60 hover:border-amber-400',
-    bgInactive: 'bg-black/10 border-white/10',
   },
   {
     id: 'value' as const,
-    label: '价值',
+    label: '价值文档',
     icon: Gem,
-    color: 'text-purple-400',
-    bgActive: 'bg-purple-500/10 border-purple-400/60 hover:border-purple-400',
-    bgInactive: 'bg-black/10 border-white/10',
   },
-];
+] as const;
 
 /**
  * 文档区域卡片组件
@@ -83,24 +78,23 @@ export const DocumentsCard = memo(function DocumentsCard({
     return map;
   }, [documents]);
 
-  // 如果没有任何文档，显示空状态提示
-  if (documentMap.size === 0) {
-    return (
-      <Card className={cn('bg-gradient-to-br from-card to-sky-500/5', className)}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sky-300">
-            <BookOpen className="h-5 w-5" />
-            重点文档
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-slate-400">
-            暂无项目文档。您可以在「知识库」中创建笔记，并标记为项目文档类型。
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  // 处理添加文档链接
+  const handleAddDocument = (docType: DocumentType) => {
+    const slot = DOCUMENT_SLOTS.find((s) => s.id === docType);
+    const docLabel = slot?.label || '文档';
+
+    // TODO: 未来实现完整的文档添加对话框
+    // 当前提供友好的提示信息，避免用户困惑
+    toast.info('功能开发中', {
+      description: `"${docLabel}"的添加功能正在开发中，敬请期待！`,
+      duration: 3000,
+    });
+
+    // 开发环境调试日志
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[DocumentsCard] 添加文档:', docType);
+    }
+  };
 
   return (
     <Card className={cn('bg-gradient-to-br from-card to-sky-500/5', className)}>
@@ -112,44 +106,72 @@ export const DocumentsCard = memo(function DocumentsCard({
       </CardHeader>
 
       <CardContent>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {DOCUMENT_SLOTS.map((slot) => {
             const doc = documentMap.get(slot.id);
             const Icon = slot.icon;
 
             if (doc) {
-              // 有文档时：亮起状态，可点击跳转
+              // 有文档时：便签纸样式，可点击跳转
               return (
-                <Link
-                  key={slot.id}
-                  href={doc.url}
-                  className={cn(
-                    'group flex flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-xs cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-lg',
-                    slot.bgActive
-                  )}
-                >
-                  <Icon className={cn('h-5 w-5', slot.color)} />
-                  <span className={cn('font-medium', slot.color)}>{slot.label}</span>
-                  <span className="text-xs text-slate-400 text-center line-clamp-1">
-                    {doc.title}
-                  </span>
-                </Link>
+                <div key={slot.id} className="relative group">
+                  <Link
+                    href={doc.url}
+                    aria-label={`查看${slot.label}: ${doc.title}`}
+                    className={cn(
+                      'flex flex-col gap-3 rounded-md border-2 px-4 py-6 text-xs cursor-pointer transition-all duration-200',
+                      STICKY_NOTE_STYLES.active
+                    )}
+                  >
+                    {/* 便签纸顶部图标 */}
+                    <div className="flex items-center justify-center">
+                      <Icon className={cn('h-6 w-6', STICKY_NOTE_STYLES.textColor)} />
+                    </div>
+
+                    {/* 便签纸标题 */}
+                    <div className="text-center">
+                      <div className={cn('font-semibold text-sm mb-1', STICKY_NOTE_STYLES.textColor)}>
+                        {slot.label}
+                      </div>
+                      <div className="text-xs text-slate-600 line-clamp-2 min-h-[2.5rem]">
+                        {doc.title}
+                      </div>
+                    </div>
+                  </Link>
+                </div>
               );
             }
 
-            // 无文档时：暗淡状态，不可点击
+            // 无文档时：空便签纸样式 + 添加按钮
             return (
-              <div
-                key={slot.id}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-xs cursor-default opacity-50',
-                  slot.bgInactive
-                )}
-                aria-label={`${slot.label}文档未关联`}
-                title={`${slot.label}文档未关联`}
-              >
-                <Icon className="h-5 w-5 text-slate-500" />
-                <span className="font-medium text-slate-500">{slot.label}</span>
+              <div key={slot.id} className="relative group">
+                <div
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-3 rounded-md border-2 px-4 py-6 text-xs transition-all duration-200',
+                    STICKY_NOTE_STYLES.inactive
+                  )}
+                >
+                  {/* 空便签纸图标 */}
+                  <Icon className="h-6 w-6 text-slate-400" />
+
+                  {/* 空便签纸标题 */}
+                  <div className="text-center">
+                    <div className="font-semibold text-sm text-slate-500 mb-3">
+                      {slot.label}
+                    </div>
+
+                    {/* 添加文档链接按钮 */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto py-1 px-2 text-xs text-slate-600 hover:text-slate-800 hover:bg-yellow-200/50"
+                      onClick={() => handleAddDocument(slot.id)}
+                    >
+                      <LinkIcon className="h-3 w-3 mr-1" />
+                      添加文档链接
+                    </Button>
+                  </div>
+                </div>
               </div>
             );
           })}
