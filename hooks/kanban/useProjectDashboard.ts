@@ -214,8 +214,8 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         tasks.find(t => t.priority === 'urgent' && t.status === 'in_progress')?.name ||
         null;
 
-      // 提取风险提示（从最高优先级风险）
-      const highRisks = risks.filter(r => r.severity === 'high' || r.severity === 'critical');
+      // 提取风险提示（从最高影响程度风险）
+      const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');
       const riskWarning = highRisks.length > 0 ? highRisks[0].description : null;
 
       // 从 ProjectWithRelations 中提取 Project 基础字段
