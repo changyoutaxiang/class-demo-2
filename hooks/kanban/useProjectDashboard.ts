@@ -106,15 +106,20 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
           window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
           return;
         }
-        throw new Error(`获取项目数据失败: ${response.statusText}`);
+
+        // 尝试解析错误响应体
+        try {
+          const errorResult = await response.json();
+          const errorMsg = errorResult.error || `HTTP ${response.status}`;
+          const details = errorResult.details ? `\n详情: ${errorResult.details}` : '';
+          throw new Error(`获取项目数据失败: ${errorMsg}${details}`);
+        } catch (parseError) {
+          // 如果解析失败，使用基本错误信息
+          throw new Error(`获取项目数据失败: HTTP ${response.status} ${response.statusText || 'Internal Server Error'}`);
+        }
       }
 
       const result = await response.json();
-
-      // 如果响应中包含错误信息，抛出详细错误
-      if (result.error) {
-        throw new Error(result.details ? `${result.error}\n详情: ${result.details}` : result.error);
-      }
 
       const project: ProjectWithRelations = result.data;
 
