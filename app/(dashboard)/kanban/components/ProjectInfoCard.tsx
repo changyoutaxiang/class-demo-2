@@ -2,17 +2,17 @@
  * 项目信息卡片组件
  *
  * 显示项目核心信息：
- * - 项目名称
- * - 负责人
- * - 优先级标签
+ * - 负责人和头像（支持更换头像）
  * - 预算信息
- * - 进度条
- * - 时间范围（开始时间 | 截止时间）
+ * - 进度条（任务进度 + 时间进度时钟图标）
+ * - 优先级标签
+ * - 关键任务（蓝色高亮区域）
+ * - 项目风险（琥珀色高亮区域，显示最高优先级风险）
  */
 
 'use client';
 
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,14 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> = 
   },
 };
 
+// 风险严重程度权重（用于排序）
+const SEVERITY_ORDER = {
+  critical: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+} as const;
+
 // 格式化预算
 const formatBudget = (value: number | null) => {
   if (value === null || value === undefined) return '—';
@@ -95,15 +103,17 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
     ? 'drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]'
     : 'drop-shadow-[0_0_4px_rgba(56,189,248,0.6)]';
 
-  // 获取最高优先级的风险（按 impact: critical > high > medium > low 排序）
-  const topRisk = risks.length > 0
-    ? risks.sort((a, b) => {
-        const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
-        const aScore = severityOrder[a.impact || 'low'] || 0;
-        const bScore = severityOrder[b.impact || 'low'] || 0;
-        return bScore - aScore;
-      })[0]
-    : null;
+  // 获取最高优先级的风险（使用 reduce 避免修改原数组）
+  const topRisk = useMemo(() => {
+    if (risks.length === 0) return null;
+
+    return risks.reduce<ProjectRiskEntry | null>((highest, current) => {
+      if (!highest) return current;
+      const currentScore = SEVERITY_ORDER[current.impact || 'low'];
+      const highestScore = SEVERITY_ORDER[highest.impact || 'low'];
+      return currentScore > highestScore ? current : highest;
+    }, null);
+  }, [risks]);
 
   // 处理更换负责人头像
   const handleChangeAvatar = () => {
