@@ -169,11 +169,11 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           </div>
 
           {/* 右侧：预算信息 */}
-          {budget.total !== null && budget.total > 0 && (
-            <div className="text-sm font-medium text-slate-100">
-              {formatBudget(budget.total)}
-            </div>
-          )}
+          <div className="text-sm font-medium text-slate-100">
+            {budget.total !== null && budget.total > 0
+              ? formatBudget(budget.total)
+              : '未设置预算'}
+          </div>
         </div>
 
         {/* 进度条和优先级 */}
@@ -217,18 +217,18 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           </div>
         </div>
 
-        {/* 关键任务卡片（如果有） */}
-        {keyTask && (
-          <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5 text-sm">
-            <div className="flex items-start gap-2">
-              <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-              <div className="space-y-1 flex-1">
-                <div className="font-medium text-blue-400">关键任务</div>
-                <div className="text-slate-300 leading-relaxed">{keyTask}</div>
+        {/* 关键任务卡片（始终显示） */}
+        <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5 text-sm">
+          <div className="flex items-start gap-2">
+            <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
+            <div className="space-y-1 flex-1">
+              <div className="font-medium text-blue-400">关键任务</div>
+              <div className="text-slate-300 leading-relaxed">
+                {keyTask || '暂无关键任务'}
               </div>
             </div>
           </div>
-        )}
+        </div>
       </CardContent>
     </Card>
   );
