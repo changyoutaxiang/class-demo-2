@@ -119,7 +119,7 @@ function KanbanDashboardWrapper() {
   }
 
   // 提取 project，帮助 TypeScript 进行类型收窄
-  const project = data.project;
+  const project = data.project!; // 已在上方检查非 null
 
   return (
     <div className="space-y-6 pb-8">

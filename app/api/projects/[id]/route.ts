@@ -11,7 +11,7 @@ export async function GET(
     const supabase = await createClient();
     const { id } = await params;
 
-    // 获取项目完整信息（包含关联数据）
+    // 获取项目完整信息（包含关联数据）- 简化查询用于调试
     const { data, error } = await supabase
       .from("projects")
       .select(`
@@ -22,27 +22,12 @@ export async function GET(
           actual_cost,
           currency
         ),
-        project_members (
-          user_id,
-          role,
-          users:user_id (
-            id,
-            name,
-            email,
-            avatar
-          )
-        ),
         tasks (
           id,
           title,
           status,
           priority,
           estimated_cost
-        ),
-        notebooks (
-          id,
-          title,
-          document_type
         )
       `)
       .eq("id", id)
