@@ -301,6 +301,29 @@ export async function PATCH(
       );
     }
 
+    // ✅ 安全检查：验证用户是否为项目所有者或成员
+    const { data: memberCheck, error: memberError } = await supabase
+      .from('project_members')
+      .select('role')
+      .eq('project_id', id)
+      .eq('user_id', user.id)
+      .single();
+
+    if (memberError || !memberCheck) {
+      return NextResponse.json(
+        { error: "您没有权限修改此项目" },
+        { status: 403 }
+      );
+    }
+
+    // 只允许项目所有者或管理员修改关键任务
+    if (!['owner', 'admin'].includes(memberCheck.role)) {
+      return NextResponse.json(
+        { error: "只有项目所有者或管理员可以标记关键任务" },
+        { status: 403 }
+      );
+    }
+
     // 只允许更新 key_task_id 字段（可以扩展其他字段）
     const { key_task_id } = body;
 
@@ -311,16 +334,29 @@ export async function PATCH(
 
       // 如果设置了关键任务，同时更新 key_task 描述
       if (key_task_id) {
-        // 获取任务详情
+        // ✅ 数据完整性检查：验证任务是否属于该项目
         const { data: task, error: taskError } = await supabase
           .from('tasks')
-          .select('name')
+          .select('name, project_id')
           .eq('id', key_task_id)
           .single();
 
-        if (!taskError && task) {
-          updates.key_task = task.name;
+        if (taskError || !task) {
+          return NextResponse.json(
+            { error: "任务不存在" },
+            { status: 404 }
+          );
         }
+
+        // 验证任务属于当前项目
+        if (task.project_id !== id) {
+          return NextResponse.json(
+            { error: "该任务不属于当前项目" },
+            { status: 400 }
+          );
+        }
+
+        updates.key_task = task.name;
       } else {
         // 如果取消标记，清空描述
         updates.key_task = null;

@@ -388,6 +388,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
     prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
     prevProps.task.actual_cost === nextProps.task.actual_cost &&
     prevProps.variant === nextProps.variant &&
-    prevProps.isDragging === nextProps.isDragging
+    prevProps.isDragging === nextProps.isDragging &&
+    prevProps.isKeyTask === nextProps.isKeyTask  // ✅ 修复：添加关键任务状态比较
   );
 });

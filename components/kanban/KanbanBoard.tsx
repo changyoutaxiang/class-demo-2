@@ -65,6 +65,9 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
 
+  // 关键任务标记加载状态（防止双击）
+  const [isTogglingKeyTask, setIsTogglingKeyTask] = useState(false);
+
   // 表单数据状态
   const [formData, setFormData] = useState<{
     name: string;
@@ -415,14 +418,35 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     router.push(`/notebooks?task_id=${taskId}`);
   }, [router]);
 
-  // 处理标记/取消关键任务
+  // 处理标记/取消关键任务（带防抖和乐观更新）
   const handleToggleKeyTask = useCallback(async (taskId: string) => {
     if (!projectId) return;
 
+    // ✅ 防止双击：如果正在处理中，直接返回
+    if (isTogglingKeyTask) {
+      toast.warning('操作进行中，请稍候...');
+      return;
+    }
+
+    // 判断是标记还是取消
+    const isCurrentlyKeyTask = projectDetails?.key_task_id === taskId;
+    const newKeyTaskId = isCurrentlyKeyTask ? null : taskId;
+
+    // ✅ 保存原始状态用于回滚
+    const originalProjectDetails = projectDetails;
+
     try {
-      // 判断是标记还是取消
-      const isCurrentlyKeyTask = projectDetails?.key_task_id === taskId;
-      const newKeyTaskId = isCurrentlyKeyTask ? null : taskId;
+      // ✅ 设置加载状态
+      setIsTogglingKeyTask(true);
+
+      // ✅ 乐观更新：立即更新 UI（提升用户体验）
+      setProjectDetails((prev: any) => ({
+        ...prev,
+        key_task_id: newKeyTaskId,
+        key_task: newKeyTaskId
+          ? kanbanData.tasks.find((t: any) => t.id === taskId)?.name || null
+          : null,
+      }));
 
       // 调用 API 更新项目的 key_task_id
       const response = await fetch(`/api/projects/${projectId}`, {
@@ -438,19 +462,20 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         throw new Error(errorData.error || '更新失败');
       }
 
-      // 更新本地状态
-      const project = await getProject(projectId);
-      setProjectDetails(project);
-
-      // 刷新任务列表
+      // 成功：刷新任务列表（确保数据同步）
       await reload();
 
       toast.success(isCurrentlyKeyTask ? '已取消关键任务标记' : '已标记为关键任务 📌');
     } catch (error) {
+      // ✅ 错误回滚：恢复原始状态
       console.error('标记关键任务失败:', error);
+      setProjectDetails(originalProjectDetails);
       toast.error(error instanceof Error ? error.message : '操作失败，请重试');
+    } finally {
+      // ✅ 无论成功或失败，都要释放加载状态
+      setIsTogglingKeyTask(false);
     }
-  }, [projectId, projectDetails, reload]);
+  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData.tasks, reload]);
 
   // ✅ 重置表单 - 使用useCallback缓存
   const resetForm = useCallback(() => {

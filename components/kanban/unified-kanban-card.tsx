@@ -135,6 +135,7 @@ export const UnifiedKanbanCard = React.memo(function UnifiedKanbanCard({
     prevProps.task.subtask_count === nextProps.task.subtask_count &&
     prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
     prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
-    prevProps.task.actual_cost === nextProps.task.actual_cost
+    prevProps.task.actual_cost === nextProps.task.actual_cost &&
+    prevProps.isKeyTask === nextProps.isKeyTask  // ✅ 修复：添加关键任务状态比较
   );
 });
