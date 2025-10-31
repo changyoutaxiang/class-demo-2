@@ -8,8 +8,8 @@
 'use client';
 
 import { memo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Target, AlertTriangle, Trophy, Circle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { AlertTriangle, Trophy, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ProjectKeyResult, ProjectRiskEntry } from '@/types';
 
@@ -61,13 +61,7 @@ export const OKRCard = memo(function OKRCard({
   if (!hasObjective && !hasKeyResults) {
     return (
       <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-300">
-            <Target className="h-5 w-5" />
-            项目 OKR
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <p className="text-sm text-slate-400">暂无目标和关键结果，请在项目编辑页面设置</p>
         </CardContent>
       </Card>
@@ -77,14 +71,7 @@ export const OKRCard = memo(function OKRCard({
 
   return (
     <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-red-300">
-          <Target className="h-5 w-5" />
-          项目 OKR
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-6">
         {/* 目标区域 */}
         <div className="space-y-2">
           <div className="text-sm font-medium text-red-300">目标 (Objective)</div>
