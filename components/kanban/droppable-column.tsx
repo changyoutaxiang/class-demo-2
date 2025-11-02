@@ -67,14 +67,13 @@ const DroppableColumnBase = ({
   // 只有当任务数量超过阈值时才使用虚拟滚动
   const shouldVirtualize = itemCount > VIRTUALIZATION_THRESHOLD;
 
-  const virtualizer = shouldVirtualize
-    ? useVirtualizer({
-        count: itemCount,
-        getScrollElement: () => parentRef.current,
-        estimateSize: () => estimateSize,
-        overscan: 10, // 预渲染10个项目以避免滚动时的空白
-      })
-    : null;
+  // ✅ 修复：始终调用 useVirtualizer，但在不需要时返回虚拟值
+  const virtualizer = useVirtualizer({
+    count: shouldVirtualize ? itemCount : 0,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => estimateSize,
+    overscan: 10, // 预渲染10个项目以避免滚动时的空白
+  });
 
   return (
     <div className="flex-1 min-w-[280px] sm:min-w-[320px] max-w-[500px] flex-shrink-0" style={{ contain: 'layout style paint' }}>
@@ -103,7 +102,7 @@ const DroppableColumnBase = ({
               className={`relative ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
               data-column={id}
               style={{
-                height: shouldVirtualize ? `${virtualizer!.getTotalSize()}px` : 'auto',
+                height: shouldVirtualize ? `${virtualizer.getTotalSize()}px` : 'auto',
                 minHeight: !shouldVirtualize ? '400px' : undefined,
               }}
             >
@@ -112,12 +111,12 @@ const DroppableColumnBase = ({
                 <>
                   <div
                     style={{
-                      height: `${virtualizer!.getTotalSize()}px`,
+                      height: `${virtualizer.getTotalSize()}px`,
                       width: '100%',
                       position: 'relative',
                     }}
                   >
-                    {virtualizer!.getVirtualItems().map((virtualItem) => {
+                    {virtualizer.getVirtualItems().map((virtualItem) => {
                       const task = validTasks[virtualItem.index];
                       return (
                         <div

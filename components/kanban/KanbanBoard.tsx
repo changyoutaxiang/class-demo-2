@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   DndContext,
   DragEndEvent,
@@ -14,11 +14,8 @@ import {
 } from "@dnd-kit/core";
 import { shallow } from 'zustand/shallow';
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
-  Clock,
   CheckCircle2,
-  AlertCircle,
   Target,
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
@@ -309,7 +306,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
     // 如果源列和目标列不同，移动任务
     if (sourceColumn !== targetColumn) {
-      console.log(`Moving task from ${sourceColumn} to ${targetColumn}`);
+      console.info(`Moving task from ${sourceColumn} to ${targetColumn}`);
 
       const targetTasks = kanbanData[targetColumn];
       const targetPosition = targetTasks.length;
