@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useEffect, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext,
@@ -12,6 +12,7 @@ import {
   useSensors,
   closestCorners,
 } from "@dnd-kit/core";
+import { shallow } from 'zustand/shallow';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +35,8 @@ import { taskService } from "@/lib/services/tasks";
 import { getProject } from "@/lib/services/projects";
 import { ContextMenuProvider } from "@/components/ui/context-menu";
 import { usePageContext } from "@/contexts/page-context";
+import { useKanbanProjectStore } from "@/lib/stores/kanban-project-store";
+import { useKanbanUIStore } from "@/lib/stores/kanban-ui-store";
 
 interface KanbanBoardProps {
   projectId: string | null;
@@ -47,51 +50,86 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
   // 使用真实数据Hook
   const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
 
-  // 状态管理
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [selectedGroup, setSelectedGroup] = useState<string>("all");
-  const [projectGroups, setProjectGroups] = useState<any[]>([]);
-  const [selectedProject, setSelectedProject] = useState<string>(projectId || '');
-  const [projectDetails, setProjectDetails] = useState<any>(null);
-  const [projects, setProjects] = useState<any[]>([]);
+  // ========== Store 状态 (使用shallow优化性能) ==========
+  // 项目与筛选状态
+  const {
+    selectedGroup,
+    selectedProject,
+    projectGroups,
+    projects,
+    projectDetails,
+    setSelectedGroup,
+    setSelectedProject,
+    setProjectGroups,
+    setProjects,
+    setProjectDetails,
+    setKeyTask,
+  } = useKanbanProjectStore(
+    (state) => ({
+      selectedGroup: state.selectedGroup,
+      selectedProject: state.selectedProject,
+      projectGroups: state.projectGroups,
+      projects: state.projects,
+      projectDetails: state.projectDetails,
+      setSelectedGroup: state.setSelectedGroup,
+      setSelectedProject: state.setSelectedProject,
+      setProjectGroups: state.setProjectGroups,
+      setProjects: state.setProjects,
+      setProjectDetails: state.setProjectDetails,
+      setKeyTask: state.setKeyTask,
+    }),
+    shallow
+  );
 
-  // 任务CRUD相关状态
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<any>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // 任务详情对话框状态
-  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
-  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
-
-  // 关键任务标记加载状态（防止双击）
-  const [isTogglingKeyTask, setIsTogglingKeyTask] = useState(false);
-
-  // 表单数据状态
-  const [formData, setFormData] = useState<{
-    name: string;
-    description: string;
-    status: TaskStatus;
-    priority: "urgent" | "high" | "medium" | "low";
-    assigned_to: string | null;
-    estimated_hours: number;
-    due_date: string;
-    doc_url: string;
-    estimated_cost: string;
-    actual_cost: string;
-  }>({
-    name: "",
-    description: "",
-    status: "todo" as TaskStatus,
-    priority: "medium",
-    assigned_to: null,
-    estimated_hours: 0,
-    due_date: "",
-    doc_url: "",
-    estimated_cost: "",
-    actual_cost: "",
-  });
+  // UI状态
+  const {
+    activeId,
+    isCreateDialogOpen,
+    isEditDialogOpen,
+    isDetailDialogOpen,
+    selectedTask,
+    detailTaskId,
+    isSubmitting,
+    isTogglingKeyTask,
+    formData,
+    setActiveId,
+    openCreateDialog,
+    closeCreateDialog,
+    openEditDialog,
+    closeEditDialog,
+    openDetailDialog,
+    closeDetailDialog,
+    setSelectedTask,
+    setFormData,
+    resetFormData,
+    setIsSubmitting,
+    setIsTogglingKeyTask,
+  } = useKanbanUIStore(
+    (state) => ({
+      activeId: state.activeId,
+      isCreateDialogOpen: state.isCreateDialogOpen,
+      isEditDialogOpen: state.isEditDialogOpen,
+      isDetailDialogOpen: state.isDetailDialogOpen,
+      selectedTask: state.selectedTask,
+      detailTaskId: state.detailTaskId,
+      isSubmitting: state.isSubmitting,
+      isTogglingKeyTask: state.isTogglingKeyTask,
+      formData: state.formData,
+      setActiveId: state.setActiveId,
+      openCreateDialog: state.openCreateDialog,
+      closeCreateDialog: state.closeCreateDialog,
+      openEditDialog: state.openEditDialog,
+      closeEditDialog: state.closeEditDialog,
+      openDetailDialog: state.openDetailDialog,
+      closeDetailDialog: state.closeDetailDialog,
+      setSelectedTask: state.setSelectedTask,
+      setFormData: state.setFormData,
+      resetFormData: state.resetFormData,
+      setIsSubmitting: state.setIsSubmitting,
+      setIsTogglingKeyTask: state.setIsTogglingKeyTask,
+    }),
+    shallow
+  );
 
   // 拖拽传感器配置
   const sensors = useSensors(
@@ -205,7 +243,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
     if (searchParams && projectId) {
       const createTask = searchParams.get('createTask') === 'true';
       if (createTask) {
-        setIsCreateDialogOpen(true);
+        openCreateDialog();
         // 清理URL参数，避免重复打开
         if (typeof window !== 'undefined') {
           const url = new URL(window.location.href);
@@ -214,7 +252,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         }
       }
     }
-  }, [searchParams, projectId]);
+  }, [searchParams, projectId, openCreateDialog]);
 
   // 处理拖拽开始
   const handleDragStart = (event: DragStartEvent) => {
@@ -334,8 +372,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       });
 
       toast.success("任务创建成功");
-      setIsCreateDialogOpen(false);
-      resetForm();
+      closeCreateDialog();
+      resetFormData();
       reload();
     } catch (error) {
       console.error("创建任务失败:", error);
@@ -379,9 +417,9 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       await taskService.updateTask(selectedTask.id, updates);
 
       toast.success("任务更新成功");
-      setIsEditDialogOpen(false);
+      closeEditDialog();
       setSelectedTask(null);
-      resetForm();
+      resetFormData();
       await reload();
     } catch (error) {
       console.error("更新任务失败:", error);
@@ -409,9 +447,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
   // ✅ 处理任务点击 - 使用useCallback缓存
   const handleTaskClick = useCallback((taskId: string) => {
-    setDetailTaskId(taskId);
-    setIsDetailDialogOpen(true);
-  }, []);
+    openDetailDialog(taskId);
+  }, [openDetailDialog]);
 
   // ✅ 处理记事本跳转 - 使用useCallback缓存
   const handleNotebookClick = useCallback((taskId: string) => {
@@ -440,13 +477,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       setIsTogglingKeyTask(true);
 
       // ✅ 乐观更新：立即更新 UI（提升用户体验）
-      setProjectDetails((prev: any) => ({
-        ...prev,
-        key_task_id: newKeyTaskId,
-        key_task: newKeyTaskId
-          ? Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || null
-          : null,
-      }));
+      const taskName = Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || null;
+      setKeyTask(newKeyTaskId);
 
       // 调用 API 更新项目的 key_task_id
       const response = await fetch(`/api/projects/${projectId}`, {
@@ -475,26 +507,10 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       // ✅ 无论成功或失败，都要释放加载状态
       setIsTogglingKeyTask(false);
     }
-  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload]);
-
-  // ✅ 重置表单 - 使用useCallback缓存
-  const resetForm = useCallback(() => {
-    setFormData({
-      name: "",
-      description: "",
-      status: "todo",
-      priority: "medium",
-      assigned_to: null,
-      estimated_hours: 0,
-      due_date: "",
-      doc_url: "",
-      estimated_cost: "",
-      actual_cost: "",
-    });
-  }, []);
+  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload, setKeyTask, setProjectDetails]);
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
-  const openEditDialog = useCallback((task: any) => {
+  const handleOpenEditDialog = useCallback((task: any) => {
     setSelectedTask(task);
     setFormData({
       name: task.name,
@@ -508,8 +524,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       estimated_cost: task.estimated_cost ? task.estimated_cost.toString() : "",
       actual_cost: task.actual_cost ? task.actual_cost.toString() : "",
     });
-    setIsEditDialogOpen(true);
-  }, []);
+    openEditDialog();
+  }, [setSelectedTask, setFormData, openEditDialog]);
 
   return (
     <ContextMenuProvider>
@@ -523,7 +539,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
           onProjectChange={setSelectedProject}
           projects={projects}
           projectId={projectId}
-          onCreateTask={() => setIsCreateDialogOpen(true)}
+          onCreateTask={openCreateDialog}
         />
 
         {/* 如果没有选择项目，显示提示信息 */}
@@ -564,7 +580,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
                     tasks={columnTasks}
                     keyTaskId={projectDetails?.key_task_id}
                     getPriorityColor={getPriorityColor}
-                    onEditTask={openEditDialog}
+                    onEditTask={handleOpenEditDialog}
                     onDeleteTask={handleDeleteTask}
                     onTaskClick={handleTaskClick}
                     onNotebookClick={handleNotebookClick}
@@ -579,7 +595,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
                   <div className="opacity-80">
                     <UnifiedKanbanCard
                       task={getActiveTask()!}
-                      onEdit={openEditDialog}
+                      onEdit={handleOpenEditDialog}
                       onDelete={handleDeleteTask}
                       onUpdate={reload}
                     />
@@ -593,7 +609,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         {/* 创建任务对话框 */}
         <TaskCreateDialog
           open={isCreateDialogOpen}
-          onOpenChange={setIsCreateDialogOpen}
+          onOpenChange={(open) => !open && closeCreateDialog()}
           formData={formData}
           onFormDataChange={setFormData}
           onSubmit={handleCreateTask}
@@ -604,7 +620,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         {/* 编辑任务对话框 */}
         <TaskEditDialog
           open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
+          onOpenChange={(open) => !open && closeEditDialog()}
           formData={formData}
           onFormDataChange={setFormData}
           onSubmit={handleEditTask}
@@ -616,7 +632,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         {detailTaskId && (
           <TaskDetailDialog
             open={isDetailDialogOpen}
-            onOpenChange={setIsDetailDialogOpen}
+            onOpenChange={(open) => !open && closeDetailDialog()}
             taskId={detailTaskId}
             onTaskUpdate={() => {
               reload();

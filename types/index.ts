@@ -60,6 +60,24 @@ export interface TaskWithFields extends Omit<Task, 'name' | 'owner'> {
   progress: number                 // 计算字段：任务完成进度
 }
 
+// ✅ 看板任务类型 - 用于KanbanBoard等组件
+export interface KanbanTask {
+  id: string
+  name: string
+  title?: string
+  priority: Priority
+  assigned_to: string | null
+  assignee?: string | null
+  due_date: string | null
+  description: string | null
+  project?: any // 或定义具体类型
+  subtask_count?: number
+  completed_subtasks?: number
+  estimated_cost?: number | null
+  actual_cost?: number | null
+  [key: string]: any              // 允许额外的扩展属性
+}
+
 // ✅ 项目组：直接使用数据库类型
 export type ProjectGroup = Tables<'project_groups'>
 
