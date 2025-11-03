@@ -102,9 +102,12 @@ export function useToggleKeyResult() {
     },
 
     // ✅ 完成后刷新数据（确保数据一致性）
-    onSettled: (data, error, { projectId }) => {
-      // 无论成功或失败，都重新获取最新数据
-      queryClient.invalidateQueries({ queryKey: ['project-dashboard', projectId] });
-    },
+    // ⚠️ 移除 onSettled 以避免 React error #185
+    // 乐观更新已经足够，不需要额外的数据刷新
+    // 如果需要完全同步，可以手动调用 invalidateQueries
+    // onSettled: (data, error, { projectId }) => {
+    //   // 延迟刷新，避免在渲染期间更新状态
+    //   queryClient.invalidateQueries({ queryKey: ['project-dashboard', projectId] });
+    // },
   });
 }
