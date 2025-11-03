@@ -155,33 +155,16 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       <CardContent className="space-y-4 p-6">
         {/* 负责人和预算同一行 */}
         <div className="flex items-center justify-between">
-          {/* 左侧：负责人区域 */}
-          <div className="flex items-center gap-2">
+          {/* 左侧：负责人区域 - 简化为只显示人名 */}
+          <div className="flex-1">
             {owner ? (
-              <>
-                <Avatar className="h-8 w-8 ring-2 ring-primary/20">
-                  <AvatarImage src={owner.avatar || undefined} alt={owner.name} />
-                  <AvatarFallback className="text-xs">
-                    {owner.name.slice(0, 2)}
-                  </AvatarFallback>
-                </Avatar>
-                {/* 相机图标按钮（悬停时放大） */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:scale-110 transition-all duration-200"
-                  onClick={handleChangeAvatar}
-                  aria-label="更换负责人头像"
-                >
-                  <Camera className="h-4 w-4" />
-                </Button>
-                <span className="text-sm text-slate-300">{owner.name}</span>
-              </>
+              <div className="text-base font-semibold text-slate-200">
+                负责人：{owner.name}
+              </div>
             ) : (
-              <>
-                <User className="h-8 w-8 text-slate-500" />
-                <span className="text-sm text-slate-500">未分配</span>
-              </>
+              <div className="text-sm text-slate-500">
+                未分配负责人
+              </div>
             )}
           </div>
 
