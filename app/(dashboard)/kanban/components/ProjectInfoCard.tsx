@@ -153,22 +153,22 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       )}
     >
       <CardContent className="space-y-4 p-6">
-        {/* 负责人和预算同一行 */}
-        <div className="flex items-center justify-between">
-          {/* 左侧：负责人区域 - 简化为只显示人名 */}
-          <div className="flex-1">
+        {/* 负责人和预算 - 大字号负责人姓名 */}
+        <div className="space-y-2">
+          {/* 负责人姓名 - 3倍字号 */}
+          <div>
             {owner ? (
-              <div className="text-base font-semibold text-slate-200">
-                负责人：{owner.name}
+              <div className="text-5xl font-bold text-slate-200 leading-none">
+                {owner.name}
               </div>
             ) : (
-              <div className="text-sm text-slate-500">
+              <div className="text-base text-slate-500">
                 未分配负责人
               </div>
             )}
           </div>
 
-          {/* 右侧：预算信息 */}
+          {/* 预算信息 */}
           <div className="text-sm font-medium text-slate-100">
             {budget.total !== null && budget.total > 0
               ? formatBudget(budget.total)
