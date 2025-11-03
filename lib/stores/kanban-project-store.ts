@@ -9,7 +9,7 @@
  */
 
 import { create } from 'zustand';
-import { TaskStatus, Project, ProjectGroup } from '@/types';
+import { Project, ProjectGroup } from '@/types';
 
 interface KanbanProjectState {
   // ========== 项目筛选状态 ==========
@@ -29,8 +29,8 @@ interface KanbanProjectState {
   /** 项目列表 */
   projects: Project[];
 
-  /** 当前项目详情 */
-  projectDetails: ProjectDetails | null;
+  /** 当前项目详情（扩展了key_task_id字段） */
+  projectDetails: (Project & { key_task_id?: string | null }) | null;
 
   // ========== Actions ==========
   /** 设置选中的项目组 */
@@ -46,7 +46,7 @@ interface KanbanProjectState {
   setProjects: (projects: Project[]) => void;
 
   /** 设置项目详情（带乐观更新支持） */
-  setProjectDetails: (details: ProjectDetails | null) => void;
+  setProjectDetails: (details: (Project & { key_task_id?: string | null }) | null) => void;
 
   /** 标记关键任务（乐观更新） */
   setKeyTask: (taskId: string | null) => void;
@@ -81,7 +81,7 @@ export const useKanbanProjectStore = create<KanbanProjectState>((set, get) => ({
     set({ projects: projects });
   },
 
-  setProjectDetails: (details: ProjectDetails | null) => {
+  setProjectDetails: (details: (Project & { key_task_id?: string | null }) | null) => {
     set({ projectDetails: details });
   },
 
@@ -94,7 +94,7 @@ export const useKanbanProjectStore = create<KanbanProjectState>((set, get) => ({
         ...current,
         key_task_id: taskId,
         key_task: taskId
-          ? current.key_task || null
+          ? (current as any).key_task || null
           : null,
       },
     });
