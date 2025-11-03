@@ -141,7 +141,7 @@ function KanbanDashboardWrapper() {
 
       {/* 中：任务看板（占满全宽） */}
       <div>
-        <DynamicKanbanBoard projectId={projectId} searchParams={searchParams} />
+        <DynamicKanbanBoard projectId={projectId} />
       </div>
 
       {/* 文档区域（占满全宽） */}

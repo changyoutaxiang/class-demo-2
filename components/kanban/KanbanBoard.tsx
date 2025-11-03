@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext,
   DragEndEvent,
@@ -36,14 +36,12 @@ import { usePageContext } from "@/contexts/page-context";
 import { useKanbanProjectStore } from "@/lib/stores/kanban-project-store";
 import { useKanbanUIStore } from "@/lib/stores/kanban-ui-store";
 
-interface KanbanBoardProps {
-  projectId: string | null;
-  searchParams?: URLSearchParams | null;
-}
-
-export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
+export function KanbanBoard({ projectId }: { projectId: string | null }) {
   const router = useRouter();
   const { setCurrentProject, clearContext } = usePageContext();
+
+  // ✅ 内部使用 useSearchParams，避免每次渲染创建新对象
+  const currentSearchParams = useSearchParams();
 
   // 使用真实数据Hook
   const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
@@ -236,8 +234,8 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
 
   // 处理createTask URL参数 - 自动打开创建任务对话框
   useEffect(() => {
-    if (searchParams && projectId) {
-      const createTask = searchParams.get('createTask') === 'true';
+    if (currentSearchParams && projectId) {
+      const createTask = currentSearchParams.get('createTask') === 'true';
       if (createTask) {
         openCreateDialog();
         // 清理URL参数，避免重复打开
@@ -248,7 +246,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         }
       }
     }
-  }, [searchParams, projectId, openCreateDialog]);
+  }, [currentSearchParams, projectId, openCreateDialog]);
 
   // 处理拖拽开始
   const handleDragStart = (event: DragStartEvent) => {
