@@ -146,8 +146,9 @@ export const KanbanCard = memo(function KanbanCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-gray-400 hover:text-white"
+                      className="h-6 w-6 text-gray-400 hover:text-white p-0"
                       onClick={(e) => e.stopPropagation()}
+                      type="button"
                     >
                       <MoreVertical className="h-3 w-3" />
                     </Button>
@@ -261,7 +262,7 @@ export const KanbanCard = memo(function KanbanCard({
     </div>
   );
 }, (prevProps, nextProps) => {
-  // ✅ 自定义比较函数,只比较会影响UI的关键字段
+  // ✅ 简化的比较函数，避免复杂比较导致性能问题
   return (
     prevProps.task.id === nextProps.task.id &&
     prevProps.task.name === nextProps.task.name &&
@@ -278,6 +279,7 @@ export const KanbanCard = memo(function KanbanCard({
     prevProps.isSelectionMode === nextProps.isSelectionMode &&
     prevProps.isSelected === nextProps.isSelected &&
     prevProps.getPriorityColor === nextProps.getPriorityColor &&
+    // 简化的回调函数比较 - 只比较引用
     prevProps.onEdit === nextProps.onEdit &&
     prevProps.onDelete === nextProps.onDelete &&
     prevProps.onClick === nextProps.onClick &&
