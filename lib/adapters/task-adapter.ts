@@ -34,6 +34,25 @@ export function adaptTaskWithQuadrant(task: TaskWithQuadrant): TaskCardData {
  * 适配看板视图的任务数据
  */
 export function adaptKanbanTask(task: any): TaskCardData {
+  // ✅ 安全处理 project 字段 - 可能是字符串、对象或 undefined
+  let projectName = '';
+  let projectId = '';
+  let projectColor = undefined;
+  let projectGroupName = undefined;
+
+  if (task.project) {
+    if (typeof task.project === 'string') {
+      // 如果是字符串，直接作为项目名称
+      projectName = task.project;
+    } else if (typeof task.project === 'object') {
+      // 如果是对象，提取相关字段
+      projectName = task.project.name || task.project.title || '';
+      projectId = task.project.id || task.project_id || '';
+      projectColor = task.project.color;
+      projectGroupName = task.project.groupName;
+    }
+  }
+
   return {
     id: task.id,
     // 兼容 name/title 字段
@@ -59,10 +78,10 @@ export function adaptKanbanTask(task: any): TaskCardData {
           }
       : undefined, // 没有负责人时返回 undefined，不显示
     project: {
-      id: task.project_id || '',
-      name: task.project || '',
-      color: undefined,
-      groupName: undefined,
+      id: projectId,
+      name: projectName,
+      color: projectColor,
+      groupName: projectGroupName,
     },
     estimated_cost: task.estimated_cost,
     actual_cost: task.actual_cost,
