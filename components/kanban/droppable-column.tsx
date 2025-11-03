@@ -68,7 +68,7 @@ const DroppableColumnBase = ({
   // 只有当任务数量超过阈值时才使用虚拟滚动
   const shouldVirtualize = itemCount > VIRTUALIZATION_THRESHOLD;
 
-  // ✅ 修复：始终调用 useVirtualizer，但在不需要时返回虚拟值
+  // ✅ 修复：始终调用 useVirtualizer，避免函数重新创建
   const virtualizer = useVirtualizer({
     count: shouldVirtualize ? itemCount : 0,
     getScrollElement: () => scrollElementRef.current,
@@ -183,24 +183,5 @@ const DroppableColumnBase = ({
   );
 };
 
-// ✅ 使用 React.memo 优化渲染性能
-export const DroppableColumn = React.memo(DroppableColumnBase, (prevProps, nextProps) => {
-  // 自定义比较函数 - ✅ 包含所有属性，包括回调函数
-  return (
-    prevProps.id === nextProps.id &&
-    prevProps.title === nextProps.title &&
-    prevProps.keyTaskId === nextProps.keyTaskId &&
-    prevProps.tasks.length === nextProps.tasks.length &&
-    prevProps.tasks.every((task, index) =>
-      task.id === nextProps.tasks[index]?.id &&
-      task.name === nextProps.tasks[index]?.name
-    ) &&
-    // ✅ 新增：所有回调函数比较（避免遗漏导致的功能bug）
-    prevProps.onEditTask === nextProps.onEditTask &&
-    prevProps.onDeleteTask === nextProps.onDeleteTask &&
-    prevProps.onTaskClick === nextProps.onTaskClick &&
-    prevProps.onNotebookClick === nextProps.onNotebookClick &&
-    prevProps.onUpdate === nextProps.onUpdate &&
-    prevProps.onToggleKeyTask === nextProps.onToggleKeyTask
-  );
-});
+// ✅ 使用 React.memo 优化渲染性能 - 简化比较函数避免 React 错误 #185
+export const DroppableColumn = React.memo(DroppableColumnBase);
