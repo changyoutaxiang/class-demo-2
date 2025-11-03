@@ -76,7 +76,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       setKeyTask: state.setKeyTask,
     }),
     shallow
-  );
+  ) as any;
 
   // UI状态
   const {
@@ -126,7 +126,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       setIsTogglingKeyTask: state.setIsTogglingKeyTask,
     }),
     shallow
-  );
+  ) as any;
 
   // 拖拽传感器配置
   const sensors = useSensors(
