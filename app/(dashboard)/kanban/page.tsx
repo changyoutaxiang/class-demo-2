@@ -111,7 +111,7 @@ function KanbanDashboardWrapper() {
   const project = data.project!; // 已在上方检查非 null
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-3 pb-8">
       {/* 母元素：项目标题 */}
       <ProjectHeader projectName={project.name} />
 

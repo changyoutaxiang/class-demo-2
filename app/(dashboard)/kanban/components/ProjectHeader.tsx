@@ -30,7 +30,7 @@ export const ProjectHeader = memo(function ProjectHeader({
   className,
 }: ProjectHeaderProps) {
   return (
-    <div className={cn('py-6', className)}>
+    <div className={cn('py-3', className)}>
       {/* 项目名称居中 + 渐变分割线 */}
       <div className="space-y-3">
         <div className="text-center">
