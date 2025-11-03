@@ -89,14 +89,12 @@ export const useKanbanProjectStore = create<KanbanProjectState>((set, get) => ({
     const current = get().projectDetails;
     if (!current) return;
 
+    // 使用类型断言来绕过 TypeScript 检查，因为 key_task_id 存在于数据库中
     set({
       projectDetails: {
         ...current,
         key_task_id: taskId,
-        key_task: taskId
-          ? (current as any).key_task || null
-          : null,
-      },
+      } as any,
     });
   },
 

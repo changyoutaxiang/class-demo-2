@@ -1,9 +1,10 @@
 "use client";
 
+import React from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef } from 'react';
+import { useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UnifiedKanbanCard } from "./unified-kanban-card";
@@ -58,7 +59,7 @@ const DroppableColumnBase = ({
   // ========== 虚拟滚动优化 ==========
   // 当任务数量超过阈值时启用虚拟滚动
   const VIRTUALIZATION_THRESHOLD = 50;
-  const parentRef = useRef<HTMLDivElement>(null);
+  const scrollElementRef = useRef<HTMLDivElement | null>(null);
 
   // 任务卡片高度估算（包含间距）
   const estimateSize = 120;
@@ -70,10 +71,16 @@ const DroppableColumnBase = ({
   // ✅ 修复：始终调用 useVirtualizer，但在不需要时返回虚拟值
   const virtualizer = useVirtualizer({
     count: shouldVirtualize ? itemCount : 0,
-    getScrollElement: () => parentRef.current,
+    getScrollElement: () => scrollElementRef.current,
     estimateSize: () => estimateSize,
     overscan: 10, // 预渲染10个项目以避免滚动时的空白
   });
+
+  // ✅ 处理 ref 的回调函数
+  const setRefs = useCallback((node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    scrollElementRef.current = node;
+  }, []);
 
   return (
     <div className="flex-1 min-w-[280px] sm:min-w-[320px] max-w-[500px] flex-shrink-0" style={{ contain: 'layout style paint' }}>
@@ -95,10 +102,7 @@ const DroppableColumnBase = ({
             strategy={verticalListSortingStrategy}
           >
             <div
-              ref={(node) => {
-                setNodeRef(node);
-                parentRef.current = node;
-              }}
+              ref={setRefs}
               className={`relative ${isOver ? 'bg-blue-500/10 rounded' : ''}`}
               data-column={id}
               style={{

@@ -65,14 +65,14 @@ export interface KanbanTask {
   id: string
   name: string
   title?: string
-  priority: Priority
+  priority: Priority | string | null  // 兼容数据库中的 string | null
   assigned_to: string | null
   assignee?: string | null
   due_date: string | null
   description: string | null
   project?: any // 或定义具体类型
-  subtask_count?: number
-  completed_subtasks?: number
+  subtask_count?: number | null  // 兼容数据库中的 number | null
+  completed_subtasks?: number | null  // 兼容数据库中的 number | null
   estimated_cost?: number | null
   actual_cost?: number | null
   [key: string]: any              // 允许额外的扩展属性

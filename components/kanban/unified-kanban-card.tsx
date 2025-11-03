@@ -32,33 +32,7 @@ interface UnifiedKanbanCardProps {
   onToggleKeyTask?: (taskId: string) => void; // 标记/取消关键任务
 }
 
-// ✅ 使用 React.memo 优化渲染性能，避免不必要的重渲染
-export const UnifiedKanbanCard = React.memo(UnifiedKanbanCardBase, (prevProps, nextProps) => {
-  // 自定义比较函数 - ✅ 包含所有属性，包括回调函数
-  return (
-    prevProps.task.id === nextProps.task.id &&
-    prevProps.task.name === nextProps.task.name &&
-    prevProps.task.title === nextProps.task.title &&
-    prevProps.task.priority === nextProps.task.priority &&
-    prevProps.task.assigned_to === nextProps.task.assigned_to &&
-    prevProps.task.assignee === nextProps.task.assignee &&
-    prevProps.task.due_date === nextProps.task.due_date &&
-    prevProps.task.description === nextProps.task.description &&
-    prevProps.task.project === nextProps.task.project &&
-    prevProps.task.subtask_count === nextProps.task.subtask_count &&
-    prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
-    prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
-    prevProps.task.actual_cost === nextProps.task.actual_cost &&
-    prevProps.isKeyTask === nextProps.isKeyTask &&
-    // ✅ 新增：所有回调函数比较（避免遗漏导致的功能bug）
-    prevProps.onEdit === nextProps.onEdit &&
-    prevProps.onDelete === nextProps.onDelete &&
-    prevProps.onClick === nextProps.onClick &&
-    prevProps.onNotebook === nextProps.onNotebook &&
-    prevProps.onUpdate === nextProps.onUpdate &&
-    prevProps.onToggleKeyTask === nextProps.onToggleKeyTask
-  );
-});
+// 组件定义在前面，React.memo 在后面
 
 /**
  * 看板任务卡片组件（适配器）
@@ -153,3 +127,31 @@ const UnifiedKanbanCardBase = function UnifiedKanbanCardBase({
     </div>
   );
 };
+
+// ✅ 使用 React.memo 优化渲染性能，避免不必要的重渲染
+export const UnifiedKanbanCard = React.memo(UnifiedKanbanCardBase, (prevProps, nextProps) => {
+  // 自定义比较函数 - ✅ 包含所有属性，包括回调函数
+  return (
+    prevProps.task.id === nextProps.task.id &&
+    prevProps.task.name === nextProps.task.name &&
+    prevProps.task.title === nextProps.task.title &&
+    prevProps.task.priority === nextProps.task.priority &&
+    prevProps.task.assigned_to === nextProps.task.assigned_to &&
+    prevProps.task.assignee === nextProps.task.assignee &&
+    prevProps.task.due_date === nextProps.task.due_date &&
+    prevProps.task.description === nextProps.task.description &&
+    prevProps.task.project === nextProps.task.project &&
+    prevProps.task.subtask_count === nextProps.task.subtask_count &&
+    prevProps.task.completed_subtasks === nextProps.task.completed_subtasks &&
+    prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
+    prevProps.task.actual_cost === nextProps.task.actual_cost &&
+    prevProps.isKeyTask === nextProps.isKeyTask &&
+    // ✅ 新增：所有回调函数比较（避免遗漏导致的功能bug）
+    prevProps.onEdit === nextProps.onEdit &&
+    prevProps.onDelete === nextProps.onDelete &&
+    prevProps.onClick === nextProps.onClick &&
+    prevProps.onNotebook === nextProps.onNotebook &&
+    prevProps.onUpdate === nextProps.onUpdate &&
+    prevProps.onToggleKeyTask === nextProps.onToggleKeyTask
+  );
+});

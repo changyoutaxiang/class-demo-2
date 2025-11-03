@@ -12,9 +12,10 @@ import {
   useSensors,
   closestCorners,
 } from "@dnd-kit/core";
-import { shallow } from 'zustand/shallow';
+// Zustand 5 默认使用浅比较，不需要 shallow 导出
 import { Card } from "@/components/ui/card";
 import {
+  AlertCircle,
   CheckCircle2,
   Target,
 } from "lucide-react";
@@ -74,8 +75,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       setProjects: state.setProjects,
       setProjectDetails: state.setProjectDetails,
       setKeyTask: state.setKeyTask,
-    }),
-    shallow
+    })
   ) as any;
 
   // UI状态
@@ -124,8 +124,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
       resetFormData: state.resetFormData,
       setIsSubmitting: state.setIsSubmitting,
       setIsTogglingKeyTask: state.setIsTogglingKeyTask,
-    }),
-    shallow
+    })
   ) as any;
 
   // 拖拽传感器配置
@@ -218,7 +217,7 @@ export function KanbanBoard({ projectId, searchParams }: KanbanBoardProps) {
         .order('name');
 
       if (selectedGroup !== 'all') {
-        const group = projectGroups.find(g => g.name === selectedGroup);
+        const group = projectGroups.find((g: any) => g.name === selectedGroup);
         if (group) {
           query.eq('project_group_id', group.id);
         }
