@@ -383,9 +383,9 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
     prevProps.task.due_date === nextProps.task.due_date &&
     prevProps.task.description === nextProps.task.description &&
     prevProps.task.assignee?.id === nextProps.task.assignee?.id &&
-    prevProps.task.project.name === nextProps.task.project.name &&
-    prevProps.task.project.groupName === nextProps.task.project.groupName &&
-    prevProps.task.project.color === nextProps.task.project.color &&
+    prevProps.task.project?.name === nextProps.task.project?.name &&
+    prevProps.task.project?.groupName === nextProps.task.project?.groupName &&
+    prevProps.task.project?.color === nextProps.task.project?.color &&
     prevProps.task.estimated_cost === nextProps.task.estimated_cost &&
     prevProps.task.actual_cost === nextProps.task.actual_cost &&
     prevProps.variant === nextProps.variant &&
