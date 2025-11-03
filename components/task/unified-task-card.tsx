@@ -114,8 +114,9 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
 }: UnifiedTaskCardProps) {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  // 获取用户时区设置
-  const { currentTimezone } = useTimezone();
+  // ✅ 临时移除 useTimezone 以修复 React 错误 #185
+  // TODO: 重新实现时区功能而不触发 hooks 错误
+  const currentTimezone = 'UTC'; // 默认时区
 
   const priorityConfig = getPriorityConfig(task.priority);
   const urgencyLabel = getUrgencyLabel(task.due_date, currentTimezone);
