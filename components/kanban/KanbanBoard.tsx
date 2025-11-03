@@ -46,84 +46,42 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
   // 使用真实数据Hook
   const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
 
-  // ========== Store 状态 (使用 useCallback 缓存选择器避免无限渲染) ==========
-  // ✅ 使用 useCallback 缓存选择器函数，避免每次渲染创建新对象导致无限循环
-  const projectStoreSelector = useCallback((state: any) => ({
-    selectedGroup: state.selectedGroup,
-    selectedProject: state.selectedProject,
-    projectGroups: state.projectGroups,
-    projects: state.projects,
-    projectDetails: state.projectDetails,
-    setSelectedGroup: state.setSelectedGroup,
-    setSelectedProject: state.setSelectedProject,
-    setProjectGroups: state.setProjectGroups,
-    setProjects: state.setProjects,
-    setProjectDetails: state.setProjectDetails,
-    setKeyTask: state.setKeyTask,
-  }), []);
+  // ========== Store 状态 ==========
+  // 项目与筛选状态 - 拆分为独立 selector 避免返回新对象
+  const selectedGroup = useKanbanProjectStore((state) => state.selectedGroup);
+  const selectedProject = useKanbanProjectStore((state) => state.selectedProject);
+  const projectGroups = useKanbanProjectStore((state) => state.projectGroups);
+  const projects = useKanbanProjectStore((state) => state.projects);
+  const projectDetails = useKanbanProjectStore((state) => state.projectDetails);
+  const setSelectedGroup = useKanbanProjectStore((state) => state.setSelectedGroup);
+  const setSelectedProject = useKanbanProjectStore((state) => state.setSelectedProject);
+  const setProjectGroups = useKanbanProjectStore((state) => state.setProjectGroups);
+  const setProjects = useKanbanProjectStore((state) => state.setProjects);
+  const setProjectDetails = useKanbanProjectStore((state) => state.setProjectDetails);
+  const setKeyTask = useKanbanProjectStore((state) => state.setKeyTask);
 
-  const {
-    selectedGroup,
-    selectedProject,
-    projectGroups,
-    projects,
-    projectDetails,
-    setSelectedGroup,
-    setSelectedProject,
-    setProjectGroups,
-    setProjects,
-    setProjectDetails,
-    setKeyTask,
-  } = useKanbanProjectStore(projectStoreSelector) as any;
-
-  // UI状态
-  const uiStoreSelector = useCallback((state: any) => ({
-    activeId: state.activeId,
-    isCreateDialogOpen: state.isCreateDialogOpen,
-    isEditDialogOpen: state.isEditDialogOpen,
-    isDetailDialogOpen: state.isDetailDialogOpen,
-    selectedTask: state.selectedTask,
-    detailTaskId: state.detailTaskId,
-    isSubmitting: state.isSubmitting,
-    isTogglingKeyTask: state.isTogglingKeyTask,
-    formData: state.formData,
-    setActiveId: state.setActiveId,
-    openCreateDialog: state.openCreateDialog,
-    closeCreateDialog: state.closeCreateDialog,
-    openEditDialog: state.openEditDialog,
-    closeEditDialog: state.closeEditDialog,
-    openDetailDialog: state.openDetailDialog,
-    closeDetailDialog: state.closeDetailDialog,
-    setSelectedTask: state.setSelectedTask,
-    setFormData: state.setFormData,
-    resetFormData: state.resetFormData,
-    setIsSubmitting: state.setIsSubmitting,
-    setIsTogglingKeyTask: state.setIsTogglingKeyTask,
-  }), []);
-
-  const {
-    activeId,
-    isCreateDialogOpen,
-    isEditDialogOpen,
-    isDetailDialogOpen,
-    selectedTask,
-    detailTaskId,
-    isSubmitting,
-    isTogglingKeyTask,
-    formData,
-    setActiveId,
-    openCreateDialog,
-    closeCreateDialog,
-    openEditDialog,
-    closeEditDialog,
-    openDetailDialog,
-    closeDetailDialog,
-    setSelectedTask,
-    setFormData,
-    resetFormData,
-    setIsSubmitting,
-    setIsTogglingKeyTask,
-  } = useKanbanUIStore(uiStoreSelector) as any;
+  // UI状态 - 拆分为独立 selector 避免返回新对象
+  const activeId = useKanbanUIStore((state) => state.activeId);
+  const isCreateDialogOpen = useKanbanUIStore((state) => state.isCreateDialogOpen);
+  const isEditDialogOpen = useKanbanUIStore((state) => state.isEditDialogOpen);
+  const isDetailDialogOpen = useKanbanUIStore((state) => state.isDetailDialogOpen);
+  const selectedTask = useKanbanUIStore((state) => state.selectedTask);
+  const detailTaskId = useKanbanUIStore((state) => state.detailTaskId);
+  const isSubmitting = useKanbanUIStore((state) => state.isSubmitting);
+  const isTogglingKeyTask = useKanbanUIStore((state) => state.isTogglingKeyTask);
+  const formData = useKanbanUIStore((state) => state.formData);
+  const setActiveId = useKanbanUIStore((state) => state.setActiveId);
+  const openCreateDialog = useKanbanUIStore((state) => state.openCreateDialog);
+  const closeCreateDialog = useKanbanUIStore((state) => state.closeCreateDialog);
+  const openEditDialog = useKanbanUIStore((state) => state.openEditDialog);
+  const closeEditDialog = useKanbanUIStore((state) => state.closeEditDialog);
+  const openDetailDialog = useKanbanUIStore((state) => state.openDetailDialog);
+  const closeDetailDialog = useKanbanUIStore((state) => state.closeDetailDialog);
+  const setSelectedTask = useKanbanUIStore((state) => state.setSelectedTask);
+  const setFormData = useKanbanUIStore((state) => state.setFormData);
+  const resetFormData = useKanbanUIStore((state) => state.resetFormData);
+  const setIsSubmitting = useKanbanUIStore((state) => state.setIsSubmitting);
+  const setIsTogglingKeyTask = useKanbanUIStore((state) => state.setIsTogglingKeyTask);
 
   // 拖拽传感器配置
   const sensors = useSensors(
