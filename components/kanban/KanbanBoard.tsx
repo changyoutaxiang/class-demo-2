@@ -25,7 +25,7 @@ import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
 import { TaskDetailDialog } from "@/components/task/task-detail";
-import { TaskStatus } from "@/types";
+import { TaskStatus, Project } from "@/types";
 import { useKanbanTasks } from "@/hooks/use-tasks";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
@@ -181,7 +181,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
 
       const { data } = await query;
       if (data) {
-        setProjects(data);
+        setProjects(data as unknown as Project[]);
       }
     };
 
