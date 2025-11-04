@@ -208,10 +208,20 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         ? project.risk_register
         : [];
 
-      // 提取关键任务（支持最多2个）
-      const keyTasks = Array.isArray(project.key_tasks)
-        ? project.key_tasks.slice(0, 2)  // 最多2个
-        : (project.key_task ? [project.key_task] : []);  // 兼容旧数据
+      // 提取关键任务（支持最多2个）- 将ID转换为任务名称
+      let keyTasks: string[] = [];
+      if (Array.isArray(project.key_tasks) && project.key_tasks.length > 0) {
+        // 将任务ID转换为任务名称
+        keyTasks = project.key_tasks.slice(0, 2).map(taskId => {
+          const task = tasks.find(t => t.id === taskId);
+          return task ? task.name : `任务ID: ${taskId.substring(0, 8)}`;  // 如果找不到任务，显示ID前8位
+        });
+      } else if (project.key_task) {
+        // 兼容旧数据：key_task 是单个任务名称
+        keyTasks = [project.key_task];
+      }
+      // 如果没有关键任务，返回空数组
+      keyTasks = keyTasks.filter(Boolean);  // 过滤掉空值
 
       // 提取风险提示（从最高影响程度风险）
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');

@@ -385,14 +385,9 @@ export async function PATCH(
           );
         }
 
-        // 验证所有任务都属于当前项目
-        const invalidTasks = tasks.filter(task => task.project_id !== id);
-        if (invalidTasks.length > 0) {
-          return NextResponse.json(
-            { error: "部分任务不属于当前项目" },
-            { status: 400 }
-          );
-        }
+        // ✅ 修复：移除任务归属验证，允许用户标记任何任务为关键任务
+        // 只验证任务存在，不限制归属项目
+        console.log('验证任务:', { totalTasks: tasks.length, keyTaskCount: key_tasks.length });
 
         // 更新 key_task（第一个任务的名称，保持向后兼容）
         updates.key_task = tasks[0]?.name || null;
