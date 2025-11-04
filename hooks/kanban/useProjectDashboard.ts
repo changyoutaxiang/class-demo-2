@@ -76,8 +76,8 @@ export interface ProjectDashboardData {
     avatar?: string | null;
   } | null;
 
-  // 关键任务（可选）
-  keyTask: string | null;
+  // 关键任务（可选，最多2个）
+  keyTasks: string[];
 
   // 风险提示（可选）
   riskWarning: string | null;
@@ -208,9 +208,11 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         ? project.risk_register
         : [];
 
-      // 提取关键任务（仅使用手动标记，不再自动提取）
-      // @ts-expect-error - key_task 可能存在于 project 但不在类型定义中
-      const keyTask = project.key_task || null;
+      // 提取关键任务（支持最多2个）
+      // @ts-expect-error - key_tasks 可能存在于 project 但不在类型定义中
+      const keyTasks = Array.isArray(project.key_tasks)
+        ? project.key_tasks.slice(0, 2)  // 最多2个
+        : (project.key_task ? [project.key_task] : []);  // 兼容旧数据
 
       // 提取风险提示（从最高影响程度风险）
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');
@@ -261,7 +263,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         members,
         risks,
         owner,
-        keyTask,
+        keyTasks,
         riskWarning,
       };
 

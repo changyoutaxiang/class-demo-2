@@ -124,7 +124,7 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
           progress={project.progress || 0}
           timeProgress={project.timeProgress || 0}
-          keyTask={data.keyTask}
+          keyTasks={data.keyTasks}
           risks={data.risks}
         />
 
