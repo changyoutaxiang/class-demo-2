@@ -36,7 +36,14 @@ import { usePageContext } from "@/contexts/page-context";
 import { useKanbanProjectStore } from "@/lib/stores/kanban-project-store";
 import { useKanbanUIStore } from "@/lib/stores/kanban-ui-store";
 
-export function KanbanBoard({ projectId }: { projectId: string | null }) {
+interface KanbanBoardProps {
+  projectId: string | null;
+  project?: any;
+  tasks?: any[];
+  keyTaskIds?: string[];
+}
+
+export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [] }: KanbanBoardProps) {
   const router = useRouter();
   const { setCurrentProject, clearContext } = usePageContext();
 
@@ -52,7 +59,8 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
   const selectedProject = useKanbanProjectStore((state) => state.selectedProject);
   const projectGroups = useKanbanProjectStore((state) => state.projectGroups);
   const projects = useKanbanProjectStore((state) => state.projects);
-  const projectDetails = useKanbanProjectStore((state) => state.projectDetails);
+  // ✅ 使用 props 传递的 project 数据，而不是 store 中的数据
+  const projectDetails = project;
   const setSelectedGroup = useKanbanProjectStore((state) => state.setSelectedGroup);
   const setSelectedProject = useKanbanProjectStore((state) => state.setSelectedProject);
   const setProjectGroups = useKanbanProjectStore((state) => state.setProjectGroups);
@@ -417,9 +425,10 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       return;
     }
 
-    // 获取当前关键任务列表
-    const currentKeyTaskIds = projectDetails?.key_tasks || [];
+    // 获取当前关键任务列表（使用 props 传递的最新数据）
+    const currentKeyTaskIds = keyTaskIds || [];
     const isCurrentlyKeyTask = currentKeyTaskIds.includes(taskId);
+    console.log('【看板调试】当前关键任务ID列表:', currentKeyTaskIds);
 
     // 保存原始状态用于回滚
     const originalProjectDetails = projectDetails;
@@ -564,7 +573,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
                     color={column.color}
                     icon={column.icon}
                     tasks={columnTasks}
-                    keyTaskIds={projectDetails?.key_tasks || []}
+                    keyTaskIds={keyTaskIds || []}
                     getPriorityColor={getPriorityColor}
                     onEditTask={handleOpenEditDialog}
                     onDeleteTask={handleDeleteTask}

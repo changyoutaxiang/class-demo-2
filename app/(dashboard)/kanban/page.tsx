@@ -147,7 +147,12 @@ function KanbanDashboardWrapper() {
 
       {/* 中：任务看板（占满全宽） */}
       <div>
-        <DynamicKanbanBoard projectId={projectId} />
+        <DynamicKanbanBoard
+          projectId={projectId}
+          project={project}
+          tasks={data?.project?.tasks || []}
+          keyTaskIds={(project as any).key_tasks || []}
+        />
       </div>
 
       {/* 文档区域（占满全宽） */}
