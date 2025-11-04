@@ -141,6 +141,13 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       )}
     >
       <CardContent className="space-y-4 p-6">
+        {/* 调试信息 - 开发环境显示 */}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
+            关键任务调试: {JSON.stringify(keyTasks, null, 2)}
+          </div>
+        )}
+
         {/* 负责人姓名 + 右上角信息 */}
         <div className="flex items-start justify-between">
           {/* 负责人姓名 - 左侧 */}
