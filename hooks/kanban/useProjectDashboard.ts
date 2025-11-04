@@ -209,7 +209,6 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         : [];
 
       // 提取关键任务（支持最多2个）
-      // @ts-expect-error - key_tasks 可能存在于 project 但不在类型定义中
       const keyTasks = Array.isArray(project.key_tasks)
         ? project.key_tasks.slice(0, 2)  // 最多2个
         : (project.key_task ? [project.key_task] : []);  // 兼容旧数据
