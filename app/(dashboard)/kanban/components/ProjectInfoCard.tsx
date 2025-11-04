@@ -140,7 +140,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         className
       )}
     >
-      <CardContent className="space-y-4 p-6">
+      <CardContent className="space-y-4 p-4">
         {/* 调试信息 - 开发环境显示 */}
         {process.env.NODE_ENV === 'development' && (
           <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
