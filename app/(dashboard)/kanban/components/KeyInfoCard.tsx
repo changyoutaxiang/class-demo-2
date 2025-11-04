@@ -11,10 +11,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-// 便签纸样式 - 暗灰系 + 微光效果
+// 便签纸样式 - 深蓝紫渐变（方案B）
 const STICKY_NOTE_STYLES = {
-  base: 'bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 border border-cyan-400/40 shadow-[0_0_20px_rgba(34,211,238,0.15)] shadow-2xl',
-  textColor: 'text-slate-200 placeholder:text-slate-500',
+  base: 'bg-gradient-to-br from-indigo-900/80 via-purple-900/80 to-slate-900/80 border border-indigo-500/30 backdrop-blur-md shadow-2xl',
+  textColor: 'text-slate-200 placeholder:text-slate-400',
 } as const;
 
 interface KeyInfoCardProps {
