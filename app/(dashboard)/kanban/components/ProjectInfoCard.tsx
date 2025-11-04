@@ -155,10 +155,10 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       <CardContent className="space-y-4 p-6">
         {/* 负责人和预算 - 大字号负责人姓名 */}
         <div className="space-y-2">
-          {/* 负责人姓名 - 3倍字号 */}
+          {/* 负责人姓名 - 60%缩放字号 */}
           <div>
             {owner ? (
-              <div className="text-5xl font-bold text-slate-200 leading-none">
+              <div className="text-3xl font-bold text-slate-200 leading-none">
                 {owner.name}
               </div>
             ) : (
