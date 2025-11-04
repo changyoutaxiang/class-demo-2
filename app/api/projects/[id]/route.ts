@@ -346,7 +346,8 @@ export async function PATCH(
         );
       }
 
-      // 更新 key_tasks 字段
+      // 始终设置 updated_at 以确保更新生效
+      updates.updated_at = new Date().toISOString();
       updates.key_tasks = key_tasks;
 
       // 如果有关键任务，验证任务是否属于该项目
