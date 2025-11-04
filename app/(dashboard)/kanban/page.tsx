@@ -62,6 +62,12 @@ function KanbanDashboardWrapper() {
   const projectDetails = useKanbanProjectStore((state) => state.projectDetails);
   const projectKeyTasks = projectDetails?.key_tasks || [];
 
+  // ✅ 将关键任务ID转换为任务名称（用于ProjectInfoCard显示）
+  const keyTaskNames = projectKeyTasks.map(taskId => {
+    const task = data?.project?.tasks?.find(t => t.id === taskId);
+    return task ? task.name : `任务ID: ${taskId.substring(0, 8)}`;
+  });
+
   // 处理关键结果达成状态切换
   const handleToggleKeyResultAchieved = (krId: string, isAchieved: boolean) => {
     if (!projectId) return;
@@ -128,7 +134,7 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
           progress={project.progress || 0}
           timeProgress={project.timeProgress || 0}
-          keyTasks={projectKeyTasks}
+          keyTasks={keyTaskNames}
           risks={data.risks}
         />
 
