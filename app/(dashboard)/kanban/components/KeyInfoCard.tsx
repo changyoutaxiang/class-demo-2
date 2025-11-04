@@ -19,10 +19,10 @@ interface KeyInfoCardProps {
   className?: string;
 }
 
-// 便签纸样式
+// 便签纸样式 - 暗色主题适配
 const STICKY_NOTE_STYLES = {
-  base: 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-300/60 shadow-lg',
-  textColor: 'text-slate-700 placeholder:text-slate-400',
+  base: 'bg-gradient-to-br from-indigo-900/80 via-purple-900/80 to-slate-900/80 border-indigo-500/30 shadow-2xl backdrop-blur-md',
+  textColor: 'text-slate-200 placeholder:text-slate-400',
 } as const;
 
 /**
@@ -97,13 +97,14 @@ export const KeyInfoCard = memo(function KeyInfoCard({
     return (
       <Card
         className={cn(
-          'bg-gradient-to-br from-card to-secondary/20 border-white/10',
+          STICKY_NOTE_STYLES.base,
+          'transform rotate-[-0.5deg]',
           className
         )}
       >
         <CardContent className="p-6">
-          <div className="flex flex-col items-center justify-center h-32 text-slate-500">
-            <StickyNote className="h-8 w-8 mb-2 text-slate-400" />
+          <div className="flex flex-col items-center justify-center h-32 text-slate-400">
+            <StickyNote className="h-8 w-8 mb-2 text-indigo-400" />
             <p className="text-sm">选择项目后可使用便利贴</p>
           </div>
         </CardContent>
@@ -123,7 +124,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
         {/* 便利贴标题栏 */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <StickyNote className="h-5 w-5 text-yellow-600" />
+            <StickyNote className="h-5 w-5 text-indigo-300" />
             <span className={cn('font-semibold text-sm', STICKY_NOTE_STYLES.textColor)}>
               便利贴
             </span>
@@ -135,7 +136,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
               size="sm"
               onClick={handleSave}
               disabled={isSaving}
-              className="h-7 px-2 text-xs text-yellow-700 hover:bg-yellow-200/50"
+              className="h-7 px-2 text-xs text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/20"
             >
               <Save className="h-3 w-3 mr-1" />
               {isSaving ? '保存中...' : '保存'}
@@ -145,7 +146,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
                 variant="ghost"
                 size="sm"
                 onClick={handleClear}
-                className="h-7 px-2 text-xs text-slate-500 hover:bg-red-100 hover:text-red-600"
+                className="h-7 px-2 text-xs text-slate-400 hover:bg-red-500/20 hover:text-red-400 border border-red-500/20"
               >
                 清空
               </Button>
@@ -159,9 +160,9 @@ export const KeyInfoCard = memo(function KeyInfoCard({
           onChange={handleContentChange}
           placeholder="在这里记录你的想法、待办事项或重要信息..."
           className={cn(
-            'min-h-[200px] resize-none border-none shadow-inner bg-yellow-50/50',
+            'min-h-[200px] resize-none border border-indigo-500/20 bg-slate-900/50 shadow-inner',
             STICKY_NOTE_STYLES.textColor,
-            'focus-visible:ring-1 focus-visible:ring-yellow-400',
+            'focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:border-indigo-400/50',
             'text-sm leading-relaxed'
           )}
           style={{
@@ -170,7 +171,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
         />
 
         {/* 便利贴底部提示 */}
-        <div className="mt-3 text-xs text-slate-500 text-center">
+        <div className="mt-3 text-xs text-slate-400 text-center">
           💡 内容会自动保存到本地
         </div>
       </CardContent>
