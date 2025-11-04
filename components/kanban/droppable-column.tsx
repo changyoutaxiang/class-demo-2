@@ -17,7 +17,7 @@ interface DroppableColumnProps {
   color: string;
   icon: LucideIcon; // ✅ 使用具体类型（替代any）
   tasks: KanbanTask[]; // ✅ 使用具体类型（替代any[]）
-  keyTaskId?: string | null;  // 关键任务 ID
+  keyTaskIds?: string[];  // 关键任务 ID 列表（最多2个）
   getPriorityColor?: (priority: string | null) => string;  // ✅ 接受 null（已不需要）
   onEditTask?: (task: KanbanTask) => void; // ✅ 使用具体类型（替代task: any）
   onDeleteTask?: (taskId: string) => void;
@@ -39,7 +39,7 @@ const DroppableColumnBase = ({
   color,
   icon: Icon,
   tasks,
-  keyTaskId,
+  keyTaskIds,
   getPriorityColor, // 保留兼容性，但不再使用
   onEditTask,
   onDeleteTask,
@@ -136,7 +136,7 @@ const DroppableColumnBase = ({
                           <div className="p-2">
                             <UnifiedKanbanCard
                               task={task}
-                              isKeyTask={task.id === keyTaskId}
+                              isKeyTask={keyTaskIds?.includes(task.id) || false}
                               onEdit={onEditTask}
                               onDelete={onDeleteTask}
                               onClick={onTaskClick}
@@ -157,7 +157,7 @@ const DroppableColumnBase = ({
                     <UnifiedKanbanCard
                       key={task.id}
                       task={task}
-                      isKeyTask={task.id === keyTaskId}
+                      isKeyTask={keyTaskIds?.includes(task.id) || false}
                       onEdit={onEditTask}
                       onDelete={onDeleteTask}
                       onClick={onTaskClick}

@@ -407,7 +407,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
     router.push(`/notebooks?task_id=${taskId}`);
   }, [router]);
 
-  // 处理标记/取消关键任务（带防抖和乐观更新）
+  // 处理标记/取消关键任务（支持最多2个）
   const handleToggleKeyTask = useCallback(async (taskId: string) => {
     if (!projectId) return;
 
@@ -417,28 +417,46 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       return;
     }
 
-    // 判断是标记还是取消
-    const isCurrentlyKeyTask = projectDetails?.key_task_id === taskId;
-    const newKeyTaskId = isCurrentlyKeyTask ? null : taskId;
+    // 获取当前关键任务列表
+    const currentKeyTaskIds = projectDetails?.key_task_ids || [];
+    const isCurrentlyKeyTask = currentKeyTaskIds.includes(taskId);
 
-    // ✅ 保存原始状态用于回滚
+    // 保存原始状态用于回滚
     const originalProjectDetails = projectDetails;
 
     try {
       // ✅ 设置加载状态
       setIsTogglingKeyTask(true);
 
-      // ✅ 乐观更新：立即更新 UI（提升用户体验）
-      const taskName = Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || null;
-      setKeyTask(newKeyTaskId);
+      let newKeyTaskIds: string[];
 
-      // 调用 API 更新项目的 key_task_id
+      if (isCurrentlyKeyTask) {
+        // 取消关键任务：从列表中移除
+        newKeyTaskIds = currentKeyTaskIds.filter(id => id !== taskId);
+      } else {
+        // 标记关键任务：检查数量限制
+        if (currentKeyTaskIds.length >= 2) {
+          toast.error('关键任务已达上限', {
+            description: '请先取消一个关键任务，再选择新的',
+            duration: 3000,
+          });
+          setIsTogglingKeyTask(false);
+          return;
+        }
+        // 添加到关键任务列表
+        newKeyTaskIds = [...currentKeyTaskIds, taskId];
+      }
+
+      // ✅ 乐观更新：立即更新 UI
+      setKeyTask(newKeyTaskIds.length > 0 ? newKeyTaskIds[0] : null);
+
+      // 调用 API 更新项目的 key_task_ids
       const response = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ key_task_id: newKeyTaskId }),
+        body: JSON.stringify({ key_task_ids: newKeyTaskIds }),
       });
 
       if (!response.ok) {
@@ -446,10 +464,17 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
         throw new Error(errorData.error || '更新失败');
       }
 
-      // 成功：刷新任务列表（确保数据同步）
+      // 成功：刷新任务列表
       await reload();
 
-      toast.success(isCurrentlyKeyTask ? '已取消关键任务标记' : '已标记为关键任务 📌');
+      const taskName = Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || '';
+      if (isCurrentlyKeyTask) {
+        toast.success(`已取消关键任务标记`);
+      } else {
+        toast.success(`已标记为关键任务 📌`, {
+          description: taskName,
+        });
+      }
     } catch (error) {
       // ✅ 错误回滚：恢复原始状态
       console.error('标记关键任务失败:', error);
@@ -530,7 +555,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
                     color={column.color}
                     icon={column.icon}
                     tasks={columnTasks}
-                    keyTaskId={projectDetails?.key_task_id}
+                    keyTaskIds={projectDetails?.key_task_ids || []}
                     getPriorityColor={getPriorityColor}
                     onEditTask={handleOpenEditDialog}
                     onDeleteTask={handleDeleteTask}
