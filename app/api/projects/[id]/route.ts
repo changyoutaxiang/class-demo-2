@@ -307,7 +307,7 @@ export async function PATCH(
       .select('role')
       .eq('project_id', id)
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
     if (memberError || !memberCheck) {
       return NextResponse.json(
