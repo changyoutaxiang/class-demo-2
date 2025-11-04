@@ -129,4 +129,14 @@ const UnifiedKanbanCardBase = function UnifiedKanbanCardBase({
 };
 
 // ✅ 使用 React.memo 优化渲染性能，避免 React 错误 #185
-export const UnifiedKanbanCard = React.memo(UnifiedKanbanCardBase);
+export const UnifiedKanbanCard = React.memo(UnifiedKanbanCardBase, (prevProps, nextProps) => {
+  // 自定义比较函数：只在关键属性变化时才重新渲染
+  // 注意：必须包含 isKeyTask，否则乐观更新不会触发重渲染
+  return (
+    prevProps.task.id === nextProps.task.id &&
+    prevProps.task.name === nextProps.task.name &&
+    prevProps.task.status === nextProps.task.status &&
+    prevProps.task.priority === nextProps.task.priority &&
+    prevProps.isKeyTask === nextProps.isKeyTask  // ✅ 关键：包含关键任务状态
+  );
+});
