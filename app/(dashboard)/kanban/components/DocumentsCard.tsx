@@ -92,7 +92,7 @@ export const DocumentsCard = memo(function DocumentsCard({
 
     // 开发环境调试日志
     if (process.env.NODE_ENV === 'development') {
-      console.log('[DocumentsCard] 添加文档:', docType);
+      console.warn('[DocumentsCard] 添加文档:', docType);
     }
   };
 

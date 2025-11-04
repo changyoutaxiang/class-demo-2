@@ -96,9 +96,12 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   };
 
   // 防抖函数
-  const debounce = (func: Function, delay: number) => {
+  const debounce = <T extends (...args: any[]) => any>(
+    func: T,
+    delay: number
+  ): ((...args: Parameters<T>) => void) => {
     let timeoutId: NodeJS.Timeout;
-    return (...args: any[]) => {
+    return (...args: Parameters<T>) => {
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => func(...args), delay);
     };
