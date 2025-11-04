@@ -209,14 +209,30 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           )}
         </div>
 
-        {/* 关键任务区域 */}
-        <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
-          <div className="flex items-start gap-2">
-            <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-            <div className="space-y-1 flex-1">
-              <div className="font-medium text-blue-400 text-sm">关键任务</div>
-              <div className="text-slate-300 text-sm leading-relaxed">
-                {keyTask || '暂无关键任务'}
+        {/* 关键任务区域 - 2个坑位 */}
+        <div className="grid grid-cols-2 gap-2">
+          {/* 坑位1 */}
+          <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
+            <div className="flex items-start gap-2">
+              <Pin className="h-3.5 w-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
+              <div className="space-y-1 flex-1">
+                <div className="font-medium text-blue-400 text-xs">关键任务</div>
+                <div className="text-slate-300 text-xs leading-relaxed">
+                  {keyTask || '待设定'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 坑位2 */}
+          <div className="rounded-lg bg-blue-500/5 border border-blue-500/10 px-3 py-2.5">
+            <div className="flex items-start gap-2">
+              <Pin className="h-3.5 w-3.5 text-blue-400/60 mt-0.5 flex-shrink-0" />
+              <div className="space-y-1 flex-1">
+                <div className="font-medium text-blue-400/60 text-xs">关键任务</div>
+                <div className="text-slate-400 text-xs">
+                  待设定
+                </div>
               </div>
             </div>
           </div>
