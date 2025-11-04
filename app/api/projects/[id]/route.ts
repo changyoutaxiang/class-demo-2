@@ -386,7 +386,7 @@ export async function PATCH(
       .update(updates)
       .eq('id', id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error("Error updating project:", { id, error });
@@ -398,7 +398,7 @@ export async function PATCH(
 
     if (!data) {
       return NextResponse.json(
-        { error: "项目不存在" },
+        { error: "项目不存在或无权限访问" },
         { status: 404 }
       );
     }
