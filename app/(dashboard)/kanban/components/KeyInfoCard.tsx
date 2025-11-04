@@ -86,9 +86,9 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
-      {/* 2张便利贴并排显示 */}
-      <div className="grid grid-cols-1 gap-4">
+    <div className={cn('space-y-3', className)}>
+      {/* 2张便利贴垂直排列，总面积与原来单张便利贴相当 */}
+      <div className="space-y-3">
         {/* 便利贴1 */}
         <Card
           className={cn(
@@ -96,13 +96,13 @@ export const KeyInfoCard = memo(function KeyInfoCard({
             'transform rotate-[-0.5deg] transition-all duration-200 hover:rotate-0'
           )}
         >
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <Textarea
               value={note1Content}
               onChange={handleNote1Change}
               placeholder="在这里记录你的想法..."
               className={cn(
-                'min-h-[250px] resize-none border-none bg-transparent shadow-none',
+                'min-h-[110px] resize-none border-none bg-transparent shadow-none',
                 STICKY_NOTE_STYLES.textColor,
                 'focus-visible:ring-0 focus-visible:border-none',
                 'text-sm leading-relaxed'
@@ -121,13 +121,13 @@ export const KeyInfoCard = memo(function KeyInfoCard({
             'transform rotate-[0.5deg] transition-all duration-200 hover:rotate-0'
           )}
         >
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <Textarea
               value={note2Content}
               onChange={handleNote2Change}
               placeholder="在这里记录你的想法..."
               className={cn(
-                'min-h-[250px] resize-none border-none bg-transparent shadow-none',
+                'min-h-[110px] resize-none border-none bg-transparent shadow-none',
                 STICKY_NOTE_STYLES.textColor,
                 'focus-visible:ring-0 focus-visible:border-none',
                 'text-sm leading-relaxed'
