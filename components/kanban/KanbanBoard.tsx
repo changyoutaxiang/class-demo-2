@@ -435,7 +435,9 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
         newKeyTaskIds = currentKeyTaskIds.filter(id => id !== taskId);
       } else {
         // 标记关键任务：检查数量限制
+        console.log('【关键任务调试】当前数量:', currentKeyTaskIds.length, '任务ID:', taskId);
         if (currentKeyTaskIds.length >= 2) {
+          console.log('【关键任务调试】拒绝添加 - 数量限制');
           toast.error('关键任务已达上限', {
             description: '请先取消一个关键任务，再选择新的',
             duration: 3000,

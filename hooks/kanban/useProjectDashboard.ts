@@ -210,6 +210,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
 
       // 提取关键任务（支持最多2个）- 将ID转换为任务名称
       let keyTasks: string[] = [];
+      console.log('【关键任务调试】数据库原始值:', project.key_tasks, '兼容旧数据:', project.key_task);
       if (Array.isArray(project.key_tasks) && project.key_tasks.length > 0) {
         // 将任务ID转换为任务名称
         keyTasks = project.key_tasks.slice(0, 2).map(taskId => {
@@ -222,6 +223,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       }
       // 如果没有关键任务，返回空数组
       keyTasks = keyTasks.filter(Boolean);  // 过滤掉空值
+      console.log('【关键任务调试】转换后名称:', keyTasks);
 
       // 提取风险提示（从最高影响程度风险）
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');
