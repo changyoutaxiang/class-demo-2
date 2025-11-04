@@ -210,15 +210,21 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
 
       // 提取关键任务（支持最多2个）- 将ID转换为任务名称
       let keyTasks: string[] = [];
-      console.log('【关键任务调试】数据库原始值:', project.key_tasks, '兼容旧数据:', project.key_task);
+      console.log('【关键任务调试】数据库原始值:', project.key_tasks, '任务总数:', tasks.length);
+      console.log('【关键任务调试】所有任务ID:', tasks.map(t => t.id));
       if (Array.isArray(project.key_tasks) && project.key_tasks.length > 0) {
+        console.log('【关键任务调试】key_tasks数组:', project.key_tasks);
         // 将任务ID转换为任务名称
         keyTasks = project.key_tasks.slice(0, 2).map(taskId => {
           const task = tasks.find(t => t.id === taskId);
-          return task ? task.name : `任务ID: ${taskId.substring(0, 8)}`;  // 如果找不到任务，显示ID前8位
+          const taskName = task ? task.name : `任务ID: ${taskId.substring(0, 8)}`;
+          console.log('【关键任务调试】查找任务ID:', taskId, '找到:', !!task, '名称:', taskName);
+          return taskName;
         });
+        console.log('【关键任务调试】转换前过滤:', keyTasks);
       } else if (project.key_task) {
         // 兼容旧数据：key_task 是单个任务名称
+        console.log('【关键任务调试】使用旧数据格式:', project.key_task);
         keyTasks = [project.key_task];
       }
       // 如果没有关键任务，返回空数组

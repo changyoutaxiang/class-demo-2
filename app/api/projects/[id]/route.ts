@@ -12,6 +12,7 @@ export async function GET(
     const { id } = await params;
 
     // 获取项目完整信息（包含关联数据）
+    console.log('【API调试】查询项目:', id);
     const { data, error } = await supabase
       .from("projects")
       .select(`

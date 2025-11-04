@@ -458,6 +458,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       }
 
       // 调用 API 更新项目的 key_tasks
+      console.log('【看板调试】更新关键任务:', newKeyTaskIds, '项目ID:', projectId);
       const response = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: {
@@ -465,6 +466,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
         },
         body: JSON.stringify({ key_tasks: newKeyTaskIds }),
       });
+      console.log('【看板调试】API响应状态:', response.status);
 
       if (!response.ok) {
         const errorData = await response.json();
