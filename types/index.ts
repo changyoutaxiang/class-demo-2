@@ -157,6 +157,8 @@ export type Project = Omit<Tables<'projects'>, 'okr_key_results' | 'risk_registe
 // ✅ 项目（带嵌套关联数据）- 用于 API 响应
 // 当 API 使用 .select() 查询嵌套关系时返回此类型
 export interface ProjectWithRelations extends Omit<Project, 'tasks'> {
+  // 关键任务列表（最多2个任务的UUID）
+  key_tasks?: string[]
   // 预算信息（嵌套查询）
   project_budgets?: Array<{
     id: string
