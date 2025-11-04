@@ -136,8 +136,8 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
         />
 
-        {/* 第三列：文档区 */}
-        <KeyInfoCard />
+        {/* 第三列：便利贴 */}
+        <KeyInfoCard projectId={projectId} />
       </div>
 
       {/* 中：任务看板（占满全宽） */}
