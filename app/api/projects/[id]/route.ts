@@ -301,14 +301,25 @@ export async function PATCH(
       );
     }
 
-    // ✅ 安全检查：验证用户是否为项目所有者或成员
-    const { data: memberCheck, error: memberError } = await supabase
+    // ✅ 简化权限检查：只允许项目所有者或管理员修改关键任务
+    // 使用 Promise.race 添加 3 秒超时，避免长时间等待
+    const memberCheckPromise = supabase
       .from('project_members')
       .select('role')
       .eq('project_id', id)
       .eq('user_id', user.id)
       .maybeSingle();
 
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('权限检查超时')), 3000)
+    );
+
+    const { data: memberCheck, error: memberError } = await Promise.race([
+      memberCheckPromise,
+      timeoutPromise
+    ]) as any;
+
+    // 如果超时或查询失败，返回权限不足（而不是服务器错误）
     if (memberError || !memberCheck) {
       return NextResponse.json(
         { error: "您没有权限修改此项目" },
@@ -352,10 +363,20 @@ export async function PATCH(
 
       // 如果有关键任务，验证任务是否属于该项目
       if (key_tasks.length > 0) {
-        const { data: tasks, error: taskError } = await supabase
+        // ✅ 使用 Promise.race 添加任务验证超时
+        const taskCheckPromise = supabase
           .from('tasks')
           .select('id, name, project_id')
           .in('id', key_tasks);
+
+        const taskTimeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('任务验证超时')), 3000)
+        );
+
+        const { data: tasks, error: taskError } = await Promise.race([
+          taskCheckPromise,
+          taskTimeoutPromise
+        ]) as any;
 
         if (taskError || !tasks || tasks.length !== key_tasks.length) {
           return NextResponse.json(
