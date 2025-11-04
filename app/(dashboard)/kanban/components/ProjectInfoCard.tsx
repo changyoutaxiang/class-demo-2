@@ -144,7 +144,10 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         {/* 调试信息 - 开发环境显示 */}
         {process.env.NODE_ENV === 'development' && (
           <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
-            关键任务调试: {JSON.stringify(keyTasks, null, 2)}
+            <div>关键任务调试: {JSON.stringify(keyTasks, null, 2)}</div>
+            <div>长度: {keyTasks.length}</div>
+            <div>索引0: {keyTasks[0] || 'undefined'}</div>
+            <div>索引1: {keyTasks[1] || 'undefined'}</div>
           </div>
         )}
 

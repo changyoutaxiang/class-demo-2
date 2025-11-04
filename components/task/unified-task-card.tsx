@@ -39,8 +39,8 @@ interface UnifiedTaskCardProps {
   onQuickComplete?: () => void; // 快速完成（矩阵模式）
   onEdit?: () => void;          // 编辑（看板模式）
   onDelete?: () => void;        // 删除（看板模式）
-  onNotebook?: () => void;      // 记事本（看板模式）
-  onToggleKeyTask?: () => void; // 标记/取消关键任务（看板模式）
+  onNotebook?: () => void;          // 记事本（看板模式）
+  onToggleKeyTask?: (taskId: string) => void; // 标记/取消关键任务（看板模式）
 }
 
 /**
@@ -200,7 +200,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onToggleKeyTask();
+                    onToggleKeyTask?.(task.id);
                   }}
                   title={isKeyTask ? '取消关键任务标记' : '标记为关键任务'}
                 >

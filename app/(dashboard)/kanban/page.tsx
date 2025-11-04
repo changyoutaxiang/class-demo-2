@@ -59,15 +59,9 @@ function KanbanDashboardWrapper() {
   // 使用 mutation hook 处理 OKR 切换（带乐观更新）
   const toggleKeyResultMutation = useToggleKeyResult();
 
-  // ✅ 读取KanbanBoard store中的关键任务数据（确保同步）
-  const projectDetails = useKanbanProjectStore((state) => state.projectDetails);
-  const projectKeyTasks = projectDetails?.key_tasks || [];
-
-  // ✅ 将关键任务ID转换为任务名称（用于ProjectInfoCard显示）
-  const keyTaskNames = projectKeyTasks.map(taskId => {
-    const task = data?.project?.tasks?.find(t => t.id === taskId);
-    return task ? task.name : `任务ID: ${taskId.substring(0, 8)}`;
-  });
+  // ✅ 直接使用 useProjectDashboard 返回的 keyTasks（已转换为名称）
+  // 注意：data.keyTasks 来自 useProjectDashboard hook，它已经处理了ID到名称的转换
+  const keyTaskNames = data?.keyTasks || [];
 
   // 处理关键结果达成状态切换
   const handleToggleKeyResultAchieved = (krId: string, isAchieved: boolean) => {
