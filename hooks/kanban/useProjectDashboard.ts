@@ -225,16 +225,6 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       keyTasks = keyTasks.filter(Boolean);  // 过滤掉空值
       console.log('【关键任务调试】转换后名称:', keyTasks, '长度:', keyTasks.length);
 
-      // ✅ 确保始终返回2个坑位（如果数据不足，用占位符填充）
-      if (keyTasks.length === 0) {
-        keyTasks = ['待设定', '待设定'];
-      } else if (keyTasks.length === 1) {
-        keyTasks.push('待设定');
-      }
-      // 限制最多2个
-      keyTasks = keyTasks.slice(0, 2);
-      console.log('【关键任务调试】最终坑位:', keyTasks, '长度:', keyTasks.length);
-
       // 提取风险提示（从最高影响程度风险）
       const highRisks = risks.filter(r => r.impact === 'high' || r.impact === 'critical');
       const riskWarning = highRisks.length > 0 ? (highRisks[0].description || null) : null;

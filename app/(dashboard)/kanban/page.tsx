@@ -58,6 +58,10 @@ function KanbanDashboardWrapper() {
   // 使用 mutation hook 处理 OKR 切换（带乐观更新）
   const toggleKeyResultMutation = useToggleKeyResult();
 
+  // ✅ 读取KanbanBoard store中的关键任务数据（确保同步）
+  const projectDetails = useKanbanProjectStore((state) => state.projectDetails);
+  const projectKeyTasks = projectDetails?.key_tasks || [];
+
   // 处理关键结果达成状态切换
   const handleToggleKeyResultAchieved = (krId: string, isAchieved: boolean) => {
     if (!projectId) return;
@@ -124,7 +128,7 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
           progress={project.progress || 0}
           timeProgress={project.timeProgress || 0}
-          keyTasks={data.keyTasks}
+          keyTasks={projectKeyTasks}
           risks={data.risks}
         />
 
