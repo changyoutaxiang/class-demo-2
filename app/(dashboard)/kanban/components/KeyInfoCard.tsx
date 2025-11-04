@@ -87,57 +87,63 @@ export const KeyInfoCard = memo(function KeyInfoCard({
 
   return (
     <div className={cn('space-y-3', className)}>
-      {/* 2张便利贴垂直排列，总面积与原来单张便利贴相当 */}
-      <div className="space-y-3">
-        {/* 便利贴1 */}
-        <Card
-          className={cn(
-            STICKY_NOTE_STYLES.base,
-            'transform rotate-[-0.5deg] transition-all duration-200 hover:rotate-0'
-          )}
-        >
-          <CardContent className="p-3">
-            <Textarea
-              value={note1Content}
-              onChange={handleNote1Change}
-              placeholder="在这里记录你的想法..."
-              className={cn(
-                'min-h-[110px] resize-none border-none bg-transparent shadow-none',
-                STICKY_NOTE_STYLES.textColor,
-                'focus-visible:ring-0 focus-visible:border-none',
-                'text-sm leading-relaxed'
-              )}
-              style={{
-                fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
-              }}
-            />
-          </CardContent>
-        </Card>
+      {/* 外框容器 */}
+      <div className={cn(
+        'rounded-lg border border-indigo-500/40 bg-slate-900/50 p-4 shadow-2xl',
+        'backdrop-blur-sm'
+      )}>
+        {/* 2张便利贴垂直排列，总面积与原来单张便利贴相当 */}
+        <div className="space-y-3">
+          {/* 便利贴1 */}
+          <Card
+            className={cn(
+              STICKY_NOTE_STYLES.base,
+              'transform rotate-[-0.5deg] transition-all duration-200 hover:rotate-0'
+            )}
+          >
+            <CardContent className="p-3">
+              <Textarea
+                value={note1Content}
+                onChange={handleNote1Change}
+                placeholder="在这里记录你的想法..."
+                className={cn(
+                  'min-h-[110px] resize-none border-none bg-transparent shadow-none',
+                  STICKY_NOTE_STYLES.textColor,
+                  'focus-visible:ring-0 focus-visible:border-none',
+                  'text-sm leading-relaxed'
+                )}
+                style={{
+                  fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
+                }}
+              />
+            </CardContent>
+          </Card>
 
-        {/* 便利贴2 */}
-        <Card
-          className={cn(
-            STICKY_NOTE_STYLES.base,
-            'transform rotate-[0.5deg] transition-all duration-200 hover:rotate-0'
-          )}
-        >
-          <CardContent className="p-3">
-            <Textarea
-              value={note2Content}
-              onChange={handleNote2Change}
-              placeholder="在这里记录你的想法..."
-              className={cn(
-                'min-h-[110px] resize-none border-none bg-transparent shadow-none',
-                STICKY_NOTE_STYLES.textColor,
-                'focus-visible:ring-0 focus-visible:border-none',
-                'text-sm leading-relaxed'
-              )}
-              style={{
-                fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
-              }}
-            />
-          </CardContent>
-        </Card>
+          {/* 便利贴2 */}
+          <Card
+            className={cn(
+              STICKY_NOTE_STYLES.base,
+              'transform rotate-[0.5deg] transition-all duration-200 hover:rotate-0'
+            )}
+          >
+            <CardContent className="p-3">
+              <Textarea
+                value={note2Content}
+                onChange={handleNote2Change}
+                placeholder="在这里记录你的想法..."
+                className={cn(
+                  'min-h-[110px] resize-none border-none bg-transparent shadow-none',
+                  STICKY_NOTE_STYLES.textColor,
+                  'focus-visible:ring-0 focus-visible:border-none',
+                  'text-sm leading-relaxed'
+                )}
+                style={{
+                  fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
+                }}
+              />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
