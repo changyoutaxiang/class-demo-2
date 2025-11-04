@@ -448,7 +448,12 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       }
 
       // ✅ 乐观更新：立即更新 UI
-      setKeyTask(newKeyTaskIds.length > 0 ? newKeyTaskIds[0] : null);
+      if (projectDetails) {
+        setProjectDetails({
+          ...projectDetails,
+          key_task_ids: newKeyTaskIds,
+        });
+      }
 
       // 调用 API 更新项目的 key_task_ids
       const response = await fetch(`/api/projects/${projectId}`, {
@@ -484,7 +489,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       // ✅ 无论成功或失败，都要释放加载状态
       setIsTogglingKeyTask(false);
     }
-  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload, setKeyTask, setProjectDetails]);
+  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload, setProjectDetails]);
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const handleOpenEditDialog = useCallback((task: any) => {

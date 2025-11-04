@@ -29,8 +29,8 @@ interface KanbanProjectState {
   /** 项目列表 */
   projects: Project[];
 
-  /** 当前项目详情（扩展了key_task_id字段） */
-  projectDetails: (Project & { key_task_id?: string | null }) | null;
+  /** 当前项目详情（扩展了key_task_ids字段） */
+  projectDetails: (Project & { key_task_ids?: string[] }) | null;
 
   // ========== Actions ==========
   /** 设置选中的项目组 */
@@ -46,7 +46,7 @@ interface KanbanProjectState {
   setProjects: (projects: Project[]) => void;
 
   /** 设置项目详情（带乐观更新支持） */
-  setProjectDetails: (details: (Project & { key_task_id?: string | null }) | null) => void;
+  setProjectDetails: (details: (Project & { key_task_ids?: string[] }) | null) => void;
 
   /** 标记关键任务（乐观更新） */
   setKeyTask: (taskId: string | null) => void;
@@ -81,7 +81,7 @@ export const useKanbanProjectStore = create<KanbanProjectState>((set, get) => ({
     set({ projects: projects });
   },
 
-  setProjectDetails: (details: (Project & { key_task_id?: string | null }) | null) => {
+  setProjectDetails: (details: (Project & { key_task_ids?: string[] }) | null) => {
     set({ projectDetails: details });
   },
 
@@ -89,11 +89,25 @@ export const useKanbanProjectStore = create<KanbanProjectState>((set, get) => ({
     const current = get().projectDetails;
     if (!current) return;
 
-    // 使用类型断言来绕过 TypeScript 检查，因为 key_task_id 存在于数据库中
+    // 根据taskId更新key_task_ids数组
+    const currentKeyTaskIds = (current as any).key_task_ids || [];
+    let newKeyTaskIds: string[];
+
+    if (taskId === null) {
+      // 清空关键任务
+      newKeyTaskIds = [];
+    } else if (currentKeyTaskIds.includes(taskId)) {
+      // 移除关键任务
+      newKeyTaskIds = currentKeyTaskIds.filter((id: string) => id !== taskId);
+    } else {
+      // 添加关键任务
+      newKeyTaskIds = [...currentKeyTaskIds, taskId].slice(0, 2); // 最多2个
+    }
+
     set({
       projectDetails: {
         ...current,
-        key_task_id: taskId,
+        key_task_ids: newKeyTaskIds,
       } as any,
     });
   },
