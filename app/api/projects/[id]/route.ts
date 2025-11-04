@@ -16,6 +16,7 @@ export async function GET(
       .from("projects")
       .select(`
         *,
+        key_tasks,
         project_budgets (
           id,
           total_budget,
