@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
@@ -54,7 +54,21 @@ function KanbanDashboardWrapper() {
   const projectId = searchParams.get('projectId');
 
   // 加载项目仪表板数据
-  const { data, isLoading, error } = useProjectDashboard(projectId);
+  const { data, isLoading, error, refetch } = useProjectDashboard(projectId);
+
+  // 乐观更新关键任务的本地状态
+  const [optimisticKeyTaskIds, setOptimisticKeyTaskIds] = useState<string[]>([]);
+
+  // 处理关键任务更新的回调
+  const handleKeyTaskUpdate = useCallback((newKeyTaskIds: string[]) => {
+    console.log('【页面回调】乐观更新关键任务:', newKeyTaskIds);
+    setOptimisticKeyTaskIds(newKeyTaskIds);
+  }, []);
+
+  // 清除乐观状态
+  const clearOptimisticKeyTasks = useCallback(() => {
+    setOptimisticKeyTaskIds([]);
+  }, []);
 
   // 使用 mutation hook 处理 OKR 切换（带乐观更新）
   const toggleKeyResultMutation = useToggleKeyResult();
@@ -88,6 +102,14 @@ function KanbanDashboardWrapper() {
     );
   }
 
+  // 提取 project，帮助 TypeScript 进行类型收窄
+  const project = data?.project;
+
+  // 使用乐观更新后的 keyTaskIds，如果没有则使用 API 返回的值
+  const currentKeyTaskIds = optimisticKeyTaskIds.length > 0
+    ? optimisticKeyTaskIds
+    : ((project as any)?.key_tasks || []);
+
   // 加载中状态
   if (isLoading) {
     return (
@@ -112,8 +134,17 @@ function KanbanDashboardWrapper() {
     );
   }
 
-  // 提取 project，帮助 TypeScript 进行类型收窄
-  const project = data.project!; // 已在上方检查非 null
+  // 确保 project 存在才渲染主要内容
+  if (!project) {
+    return (
+      <Card className="bg-[#1e293b] border-[#475569] p-8 text-center">
+        <div className="text-gray-400 space-y-4">
+          <p className="text-xl">项目数据不完整</p>
+          <p className="text-sm">请刷新页面重试</p>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-3 pb-8">
@@ -151,7 +182,9 @@ function KanbanDashboardWrapper() {
           projectId={projectId}
           project={project}
           tasks={data?.project?.tasks || []}
-          keyTaskIds={(project as any).key_tasks || []}
+          keyTaskIds={currentKeyTaskIds}
+          onKeyTaskUpdate={handleKeyTaskUpdate}
+          onKeyTaskSuccess={clearOptimisticKeyTasks}
         />
       </div>
 

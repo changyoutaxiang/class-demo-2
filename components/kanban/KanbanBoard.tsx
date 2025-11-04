@@ -41,9 +41,11 @@ interface KanbanBoardProps {
   project?: any;
   tasks?: any[];
   keyTaskIds?: string[];
+  onKeyTaskUpdate?: (newKeyTaskIds: string[]) => void; // 关键任务更新回调
+  onKeyTaskSuccess?: () => void; // 关键任务更新成功回调
 }
 
-export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [] }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], onKeyTaskUpdate, onKeyTaskSuccess }: KanbanBoardProps) {
   const router = useRouter();
   const { setCurrentProject, clearContext } = usePageContext();
 
@@ -459,6 +461,12 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [] }:
       }
 
       // ✅ 乐观更新：立即更新 UI
+      // 调用回调函数通知父组件更新 props 数据
+      if (onKeyTaskUpdate) {
+        console.log('【看板调试】乐观更新关键任务:', newKeyTaskIds);
+        onKeyTaskUpdate(newKeyTaskIds);
+      }
+      // 同时更新 store（兼容性）
       if (projectDetails) {
         setProjectDetails({
           ...projectDetails,
@@ -493,11 +501,20 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [] }:
           description: taskName,
         });
       }
+
+      // ✅ 成功：清除乐观状态
+      if (onKeyTaskSuccess) {
+        onKeyTaskSuccess();
+      }
     } catch (error) {
       // ✅ 错误回滚：恢复原始状态
       console.error('标记关键任务失败:', error);
       setProjectDetails(originalProjectDetails);
       toast.error(error instanceof Error ? error.message : '操作失败，请重试');
+      // ✅ 错误：清除乐观状态（恢复原状）
+      if (onKeyTaskSuccess) {
+        onKeyTaskSuccess();
+      }
     } finally {
       // ✅ 无论成功或失败，都要释放加载状态
       setIsTogglingKeyTask(false);
