@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, Camera, Clock, Pin, AlertTriangle } from 'lucide-react';
+import { User, Camera, Clock, Pin, AlertTriangle, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Project, Priority, ProjectRiskEntry } from '@/types';
@@ -141,29 +141,65 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       )}
     >
       <CardContent className="space-y-4 p-6">
-        {/* 负责人姓名 - 60%缩放字号 */}
-        <div>
-          {owner ? (
-            <div className="text-3xl font-bold text-slate-200 leading-none">
-              {owner.name}
-            </div>
-          ) : (
-            <div className="text-base text-slate-500">
-              未分配负责人
-            </div>
-          )}
-        </div>
+        {/* 负责人姓名 + 右上角信息 */}
+        <div className="flex items-start justify-between">
+          {/* 负责人姓名 - 左侧 */}
+          <div className="flex-1">
+            {owner ? (
+              <div className="text-3xl font-bold text-slate-200 leading-none">
+                {owner.name}
+              </div>
+            ) : (
+              <div className="text-base text-slate-500">
+                未分配负责人
+              </div>
+            )}
+          </div>
 
-        {/* 进度条和优先级 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>项目进度</span>
-            <div className="flex items-center gap-2">
-              <span className="font-medium">{Math.round(progress)}%</span>
+          {/* 右上角：项目状态、紧急度、起止日期 - 垂直堆叠 */}
+          <div className="flex flex-col items-end gap-2 text-xs">
+            {/* 项目状态 */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-400">状态</span>
+              <Badge variant="outline" className="border-slate-600 text-slate-300">
+                {project.status === 'planning' && '规划中'}
+                {project.status === 'in_progress' && '进行中'}
+                {project.status === 'completed' && '已完成'}
+                {project.status === 'archived' && '已归档'}
+              </Badge>
+            </div>
+
+            {/* 紧急度 */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-400">紧急度</span>
               <Badge variant="outline" className={cn('border', priorityConfig.className)}>
                 {priorityConfig.label}
               </Badge>
             </div>
+
+            {/* 起止日期 */}
+            <div className="flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-slate-400" />
+              <span className="text-slate-300">
+                {project.start_date && project.estimated_end_date ? (
+                  <>
+                    {new Date(project.start_date).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+                    {' - '}
+                    {new Date(project.estimated_end_date).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+                  </>
+                ) : (
+                  '未设置'
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 进度条 */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-300">
+            <span>项目进度</span>
+            <span className="font-medium">{Math.round(progress)}%</span>
           </div>
           <div className="relative">
             <Progress
