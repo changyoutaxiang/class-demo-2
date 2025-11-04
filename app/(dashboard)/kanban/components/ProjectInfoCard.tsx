@@ -156,22 +156,16 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
             )}
           </div>
 
-          {/* 右上角：项目状态、紧急度、起止日期 - 垂直堆叠 */}
+          {/* 右上角信息 */}
           <div className="flex flex-col items-end gap-2 text-xs">
-            {/* 项目状态 */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-400">状态</span>
+            {/* 状态和紧急度 - 平行陈列 */}
+            <div className="flex items-center gap-2">
               <Badge variant="outline" className="border-slate-600 text-slate-300">
                 {project.status === 'planning' && '规划中'}
                 {project.status === 'in_progress' && '进行中'}
                 {project.status === 'completed' && '已完成'}
                 {project.status === 'archived' && '已归档'}
               </Badge>
-            </div>
-
-            {/* 紧急度 */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-400">紧急度</span>
               <Badge variant="outline" className={cn('border', priorityConfig.className)}>
                 {priorityConfig.label}
               </Badge>
