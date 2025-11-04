@@ -189,30 +189,24 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           </div>
         </div>
 
-        {/* 进度条 */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>项目进度</span>
-            <span className="font-medium">{Math.round(progress)}%</span>
-          </div>
-          <div className="relative">
-            <Progress
-              value={progress}
-              className="h-2 bg-slate-800"
-              indicatorClassName="bg-emerald-500"
-            />
-            {/* 时钟图标：叠加在进度条上，表示时间进度 */}
-            {timeProgress > 0 && (
-              <div
-                className="absolute top-1/2 -translate-y-1/2 z-20 pointer-events-none"
-                style={{ left: `${timeProgress}%` }}
-                role="img"
-                aria-label={`时间进度：${Math.round(timeProgress)}%`}
-              >
-                <Clock className={cn('h-3.5 w-3.5 -translate-x-1/2', clockColor, clockShadow)} />
-              </div>
-            )}
-          </div>
+        {/* 进度条 - 仅显示进度条本身 */}
+        <div className="relative">
+          <Progress
+            value={progress}
+            className="h-2 bg-slate-800"
+            indicatorClassName="bg-emerald-500"
+          />
+          {/* 时钟图标：叠加在进度条上，表示时间进度 */}
+          {timeProgress > 0 && (
+            <div
+              className="absolute top-1/2 -translate-y-1/2 z-20 pointer-events-none"
+              style={{ left: `${timeProgress}%` }}
+              role="img"
+              aria-label={`时间进度：${Math.round(timeProgress)}%`}
+            >
+              <Clock className={cn('h-3.5 w-3.5 -translate-x-1/2', clockColor, clockShadow)} />
+            </div>
+          )}
         </div>
 
         {/* 关键任务区域 */}
