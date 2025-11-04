@@ -317,7 +317,7 @@ export async function PATCH(
     const { data: memberCheck, error: memberError } = await Promise.race([
       memberCheckPromise,
       timeoutPromise
-    ]) as any;
+    ]) as { data: { role: string } | null, error: any };
 
     // 如果超时或查询失败，返回权限不足（而不是服务器错误）
     if (memberError || !memberCheck) {
@@ -376,7 +376,7 @@ export async function PATCH(
         const { data: tasks, error: taskError } = await Promise.race([
           taskCheckPromise,
           taskTimeoutPromise
-        ]) as any;
+        ]) as { data: Array<{ id: string; name: string; project_id: string }> | null, error: any };
 
         if (taskError || !tasks || tasks.length !== key_tasks.length) {
           return NextResponse.json(
