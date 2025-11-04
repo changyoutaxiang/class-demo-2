@@ -324,41 +324,58 @@ export async function PATCH(
       );
     }
 
-    // 只允许更新 key_task_id 字段（可以扩展其他字段）
-    const { key_task_id } = body;
+    // 只允许更新 key_tasks 字段（支持最多2个关键任务）
+    const { key_tasks } = body;
 
     // 构建更新对象
     const updates: any = {};
-    if (key_task_id !== undefined) {
-      updates.key_task_id = key_task_id;
+    if (key_tasks !== undefined) {
+      // 验证 key_tasks 是数组
+      if (!Array.isArray(key_tasks)) {
+        return NextResponse.json(
+          { error: "key_tasks must be an array" },
+          { status: 400 }
+        );
+      }
 
-      // 如果设置了关键任务，同时更新 key_task 描述
-      if (key_task_id) {
-        // ✅ 数据完整性检查：验证任务是否属于该项目
-        const { data: task, error: taskError } = await supabase
+      // 最多2个关键任务
+      if (key_tasks.length > 2) {
+        return NextResponse.json(
+          { error: "关键任务不能超过2个" },
+          { status: 400 }
+        );
+      }
+
+      // 更新 key_tasks 字段
+      updates.key_tasks = key_tasks;
+
+      // 如果有关键任务，验证任务是否属于该项目
+      if (key_tasks.length > 0) {
+        const { data: tasks, error: taskError } = await supabase
           .from('tasks')
-          .select('name, project_id')
-          .eq('id', key_task_id)
-          .single();
+          .select('id, name, project_id')
+          .in('id', key_tasks);
 
-        if (taskError || !task) {
+        if (taskError || !tasks || tasks.length !== key_tasks.length) {
           return NextResponse.json(
-            { error: "任务不存在" },
+            { error: "部分任务不存在" },
             { status: 404 }
           );
         }
 
-        // 验证任务属于当前项目
-        if (task.project_id !== id) {
+        // 验证所有任务都属于当前项目
+        const invalidTasks = tasks.filter(task => task.project_id !== id);
+        if (invalidTasks.length > 0) {
           return NextResponse.json(
-            { error: "该任务不属于当前项目" },
+            { error: "部分任务不属于当前项目" },
             { status: 400 }
           );
         }
 
-        updates.key_task = task.name;
+        // 更新 key_task（第一个任务的名称，保持向后兼容）
+        updates.key_task = tasks[0]?.name || null;
       } else {
-        // 如果取消标记，清空描述
+        // 如果没有关键任务，清空描述
         updates.key_task = null;
       }
     }
