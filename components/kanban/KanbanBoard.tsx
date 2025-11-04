@@ -458,7 +458,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
       }
 
       // ✅ 乐观更新：立即更新 UI
-      // 调用回调函数通知父组件更新 props 数据
       if (onKeyTaskUpdate) {
         console.log('【看板调试】乐观更新关键任务:', newKeyTaskIds);
         onKeyTaskUpdate(newKeyTaskIds);
@@ -490,25 +489,18 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
         });
       }
 
-      // ✅ 刷新任务列表（重新获取最新数据）
-      await reload();
-
-      // ✅ 延迟一点时间后清除乐观状态，确保 reload 完成
-      setTimeout(() => {
-        if (onKeyTaskSuccess) {
-          console.log('【看板调试】清除乐观状态，使用真实数据');
-          onKeyTaskSuccess();
-        }
-      }, 200);
+      // ✅ 成功：不主动清除乐观状态，让页面自然同步
+      // 刷新任务列表（可选，会在后台更新缓存）
+      reload();
     } catch (error) {
-      // ✅ 错误：立即清除乐观状态并恢复原状
+      // ✅ 错误回滚：清除乐观状态
       console.error('标记关键任务失败:', error);
       if (onKeyTaskSuccess) {
         onKeyTaskSuccess();
       }
       toast.error(error instanceof Error ? error.message : '操作失败，请重试');
     } finally {
-      // ✅ 无论成功或失败，都要释放加载状态
+      // ✅ 释放加载状态
       setIsTogglingKeyTask(false);
     }
   }, [projectId, keyTaskIds, isTogglingKeyTask, kanbanData, reload, onKeyTaskUpdate, onKeyTaskSuccess]);
