@@ -432,9 +432,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
     const isCurrentlyKeyTask = currentKeyTaskIds.includes(taskId);
     console.log('【看板调试】当前关键任务ID列表:', currentKeyTaskIds);
 
-    // 保存原始状态用于回滚
-    const originalProjectDetails = projectDetails;
-
     try {
       // ✅ 设置加载状态
       setIsTogglingKeyTask(true);
@@ -466,13 +463,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
         console.log('【看板调试】乐观更新关键任务:', newKeyTaskIds);
         onKeyTaskUpdate(newKeyTaskIds);
       }
-      // 同时更新 store（兼容性）
-      if (projectDetails) {
-        setProjectDetails({
-          ...projectDetails,
-          key_tasks: newKeyTaskIds,
-        });
-      }
 
       // 调用 API 更新项目的 key_tasks
       console.log('【看板调试】更新关键任务:', newKeyTaskIds, '项目ID:', projectId);
@@ -490,9 +480,7 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
         throw new Error(errorData.error || '更新失败');
       }
 
-      // 成功：刷新任务列表
-      await reload();
-
+      // ✅ 显示成功消息
       const taskName = Object.values(kanbanData).flat().find((t: any) => t.id === taskId)?.name || '';
       if (isCurrentlyKeyTask) {
         toast.success(`已取消关键任务标记`);
@@ -502,24 +490,28 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
         });
       }
 
-      // ✅ 成功：清除乐观状态
-      if (onKeyTaskSuccess) {
-        onKeyTaskSuccess();
-      }
+      // ✅ 刷新任务列表（重新获取最新数据）
+      await reload();
+
+      // ✅ 延迟一点时间后清除乐观状态，确保 reload 完成
+      setTimeout(() => {
+        if (onKeyTaskSuccess) {
+          console.log('【看板调试】清除乐观状态，使用真实数据');
+          onKeyTaskSuccess();
+        }
+      }, 200);
     } catch (error) {
-      // ✅ 错误回滚：恢复原始状态
+      // ✅ 错误：立即清除乐观状态并恢复原状
       console.error('标记关键任务失败:', error);
-      setProjectDetails(originalProjectDetails);
-      toast.error(error instanceof Error ? error.message : '操作失败，请重试');
-      // ✅ 错误：清除乐观状态（恢复原状）
       if (onKeyTaskSuccess) {
         onKeyTaskSuccess();
       }
+      toast.error(error instanceof Error ? error.message : '操作失败，请重试');
     } finally {
       // ✅ 无论成功或失败，都要释放加载状态
       setIsTogglingKeyTask(false);
     }
-  }, [projectId, projectDetails, isTogglingKeyTask, kanbanData, reload, setProjectDetails]);
+  }, [projectId, keyTaskIds, isTogglingKeyTask, kanbanData, reload, onKeyTaskUpdate, onKeyTaskSuccess]);
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const handleOpenEditDialog = useCallback((task: any) => {
