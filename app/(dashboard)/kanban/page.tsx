@@ -133,6 +133,7 @@ function KanbanDashboardWrapper() {
           objective={data.okr.objective}
           keyResults={data.okr.keyResults}
           onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
+          budget={data.budget}
         />
 
         {/* 第三列：文档区 */}

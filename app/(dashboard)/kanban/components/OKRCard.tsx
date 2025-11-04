@@ -13,10 +13,26 @@ import { Trophy, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ProjectKeyResult } from '@/types';
 
+// 格式化预算
+const formatBudget = (value: number | null) => {
+  if (value === null || value === undefined) return '—';
+  if (value >= 10000) {
+    return `¥${(value / 10000).toFixed(1)}万`;
+  }
+  if (value >= 1000) {
+    return `¥${(value / 1000).toFixed(1)}k`;
+  }
+  return `¥${value.toFixed(0)}`;
+};
+
 interface OKRCardProps {
   objective?: string | null;
   keyResults: ProjectKeyResult[];
   onToggleKeyResultAchieved?: (krId: string, isAchieved: boolean) => void; // 切换关键结果达成状态
+  budget?: {
+    total: number | null;
+    actual: number | null;
+  };
   className?: string;
 }
 
@@ -27,6 +43,7 @@ export const OKRCard = memo(function OKRCard({
   objective,
   keyResults,
   onToggleKeyResultAchieved,
+  budget,
   className,
 }: OKRCardProps) {
   // 判断目标是否有效
@@ -34,6 +51,9 @@ export const OKRCard = memo(function OKRCard({
 
   // 判断关键结果是否有效
   const hasKeyResults = Array.isArray(keyResults) && keyResults.length > 0;
+
+  // 判断是否有预算数据
+  const hasBudget = budget?.total !== null && budget?.total !== undefined && budget.total > 0;
 
   // 键盘和鼠标事件处理函数（复制自 project-card-neo）
   const handleKeyResultToggle = (
@@ -146,6 +166,25 @@ export const OKRCard = memo(function OKRCard({
         {!hasKeyResults && (
           <p className="text-sm text-slate-500 pl-2">尚未设置关键结果</p>
         )}
+
+        {/* 预算区域 */}
+        <div className="space-y-2">
+          <div className="text-sm font-medium text-red-300">预算</div>
+          {hasBudget ? (
+            <div className="space-y-1 pl-2">
+              <div className="text-sm text-slate-300">
+                计划：{budget?.total !== null && budget?.total !== undefined ? formatBudget(budget.total) : '—'}
+              </div>
+              <div className="text-sm text-slate-300">
+                实际：{budget?.actual !== null && budget?.actual !== undefined ? formatBudget(budget.actual) : '—'}
+              </div>
+            </div>
+          ) : (
+            <div className="text-sm text-slate-500 pl-2">
+              未设置预算
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

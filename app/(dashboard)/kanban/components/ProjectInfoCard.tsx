@@ -69,18 +69,6 @@ const SEVERITY_ORDER = {
   low: 1,
 } as const;
 
-// 格式化预算
-const formatBudget = (value: number | null) => {
-  if (value === null || value === undefined) return '—';
-  if (value >= 10000) {
-    return `¥${(value / 10000).toFixed(1)}万`;
-  }
-  if (value >= 1000) {
-    return `¥${(value / 1000).toFixed(1)}k`;
-  }
-  return `¥${value.toFixed(0)}`;
-};
-
 /**
  * 项目信息卡片
  */
@@ -153,27 +141,17 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
       )}
     >
       <CardContent className="space-y-4 p-6">
-        {/* 负责人和预算 - 大字号负责人姓名 */}
-        <div className="space-y-2">
-          {/* 负责人姓名 - 60%缩放字号 */}
-          <div>
-            {owner ? (
-              <div className="text-3xl font-bold text-slate-200 leading-none">
-                {owner.name}
-              </div>
-            ) : (
-              <div className="text-base text-slate-500">
-                未分配负责人
-              </div>
-            )}
-          </div>
-
-          {/* 预算信息 */}
-          <div className="text-sm font-medium text-slate-100">
-            {budget.total !== null && budget.total > 0
-              ? formatBudget(budget.total)
-              : '未设置预算'}
-          </div>
+        {/* 负责人姓名 - 60%缩放字号 */}
+        <div>
+          {owner ? (
+            <div className="text-3xl font-bold text-slate-200 leading-none">
+              {owner.name}
+            </div>
+          ) : (
+            <div className="text-base text-slate-500">
+              未分配负责人
+            </div>
+          )}
         </div>
 
         {/* 进度条和优先级 */}
