@@ -1,6 +1,6 @@
-import React, { useState, Component } from 'react';
-import { GanttChart } from './src/GanttChart';
-import { addDays, subDays } from 'date-fns';
+// import React, { useState, Component } from 'react';
+// import { GanttChart } from './src/GanttChart';
+// import { addDays, subDays } from 'date-fns';
 
 // 类型定义
 interface Task {
