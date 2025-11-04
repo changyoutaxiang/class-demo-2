@@ -11,9 +11,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-// 便签纸样式 - 深蓝紫渐变（方案B）
+// 便签纸样式 - 单色深灰渐变（方案B）
 const STICKY_NOTE_STYLES = {
-  base: 'bg-gradient-to-br from-indigo-900/80 via-purple-900/80 to-slate-900/80 border border-indigo-500/30 backdrop-blur-md shadow-2xl',
+  base: 'bg-gradient-to-br from-slate-800/85 to-slate-900/85 border border-slate-500/30 shadow-2xl',
   textColor: 'text-slate-200 placeholder:text-slate-400',
 } as const;
 
@@ -89,8 +89,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
     <div className={cn('space-y-3', className)}>
       {/* 外框容器 */}
       <div className={cn(
-        'rounded-lg border border-indigo-500/40 bg-slate-900/50 p-4 shadow-2xl',
-        'backdrop-blur-sm'
+        'rounded-lg border border-slate-500/40 bg-slate-900/50 p-4 shadow-2xl'
       )}>
         {/* 2张便利贴垂直排列，总面积与原来单张便利贴相当 */}
         <div className="space-y-3">
