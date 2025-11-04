@@ -324,22 +324,22 @@ export async function PATCH(
       );
     }
 
-    // 只允许更新 key_task_ids 字段（支持最多2个关键任务）
-    const { key_task_ids } = body;
+    // 只允许更新 key_tasks 字段（支持最多2个关键任务）
+    const { key_tasks } = body;
 
     // 构建更新对象
     const updates: any = {};
-    if (key_task_ids !== undefined) {
-      // 验证 key_task_ids 是数组
-      if (!Array.isArray(key_task_ids)) {
+    if (key_tasks !== undefined) {
+      // 验证 key_tasks 是数组
+      if (!Array.isArray(key_tasks)) {
         return NextResponse.json(
-          { error: "key_task_ids must be an array" },
+          { error: "key_tasks must be an array" },
           { status: 400 }
         );
       }
 
       // 最多2个关键任务
-      if (key_task_ids.length > 2) {
+      if (key_tasks.length > 2) {
         return NextResponse.json(
           { error: "关键任务不能超过2个" },
           { status: 400 }
@@ -348,16 +348,16 @@ export async function PATCH(
 
       // 始终设置 updated_at 以确保更新生效
       updates.updated_at = new Date().toISOString();
-      updates.key_tasks = key_task_ids;
+      updates.key_tasks = key_tasks;
 
       // 如果有关键任务，验证任务是否属于该项目
-      if (key_task_ids.length > 0) {
+      if (key_tasks.length > 0) {
         const { data: tasks, error: taskError } = await supabase
           .from('tasks')
           .select('id, name, project_id')
-          .in('id', key_task_ids);
+          .in('id', key_tasks);
 
-        if (taskError || !tasks || tasks.length !== key_task_ids.length) {
+        if (taskError || !tasks || tasks.length !== key_tasks.length) {
           return NextResponse.json(
             { error: "部分任务不存在" },
             { status: 404 }

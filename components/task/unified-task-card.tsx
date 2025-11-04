@@ -195,7 +195,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
                   className={cn(
                     'h-6 w-6 transition-all',
                     isKeyTask
-                      ? 'text-blue-400 opacity-100'
+                      ? 'text-blue-400 opacity-100 bg-blue-400/20 rounded'
                       : 'text-gray-400 hover:text-blue-400 opacity-0 group-hover:opacity-100'
                   )}
                   onClick={(e) => {
@@ -204,7 +204,7 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
                   }}
                   title={isKeyTask ? '取消关键任务标记' : '标记为关键任务'}
                 >
-                  <Pin className={cn('h-3.5 w-3.5', isKeyTask && 'fill-current')} />
+                  <Pin className={cn('h-3.5 w-3.5', isKeyTask && 'fill-blue-400')} />
                 </Button>
               )}
 

@@ -418,7 +418,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
     }
 
     // 获取当前关键任务列表
-    const currentKeyTaskIds = projectDetails?.key_task_ids || [];
+    const currentKeyTaskIds = projectDetails?.key_tasks || [];
     const isCurrentlyKeyTask = currentKeyTaskIds.includes(taskId);
 
     // 保存原始状态用于回滚
@@ -451,17 +451,17 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
       if (projectDetails) {
         setProjectDetails({
           ...projectDetails,
-          key_task_ids: newKeyTaskIds,
+          key_tasks: newKeyTaskIds,
         });
       }
 
-      // 调用 API 更新项目的 key_task_ids
+      // 调用 API 更新项目的 key_tasks
       const response = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ key_task_ids: newKeyTaskIds }),
+        body: JSON.stringify({ key_tasks: newKeyTaskIds }),
       });
 
       if (!response.ok) {
@@ -560,7 +560,7 @@ export function KanbanBoard({ projectId }: { projectId: string | null }) {
                     color={column.color}
                     icon={column.icon}
                     tasks={columnTasks}
-                    keyTaskIds={projectDetails?.key_task_ids || []}
+                    keyTaskIds={projectDetails?.key_tasks || []}
                     getPriorityColor={getPriorityColor}
                     onEditTask={handleOpenEditDialog}
                     onDeleteTask={handleDeleteTask}
