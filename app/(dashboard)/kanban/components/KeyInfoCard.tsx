@@ -243,14 +243,10 @@ export const KeyInfoCard = memo(function KeyInfoCard({
           {/* 文档区域 - 30% */}
           <div className="flex-[3] px-3">
             <div className="h-full flex items-center">
-              <div className="flex flex-wrap gap-2 w-full">
+              <div className="flex flex-wrap gap-2 w-full justify-between">
                 {DOCUMENT_SLOTS.map((slot, index) => {
                   const doc = documentMap.get(slot.id);
                   const Icon = slot.icon;
-
-                  // 首尾标签添加左右对齐样式
-                  const isFirst = index === 0;
-                  const isLast = index === DOCUMENT_SLOTS.length - 1;
 
                   if (doc) {
                     // 有文档：显示蓝色标签，可点击
