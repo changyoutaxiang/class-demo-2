@@ -136,7 +136,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   return (
     <Card
       className={cn(
-        'bg-gradient-to-br from-card to-secondary/20 border-white/10 mb-[-40px]',
+        'bg-gradient-to-br from-card to-secondary/20 border-white/10',
         className
       )}
     >
