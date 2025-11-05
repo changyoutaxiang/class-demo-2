@@ -140,7 +140,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         className
       )}
     >
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-3 p-4">
         {/* 调试信息 - 开发环境显示 */}
         {process.env.NODE_ENV === 'development' && (
           <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
@@ -220,12 +220,12 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         </div>
 
         {/* 关键任务区域 - 2个坑位垂直排列 */}
-        <div className="space-y-2">
+        <div className="space-y-3">
           {/* 坑位1 */}
           <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
             <div className="flex items-start gap-2">
               <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-              <div className="space-y-1 flex-1">
+              <div className="flex-1">
                 <div className="font-medium text-blue-400 text-sm">关键任务</div>
                 <div className="text-slate-300 text-sm leading-relaxed">
                   {keyTasks[0] || '待设定'}
@@ -238,7 +238,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
           <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
             <div className="flex items-start gap-2">
               <Pin className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
-              <div className="space-y-1 flex-1">
+              <div className="flex-1">
                 <div className="font-medium text-blue-400 text-sm">关键任务</div>
                 <div className="text-slate-300 text-sm leading-relaxed">
                   {keyTasks[1] || '待设定'}
@@ -252,10 +252,10 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5">
           <div className="flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400 mt-0.5 flex-shrink-0" />
-            <div className="space-y-1 flex-1">
+            <div className="flex-1">
               <div className="font-medium text-amber-400 text-sm">项目风险</div>
               {topRisk ? (
-                <div className="space-y-1">
+                <div>
                   <div className="text-amber-100 text-sm font-medium">
                     {topRisk.title}
                   </div>
