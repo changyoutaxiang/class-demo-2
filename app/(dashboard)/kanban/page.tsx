@@ -190,7 +190,7 @@ function KanbanDashboardWrapper() {
       </div>
 
       {/* 甘特图占位符（占满全宽） */}
-      <GanttPlaceholder projectId={projectId} />
+      <GanttPlaceholder projectId={projectId} tasks={data?.project?.tasks || []} />
 
       {/* 底部：团队成员 + AI助手 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -231,6 +231,7 @@ export interface GanttTask {
   dependencies?: string[]
   project?: string
   type?: 'project' | 'task'
+  color?: string
 }
 
 // 项目预算
