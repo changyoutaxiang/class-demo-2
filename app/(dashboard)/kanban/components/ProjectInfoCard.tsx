@@ -220,7 +220,7 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
         </div>
 
         {/* 关键任务区域 - 2个坑位垂直排列 */}
-        <div className="space-y-3">
+        <div className="space-y-6">
           {/* 坑位1 */}
           <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-2.5">
             <div className="flex items-start gap-2">
