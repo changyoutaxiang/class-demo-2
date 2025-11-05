@@ -187,7 +187,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
                 onChange={handleNote1Change}
                 placeholder="在这里记录你的想法..."
                 className={cn(
-                  'min-h-[96px] h-[96px] resize-none border-none bg-transparent shadow-none',
+                  'min-h-[110px] h-[110px] resize-none border-none bg-transparent shadow-none',
                   STICKY_NOTE_STYLES.textColor,
                   'focus-visible:ring-0 focus-visible:border-none',
                   'text-sm leading-relaxed'
@@ -204,7 +204,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
                 onChange={handleNote2Change}
                 placeholder="在这里记录你的想法..."
                 className={cn(
-                  'min-h-[96px] h-[96px] resize-none border-none bg-transparent shadow-none',
+                  'min-h-[110px] h-[110px] resize-none border-none bg-transparent shadow-none',
                   STICKY_NOTE_STYLES.textColor,
                   'focus-visible:ring-0 focus-visible:border-none',
                   'text-sm leading-relaxed'
