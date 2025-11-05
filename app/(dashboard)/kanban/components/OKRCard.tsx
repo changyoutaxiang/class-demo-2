@@ -89,7 +89,7 @@ export const OKRCard = memo(function OKRCard({
         {/* 目标区域 */}
         <div className="space-y-2">
           <div className="text-sm font-medium text-red-300">目标 (Objective)</div>
-          <p className="text-base font-medium text-slate-100 leading-relaxed pl-2">
+          <p className="text-sm font-medium text-slate-100 leading-relaxed pl-2">
             {hasObjective ? objective : '暂无目标（请设置项目 OKR）'}
           </p>
         </div>
