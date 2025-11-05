@@ -33,7 +33,6 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   const [note1Content, setNote1Content] = useState('');
   const [note2Content, setNote2Content] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
 
   // 从 Supabase 加载便利贴内容
   useEffect(() => {
@@ -110,12 +109,9 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   // 使用防抖优化保存操作
   const debouncedSave = debounce(async (noteNumber: 1 | 2, content: string) => {
     try {
-      setIsSaving(true);
       await saveToSupabase(noteNumber, content);
     } catch (error) {
       toast.error('保存失败，请重试');
-    } finally {
-      setIsSaving(false);
     }
   }, 500);
 
