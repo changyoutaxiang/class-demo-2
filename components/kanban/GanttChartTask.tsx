@@ -92,3 +92,5 @@ export const GanttChartTask = memo(function GanttChartTask({
 });
 
 GanttChartTask.displayName = 'GanttChartTask';
+
+export default GanttChartTask;
