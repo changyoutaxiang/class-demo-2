@@ -10,6 +10,7 @@
 
 import { memo, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BookOpen, FileText, TrendingUp, Target, Gem, Link as LinkIcon } from 'lucide-react';
@@ -63,6 +64,8 @@ export const DocumentsCard = memo(function DocumentsCard({
   documents,
   className,
 }: DocumentsCardProps) {
+  const router = useRouter();
+
   // 🎯 性能优化：使用 useMemo 缓存文档映射
   const documentMap = useMemo(() => {
     if (!Array.isArray(documents) || documents.length === 0) {
@@ -77,6 +80,22 @@ export const DocumentsCard = memo(function DocumentsCard({
     }
     return map;
   }, [documents]);
+
+  // 处理文档链接点击（带调试信息）
+  const handleDocumentClick = (doc: DocumentItem, docType: string) => {
+    console.log('【文档点击】', {
+      docType,
+      docId: doc.id,
+      docTitle: doc.title,
+      url: doc.url,
+    });
+
+    // 跳转到记事本页面
+    if (doc.url) {
+      router.push(doc.url);
+      toast.success(`正在跳转到${DOCUMENT_SLOTS.find(s => s.id === docType)?.label || '文档'}`);
+    }
+  };
 
   // 处理添加文档链接
   const handleAddDocument = (docType: DocumentType) => {
@@ -115,8 +134,8 @@ export const DocumentsCard = memo(function DocumentsCard({
               // 有文档时：便签纸样式，可点击跳转
               return (
                 <div key={slot.id} className="relative group">
-                  <Link
-                    href={doc.url}
+                  <div
+                    onClick={() => handleDocumentClick(doc, slot.id)}
                     aria-label={`查看${slot.label}: ${doc.title}`}
                     className={cn(
                       'flex flex-col gap-3 rounded-md border-2 px-4 py-6 text-xs cursor-pointer transition-all duration-200',
@@ -137,7 +156,12 @@ export const DocumentsCard = memo(function DocumentsCard({
                         {doc.title}
                       </div>
                     </div>
-                  </Link>
+
+                    {/* 跳转提示 */}
+                    <div className="text-center text-[10px] text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                      点击查看 →
+                    </div>
+                  </div>
                 </div>
               );
             }
