@@ -150,35 +150,29 @@ function KanbanDashboardWrapper() {
       {/* 母元素：项目标题 */}
       <ProjectHeader projectName={project.name} />
 
-      {/* 子元素：三列布局 - 占满全宽，与任务看板对齐 */}
-      <div className="flex gap-3 sm:gap-4 lg:gap-6 overflow-x-auto px-2 sm:px-4 scroll-smooth">
+      {/* 子元素：三列布局 - 使用 Grid 让列自动等高 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 px-2 sm:px-4">
         {/* 第一列：项目信息 */}
-        <div className="flex-1 min-w-0">
-          <ProjectInfoCard
-            project={project}
-            owner={data.owner}
-            budget={data.budget}
-            progress={project.progress || 0}
-            timeProgress={project.timeProgress || 0}
-            keyTasks={keyTaskNames}
-            risks={data.risks}
-          />
-        </div>
+        <ProjectInfoCard
+          project={project}
+          owner={data.owner}
+          budget={data.budget}
+          progress={project.progress || 0}
+          timeProgress={project.timeProgress || 0}
+          keyTasks={keyTaskNames}
+          risks={data.risks}
+        />
 
         {/* 第二列：OKR */}
-        <div className="flex-1 min-w-0">
-          <OKRCard
-            objective={data.okr.objective}
-            keyResults={data.okr.keyResults}
-            onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
-            budget={data.budget}
-          />
-        </div>
+        <OKRCard
+          objective={data.okr.objective}
+          keyResults={data.okr.keyResults}
+          onToggleKeyResultAchieved={handleToggleKeyResultAchieved}
+          budget={data.budget}
+        />
 
         {/* 第三列：便利贴 */}
-        <div className="flex-1 min-w-0">
-          <KeyInfoCard projectId={projectId} />
-        </div>
+        <KeyInfoCard projectId={projectId} />
       </div>
 
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
