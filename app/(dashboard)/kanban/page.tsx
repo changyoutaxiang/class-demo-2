@@ -178,6 +178,9 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
+      {/* 文档区域（占满全宽）- 精简设计，水平居中 */}
+      <DocumentsCard documents={data.documents} />
+
       {/* 中：任务看板（占满全宽） */}
       <div>
         <DynamicKanbanBoard
@@ -189,9 +192,6 @@ function KanbanDashboardWrapper() {
           onKeyTaskSuccess={clearOptimisticKeyTasks}
         />
       </div>
-
-      {/* 文档区域（占满全宽） */}
-      <DocumentsCard documents={data.documents} />
 
       {/* 甘特图占位符（占满全宽） */}
       <GanttPlaceholder projectId={projectId} />
