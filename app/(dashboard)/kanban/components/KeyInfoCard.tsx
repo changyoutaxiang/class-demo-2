@@ -241,44 +241,50 @@ export const KeyInfoCard = memo(function KeyInfoCard({
           </Card>
 
           {/* 文档区域 - 30% */}
-          <div className="flex-[3] flex items-center justify-center">
-            <div className="flex flex-wrap gap-1.5 justify-center">
-              {DOCUMENT_SLOTS.map((slot) => {
-                const doc = documentMap.get(slot.id);
-                const Icon = slot.icon;
+          <div className="flex-[3] px-3">
+            <div className="h-full flex items-center">
+              <div className="flex flex-wrap gap-2 w-full">
+                {DOCUMENT_SLOTS.map((slot, index) => {
+                  const doc = documentMap.get(slot.id);
+                  const Icon = slot.icon;
 
-                if (doc) {
-                  // 有文档：显示蓝色标签，可点击
+                  // 首尾标签添加左右对齐样式
+                  const isFirst = index === 0;
+                  const isLast = index === DOCUMENT_SLOTS.length - 1;
+
+                  if (doc) {
+                    // 有文档：显示蓝色标签，可点击
+                    return (
+                      <div
+                        key={slot.id}
+                        onClick={() => handleDocumentClick(doc)}
+                        className={cn(
+                          'flex items-center gap-2 rounded-full px-4 py-3 text-sm cursor-pointer transition-all duration-200',
+                          DOC_STYLES.active
+                        )}
+                        title={doc.title}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="font-medium">{slot.label}</span>
+                      </div>
+                    );
+                  }
+
+                  // 无文档：显示灰色标签
                   return (
                     <div
                       key={slot.id}
-                      onClick={() => handleDocumentClick(doc)}
                       className={cn(
-                        'flex items-center gap-2 rounded-full px-4 py-2 text-sm cursor-pointer transition-all duration-200',
-                        DOC_STYLES.active
+                        'flex items-center gap-2 rounded-full px-4 py-3 text-sm',
+                        DOC_STYLES.inactive
                       )}
-                      title={doc.title}
                     >
                       <Icon className="h-4 w-4" />
                       <span className="font-medium">{slot.label}</span>
                     </div>
                   );
-                }
-
-                // 无文档：显示灰色标签
-                return (
-                  <div
-                    key={slot.id}
-                    className={cn(
-                      'flex items-center gap-2 rounded-full px-4 py-2 text-sm',
-                      DOC_STYLES.inactive
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span className="font-medium">{slot.label}</span>
-                  </div>
-                );
-              })}
+                })}
+              </div>
             </div>
           </div>
         </div>
