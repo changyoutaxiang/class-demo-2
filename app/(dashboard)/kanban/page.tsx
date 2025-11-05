@@ -7,7 +7,6 @@ import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useProjectDashboard } from "@/hooks/kanban/useProjectDashboard";
 import { useToggleKeyResult } from "@/hooks/kanban/useToggleKeyResult";
-import { useKanbanProjectStore } from "@/lib/stores/kanban-project-store";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 

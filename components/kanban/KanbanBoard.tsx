@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { DroppableColumn } from "@/components/kanban/droppable-column";
 import { UnifiedKanbanCard } from "@/components/kanban/unified-kanban-card";
-import { TaskFilters } from "@/components/kanban/TaskFilters";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
 import { TaskDetailDialog } from "@/components/task/task-detail";
@@ -56,17 +55,8 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
   const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
 
   // ========== Store 状态 ==========
-  // 项目与筛选状态 - 拆分为独立 selector 避免返回新对象
-  const selectedGroup = useKanbanProjectStore((state) => state.selectedGroup);
-  const selectedProject = useKanbanProjectStore((state) => state.selectedProject);
-  const projectGroups = useKanbanProjectStore((state) => state.projectGroups);
-  const projects = useKanbanProjectStore((state) => state.projects);
   // ✅ 使用 props 传递的 project 数据，而不是 store 中的数据
   const projectDetails = project;
-  const setSelectedGroup = useKanbanProjectStore((state) => state.setSelectedGroup);
-  const setSelectedProject = useKanbanProjectStore((state) => state.setSelectedProject);
-  const setProjectGroups = useKanbanProjectStore((state) => state.setProjectGroups);
-  const setProjects = useKanbanProjectStore((state) => state.setProjects);
   const setProjectDetails = useKanbanProjectStore((state) => state.setProjectDetails);
   const setKeyTask = useKanbanProjectStore((state) => state.setKeyTask);
 
@@ -141,21 +131,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
     return (priority && colors[priority]) || "text-gray-500";
   }, []);
 
-  // 加载项目组数据
-  useEffect(() => {
-    const loadProjectGroups = async () => {
-      const { data} = await supabase
-        .from('project_groups')
-        .select('*')
-        .order('display_order');
-
-      if (data) {
-        setProjectGroups(data);
-      }
-    };
-    loadProjectGroups();
-  }, []);
-
   // 加载当前项目详细信息
   useEffect(() => {
     const loadProjectDetails = async () => {
@@ -173,32 +148,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
     };
     loadProjectDetails();
   }, [projectId, setCurrentProject, clearContext]);
-
-  // 加载所有项目供选择
-  useEffect(() => {
-    const loadProjects = async () => {
-      const query = supabase
-        .from('projects')
-        .select('*')
-        .order('name');
-
-      if (selectedGroup !== 'all') {
-        const group = projectGroups.find((g: any) => g.name === selectedGroup);
-        if (group) {
-          query.eq('project_group_id', group.id);
-        }
-      }
-
-      const { data } = await query;
-      if (data) {
-        setProjects(data as unknown as Project[]);
-      }
-    };
-
-    if (projectGroups.length > 0) {
-      loadProjects();
-    }
-  }, [selectedGroup, projectGroups]);
 
   // 处理createTask URL参数 - 自动打开创建任务对话框
   useEffect(() => {
@@ -526,18 +475,6 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
   return (
     <ContextMenuProvider>
       <div className="space-y-6">
-        {/* 筛选栏和操作按钮 */}
-        <TaskFilters
-          selectedGroup={selectedGroup}
-          onGroupChange={setSelectedGroup}
-          projectGroups={projectGroups}
-          selectedProject={selectedProject}
-          onProjectChange={setSelectedProject}
-          projects={projects}
-          projectId={projectId}
-          onCreateTask={openCreateDialog}
-        />
-
         {/* 如果没有选择项目，显示提示信息 */}
         {!projectId && (
           <Card className="bg-[#1e293b] border-[#475569] p-8 text-center">
@@ -610,7 +547,7 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
           onFormDataChange={setFormData}
           onSubmit={handleCreateTask}
           isSubmitting={isSubmitting}
-          projectId={selectedProject}
+          projectId={projectId || ''}
         />
 
         {/* 编辑任务对话框 */}
@@ -621,7 +558,7 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
           onFormDataChange={setFormData}
           onSubmit={handleEditTask}
           isSubmitting={isSubmitting}
-          projectId={selectedProject}
+          projectId={projectId || ''}
         />
 
         {/* 任务详情对话框 */}
