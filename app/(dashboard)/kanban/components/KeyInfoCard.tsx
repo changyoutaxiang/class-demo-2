@@ -217,13 +217,6 @@ export const KeyInfoCard = memo(function KeyInfoCard({
             </CardContent>
           </Card>
         </div>
-
-        {/* 保存状态提示 */}
-        {isSaving && (
-          <div className="mt-2 text-xs text-slate-400 text-center">
-            正在保存...
-          </div>
-        )}
       </div>
     </div>
   );
