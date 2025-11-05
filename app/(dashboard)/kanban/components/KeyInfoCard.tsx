@@ -184,51 +184,35 @@ export const KeyInfoCard = memo(function KeyInfoCard({
         {/* 2张便利贴垂直排列，输入区域最大化 */}
         <div className="space-y-3">
           {/* 便利贴1 */}
-          <Card
-            className={cn(
-              STICKY_NOTE_STYLES.base,
-              'transform rotate-[-0.5deg] transition-all duration-200 hover:rotate-0'
-            )}
-          >
+          <Card className={cn(STICKY_NOTE_STYLES.base)}>
             <CardContent className="p-2">
               <Textarea
                 value={note1Content}
                 onChange={handleNote1Change}
                 placeholder="在这里记录你的想法..."
                 className={cn(
-                  'min-h-[120px] h-[120px] resize-none border-none bg-transparent shadow-none',
+                  'min-h-[140px] h-[140px] resize-none border-none bg-transparent shadow-none',
                   STICKY_NOTE_STYLES.textColor,
                   'focus-visible:ring-0 focus-visible:border-none',
                   'text-sm leading-relaxed'
                 )}
-                style={{
-                  fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
-                }}
               />
             </CardContent>
           </Card>
 
           {/* 便利贴2 */}
-          <Card
-            className={cn(
-              STICKY_NOTE_STYLES.base,
-              'transform rotate-[0.5deg] transition-all duration-200 hover:rotate-0'
-            )}
-          >
+          <Card className={cn(STICKY_NOTE_STYLES.base)}>
             <CardContent className="p-2">
               <Textarea
                 value={note2Content}
                 onChange={handleNote2Change}
                 placeholder="在这里记录你的想法..."
                 className={cn(
-                  'min-h-[120px] h-[120px] resize-none border-none bg-transparent shadow-none',
+                  'min-h-[140px] h-[140px] resize-none border-none bg-transparent shadow-none',
                   STICKY_NOTE_STYLES.textColor,
                   'focus-visible:ring-0 focus-visible:border-none',
                   'text-sm leading-relaxed'
                 )}
-                style={{
-                  fontFamily: ' cursive, "Comic Sans MS", "Segoe Print", sans-serif',
-                }}
               />
             </CardContent>
           </Card>
