@@ -136,11 +136,11 @@ export const ProjectInfoCard = memo(function ProjectInfoCard({
   return (
     <Card
       className={cn(
-        'bg-gradient-to-br from-card to-secondary/20 border-white/10 mb-[-60px]',
+        'bg-gradient-to-br from-card to-secondary/20 border-white/10',
         className
       )}
     >
-      <CardContent className="space-y-3 p-4">
+      <CardContent className="space-y-3 p-4 pb-2">
         {/* 调试信息 - 开发环境显示 */}
         {process.env.NODE_ENV === 'development' && (
           <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
