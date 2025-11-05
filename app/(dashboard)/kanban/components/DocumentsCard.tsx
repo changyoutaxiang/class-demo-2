@@ -23,14 +23,14 @@ interface DocumentsCardProps {
   className?: string;
 }
 
-// 便签纸样式常量（统一管理，避免重复）
-const STICKY_NOTE_STYLES = {
-  // 有文档时的样式：亮黄色 + 阴影 + 悬停效果
-  active: 'bg-gradient-to-br from-yellow-100 to-yellow-200 border-yellow-300 shadow-[0_2px_8px_rgba(234,179,8,0.2)] hover:shadow-[0_4px_12px_rgba(234,179,8,0.3)] hover:-translate-y-0.5',
-  // 无文档时的样式：淡黄色 + 虚线边框
-  inactive: 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200/40 border-dashed',
-  // 文字颜色（深色主题下使用）
-  textColor: 'text-slate-700',
+// Pill 标签样式常量（现代化紧凑设计）
+const PILl_STYLES = {
+  // 有文档时的样式：蓝色渐变 + 轻微阴影 + 悬停效果
+  active: 'bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:shadow-[0_3px_8px_rgba(0,0,0,0.3)] hover:-translate-y-0.5',
+  // 无文档时的样式：灰色 + 虚线边框
+  inactive: 'bg-slate-800/50 border border-dashed border-slate-600 text-slate-400 hover:border-slate-500 hover:text-slate-300',
+  // 文字颜色（已整合到样式中）
+  textColor: '', // 不需要，样式已内联
 } as const;
 
 // 四个固定坑位配置 - 便签纸风格
@@ -125,77 +125,50 @@ export const DocumentsCard = memo(function DocumentsCard({
       </CardHeader>
 
       <CardContent>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="flex flex-wrap gap-2">
           {DOCUMENT_SLOTS.map((slot) => {
             const doc = documentMap.get(slot.id);
             const Icon = slot.icon;
 
             if (doc) {
-              // 有文档时：便签纸样式，可点击跳转
+              // 有文档时：Pill 标签样式，可点击跳转
               return (
-                <div key={slot.id} className="relative group">
-                  <div
-                    onClick={() => handleDocumentClick(doc, slot.id)}
-                    aria-label={`查看${slot.label}: ${doc.title}`}
-                    className={cn(
-                      'flex flex-col gap-3 rounded-md border-2 px-4 py-6 text-xs cursor-pointer transition-all duration-200',
-                      STICKY_NOTE_STYLES.active
-                    )}
-                  >
-                    {/* 便签纸顶部图标 */}
-                    <div className="flex items-center justify-center">
-                      <Icon className={cn('h-6 w-6', STICKY_NOTE_STYLES.textColor)} />
-                    </div>
-
-                    {/* 便签纸标题 */}
-                    <div className="text-center">
-                      <div className={cn('font-semibold text-sm mb-1', STICKY_NOTE_STYLES.textColor)}>
-                        {slot.label}
-                      </div>
-                      <div className="text-xs text-slate-600 line-clamp-2 min-h-[2.5rem]">
-                        {doc.title}
-                      </div>
-                    </div>
-
-                    {/* 跳转提示 */}
-                    <div className="text-center text-[10px] text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                      点击查看 →
-                    </div>
-                  </div>
+                <div
+                  key={slot.id}
+                  onClick={() => handleDocumentClick(doc, slot.id)}
+                  className={cn(
+                    'group flex items-center gap-2 rounded-full px-3 py-2 text-xs cursor-pointer transition-all duration-200 flex-shrink-0',
+                    PILl_STYLES.active
+                  )}
+                  title={doc.title}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="font-medium">{slot.label.replace('文档', '')}</span>
+                  <span className="opacity-75 truncate max-w-[120px]">{doc.title}</span>
                 </div>
               );
             }
 
-            // 无文档时：空便签纸样式 + 添加按钮
+            // 无文档时：虚线 Pill 标签 + 添加按钮
             return (
-              <div key={slot.id} className="relative group">
-                <div
-                  className={cn(
-                    'flex flex-col items-center justify-center gap-3 rounded-md border-2 px-4 py-6 text-xs transition-all duration-200',
-                    STICKY_NOTE_STYLES.inactive
-                  )}
+              <div
+                key={slot.id}
+                className={cn(
+                  'group flex items-center gap-2 rounded-full px-3 py-2 text-xs transition-all duration-200 flex-shrink-0',
+                  PILl_STYLES.inactive
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="font-medium">{slot.label.replace('文档', '')}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto py-0 px-1 text-xs hover:bg-transparent"
+                  onClick={() => handleAddDocument(slot.id)}
                 >
-                  {/* 空便签纸图标 */}
-                  <Icon className="h-6 w-6 text-slate-400" />
-
-                  {/* 空便签纸标题 */}
-                  <div className="text-center">
-                    <div className="font-semibold text-sm text-slate-500 mb-3">
-                      {slot.label}
-                    </div>
-
-                    {/* 添加文档链接按钮 */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-auto py-1 px-2 text-xs text-slate-600 hover:text-slate-800 hover:bg-yellow-200/50"
-                      onClick={() => handleAddDocument(slot.id)}
-                    >
-                      <LinkIcon className="h-3 w-3 mr-1" />
-                      添加文档链接
-                    </Button>
-                  </div>
-                </div>
+                  <LinkIcon className="h-3 w-3 mr-1" />
+                  添加
+                </Button>
               </div>
             );
           })}
