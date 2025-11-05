@@ -15,7 +15,6 @@ import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectInfoCard } from "./components/ProjectInfoCard";
 import { OKRCard } from "./components/OKRCard";
 import { KeyInfoCard } from "./components/KeyInfoCard";
-import { DocumentsCard } from "./components/DocumentsCard";
 import { GanttPlaceholder } from "./components/GanttPlaceholder";
 import { TeamMembersCard } from "./components/TeamMembersCard";
 
@@ -171,15 +170,12 @@ function KanbanDashboardWrapper() {
           budget={data.budget}
         />
 
-        {/* 第三列：便利贴 */}
-        <KeyInfoCard projectId={projectId} />
+        {/* 第三列：便利贴 + 文档区域 */}
+        <KeyInfoCard projectId={projectId} documents={data.documents} />
       </div>
 
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
-
-      {/* 文档区域（占满全宽）- 精简设计，水平居中 */}
-      <DocumentsCard documents={data.documents} />
 
       {/* 中：任务看板（占满全宽） */}
       <div>

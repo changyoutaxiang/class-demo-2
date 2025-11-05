@@ -1,6 +1,6 @@
 /**
  * 便利贴卡片组件 - Supabase版本
- * 支持2张便利贴并排显示
+ * 支持1张便利贴 + 下方文档区域
  * 数据存储在Supabase数据库
  */
 
@@ -9,8 +9,11 @@
 import { memo, useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
+import { FileText, TrendingUp, Target, Gem } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import type { DocumentItem } from '@/types';
 
 // 便签纸样式 - 单色深灰渐变（方案B）
 const STICKY_NOTE_STYLES = {
@@ -20,19 +23,61 @@ const STICKY_NOTE_STYLES = {
 
 interface KeyInfoCardProps {
   projectId: string | null;
+  documents?: DocumentItem[]; // 添加文档数据支持
   className?: string;
 }
+
+// 文档配置
+const DOCUMENT_SLOTS = [
+  {
+    id: 'background' as const,
+    label: '背景',
+    icon: FileText,
+  },
+  {
+    id: 'process' as const,
+    label: '进程',
+    icon: TrendingUp,
+  },
+  {
+    id: 'decision' as const,
+    label: '决策',
+    icon: Target,
+  },
+  {
+    id: 'value' as const,
+    label: '价值',
+    icon: Gem,
+  },
+] as const;
+
+// 文档样式 - 极简设计
+const DOC_STYLES = {
+  active: 'bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white',
+  inactive: 'bg-slate-800/50 border border-dashed border-slate-600 text-slate-400',
+} as const;
 
 /**
  * 便利贴卡片 - Supabase版本
  */
 export const KeyInfoCard = memo(function KeyInfoCard({
   projectId,
+  documents = [],
   className,
 }: KeyInfoCardProps) {
+  const router = useRouter();
   const [note1Content, setNote1Content] = useState('');
-  const [note2Content, setNote2Content] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+
+  // 构建文档映射
+  const documentMap = new Map<string, DocumentItem>();
+  if (Array.isArray(documents)) {
+    for (const doc of documents) {
+      if (doc.document_type && !documentMap.has(doc.document_type)) {
+        documentMap.set(doc.document_type, doc);
+      }
+    }
+  }
 
   // 从 Supabase 加载便利贴内容
   useEffect(() => {
@@ -48,7 +93,6 @@ export const KeyInfoCard = memo(function KeyInfoCard({
 
         if (response.ok) {
           setNote1Content(data.notes[1] || '');
-          setNote2Content(data.notes[2] || '');
         } else {
           console.error('Failed to fetch sticky notes:', data.error);
           toast.error('加载便利贴失败');
@@ -65,7 +109,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   }, [projectId]);
 
   // 保存便利贴到 Supabase
-  const saveToSupabase = async (noteNumber: 1 | 2, content: string) => {
+  const saveToSupabase = async (noteNumber: 1, content: string) => {
     if (!projectId) return;
 
     try {
@@ -107,7 +151,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   };
 
   // 使用防抖优化保存操作
-  const debouncedSave = debounce(async (noteNumber: 1 | 2, content: string) => {
+  const debouncedSave = debounce(async (noteNumber: 1, content: string) => {
     try {
       await saveToSupabase(noteNumber, content);
     } catch (error) {
@@ -124,11 +168,11 @@ export const KeyInfoCard = memo(function KeyInfoCard({
     }
   };
 
-  const handleNote2Change = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newContent = e.target.value;
-    setNote2Content(newContent);
-    if (newContent.trim() || newContent === '') {
-      debouncedSave(2, newContent);
+  // 处理文档点击
+  const handleDocumentClick = (doc: DocumentItem) => {
+    if (doc.url) {
+      router.push(doc.url);
+      toast.success('正在跳转到文档');
     }
   };
 
@@ -177,17 +221,17 @@ export const KeyInfoCard = memo(function KeyInfoCard({
       <div className={cn(
         'rounded-lg border border-slate-500/40 bg-slate-900/50 p-4 shadow-2xl h-full flex flex-col'
       )}>
-        {/* 2张便利贴垂直排列，输入区域最大化 */}
-        <div className="space-y-3 flex-1 flex flex-col">
-          {/* 便利贴1 */}
-          <Card className={cn(STICKY_NOTE_STYLES.base, 'flex-1 min-h-0')}>
-            <CardContent className="p-2">
+        {/* 布局：70% 便利贴 + 30% 文档区域 */}
+        <div className="flex flex-col h-full">
+          {/* 便利贴1 - 70% */}
+          <Card className={cn(STICKY_NOTE_STYLES.base, 'mb-3 flex-[7]')}>
+            <CardContent className="p-3 h-full">
               <Textarea
                 value={note1Content}
                 onChange={handleNote1Change}
                 placeholder="在这里记录你的想法..."
                 className={cn(
-                  'min-h-[110px] h-[110px] resize-none border-none bg-transparent shadow-none',
+                  'min-h-0 h-full resize-none border-none bg-transparent shadow-none',
                   STICKY_NOTE_STYLES.textColor,
                   'focus-visible:ring-0 focus-visible:border-none',
                   'text-sm leading-relaxed'
@@ -196,22 +240,47 @@ export const KeyInfoCard = memo(function KeyInfoCard({
             </CardContent>
           </Card>
 
-          {/* 便利贴2 */}
-          <Card className={cn(STICKY_NOTE_STYLES.base, 'flex-1 min-h-0')}>
-            <CardContent className="p-2">
-              <Textarea
-                value={note2Content}
-                onChange={handleNote2Change}
-                placeholder="在这里记录你的想法..."
-                className={cn(
-                  'min-h-[110px] h-[110px] resize-none border-none bg-transparent shadow-none',
-                  STICKY_NOTE_STYLES.textColor,
-                  'focus-visible:ring-0 focus-visible:border-none',
-                  'text-sm leading-relaxed'
-                )}
-              />
-            </CardContent>
-          </Card>
+          {/* 文档区域 - 30% */}
+          <div className="flex-[3] flex items-center justify-center">
+            <div className="flex flex-wrap gap-1.5 justify-center">
+              {DOCUMENT_SLOTS.map((slot) => {
+                const doc = documentMap.get(slot.id);
+                const Icon = slot.icon;
+
+                if (doc) {
+                  // 有文档：显示蓝色标签，可点击
+                  return (
+                    <div
+                      key={slot.id}
+                      onClick={() => handleDocumentClick(doc)}
+                      className={cn(
+                        'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs cursor-pointer transition-all duration-200',
+                        DOC_STYLES.active
+                      )}
+                      title={doc.title}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span className="font-medium">{slot.label}</span>
+                    </div>
+                  );
+                }
+
+                // 无文档：显示灰色标签
+                return (
+                  <div
+                    key={slot.id}
+                    className={cn(
+                      'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs',
+                      DOC_STYLES.inactive
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="font-medium">{slot.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>
