@@ -181,7 +181,7 @@ export const OKRCard = memo(function OKRCard({
             </div>
           ) : (
             <div className="text-sm text-slate-500 pl-2">
-              未设置预算
+              未设置
             </div>
           )}
         </div>
