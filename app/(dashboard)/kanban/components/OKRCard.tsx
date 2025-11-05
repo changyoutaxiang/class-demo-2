@@ -84,8 +84,8 @@ export const OKRCard = memo(function OKRCard({
 
 
   return (
-    <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20 h-[320px] flex flex-col', className)}>
-      <CardContent className="space-y-4 p-4 pb-2 flex-1 overflow-hidden">
+    <Card className={cn('bg-gradient-to-br from-card to-accent/5 border-red-400/20', className)}>
+      <CardContent className="space-y-4 p-4 pb-2">
         {/* 目标区域 */}
         <div className="space-y-2">
           <div className="text-sm font-medium text-red-300">🎯 目标 (Objective)</div>

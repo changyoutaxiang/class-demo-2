@@ -172,15 +172,15 @@ export const KeyInfoCard = memo(function KeyInfoCard({
   }
 
   return (
-    <div className={cn('space-y-3 h-[320px] flex flex-col', className)}>
+    <div className={cn('space-y-3', className)}>
       {/* 外框容器 */}
       <div className={cn(
-        'rounded-lg border border-slate-500/40 bg-slate-900/50 p-4 shadow-2xl h-full flex flex-col'
+        'rounded-lg border border-slate-500/40 bg-slate-900/50 p-4 shadow-2xl'
       )}>
         {/* 2张便利贴垂直排列，输入区域最大化 */}
-        <div className="space-y-3 flex-1 flex flex-col">
+        <div className="space-y-3">
           {/* 便利贴1 */}
-          <Card className={cn(STICKY_NOTE_STYLES.base, 'flex-1')}>
+          <Card className={cn(STICKY_NOTE_STYLES.base)}>
             <CardContent className="p-2">
               <Textarea
                 value={note1Content}
@@ -197,7 +197,7 @@ export const KeyInfoCard = memo(function KeyInfoCard({
           </Card>
 
           {/* 便利贴2 */}
-          <Card className={cn(STICKY_NOTE_STYLES.base, 'flex-1')}>
+          <Card className={cn(STICKY_NOTE_STYLES.base)}>
             <CardContent className="p-2">
               <Textarea
                 value={note2Content}
