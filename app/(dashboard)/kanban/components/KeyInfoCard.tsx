@@ -254,12 +254,12 @@ export const KeyInfoCard = memo(function KeyInfoCard({
                       key={slot.id}
                       onClick={() => handleDocumentClick(doc)}
                       className={cn(
-                        'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs cursor-pointer transition-all duration-200',
+                        'flex items-center gap-2 rounded-full px-4 py-2 text-sm cursor-pointer transition-all duration-200',
                         DOC_STYLES.active
                       )}
                       title={doc.title}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4" />
                       <span className="font-medium">{slot.label}</span>
                     </div>
                   );
@@ -270,11 +270,11 @@ export const KeyInfoCard = memo(function KeyInfoCard({
                   <div
                     key={slot.id}
                     className={cn(
-                      'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs',
+                      'flex items-center gap-2 rounded-full px-4 py-2 text-sm',
                       DOC_STYLES.inactive
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-4 w-4" />
                     <span className="font-medium">{slot.label}</span>
                   </div>
                 );
