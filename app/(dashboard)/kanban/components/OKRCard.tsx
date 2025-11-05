@@ -88,7 +88,7 @@ export const OKRCard = memo(function OKRCard({
       <CardContent className="space-y-4 p-4">
         {/* 目标区域 */}
         <div className="space-y-2">
-          <div className="text-sm font-medium text-red-300">目标 (Objective)</div>
+          <div className="text-sm font-medium text-red-300">🎯 目标 (Objective)</div>
           <p className="text-sm font-medium text-slate-100 leading-relaxed pl-2">
             {hasObjective ? objective : '暂无目标（请设置项目 OKR）'}
           </p>
@@ -97,7 +97,7 @@ export const OKRCard = memo(function OKRCard({
         {/* 关键结果列表（复制自 project-card-neo 的交互式设计） */}
         {hasKeyResults && (
           <div className="space-y-2">
-            <div className="text-sm font-medium text-red-300">关键结果 (Key Results)</div>
+            <div className="text-sm font-medium text-red-300">🏆 关键结果 (Key Results)</div>
             <div className="space-y-1.5 pl-2">
               {keyResults.slice(0, 3).map((kr, index) => {
                 const isAchieved = kr.isAchieved || false;
@@ -169,7 +169,7 @@ export const OKRCard = memo(function OKRCard({
 
         {/* 预算区域 */}
         <div className="space-y-2">
-          <div className="text-sm font-medium text-red-300">预算</div>
+          <div className="text-sm font-medium text-red-300">💰 预算</div>
           {hasBudget ? (
             <div className="space-y-1 pl-2">
               <div className="text-sm text-slate-300">
