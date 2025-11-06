@@ -85,6 +85,11 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const latestContentRef = useRef('');
   const lastSyncedTitleRef = useRef('');
 
+  // 🔧 修复无限循环：使用 ref 存储函数的最新版本，避免 useEffect 依赖函数引用
+  const flushNotebookRef = useRef<any>(null);
+  const debouncedSaveRef = useRef<any>(null);
+  const handleTitleChangeRef = useRef<any>(null);
+
   // 🚀 修复崩溃: 编辑器必须使用完整的notebook数据（包含content）
   // 🔴 关键修复: 不使用列表数据，避免content字段缺失导致编辑器崩溃
   const currentNotebook = useMemo(() => {
@@ -173,7 +178,14 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     });
   }, [updateMutation]);
 
-  // 网络状态监听
+  // 🔧 修复无限循环：更新函数 ref，保持最新版本可访问
+  useEffect(() => {
+    flushNotebookRef.current = flushNotebook;
+    debouncedSaveRef.current = debouncedSave;
+    handleTitleChangeRef.current = handleTitleChange;
+  });
+
+  // 🔧 修复无限循环：网络状态监听，使用 ref 访问函数
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -183,7 +195,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       const notebook = activeNotebookRef.current;
       if (notebook && checkHasPendingChanges(notebook)) {
         console.log('✅ 网络恢复，自动保存未保存的更改');
-        flushNotebook(notebook, { silent: true });
+        flushNotebookRef.current?.(notebook, { silent: true });
       }
     };
 
@@ -200,7 +212,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [flushNotebook, checkHasPendingChanges]);
+  }, [checkHasPendingChanges]);
 
   useEffect(() => {
     editorRef.current = editorInstance;
@@ -218,7 +230,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   }, [currentNotebook?.id, currentNotebook?.title]);
 
-  // 页面卸载或切出时自动保存
+  // 🔧 修复无限循环：页面卸载或切出时自动保存，使用 ref 访问函数
   useEffect(() => {
     // 浏览器关闭时静默保存（使用 sendBeacon API 确保请求发送）
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -228,7 +240,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       const hasPendingChanges = checkHasPendingChanges(notebook);
       if (hasPendingChanges) {
         // 使用 sendBeacon API 进行可靠的异步保存
-        flushNotebook(notebook, { silent: true, useBeacon: true });
+        flushNotebookRef.current?.(notebook, { silent: true, useBeacon: true });
 
         // 注意：浏览器会显示默认的确认对话框（无法避免，这是安全机制）
         // 但大多数情况下，300ms 延迟已经足够快，不会触发此警告
@@ -240,7 +252,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     // 页面切换时自动保存
     const handleVisibilityChange = () => {
       if (document.visibilityState !== 'hidden' || !isMountedRef.current) return;
-      flushNotebook(activeNotebookRef.current, { silent: true });
+      flushNotebookRef.current?.(activeNotebookRef.current, { silent: true });
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -250,14 +262,14 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       window.removeEventListener('beforeunload', handleBeforeUnload);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [flushNotebook, checkHasPendingChanges]);
+  }, [checkHasPendingChanges]);
 
-  // 组件卸载时兜底保存当前笔记
+  // 🔧 修复无限循环：组件卸载时兜底保存当前笔记，使用 ref 访问函数
   useEffect(() => {
     return () => {
-      flushNotebook(activeNotebookRef.current, { silent: true });
+      flushNotebookRef.current?.(activeNotebookRef.current, { silent: true });
     };
-  }, [flushNotebook]);
+  }, []);
 
   // 节流的内容保存函数 - 停止输入0.3秒后保存（接近 Notion 体验）
   const debouncedSave = useMemo(
@@ -389,10 +401,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   // 组件卸载时清理防抖函数（内存泄漏防护）
   useEffect(() => {
     return () => {
-      debouncedSave.cancel?.();
-      handleTitleChange.cancel?.();
+      debouncedSaveRef.current?.cancel?.();
+      handleTitleChangeRef.current?.cancel?.();
     };
-  }, [debouncedSave, handleTitleChange]);
+  }, []);
 
   // ✅ 修复无限循环: 使用 useCallback 包装标题输入处理器
   const handleTitleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -608,17 +620,19 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     }
   }, [handleGenerateTitle, setIsPolishDialogOpen, setIsTagsDialogOpen]);
 
-  // 同步标题和内容缓存，必要时在切换笔记前保存
+  // 🔧 修复无限循环：同步标题和内容缓存，必要时在切换笔记前保存
+  // 只依赖笔记 ID 和关键数据，通过 ref 访问函数避免循环依赖
   useEffect(() => {
     const previousNotebook = activeNotebookRef.current;
     const nextNotebook = currentNotebook ?? null;
 
     if (previousNotebook && previousNotebook.id !== nextNotebook?.id) {
       // 🔒 Race Condition 防护: 切换笔记时取消所有待执行的防抖函数
-      debouncedSave.cancel?.();
-      handleTitleChange.cancel?.();
+      debouncedSaveRef.current?.cancel?.();
+      handleTitleChangeRef.current?.cancel?.();
 
-      flushNotebook(previousNotebook);
+      // 使用 ref 调用函数，避免依赖函数引用
+      flushNotebookRef.current?.(previousNotebook);
     }
 
     activeNotebookRef.current = nextNotebook;
@@ -646,7 +660,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       lastSyncedTitleRef.current = '';
       latestContentRef.current = '';
     }
-  }, [currentNotebook, debouncedSave, handleTitleChange, flushNotebook]);
+  }, [currentNotebook?.id, currentNotebook?.title, currentNotebook?.content]);
 
   const handleToggleFavorite = () => {
     const notebook = activeNotebookRef.current;
