@@ -54,10 +54,12 @@ export async function GET(req: NextRequest) {
     })
   } catch (error) {
     console.error('Error fetching sticky notes:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    // 返回空数据而不是错误，让前端优雅降级
+    return NextResponse.json({
+      notes: { 1: '', 2: '' },
+      updated_at: null,
+      error: 'Table not available yet'
+    }, { status: 200 })
   }
 }
 
