@@ -4,15 +4,10 @@ import React, { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { format, differenceInDays, parseISO, isValid, addDays } from "date-fns";
 import { zhCN } from "date-fns/locale";
+import type { Task } from "@/types";
 
-interface Task {
-  id: string;
-  name: string;
-  status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';
-  start_date: string | null;
-  due_date: string | null;
-  priority?: string;
-}
+// 任务状态类型 - 从数据库 schema 实际支持的状态
+type TaskStatus = 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';
 
 interface ProjectGanttChartProps {
   tasks: Task[];
@@ -77,7 +72,7 @@ export function ProjectGanttChart({
   };
 
   // 获取状态颜色
-  const getStatusColor = (status: Task['status']) => {
+  const getStatusColor = (status: string | null | undefined) => {
     switch (status) {
       case 'done':
         return 'bg-emerald-500/80 border-emerald-400';
