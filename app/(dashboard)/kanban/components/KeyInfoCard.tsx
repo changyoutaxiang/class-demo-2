@@ -94,12 +94,14 @@ export const KeyInfoCard = memo(function KeyInfoCard({
         if (response.ok) {
           setNote1Content(data.notes[1] || '');
         } else {
-          console.error('Failed to fetch sticky notes:', data.error);
-          toast.error('加载便利贴失败');
+          // 如果是表不存在或其他非关键错误，静默失败
+          if (data.error && !data.error.includes('relation "sticky_notes" does not exist')) {
+            console.warn('便利贴功能暂时不可用:', data.error);
+          }
         }
       } catch (error) {
-        console.error('Error fetching sticky notes:', error);
-        toast.error('加载便利贴失败');
+        // 网络错误或其他异常，静默处理不阻塞页面
+        console.warn('便利贴功能暂时不可用:', error);
       } finally {
         setIsLoading(false);
       }
