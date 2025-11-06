@@ -20,14 +20,6 @@ export const MonacoEditor = dynamic(
 );
 
 // ========== 图表组件按需加载 ==========
-export const GanttChart = dynamic(
-  () => import('gantt-task-react').then(mod => mod.Gantt),
-  {
-    loading: () => <LoadingSkeleton height={400} />,
-    ssr: false
-  }
-);
-
 // Recharts组件集合
 export const LineChart = dynamic(
   () => import('recharts').then(mod => mod.LineChart),

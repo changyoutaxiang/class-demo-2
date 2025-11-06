@@ -340,7 +340,7 @@ export function QuickCreateResultEditor({
         throw new Error(errorMessage);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const _result = await response.json();
 
       toast.success(`${type === 'project' ? '项目' : type === 'task' ? '任务' : '笔记'}创建成功！`, {

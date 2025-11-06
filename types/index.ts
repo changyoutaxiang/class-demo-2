@@ -221,19 +221,6 @@ export interface KanbanColumn {
   tasks: Task[]
 }
 
-// 甘特图任务项
-export interface GanttTask {
-  id: string
-  name: string
-  start: Date
-  end: Date
-  progress?: number
-  dependencies?: string[]
-  project?: string
-  type?: 'project' | 'task'
-  color?: string
-}
-
 // 项目预算
 export interface ProjectBudget {
   id: string

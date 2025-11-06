@@ -86,7 +86,6 @@
     "date-fns-tz": "^3.2.0",
     "docx": "^9.5.1",
     "exceljs": "^4.4.0",
-    "gantt-task-react": "^0.3.9",
     "highlight.js": "^11.11.1",
     "html2canvas": "^1.4.1",
     "immer": "^10.1.3",

@@ -63,7 +63,7 @@ export function SupabaseConnectionTest() {
 
     // 2. Supabase连接测试
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const _supabase = createSupabaseClient();
       updateTest(1, {
         status: 'success',

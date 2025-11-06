@@ -1,96 +1,299 @@
 /**
  * 甘特图任务项组件
- * 渲染单个任务条，支持进度显示和子任务
+ *
+ * 支持拖拽调整任务时间
  */
 
-'use client';
+"use client"
 
-import React, { memo } from 'react';
-import { GanttTask } from '@/types';
-import { cn } from '@/lib/utils';
+import React, { useRef, useCallback, useMemo } from 'react'
+import { format, differenceInDays } from 'date-fns'
+import { zhCN } from 'date-fns/locale'
+import type { GanttTask } from '@/lib/adapters/gantt-adapter'
+import { isTaskOverdue, getTaskDuration } from '@/lib/adapters/gantt-adapter'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { formatDateRange } from '@/hooks/kanban/useGanttInteractions'
+import { getZoomConfig, type ZoomLevel } from './ZoomControls'
 
 interface GanttChartTaskProps {
-  task: GanttTask;
-  depth?: number; // 层级深度，用于缩进子任务
-  onTaskUpdate?: (task: GanttTask) => void; // 暂不支持，后续添加
+  task: GanttTask
+  timeRange: { start: Date; end: Date }
+  zoom: ZoomLevel
+  isDragging?: boolean
+  isCritical?: boolean
+  dragPreview?: {
+    taskId: string
+    newStart: Date
+    newEnd: Date
+  } | null
+  onDragStart: (task: GanttTask) => void
+  onDragMove: (task: GanttTask, deltaDays: number) => void
+  onDragEnd: (task: GanttTask) => void
 }
 
-export const GanttChartTask = memo(function GanttChartTask({
-  task,
-  depth = 0,
-  onTaskUpdate: _onTaskUpdate,
-}: GanttChartTaskProps) {
-  // 计算任务持续天数
-  const duration = Math.max(
-    1,
-    Math.ceil((task.end.getTime() - task.start.getTime()) / (1000 * 60 * 60 * 24))
-  );
+/**
+ * 获取任务条样式（颜色）
+ */
+function getTaskBarColor(task: GanttTask): string {
+  // 根据状态和优先级设置颜色
+  const colors: Record<string, string> = {
+    done: 'bg-emerald-500/80 border-emerald-400',
+    in_progress: 'bg-sky-500/80 border-sky-400',
+    todo: 'bg-slate-500/80 border-slate-400',
+    blocked: 'bg-rose-500/80 border-rose-400',
+    pending: 'bg-amber-500/80 border-amber-400',
+    planning: 'bg-violet-500/80 border-violet-400',
+  }
 
-  // 计算任务进度百分比宽度
-  const progressWidth = `${Math.min(100, Math.max(0, task.progress || 0))}%`;
+  // 紧急任务使用更高对比度
+  if (task.priority === 'urgent' && task.status !== 'done') {
+    return 'bg-rose-600/90 border-rose-500'
+  }
+
+  return colors[task.status || ''] || colors.todo
+}
+
+/**
+ * 计算任务条的位置和宽度
+ */
+function calculateTaskBarStyle(
+  task: GanttTask,
+  timeRange: { start: Date; end: Date },
+  zoom: ZoomLevel
+): { left: string; width: string; height: string } {
+  const zoomConfig = getZoomConfig(zoom)
+  const totalDays = differenceInDays(timeRange.end, timeRange.start)
+
+  const startOffset = differenceInDays(task.start, timeRange.start)
+  const duration = getTaskDuration(task)
+
+  const leftPercent = (startOffset / totalDays) * 100
+  const widthPercent = (duration / totalDays) * 100
+
+  return {
+    left: `${Math.max(0, leftPercent)}%`,
+    width: `${Math.max(2, widthPercent)}%`,
+    height: `${zoomConfig.taskBarHeight}px`,
+  }
+}
+
+/**
+ * 甘特图任务项组件
+ */
+export function GanttChartTask({
+  task,
+  timeRange,
+  zoom,
+  isDragging = false,
+  isCritical = false,
+  dragPreview = null,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: GanttChartTaskProps) {
+  const dragRef = useRef<HTMLDivElement>(null)
+  const startPageX = useRef<number>(0)
+
+  // 判断是否是预览状态
+  const isPreview = dragPreview?.taskId === task.id
+
+  // 里程碑任务由 GanttMilestone 组件单独处理
+  if (task.type === 'milestone') {
+    return null
+  }
+
+  const displayTask = isPreview
+    ? { ...task, start: dragPreview.newStart, end: dragPreview.newEnd }
+    : task
+
+  // 计算任务条位置
+  const barStyle = useMemo(
+    () => calculateTaskBarStyle(displayTask, timeRange, zoom),
+    [displayTask, timeRange, zoom]
+  )
+
+  // 拖拽处理
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+
+      startPageX.current = e.pageX
+      onDragStart(task)
+    },
+    [task, onDragStart]
+  )
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!isDragging) return
+
+      e.preventDefault()
+      e.stopPropagation()
+
+      const zoomConfig = getZoomConfig(zoom)
+      const deltaX = e.pageX - startPageX.current
+      const deltaDays = Math.round(deltaX / zoomConfig.pixelsPerDay)
+
+      if (deltaDays !== 0) {
+        onDragMove(task, deltaDays)
+        startPageX.current = e.pageX
+      }
+    },
+    [isDragging, task, onDragMove, zoom]
+  )
+
+  const handleMouseUp = useCallback(
+    (e: React.MouseEvent) => {
+      if (!isDragging) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      onDragEnd(task)
+    },
+    [isDragging, task, onDragEnd]
+  )
+
+  // 判断任务是否逾期
+  const overdue = useMemo(() => isTaskOverdue(displayTask), [displayTask])
 
   return (
-    <div className="flex items-center group">
-      {/* 任务标签 */}
+    <TooltipProvider>
       <div
-        className="flex-1 px-3 py-2 text-sm text-slate-300 truncate"
-        style={{ paddingLeft: `${depth * 24 + 12}px` }}
-        title={task.name}
+        className={`relative flex items-center gap-3 group ${isDragging ? 'opacity-50' : ''}`}
       >
-        {task.name}
-      </div>
-
-      {/* 甘特条区域 */}
-      <div className="flex-1 relative h-8 bg-slate-800/50 rounded">
-        {/* 甘特条背景 */}
-        <div
-          className={cn(
-            'absolute top-1 bottom-1 rounded',
-            'transition-all duration-200 hover:brightness-110'
-          )}
-          style={{
-            left: 0,
-            width: `${duration * 20}px`, // 每个天20px宽度
-            backgroundColor: task.color || '#6366f1',
-            minWidth: '40px',
-          }}
-        >
-          {/* 进度条 */}
-          <div
-            className="h-full rounded bg-white/30 transition-all"
-            style={{
-              width: progressWidth,
-            }}
-          />
-
-          {/* 进度文字（当任务足够宽时显示） */}
-          {duration >= 3 && (
-            <div className="absolute inset-0 flex items-center justify-center text-xs font-medium text-white">
-              {task.progress || 0}%
+        {/* 任务标签 */}
+        <div className="w-1/4 min-w-[200px] flex-shrink-0">
+          <div className="flex items-center gap-2">
+            {/* 优先级指示器 */}
+            {task.priority === 'urgent' && (
+              <div className="w-2 h-2 bg-rose-400 rounded-full animate-pulse" />
+            )}
+            <div className="text-sm text-slate-200 truncate" title={task.name}>
+              {task.name}
             </div>
-          )}
-        </div>
-
-        {/* 任务悬停提示 */}
-        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-          <div className="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-900 text-xs px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap">
-            <div>{task.name}</div>
-            <div className="text-slate-400">
-              {task.start.toLocaleDateString()} - {task.end.toLocaleDateString()}
-            </div>
-            <div className="text-slate-400">进度: {task.progress || 0}%</div>
+          </div>
+          <div className="text-xs text-slate-400 mt-1">
+            {format(displayTask.start, 'MM/dd', { locale: zhCN })} -{' '}
+            {format(displayTask.end, 'MM/dd', { locale: zhCN })}
           </div>
         </div>
+
+        {/* 时间线 */}
+        <div className="flex-1 relative h-10 bg-slate-900/50 rounded">
+          {/* 任务条 */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                ref={dragRef}
+                className={`
+                  absolute top-1/2 transform -translate-y-1/2 rounded
+                  border cursor-grab active:cursor-grabbing
+                  ${getTaskBarColor(task)}
+                  ${isCritical ? 'ring-2 ring-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.6)]' : ''}
+                  ${isDragging ? 'shadow-lg scale-105' : 'hover:shadow-md'}
+                  transition-all duration-200 ease-in-out
+                  flex items-center justify-between px-2
+                  ${overdue && task.status !== 'done' ? 'ring-2 ring-rose-400/50' : ''}
+                  ${isPreview ? 'ring-2 ring-sky-400/70 shadow-sky-400/50' : ''}
+                `}
+                style={{
+                  ...barStyle,
+                  opacity: isPreview ? 0.8 : 1,
+                }}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+              >
+                {/* 进度条 */}
+                {task.progress > 0 && task.progress < 100 && (
+                  <div
+                    className="absolute left-0 top-0 bottom-0 bg-white/20 rounded-l"
+                    style={{ width: `${task.progress}%` }}
+                  />
+                )}
+
+                {/* 任务标签 */}
+                <span className="text-xs text-white font-medium truncate flex items-center gap-1">
+                  <span>{formatDateRange(displayTask.start, displayTask.end)}</span>
+                  {isCritical && (
+                    <span className="text-orange-300" title="关键路径">⚡</span>
+                  )}
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm">
+              <div className="space-y-2">
+                <div className="font-semibold">{task.name}</div>
+                <div className="text-sm space-y-1">
+                  <div>
+                    <span className="text-slate-400">时间:</span>{' '}
+                    {formatDateRange(displayTask.start, displayTask.end)}
+                  </div>
+                  <div>
+                    <span className="text-slate-400">进度:</span> {task.progress}%
+                  </div>
+                  <div>
+                    <span className="text-slate-400">状态:</span>{' '}
+                    <span
+                      className={`
+                        ${task.status === 'done' ? 'text-emerald-400' : ''}
+                        ${task.status === 'in_progress' ? 'text-sky-400' : ''}
+                        ${task.status === 'blocked' ? 'text-rose-400' : ''}
+                      `}
+                    >
+                      {task.status}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">优先级:</span> {task.priority}
+                  </div>
+                  {overdue && task.status !== 'done' && (
+                    <div className="text-rose-400 font-semibold">⚠ 任务逾期</div>
+                  )}
+                  {isCritical && (
+                    <div className="text-orange-400 font-semibold">⚡ 关键路径</div>
+                  )}
+                  {isPreview && (
+                    <div className="text-sky-400 font-semibold">
+                      📅 预览: 拖拽调整中
+                    </div>
+                  )}
+                </div>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+
+          {/* 逾期标记 */}
+          {overdue && task.status !== 'done' && (
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-rose-400">
+              逾期
+            </div>
+          )}
+
+          {/* 依赖箭头将在这里渲染（Phase 2） */}
+        </div>
       </div>
 
-      {/* 日期范围标签 */}
-      <div className="w-36 px-3 py-2 text-xs text-slate-400 text-right">
-        {task.start.toLocaleDateString()} ~ {task.end.toLocaleDateString()}
-      </div>
-    </div>
-  );
-});
-
-GanttChartTask.displayName = 'GanttChartTask';
-
-export default GanttChartTask;
+      {/* 子任务将在这里渲染（Phase 3） */}
+      {task.subtasks && task.subtasks.length > 0 && (
+        <div className="ml-4 border-l border-slate-700 pl-4 space-y-2">
+          {task.subtasks.map((subtask) => (
+            <GanttChartTask
+              key={subtask.id}
+              task={subtask}
+              timeRange={timeRange}
+              zoom={zoom}
+              isDragging={isDragging}
+              dragPreview={dragPreview}
+              onDragStart={onDragStart}
+              onDragMove={onDragMove}
+              onDragEnd={onDragEnd}
+            />
+          ))}
+        </div>
+      )}
+    </TooltipProvider>
+  )
+}

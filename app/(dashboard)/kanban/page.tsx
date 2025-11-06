@@ -17,6 +17,8 @@ import { OKRCard } from "./components/OKRCard";
 import { KeyInfoCard } from "./components/KeyInfoCard";
 import { TeamMembersCard } from "./components/TeamMembersCard";
 import { ProjectGanttChart } from "@/components/kanban/ProjectGanttChart";
+import { BaselineTestPanel } from "@/components/kanban/BaselineTestPanel";
+import type { BaselineData } from "@/lib/utils/gantt-baseline";
 
 // Skeleton 加载组件（用于动态导入的组件）
 const CardSkeleton = ({ className = "" }: { className?: string }) => (
@@ -57,6 +59,9 @@ function KanbanDashboardWrapper() {
   // 乐观更新关键任务的本地状态
   const [optimisticKeyTaskIds, setOptimisticKeyTaskIds] = useState<string[]>([]);
 
+  // 基线状态管理
+  const [currentBaseline, setCurrentBaseline] = useState<BaselineData | undefined>(undefined);
+
   // 处理关键任务更新的回调
   const handleKeyTaskUpdate = useCallback((newKeyTaskIds: string[]) => {
     console.log('【页面回调】乐观更新关键任务:', newKeyTaskIds);
@@ -66,6 +71,11 @@ function KanbanDashboardWrapper() {
   // 清除乐观状态
   const clearOptimisticKeyTasks = useCallback(() => {
     setOptimisticKeyTaskIds([]);
+  }, []);
+
+  // 处理基线创建
+  const handleBaselineCreated = useCallback((baseline: BaselineData | undefined) => {
+    setCurrentBaseline(baseline);
   }, []);
 
   // 使用 mutation hook 处理 OKR 切换（带乐观更新）
@@ -182,6 +192,14 @@ function KanbanDashboardWrapper() {
         tasks={data?.project?.tasks || []}
         projectStartDate={project.start_date}
         projectEndDate={project.estimated_end_date}
+        projectId={projectId}
+        currentBaseline={currentBaseline}
+      />
+
+      {/* 基线测试面板 */}
+      <BaselineTestPanel
+        tasks={data?.project?.tasks || []}
+        onBaselineCreated={handleBaselineCreated}
       />
 
       {/* 中：任务看板（占满全宽） */}

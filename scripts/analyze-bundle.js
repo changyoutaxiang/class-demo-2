@@ -55,7 +55,6 @@ function analyzeDependencies() {
     '@radix-ui/react-select',
     'monaco-editor',
     'recharts',
-    'gantt-task-react',
     '@dnd-kit/core',
     'lucide-react'
   ];
