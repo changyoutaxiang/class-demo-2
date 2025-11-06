@@ -15,7 +15,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Project, ProjectWithRelations, ProjectKeyResult, ProjectRiskEntry, TaskStatus } from '@/types';
 import { toast } from 'sonner';
 import { taskService } from '@/lib/services/tasks';
@@ -110,8 +110,16 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
   const [data, setData] = useState<ProjectDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const isRefreshing = useRef(false);  // 防止并发刷新
 
   const fetchProjectData = useCallback(async () => {
+    // 防抖：如果正在刷新，等待当前刷新完成
+    if (isRefreshing.current) {
+      console.log('【DEBUG】正在刷新中，跳过本次请求');
+      return;
+    }
+
+    isRefreshing.current = true;
     if (!projectId) {
       setData(null);
       return;
@@ -301,6 +309,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       setError(err instanceof Error ? err : new Error('未知错误'));
     } finally {
       setIsLoading(false);
+      isRefreshing.current = false;  // 释放锁
     }
   }, [projectId]);
 
@@ -337,18 +346,19 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
     try {
       await taskService.updateTaskStatus(taskId, targetStatus);
       toast.success('任务状态更新成功');
-      // 重新加载数据
-      await fetchProjectData();
     } catch (error) {
       console.error('移动任务失败:', error);
       toast.error('移动任务失败');
       throw error;
     }
-  }, [fetchProjectData]);
+  }, []);
 
   // 重新加载数据
   const reload = useCallback(async () => {
-    await fetchProjectData();
+    // 防抖：使用 isRefreshing 防止并发调用
+    if (!isRefreshing.current) {
+      await fetchProjectData();
+    }
   }, [fetchProjectData]);
 
   return {

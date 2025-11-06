@@ -244,6 +244,9 @@ export function KanbanBoard({
       toast.success(
         `任务 "${task.name}" 已移动到 ${columns.find((c) => c.id === targetColumn)?.title}`
       );
+
+      // 手动刷新数据
+      await reload();
     }
 
     setActiveId(null);
