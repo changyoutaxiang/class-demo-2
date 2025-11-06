@@ -57,12 +57,7 @@ export function EditorToolbar({
   // 移除 return null，让工具栏始终渲染，只是在 editor 为 null 时禁用按钮
   const isEditorReady = !!editor;
 
-  // 🚨 调试输出 - 验证组件是否渲染
-  console.log('🔧 [EditorToolbar] 组件渲染中...', {
-    editor: editor ? '已初始化' : '未初始化',
-    showAIButtons,
-    onAIAction: !!onAIAction
-  });
+  // ✅ P0优化: 移除 console.log，减少渲染开销
 
   // 工具栏按钮定义
   const formatButtons = [
@@ -189,10 +184,7 @@ export function EditorToolbar({
           onClick: (e: React.MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('🪄 [EditorToolbar] AI 按钮点击: title');
-            console.log('🪄 onAIAction 回调存在:', !!onAIAction);
             onAIAction?.('title');
-            console.log('🪄 onAIAction 已调用');
           },
           isActive: () => false,
           variant: 'ai' as const,
@@ -204,10 +196,7 @@ export function EditorToolbar({
           onClick: (e: React.MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('🏷️ [EditorToolbar] AI 按钮点击: tags');
-            console.log('🏷️ onAIAction 回调存在:', !!onAIAction);
             onAIAction?.('tags');
-            console.log('🏷️ onAIAction 已调用');
           },
           isActive: () => false,
           variant: 'ai' as const,
@@ -219,10 +208,7 @@ export function EditorToolbar({
           onClick: (e: React.MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('✨ [EditorToolbar] AI 按钮点击: polish');
-            console.log('✨ onAIAction 回调存在:', !!onAIAction);
             onAIAction?.('polish');
-            console.log('✨ onAIAction 已调用');
           },
           isActive: () => false,
           variant: 'ai' as const,

@@ -120,21 +120,15 @@ export default function NotebookEditPage() {
 
   const handleAutoSave = (value: string) => {
     setContent(value);
-
-    // 清除之前的保存定时器
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
+    
+    // ✅ P0优化: 移除外层防抖，由 TiptapEditor 统一处理 (800ms)
+    // 避免双重防抖导致 6s 延迟
+    if (currentNotebook && value !== currentNotebook.content) {
+      updateMutation.mutate({
+        id,
+        data: { content: value }
+      });
     }
-
-    // 增加防抖时间到3秒，减少API调用频率
-    saveTimeoutRef.current = setTimeout(() => {
-      if (currentNotebook && value !== currentNotebook.content) {
-        updateMutation.mutate({
-          id,
-          data: { content: value }
-        });
-      }
-    }, 3000);
   };
 
   // AI生成标题（使用 TanStack Query mutation）
@@ -378,7 +372,7 @@ export default function NotebookEditPage() {
           onEditorReady={handleEditorReady}
           editable={true}
           className="min-h-[500px]"
-          autoSaveDelay={3000}
+          autoSaveDelay={800}
         />
 
         {/* 标签管理 */}
@@ -406,7 +400,7 @@ export default function NotebookEditPage() {
 
         {/* 底部提示 */}
         <div className="mt-8 pt-6 border-t text-sm text-muted-foreground">
-          <p>提示：支持 Markdown 格式，自动保存每2秒触发一次</p>
+          <p>提示：支持 Markdown 格式，自动保存延迟 0.8s</p>
           <p className="mt-1">AI功能：输入内容后会自动生成标题，也可以点击工具栏的AI按钮手动生成标题或润色文本</p>
         </div>
       </div>
