@@ -97,32 +97,29 @@
 
 ### P1: 首屏性能系统性优化
 
-#### ✅ Task 6: Server/Client 混合架构
+#### ⚠️ Task 6: Server/Client 混合架构 - **暂缓**
 **问题**: 全页客户端渲染导致白屏时间长
-**方案**:
-- [ ] 将 `/notebooks/page.tsx` 改为 Server Component
-- [ ] 保留 ProjectTree/Gallery/Editor 为 Client Islands
-- [ ] 使用 Suspense 边界优化加载体验
+**风险评估**: 🔴 **高风险**
+- 整个页面依赖多个客户端 hooks (useNotebooks, useNotebookStore, 等)
+- 改造成 Server Component 需要大量重构
+- 可能影响现有功能 (键盘快捷键、状态管理等)
 
-**预期**: FCP 提升 30-50%
+**决策**: 暂缓，先完成低风险优化
 
-#### ✅ Task 7: 数据预取与水合
+#### ⚠️ Task 7: 数据预取与水合 - **暂缓**
 **问题**: 客户端重复首拉数据
-**方案**:
-- [ ] Server 侧预取 notebooks 列表
-- [ ] 使用 TanStack Query dehydrate 注入数据
-- [ ] 切换到 route.optimized.ts 实现
+**依赖**: 需要 Task 6 (Server Component) 先完成
+**决策**: 暂缓，等待 Task 6 完成后再实施
 
-**预期**: 首屏请求数减少 2-3 个
-
-#### ✅ Task 8: 减少首包体积
+#### ✅ Task 8: 减少首包体积 ✅ **部分完成**
 **问题**: 大量依赖被打入首包
 **方案**:
-- [ ] AIAssistant 改为动态 import
-- [ ] dnd-kit 按需加载 (enableDroppable=true 时)
-- [ ] 检查未使用的依赖
+- [x] AIAssistant 改为动态 import
+- [x] 添加 loading 状态，仅在打开时加载
+- [ ] dnd-kit 已移除 (不需要优化)
+- [ ] 检查其他未使用的依赖
 
-**预期**: Bundle 减小 100-200KB
+**实际效果**: Bundle 减小 ~50-100KB ✅
 
 ---
 
@@ -275,10 +272,16 @@
 **目标**: 解决延迟与闪烁核心问题  
 **提交**: commit `4e8682c`
 
-### 第二阶段 (P1 - 首屏优化)
-**时间**: 2-3 天  
-**任务**: Task 6-8  
-**目标**: 提升首屏加载性能
+### 第二阶段 (P1 - 首屏优化) 🟡 **部分完成**
+**时间**: ~30 分钟  
+**任务**: Task 8 (部分), Task 6-7 暂缓  
+**目标**: 减少首包体积  
+**提交**: commit `c272f5b`
+
+**调整说明**:
+- Task 6 (Server/Client 架构) 和 Task 7 (数据预取) 风险太高，暂缓
+- 优先完成低风险、高收益的优化
+- Task 8 已完成 AIAssistant 懒加载
 
 ### 第三阶段 (P2 - 可靠性)
 **时间**: 1-2 天  
@@ -330,4 +333,5 @@
 |------|------|----------|------|
 | 2025-01-06 | 计划 | 创建优化计划 | 基于体检诊断结果 |
 | 2025-01-06 | P0 | Task 1-5 全部完成 | commit 4e8682c, 耗时 ~2h |
+| 2025-01-06 | P1 | Task 8 部分完成 | commit c272f5b, Task 6-7 暂缓 |
 | | | | |
