@@ -40,6 +40,15 @@
   },
   "env": {
     "VERCEL_ANALYTICS_ENABLED": "false",
-    "VERCEL_WEB_ANALYTICS_ENABLED": "false"
+    "VERCEL_WEB_ANALYTICS_ENABLED": "false",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://zdgszsstnijidrcmnoqj.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkZ3N6c3N0bmlqaWRyY21ub3FqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgzNDE3MDAsImV4cCI6MjA3MzkxNzcwMH0.rMsBx9UKpDYqlDF2HDjH3ldZPtjgnYF9sjHuSRm-DnA",
+    "SUPABASE_SERVICE_ROLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkZ3N6c3N0bmlqaWRyY21ub3FqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1ODM0MTcwMCwiZXhwIjoyMDczOTE3NzAwfQ.Lzn9dAYbxOFTI1ECjd2COkKifuAz153dTvZK8nARyfw",
+    "OPENROUTER_API_KEY": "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",
+    "USE_HIGH_PERFORMANCE_EMBEDDINGS": "false",
+    "EMBEDDING_MODEL": "text-embedding-v4",
+    "EMBEDDING_DIMENSIONS": "1024",
+    "DASHSCOPE_API_KEY": "sk-0e1bb48f462b42d3ae7e6037dc5637ec",
+    "NEXT_PUBLIC_APP_URL": "https://ai-project-management-blue.vercel.app"
   }
 }
