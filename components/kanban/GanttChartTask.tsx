@@ -97,22 +97,17 @@ export function GanttChartTask({
   // 判断是否是预览状态
   const isPreview = dragPreview?.taskId === task.id
 
-  // 里程碑任务由 GanttMilestone 组件单独处理
-  if (task.type === 'milestone') {
-    return null
-  }
-
   const displayTask = isPreview
     ? { ...task, start: dragPreview.newStart, end: dragPreview.newEnd }
     : task
 
-  // 计算任务条位置
+  // 计算任务条位置 - 所有Hook必须在条件判断之前
   const barStyle = useMemo(
     () => calculateTaskBarStyle(displayTask, timeRange, zoom),
     [displayTask, timeRange, zoom]
   )
 
-  // 拖拽处理
+  // 拖拽处理函数 - 所有Hook必须在条件判断之前
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault()
@@ -154,8 +149,13 @@ export function GanttChartTask({
     [isDragging, task, onDragEnd]
   )
 
-  // 判断任务是否逾期
+  // 判断任务是否逾期 - 所有Hook必须在条件判断之前
   const overdue = useMemo(() => isTaskOverdue(displayTask), [displayTask])
+
+  // 里程碑任务由 GanttMilestone 组件单独处理 - 条件判断在所有Hook之后
+  if (task.type === 'milestone') {
+    return null
+  }
 
   return (
     <TooltipProvider>
