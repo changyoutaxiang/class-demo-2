@@ -30,7 +30,9 @@ export async function GET(
           status,
           priority,
           estimated_cost,
-          assigned_to
+          assigned_to,
+          start_date,
+          due_date
         ),
         project_members (
           user_id,
