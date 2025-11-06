@@ -55,7 +55,7 @@ function KanbanDashboardWrapper() {
   const projectId = searchParams.get('projectId');
 
   // 加载项目仪表板数据
-  const { data, isLoading, error, refetch } = useProjectDashboard(projectId);
+  const { data, isLoading, error, refetch, kanbanData, moveTask, reload } = useProjectDashboard(projectId);
 
   // 乐观更新关键任务的本地状态
   const [optimisticKeyTaskIds, setOptimisticKeyTaskIds] = useState<string[]>([]);
@@ -117,7 +117,7 @@ function KanbanDashboardWrapper() {
   // 使用乐观更新后的 keyTaskIds，如果没有则使用 API 返回的值
   const currentKeyTaskIds = optimisticKeyTaskIds.length > 0
     ? optimisticKeyTaskIds
-    : ((project as any)?.key_tasks || []);
+    : (project?.key_tasks || []);
 
   // 加载中状态
   if (isLoading) {
@@ -212,6 +212,9 @@ function KanbanDashboardWrapper() {
           keyTaskIds={currentKeyTaskIds}
           onKeyTaskUpdate={handleKeyTaskUpdate}
           onKeyTaskSuccess={clearOptimisticKeyTasks}
+          kanbanData={kanbanData}
+          moveTask={moveTask}
+          reload={reload}
         />
       </div>
 

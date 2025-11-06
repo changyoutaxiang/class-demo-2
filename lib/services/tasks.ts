@@ -165,14 +165,20 @@ export const taskService = {
     if (error) throw error
 
     // 按状态分组，并格式化负责人信息
-    const kanbanData: Record<TaskStatus, any[]> = {
+    const kanbanData: {
+      todo: any[];
+      in_progress: any[];
+      done: any[];
+    } = {
       todo: [],
       in_progress: [],
       done: []
     }
 
     data?.forEach((task: any) => {
-      if (kanbanData[task.status as TaskStatus]) {
+      // 只处理3个可见状态的看板列
+      const validStatuses: Array<'todo' | 'in_progress' | 'done'> = ['todo', 'in_progress', 'done']
+      if (validStatuses.includes(task.status as any)) {
         // 如果有负责人信息，展平到 task 对象中（保持向后兼容）
         if (task.assignee && typeof task.assignee === 'object') {
           const assigneeObj = task.assignee;
@@ -184,7 +190,7 @@ export const taskService = {
           // JOIN 返回 null（用户不存在或已删除），但有 assigned_to UUID
           task.assignee = '未知用户';
         }
-        kanbanData[task.status as TaskStatus].push(task)
+        kanbanData[task.status as 'todo' | 'in_progress' | 'done'].push(task)
       }
     })
 

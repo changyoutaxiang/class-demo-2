@@ -8,18 +8,21 @@
  * - 文档数据（通过notebooks）
  * - 任务数据
  * - 团队成员数据
+ * - 按状态分组的看板数据
  *
  * 数据源：/api/projects/[id] - 一次请求获取所有关联数据
  */
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import type { Project, ProjectWithRelations, ProjectKeyResult, ProjectRiskEntry } from '@/types';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import type { Project, ProjectWithRelations, ProjectKeyResult, ProjectRiskEntry, TaskStatus } from '@/types';
+import { toast } from 'sonner';
+import { taskService } from '@/lib/services/tasks';
 
 export interface ProjectDashboardData {
-  // 项目基础信息
-  project: Project | null;
+  // 项目基础信息（包含关联数据）
+  project: (ProjectWithRelations & { tasks?: any[] }) | null;
 
   // OKR数据
   okr: {
@@ -88,6 +91,14 @@ interface UseProjectDashboardReturn {
   isLoading: boolean;
   error: Error | null;
   refetch: () => Promise<void>;
+  // 看板相关数据和方法（只包含3列）
+  kanbanData: {
+    todo: any[];
+    in_progress: any[];
+    done: any[];
+  };
+  moveTask: (taskId: string, sourceStatus: TaskStatus, targetStatus: TaskStatus, targetPosition: number) => Promise<void>;
+  reload: () => Promise<void>;
 }
 
 /**
@@ -261,7 +272,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       // 组装仪表板数据（添加进度信息）
       const dashboardData: ProjectDashboardData = {
         project: {
-          ...projectBase as Project,
+          ...projectBase as ProjectWithRelations,
           progress: taskProgress,  // 添加任务完成进度
           timeProgress,            // 添加时间进度（可选）
         },
@@ -298,10 +309,55 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
     fetchProjectData();
   }, [fetchProjectData]);
 
+  // 按状态分组的看板数据（只显示3列）
+  const kanbanData = useMemo(() => {
+    if (!data?.project?.tasks) {
+      return {
+        todo: [],
+        in_progress: [],
+        done: []
+      };
+    }
+
+    const tasks = data.project.tasks;
+    return {
+      todo: tasks.filter((t: any) => t.status === 'todo') as any[],
+      in_progress: tasks.filter((t: any) => t.status === 'in_progress') as any[],
+      done: tasks.filter((t: any) => t.status === 'done') as any[]
+    };
+  }, [data?.project?.tasks]);
+
+  // 移动任务功能
+  const moveTask = useCallback(async (
+    taskId: string,
+    sourceStatus: TaskStatus,
+    targetStatus: TaskStatus,
+    targetPosition: number
+  ) => {
+    try {
+      await taskService.updateTaskStatus(taskId, targetStatus);
+      toast.success('任务状态更新成功');
+      // 重新加载数据
+      await fetchProjectData();
+    } catch (error) {
+      console.error('移动任务失败:', error);
+      toast.error('移动任务失败');
+      throw error;
+    }
+  }, [fetchProjectData]);
+
+  // 重新加载数据
+  const reload = useCallback(async () => {
+    await fetchProjectData();
+  }, [fetchProjectData]);
+
   return {
     data,
     isLoading,
     error,
     refetch: fetchProjectData,
+    kanbanData,
+    moveTask,
+    reload,
   };
 }

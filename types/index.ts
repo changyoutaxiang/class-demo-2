@@ -9,13 +9,13 @@ import type { ProjectMember } from './user'
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'archived'
 
 // 任务状态
-export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending' | 'planning';
 
 // 任务类型
 export type TaskType = 'task' | 'milestone'
 
 // 优先级
-export type Priority = 'low' | 'medium' | 'high' | 'urgent'
+export type Priority = 'urgent' | 'high' | 'medium' | 'low'
 
 // 项目优先级别名(与Priority相同,用于向后兼容)
 export type ProjectPriority = Priority

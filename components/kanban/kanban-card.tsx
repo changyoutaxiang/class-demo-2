@@ -19,7 +19,6 @@ interface KanbanCardProps {
   task: {
     id: string;
     name?: string | null;  // ✅ 数据库中使用name字段，允许 null
-    title?: string;  // 兼容旧代码
     project?: string;  // 项目名称（可选）
     priority: string | null;  // ✅ 允许 null（与数据库类型一致）
     assigned_to?: string | null;  // ✅ 任务负责人 UUID
@@ -133,7 +132,7 @@ export const KanbanCard = memo(function KanbanCard({
                 </button>
               )}
               <h4 className="text-white text-sm font-medium line-clamp-2 flex-1">
-                {task.name || task.title || '未命名任务'}
+                {task.name || '未命名任务'}
               </h4>
             </div>
             <div className="flex items-center gap-1">
@@ -266,7 +265,6 @@ export const KanbanCard = memo(function KanbanCard({
   return (
     prevProps.task.id === nextProps.task.id &&
     prevProps.task.name === nextProps.task.name &&
-    prevProps.task.title === nextProps.task.title &&
     prevProps.task.priority === nextProps.task.priority &&
     prevProps.task.assigned_to === nextProps.task.assigned_to &&
     prevProps.task.assignee === nextProps.task.assignee &&

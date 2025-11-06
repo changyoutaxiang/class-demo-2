@@ -5,11 +5,12 @@
  */
 
 import type { Tables } from '@/lib/supabase/database.types';
+import type { TaskStatus, Priority } from '@/types';
 
 // ============ 基础类型 ============
 
-export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending' | 'cancelled';
-export type Priority = 'urgent' | 'high' | 'medium' | 'low';
+// Re-export from '@/types' to avoid duplication
+export type { TaskStatus, Priority } from '@/types';
 
 // ============ 数据库类型扩展 ============
 

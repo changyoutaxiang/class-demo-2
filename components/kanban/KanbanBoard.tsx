@@ -24,8 +24,6 @@ import { UnifiedKanbanCard } from "@/components/kanban/unified-kanban-card";
 import { TaskCreateDialog } from "@/components/kanban/TaskCreateDialog";
 import { TaskEditDialog } from "@/components/kanban/TaskEditDialog";
 import { TaskDetailDialog } from "@/components/task/task-detail";
-import { TaskStatus, Project } from "@/types";
-import { useKanbanTasks } from "@/hooks/use-tasks";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
 import { taskService } from "@/lib/services/tasks";
@@ -34,25 +32,40 @@ import { ContextMenuProvider } from "@/components/ui/context-menu";
 import { usePageContext } from "@/contexts/page-context";
 import { useKanbanProjectStore } from "@/lib/stores/kanban-project-store";
 import { useKanbanUIStore } from "@/lib/stores/kanban-ui-store";
+import type { Project, Task, TaskStatus } from "@/types";
 
 interface KanbanBoardProps {
   projectId: string | null;
-  project?: any;
-  tasks?: any[];
+  project: Project;
+  tasks: Task[];
   keyTaskIds?: string[];
   onKeyTaskUpdate?: (newKeyTaskIds: string[]) => void; // 关键任务更新回调
   onKeyTaskSuccess?: () => void; // 关键任务更新成功回调
+  kanbanData: {
+    todo: Task[];
+    in_progress: Task[];
+    done: Task[];
+  };
+  moveTask: (taskId: string, sourceStatus: 'todo' | 'in_progress' | 'done', targetStatus: 'todo' | 'in_progress' | 'done', targetPosition: number) => Promise<void>;
+  reload: () => Promise<void>;
 }
 
-export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], onKeyTaskUpdate, onKeyTaskSuccess }: KanbanBoardProps) {
+export function KanbanBoard({
+  projectId,
+  project,
+  tasks = [],
+  keyTaskIds = [],
+  onKeyTaskUpdate,
+  onKeyTaskSuccess,
+  kanbanData,
+  moveTask,
+  reload
+}: KanbanBoardProps) {
   const router = useRouter();
   const { setCurrentProject, clearContext } = usePageContext();
 
   // ✅ 内部使用 useSearchParams，避免每次渲染创建新对象
   const currentSearchParams = useSearchParams();
-
-  // 使用真实数据Hook
-  const { kanbanData, moveTask, reload } = useKanbanTasks(projectId || undefined);
 
   // ========== Store 状态 ==========
   // ✅ 使用 props 传递的 project 数据，而不是 store 中的数据
@@ -93,8 +106,9 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
   );
 
   // ✅ 状态列配置 - 使用useMemo缓存,避免每次渲染都重新创建
+  // 注意：这里只显示主要的3列，其他状态的任务会在对应列中显示
   const columns = useMemo<Array<{
-    id: TaskStatus;
+    id: 'todo' | 'in_progress' | 'done';
     title: string;
     color: string;
     icon: any;
@@ -201,18 +215,18 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
     }
 
     // 判断目标列
-    let targetColumn: TaskStatus = sourceColumn;
-    const validStatuses: TaskStatus[] = ["todo", "in_progress", "done"];
+    let targetColumn: 'todo' | 'in_progress' | 'done' = sourceColumn as 'todo' | 'in_progress' | 'done';
+    const validStatuses: Array<'todo' | 'in_progress' | 'done'> = ["todo", "in_progress", "done"];
 
-    if (validStatuses.includes(overId as TaskStatus)) {
-      targetColumn = overId as TaskStatus;
+    if (validStatuses.includes(overId as any)) {
+      targetColumn = overId as 'todo' | 'in_progress' | 'done';
     } else if (columns.some((col) => col.id === overId)) {
-      targetColumn = overId as TaskStatus;
+      targetColumn = overId as 'todo' | 'in_progress' | 'done';
     } else {
       // 如果拖拽到另一个任务上，找到该任务所在列
       for (const [column, columnTasks] of Object.entries(kanbanData)) {
         if (columnTasks.some((t) => t.id === overId)) {
-          targetColumn = column as TaskStatus;
+          targetColumn = column as 'todo' | 'in_progress' | 'done';
           break;
         }
       }
@@ -225,7 +239,7 @@ export function KanbanBoard({ projectId, project, tasks = [], keyTaskIds = [], o
       const targetTasks = kanbanData[targetColumn];
       const targetPosition = targetTasks.length;
 
-      await moveTask(activeId, sourceColumn, targetColumn, targetPosition);
+      await moveTask(activeId, sourceColumn as 'todo' | 'in_progress' | 'done', targetColumn, targetPosition);
 
       toast.success(
         `任务 "${task.name}" 已移动到 ${columns.find((c) => c.id === targetColumn)?.title}`

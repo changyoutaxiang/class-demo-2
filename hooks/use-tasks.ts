@@ -113,7 +113,11 @@ export function useTasks(projectId?: string) {
 }
 
 export function useKanbanTasks(projectId?: string) {
-  const [kanbanData, setKanbanData] = useState<Record<TaskStatus, Task[]>>({
+  const [kanbanData, setKanbanData] = useState<{
+    todo: Task[];
+    in_progress: Task[];
+    done: Task[];
+  }>({
     todo: [],
     in_progress: [],
     done: []
@@ -142,8 +146,8 @@ export function useKanbanTasks(projectId?: string) {
   // 移动任务
   const moveTask = useCallback(async (
     taskId: string,
-    sourceStatus: TaskStatus,
-    targetStatus: TaskStatus,
+    sourceStatus: 'todo' | 'in_progress' | 'done',
+    targetStatus: 'todo' | 'in_progress' | 'done',
     targetPosition: number
   ) => {
     // 乐观更新UI
@@ -164,7 +168,7 @@ export function useKanbanTasks(projectId?: string) {
         [sourceStatus]: sourceItems
       }))
     } else {
-      targetItems.splice(targetPosition, 0, { ...movedTask, status: targetStatus })
+      targetItems.splice(targetPosition, 0, { ...movedTask, status: targetStatus as TaskStatus })
       setKanbanData(prev => ({
         ...prev,
         [sourceStatus]: sourceItems,
@@ -174,7 +178,7 @@ export function useKanbanTasks(projectId?: string) {
 
     // 更新服务器
     try {
-      await taskService.updateTaskPosition(taskId, targetPosition, targetStatus)
+      await taskService.updateTaskPosition(taskId, targetPosition, targetStatus as TaskStatus)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       // 如果失败，重新加载数据

@@ -14,7 +14,7 @@ export function getStatusName(status: TaskStatus): string {
     done: '已完成',
     blocked: '阻塞',
     pending: '暂停',
-    cancelled: '已取消',
+    planning: '计划中',
   };
   return names[status] || '未知';
 }
@@ -29,7 +29,7 @@ export function getStatusColor(status: TaskStatus): string {
     done: 'bg-green-500 text-white',
     blocked: 'bg-red-500 text-white',
     pending: 'bg-orange-500 text-white',
-    cancelled: 'bg-gray-400 text-white',
+    planning: 'bg-purple-500 text-white',
   };
   return colors[status] || 'bg-gray-500 text-white';
 }
@@ -38,12 +38,12 @@ export function getStatusColor(status: TaskStatus): string {
  * 任务状态选项(用于下拉菜单)
  */
 export const TASK_STATUS_OPTIONS: Array<{ value: TaskStatus; label: string; color: string }> = [
+  { value: 'planning', label: '计划中', color: 'bg-purple-500' },
   { value: 'todo', label: '待办', color: 'bg-gray-500' },
   { value: 'in_progress', label: '进行中', color: 'bg-yellow-500' },
   { value: 'blocked', label: '阻塞', color: 'bg-red-500' },
   { value: 'pending', label: '暂停', color: 'bg-orange-500' },
   { value: 'done', label: '已完成', color: 'bg-green-500' },
-  { value: 'cancelled', label: '已取消', color: 'bg-gray-400' },
 ];
 
 /**
@@ -51,7 +51,7 @@ export const TASK_STATUS_OPTIONS: Array<{ value: TaskStatus; label: string; colo
  */
 export function isTaskOverdue(task: Task): boolean {
   if (!task.due_date) return false;
-  if (task.status === 'done' || task.status === 'cancelled') return false;
+  if (task.status === 'done') return false;
 
   const dueDate = new Date(task.due_date);
   const now = new Date();
