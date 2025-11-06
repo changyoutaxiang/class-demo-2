@@ -187,7 +187,7 @@ export function ProjectGanttChart({
             variant={showDependencies ? "default" : "outline"}
             size="sm"
             onClick={() => setShowDependencies(!showDependencies)}
-            className="text-xs"
+            className="text-xs text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
           >
             <svg
               className="w-4 h-4 mr-1"
@@ -209,7 +209,7 @@ export function ProjectGanttChart({
             variant={showCriticalPath ? "default" : "outline"}
             size="sm"
             onClick={() => setShowCriticalPath(!showCriticalPath)}
-            className="text-xs"
+            className="text-xs text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
           >
             <svg
               className="w-4 h-4 mr-1"
@@ -232,7 +232,7 @@ export function ProjectGanttChart({
             size="sm"
             onClick={() => setShowBaseline(!showBaseline)}
             disabled={!activeBaseline}
-            className="text-xs"
+            className="text-xs text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <svg
               className="w-4 h-4 mr-1"

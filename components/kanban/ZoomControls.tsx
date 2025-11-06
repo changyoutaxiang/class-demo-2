@@ -50,7 +50,7 @@ export function ZoomControls({ currentZoom, onZoomChange, className = '' }: Zoom
                 variant={currentZoom === option.level ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => onZoomChange(option.level)}
-                className="h-8 px-3"
+                className="h-8 px-3 text-slate-200 hover:text-slate-100 hover:bg-slate-700/50"
               >
                 {option.icon}
                 <span className="ml-2 text-xs">{option.label}</span>

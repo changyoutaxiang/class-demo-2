@@ -91,6 +91,7 @@ export function BaselineManager({
             onClick={() => setShowCreateForm(!showCreateForm)}
             size="sm"
             variant={showCreateForm ? "outline" : "default"}
+            className={showCreateForm ? "text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50" : ""}
           >
             <svg
               className="w-4 h-4 mr-2"
@@ -144,6 +145,7 @@ export function BaselineManager({
                   }}
                   size="sm"
                   variant="outline"
+                  className="text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
                 >
                   取消
                 </Button>
@@ -172,6 +174,7 @@ export function BaselineManager({
                 onClick={() => onBaselineSelect(undefined)}
                 size="sm"
                 variant="outline"
+                className="text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
               >
                 移除
               </Button>
@@ -291,6 +294,7 @@ export function BaselineManager({
                               onClick={() => handleLoadBaseline(baseline)}
                               size="sm"
                               variant="outline"
+                              className="text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
                             >
                               加载
                             </Button>

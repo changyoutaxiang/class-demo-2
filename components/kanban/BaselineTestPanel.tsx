@@ -73,7 +73,12 @@ export function BaselineTestPanel({ tasks, onBaselineCreated }: BaselineTestPane
               创建测试基线
             </Button>
           ) : (
-            <Button onClick={handleClearBaseline} size="sm" variant="outline">
+            <Button
+              onClick={handleClearBaseline}
+              size="sm"
+              variant="outline"
+              className="text-slate-200 border-slate-600 hover:border-slate-400 hover:bg-slate-700/50"
+            >
               清除基线
             </Button>
           )}
