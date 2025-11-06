@@ -15,8 +15,8 @@ import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectInfoCard } from "./components/ProjectInfoCard";
 import { OKRCard } from "./components/OKRCard";
 import { KeyInfoCard } from "./components/KeyInfoCard";
-import { GanttPlaceholder } from "./components/GanttPlaceholder";
 import { TeamMembersCard } from "./components/TeamMembersCard";
+import { ProjectGanttChart } from "@/components/kanban/ProjectGanttChart";
 
 // Skeleton 加载组件（用于动态导入的组件）
 const CardSkeleton = ({ className = "" }: { className?: string }) => (
@@ -177,6 +177,13 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
+      {/* 项目时间线 - 甘特图 */}
+      <ProjectGanttChart
+        tasks={data?.project?.tasks || []}
+        projectStartDate={project.start_date}
+        projectEndDate={project.estimated_end_date}
+      />
+
       {/* 中：任务看板（占满全宽） */}
       <div>
         <DynamicKanbanBoard
@@ -188,9 +195,6 @@ function KanbanDashboardWrapper() {
           onKeyTaskSuccess={clearOptimisticKeyTasks}
         />
       </div>
-
-      {/* 甘特图占位符（占满全宽） */}
-      <GanttPlaceholder projectId={projectId} tasks={data?.project?.tasks || []} />
 
       {/* 底部：团队成员 + AI助手 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
