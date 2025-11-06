@@ -19,6 +19,7 @@ import { TeamMembersCard } from "./components/TeamMembersCard";
 import { ProjectGanttChart } from "@/components/kanban/ProjectGanttChart";
 import { BaselineTestPanel } from "@/components/kanban/BaselineTestPanel";
 import type { BaselineData } from "@/lib/utils/gantt-baseline";
+import { tasksToGanttTasks } from "@/lib/adapters/gantt-adapter";
 
 // Skeleton 加载组件（用于动态导入的组件）
 const CardSkeleton = ({ className = "" }: { className?: string }) => (
@@ -198,7 +199,7 @@ function KanbanDashboardWrapper() {
 
       {/* 基线测试面板 */}
       <BaselineTestPanel
-        tasks={data?.project?.tasks || []}
+        tasks={tasksToGanttTasks(data?.project?.tasks || [])}
         onBaselineCreated={handleBaselineCreated}
       />
 
