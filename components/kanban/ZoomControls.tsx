@@ -25,7 +25,7 @@ export function ZoomControls({ currentZoom, onZoomChange, className = '' }: Zoom
     {
       level: 'day',
       label: '日视图',
-      icon: <ZoomOut className="h-4 w-4" />,
+      icon: <ZoomIn className="h-4 w-4" />,
     },
     {
       level: 'week',
@@ -35,7 +35,7 @@ export function ZoomControls({ currentZoom, onZoomChange, className = '' }: Zoom
     {
       level: 'month',
       label: '月视图',
-      icon: <ZoomIn className="h-4 w-4" />,
+      icon: <ZoomOut className="h-4 w-4" />,
     },
   ]
 
