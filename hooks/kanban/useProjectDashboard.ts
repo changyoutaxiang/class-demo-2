@@ -122,6 +122,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
     isRefreshing.current = true;
     if (!projectId) {
       setData(null);
+      isRefreshing.current = false;
       return;
     }
 
@@ -135,13 +136,10 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       console.log('【USE-PROJECT-DASHBOARD】API响应', { status: response.status, ok: response.ok, url: response.url });
 
       if (!response.ok) {
-        // 处理认证失败，重定向到登录页
         if (response.status === 401) {
-          console.log('【USE-PROJECT-DASHBOARD】401未认证，重定向到登录页');
-          window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
-          return;
+          console.warn('【USE-PROJECT-DASHBOARD】401 未授权，阻止跳转，展示错误提示');
+          throw new Error('未授权或无访问权限，请联系项目管理员');
         }
-
         // 尝试解析错误响应体
         try {
           const errorResult = await response.json();
