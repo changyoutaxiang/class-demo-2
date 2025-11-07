@@ -38,8 +38,9 @@ export function SaveStatusIndicator({
   const [displayStatus, setDisplayStatus] = useState<SaveStatus>(status);
   const transitionTimerRef = useRef<NodeJS.Timeout | null>(null);
   const savedHoldTimerRef = useRef<NodeJS.Timeout | null>(null);
-  
-  // ✅ P2优化: 状态过渡逻辑
+  const lastStatusRef = useRef<SaveStatus>(status);
+
+  // 🔧 增强防闪烁: 状态过渡逻辑优化
   useEffect(() => {
     // 清理之前的定时器
     if (transitionTimerRef.current) {
@@ -50,38 +51,72 @@ export function SaveStatusIndicator({
       clearTimeout(savedHoldTimerRef.current);
       savedHoldTimerRef.current = null;
     }
-    
-    // SAVED 状态：至少保持 500ms
-    if (status === SaveStatus.SAVED) {
+
+    const prevStatus = lastStatusRef.current;
+    const newStatus = status;
+
+    // 🔧 增强：如果状态没有实际变化，不做任何处理
+    if (prevStatus === newStatus) {
+      return;
+    }
+
+    // 🔧 增强：PENDING 状态过渡优化
+    if (newStatus === SaveStatus.PENDING) {
+      // 只有从非 PENDING 状态转换过来时才显示，避免重复触发
+      if (prevStatus !== SaveStatus.PENDING) {
+        transitionTimerRef.current = setTimeout(() => {
+          setDisplayStatus(SaveStatus.PENDING);
+          lastStatusRef.current = SaveStatus.PENDING;
+        }, 100); // 进一步减少延迟到 100ms
+      }
+      return;
+    }
+
+    // 🔧 增强：SAVING 状态过渡优化
+    if (newStatus === SaveStatus.SAVING) {
+      // 从 PENDING 直接转到 SAVING 时，立即显示，不延迟
+      if (prevStatus === SaveStatus.PENDING) {
+        setDisplayStatus(SaveStatus.SAVING);
+        lastStatusRef.current = SaveStatus.SAVING;
+      } else {
+        // 其他情况延迟显示
+        transitionTimerRef.current = setTimeout(() => {
+          setDisplayStatus(SaveStatus.SAVING);
+          lastStatusRef.current = SaveStatus.SAVING;
+        }, 100);
+      }
+      return;
+    }
+
+    // 🔧 增强：SAVED 状态：至少保持 1500ms（增加保持时间）
+    if (newStatus === SaveStatus.SAVED) {
       setDisplayStatus(SaveStatus.SAVED);
+      lastStatusRef.current = SaveStatus.SAVED;
       savedHoldTimerRef.current = setTimeout(() => {
         setDisplayStatus(SaveStatus.IDLE);
-      }, 500);
+        lastStatusRef.current = SaveStatus.IDLE;
+      }, 1500); // 从 500ms 增加到 1500ms
       return;
     }
-    
-    // PENDING/SAVING 状态：延迟 200ms 再显示（避免闪烁）
-    if (status === SaveStatus.PENDING || status === SaveStatus.SAVING) {
-      transitionTimerRef.current = setTimeout(() => {
-        setDisplayStatus(status);
-      }, 200);
-      return;
-    }
-    
+
     // ERROR/OFFLINE 状态：立即显示
-    if (status === SaveStatus.ERROR || status === SaveStatus.OFFLINE) {
-      setDisplayStatus(status);
+    if (newStatus === SaveStatus.ERROR || newStatus === SaveStatus.OFFLINE) {
+      setDisplayStatus(newStatus);
+      lastStatusRef.current = newStatus;
       return;
     }
-    
-    // IDLE 状态：立即隐藏
-    setDisplayStatus(SaveStatus.IDLE);
-    
+
+    // IDLE 状态：只有在显示状态不是 IDLE 时才设置
+    if (newStatus === SaveStatus.IDLE && displayStatus !== SaveStatus.IDLE) {
+      setDisplayStatus(SaveStatus.IDLE);
+      lastStatusRef.current = SaveStatus.IDLE;
+    }
+
     return () => {
       if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
       if (savedHoldTimerRef.current) clearTimeout(savedHoldTimerRef.current);
     };
-  }, [status]);
+  }, [status, displayStatus]);
 
   // 更新"多久前保存"的时间显示
   useEffect(() => {
@@ -115,7 +150,8 @@ export function SaveStatusIndicator({
 
   // 根据状态获取图标和样式
   const getStatusConfig = () => {
-    switch (status) {
+    // 🔧 使用 displayStatus 而不是 status，以实现平滑过渡
+    switch (displayStatus) {
       case SaveStatus.IDLE:
         return {
           icon: null,
@@ -171,7 +207,7 @@ export function SaveStatusIndicator({
   const config = getStatusConfig();
 
   // 如果是 IDLE 状态且不显示详情，则不渲染
-  if (status === SaveStatus.IDLE && !showDetails) {
+  if (displayStatus === SaveStatus.IDLE && !showDetails) {
     return null;
   }
 
@@ -212,7 +248,7 @@ export function SaveStatusIndicator({
       <span>{config.text}</span>
 
       {/* 错误详情 */}
-      {status === SaveStatus.ERROR && errorMessage && showDetails && (
+      {displayStatus === SaveStatus.ERROR && errorMessage && showDetails && (
         <span className="ml-1 text-xs opacity-75" title={errorMessage}>
           ({errorMessage})
         </span>

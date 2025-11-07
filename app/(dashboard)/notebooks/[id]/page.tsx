@@ -110,20 +110,27 @@ export default function NotebookEditPage() {
 
   // ✅ 防止循环: 只在首次加载或切换记事本时同步内容
   useEffect(() => {
-    if (currentNotebook) {
-      // 只在首次或 ID 变化时同步，避免保存后的缓存更新触发重复 setContent
-      if (!isUserEditingRef.current || currentNotebook.id !== id) {
+    if (currentNotebook && currentNotebook.id === id) {
+      // 更严格的条件：只有在真正需要同步时才更新
+      // 1. 用户没有在编辑（避免覆盖用户输入）
+      // 2. 内容或标题确实发生了变化
+      const hasContentChanged = currentNotebook.content !== lastSyncedContentRef.current;
+      const hasTitleChanged = currentNotebook.title !== lastSyncedTitleRef.current;
+      const needsSync = !isUserEditingRef.current && (hasContentChanged || hasTitleChanged);
+
+      if (needsSync) {
+        // 🔧 修复闪烁：只有在内容真正变化时才同步
         setTitle(currentNotebook.title);
         setContent(currentNotebook.content || '');
         setType(currentNotebook.type || 'project_overview');
-        
+
         // 记录同步后的内容作为基准
         lastSyncedContentRef.current = currentNotebook.content || '';
         lastSyncedTitleRef.current = currentNotebook.title;
         isUserEditingRef.current = false;
       }
     }
-  }, [currentNotebook?.id, id]); // ✅ 只依赖 ID，不依赖整个对象
+  }, [currentNotebook?.id, currentNotebook?.title, currentNotebook?.content, id]); // 依赖具体字段而非整个对象
 
   // 稳定的编辑器初始化回调
   const handleEditorReady = useCallback((editor: Editor) => {
@@ -183,16 +190,24 @@ export default function NotebookEditPage() {
   };
 
   const handleAutoSave = (value: string) => {
-    setContent(value);
-    
+    const normalizedValue = value || '';
+    setContent(normalizedValue);
+
     // ✅ 防止循环: 标记用户正在编辑，并与最后同步的内容比较
     isUserEditingRef.current = true;
-    
+
     // ✅ 与 lastSyncedContentRef 比较，而非 currentNotebook.content
     // 避免保存后缓存更新触发的 useEffect 导致的循环
-    if (currentNotebook && value !== lastSyncedContentRef.current) {
+    const hasActualChange = normalizedValue !== lastSyncedContentRef.current;
+
+    if (hasActualChange) {
+      // 🔧 修复闪烁：只有在真正有变化时才标记为待保存
       markAsPending();
-      saveScheduler.schedule({ content: value });
+      saveScheduler.schedule({ content: normalizedValue });
+    } else if (normalizedValue === lastSyncedContentRef.current) {
+      // 如果内容与已同步的内容相同，重置为已保存状态
+      // 这可以处理从服务器重新加载数据的情况
+      markAsSaved();
     }
   };
 

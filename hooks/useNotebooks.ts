@@ -285,43 +285,23 @@ export function useUpdateNotebook() {
         queryKeys.notebooks.detail(id)
       )
 
-      // 保存所有列表的快照
-      const previousLists = new Map<string, NotebookWithRelations[]>()
-      queryClient.getQueriesData<NotebookWithRelations[]>({
-        queryKey: queryKeys.notebooks.lists(),
-      }).forEach(([key, data]) => {
-        if (data) {
-          previousLists.set(JSON.stringify(key), [...data])
-        }
-      })
+      // 🔧 P0优化: 减少乐观更新的范围，只更新必要字段
+      // 为了防止频繁的 re-render，我们只在确实需要UI立即反馈时才乐观更新
+      // 例如：标题更改、收藏状态更改等
+      const shouldOptimisticUpdate = data.title !== undefined || data.is_favorite !== undefined || data.is_archived !== undefined
 
-      // ✅ P0优化: 乐观更新单个笔记，但不改变 updated_at
-      // 避免触发列表重排，等待服务器响应后再更新时间戳
-      if (previousNotebook) {
+      if (previousNotebook && shouldOptimisticUpdate) {
+        // 只对可见的UI变化进行乐观更新
         queryClient.setQueryData<NotebookWithRelations>(
           queryKeys.notebooks.detail(id),
           {
             ...previousNotebook,
             ...data,
-            // 保持原有的 updated_at，不立即更新
           }
         )
       }
 
-      // ✅ P0优化: 乐观更新列表，但不改变 updated_at
-      queryClient.setQueriesData<NotebookWithRelations[]>(
-        { queryKey: queryKeys.notebooks.lists() },
-        (oldData) => {
-          if (!oldData) return oldData
-          return oldData.map((notebook) =>
-            notebook.id === id
-              ? { ...notebook, ...data } // 不更新 updated_at
-              : notebook
-          )
-        }
-      )
-
-      return { previousNotebook, previousLists }
+      return { previousNotebook, shouldOptimisticUpdate }
     },
 
     // 智能错误处理和回滚
@@ -354,6 +334,7 @@ export function useUpdateNotebook() {
         return
       }
 
+      // 🔧 P0优化: 只回滚详情页数据，不再回滚列表数据
       // 回滚单个笔记数据
       if (context.previousNotebook) {
         queryClient.setQueryData(
@@ -361,16 +342,6 @@ export function useUpdateNotebook() {
           context.previousNotebook
         )
       }
-
-      // 回滚所有列表数据
-      context.previousLists.forEach((data, key) => {
-        try {
-          const queryKey = JSON.parse(key)
-          queryClient.setQueryData(queryKey, data)
-        } catch (error) {
-          console.error('回滚列表数据失败:', error)
-        }
-      })
 
       // 如果是网络错误或服务器错误，标记数据为 stale 以便后续重试
       if (parsedError.type === NotebookErrorType.NETWORK || parsedError.retryable) {
@@ -380,22 +351,16 @@ export function useUpdateNotebook() {
 
     // 成功后刷新数据
     onSuccess: (updatedNotebook, { id }) => {
+      // 🔧 P0优化: 只更新详情页缓存，避免触发列表重渲染
       // 用服务器返回的最新数据更新缓存
       queryClient.setQueryData(
         queryKeys.notebooks.detail(id),
         updatedNotebook
       )
 
-      // 更新列表中的对应项
-      queryClient.setQueriesData<NotebookWithRelations[]>(
-        { queryKey: queryKeys.notebooks.lists() },
-        (oldData) => {
-          if (!oldData) return oldData
-          return oldData.map((notebook) =>
-            notebook.id === id ? updatedNotebook : notebook
-          )
-        }
-      )
+      // ✅ 注意：暂时不更新列表数据，避免触发列表的重新渲染
+      // 列表数据会在用户下次访问列表时自动刷新
+      // 如果需要立即更新列表，请使用 queryClient.invalidateQueries
     },
 
     // 最终清理：无论成功或失败都执行
