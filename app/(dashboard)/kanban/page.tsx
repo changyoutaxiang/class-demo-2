@@ -160,8 +160,8 @@ function KanbanDashboardWrapper() {
       {/* 母元素：项目标题 */}
       <ProjectHeader projectName={project.name} />
 
-      {/* 子元素：三列布局 - 使用 Grid 让列自动等高 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 px-2 sm:px-4">
+      {/* 子元素：三列布局 - 桌面端固定布局 */}
+      <div className="grid grid-cols-3 gap-6 px-4">
         {/* 第一列：项目信息 */}
         <ProjectInfoCard
           project={project}
@@ -219,7 +219,7 @@ function KanbanDashboardWrapper() {
       </div>
 
       {/* 底部：团队成员 + AI助手 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6">
         {/* 左下：团队成员 */}
         <TeamMembersCard members={data.members} />
 

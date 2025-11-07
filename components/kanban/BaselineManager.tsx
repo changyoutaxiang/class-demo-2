@@ -182,7 +182,7 @@ export function BaselineManager({
 
             {/* 基线汇总信息 */}
             {baselineSummary && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-4 gap-3">
                 <div className="bg-slate-800 rounded p-3">
                   <div className="text-xs text-slate-400">总任务数</div>
                   <div className="text-lg font-semibold text-slate-200">
