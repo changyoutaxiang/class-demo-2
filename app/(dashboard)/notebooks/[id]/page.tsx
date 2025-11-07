@@ -86,8 +86,8 @@ export default function NotebookEditPage() {
       saveSchedulerRef.current = new SaveScheduler<UpdateNotebookInput>({
         mergeWindow: 800,
         onBeforeSave: () => {
-          // 🔧 直接设置状态，不通过回调
-          setSaveStatus(SaveStatus.SAVING);
+          // 🔧 使用回调函数，不直接设置状态
+          markAsSaving();
         },
         onSave: async (data) => {
           try {
@@ -101,10 +101,10 @@ export default function NotebookEditPage() {
               lastSyncedTitleRef.current = data.title;
             }
 
-            // 🔧 直接设置状态
-            setSaveStatus(SaveStatus.SAVED);
+            // 🔧 使用回调函数
+            markAsSaved();
           } catch (error) {
-            setSaveStatus(SaveStatus.ERROR);
+            markAsError('保存失败');
             throw error;
           }
         },
@@ -118,16 +118,9 @@ export default function NotebookEditPage() {
         saveSchedulerRef.current = null;
       }
     };
-  }, [id, updateMutation]);
+  }, [id, updateMutation, markAsSaving, markAsSaved, markAsError]);
 
   const saveScheduler = saveSchedulerRef.current;
-
-  // 清理调度器
-  useEffect(() => {
-    return () => {
-      saveScheduler.dispose();
-    };
-  }, [saveScheduler]);
 
   // TanStack Query 自动加载笔记（useNotebook hook）
 
@@ -171,7 +164,7 @@ export default function NotebookEditPage() {
     if (currentNotebook && title !== lastSyncedTitleRef.current) {
       isUserEditingRef.current = true;
       markAsPending();
-      saveScheduler.schedule({ title });
+      saveScheduler?.schedule({ title });
     }
     setIsEditingTitle(false);
   }, [currentNotebook, title, saveScheduler, markAsPending]);
@@ -182,7 +175,7 @@ export default function NotebookEditPage() {
       if (currentNotebook && title !== lastSyncedTitleRef.current) {
         isUserEditingRef.current = true;
         markAsPending();
-        saveScheduler.schedule({ title });
+        saveScheduler?.schedule({ title });
       }
       setIsEditingTitle(false);
     }
@@ -226,7 +219,7 @@ export default function NotebookEditPage() {
     if (hasActualChange) {
       // 🔧 修复闪烁：只有在真正有变化时才标记为待保存
       markAsPending();
-      saveScheduler.schedule({ content: normalizedValue });
+      saveScheduler?.schedule({ content: normalizedValue });
     } else if (normalizedValue === lastSyncedContentRef.current) {
       // 如果内容与已同步的内容相同，重置为已保存状态
       // 这可以处理从服务器重新加载数据的情况
