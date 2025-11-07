@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileText, ExternalLink, ThumbsUp, BookOpen, X } from 'lucide-react';
@@ -48,7 +48,34 @@ export function RelatedNotebooks({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedbackStates, setFeedbackStates] = useState<Record<string, string | null>>({});
+  
+  // ✅ P0优化: 使用 IntersectionObserver 延迟加载，减少首屏请求
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
+  // ✅ P0优化: 监听组件进入视口，才开始加载
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect(); // 触发后即断开
+        }
+      },
+      {
+        rootMargin: '200px', // 提前 200px 开始加载
+      }
+    );
+    
+    observer.observe(containerRef.current);
+    
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  
   useEffect(() => {
     async function fetchRelatedNotebooks() {
       setIsLoading(true);
@@ -80,10 +107,11 @@ export function RelatedNotebooks({
       }
     }
 
-    if (notebookId) {
+    // ✅ P0优化: 只有当 shouldLoad 为 true 时才加载
+    if (notebookId && shouldLoad) {
       fetchRelatedNotebooks();
     }
-  }, [notebookId, limit, similarityThreshold]);
+  }, [notebookId, limit, similarityThreshold, shouldLoad]);
 
   // 处理反馈
   const handleFeedback = async (
@@ -167,73 +195,36 @@ export function RelatedNotebooks({
     return handlers;
   }, [relatedNotebooks, handleFeedback]);
 
-  if (isLoading) {
-    return (
-      <Card className={cn('w-full', className)}>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            相关笔记
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card className={cn('w-full', className)}>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            相关笔记
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-sm text-muted-foreground text-center py-4">
-            {error}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (relatedNotebooks.length === 0) {
-    return (
-      <Card className={cn('w-full', className)}>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            相关笔记
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-sm text-muted-foreground text-center py-4">
-            暂无相关笔记
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <Card className={cn('w-full', className)}>
+    <Card ref={containerRef} className={cn('w-full', className)}>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
           <FileText className="h-5 w-5" />
           相关笔记
-          <span className="text-sm font-normal text-muted-foreground ml-auto">
-            基于AI相似度推荐
-          </span>
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        {isLoading && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
+        
+        {error && (
+          <div className="text-sm text-muted-foreground text-center py-4">
+            {error}
+          </div>
+        )}
+        
+        {!isLoading && !error && relatedNotebooks.length === 0 && (
+          <div className="text-sm text-muted-foreground text-center py-4">
+            暂无相关笔记
+          </div>
+        )}
+        
+        {!isLoading && !error && relatedNotebooks.length > 0 && (
+          <div className="space-y-3">
+
           {relatedNotebooks.map((notebook) => {
             const currentFeedback = feedbackStates[notebook.id];
             return (
@@ -316,7 +307,8 @@ export function RelatedNotebooks({
               </div>
             );
           })}
-        </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

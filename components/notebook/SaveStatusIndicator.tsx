@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Check, Loader2, WifiOff, AlertCircle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +33,55 @@ export function SaveStatusIndicator({
   variant = 'default',
 }: SaveStatusIndicatorProps) {
   const [timeAgo, setTimeAgo] = useState<string>('');
+  
+  // ✅ P2优化: 平滑过渡，减少闪烁
+  const [displayStatus, setDisplayStatus] = useState<SaveStatus>(status);
+  const transitionTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const savedHoldTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // ✅ P2优化: 状态过渡逻辑
+  useEffect(() => {
+    // 清理之前的定时器
+    if (transitionTimerRef.current) {
+      clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    if (savedHoldTimerRef.current) {
+      clearTimeout(savedHoldTimerRef.current);
+      savedHoldTimerRef.current = null;
+    }
+    
+    // SAVED 状态：至少保持 500ms
+    if (status === SaveStatus.SAVED) {
+      setDisplayStatus(SaveStatus.SAVED);
+      savedHoldTimerRef.current = setTimeout(() => {
+        setDisplayStatus(SaveStatus.IDLE);
+      }, 500);
+      return;
+    }
+    
+    // PENDING/SAVING 状态：延迟 200ms 再显示（避免闪烁）
+    if (status === SaveStatus.PENDING || status === SaveStatus.SAVING) {
+      transitionTimerRef.current = setTimeout(() => {
+        setDisplayStatus(status);
+      }, 200);
+      return;
+    }
+    
+    // ERROR/OFFLINE 状态：立即显示
+    if (status === SaveStatus.ERROR || status === SaveStatus.OFFLINE) {
+      setDisplayStatus(status);
+      return;
+    }
+    
+    // IDLE 状态：立即隐藏
+    setDisplayStatus(SaveStatus.IDLE);
+    
+    return () => {
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      if (savedHoldTimerRef.current) clearTimeout(savedHoldTimerRef.current);
+    };
+  }, [status]);
 
   // 更新"多久前保存"的时间显示
   useEffect(() => {

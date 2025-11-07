@@ -5,8 +5,20 @@ import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ProjectTree, type NotebookDropTarget } from '@/components/notebook/three-column/ProjectTree';
-import { AIAssistant } from '@/components/notebook/AIAssistant';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+
+// ✅ P1优化: AIAssistant 改为动态导入，减少首包体积
+const AIAssistant = dynamic(
+  () => import('@/components/notebook/AIAssistant').then(mod => ({ default: mod.AIAssistant })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false
+  }
+);
 // import { AIToggleButton } from '@/components/notebook/AIToggleButton'; // Unused
 
 // ✅ 懒加载大型组件

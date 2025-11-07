@@ -91,14 +91,32 @@ export function TiptapEditor({
     setIsMounted(true);
   }, []);
 
-  // 创建防抖的 onChange 回调（如果 autoSaveDelay 为 0 则直接调用）
+  // ✅ P0优化: 避免每次击键都转换 Markdown，由防抖函数延迟执行转换
+  const editorRef = useRef<Editor | null>(null);
+  
   const debouncedOnChange = useCallback(
     autoSaveDelay > 0
-      ? debounce((markdown: string) => {
-          onChange?.(markdown);
+      ? debounce(() => {
+          if (editorRef.current) {
+            try {
+              const storage = editorRef.current.storage as any;
+              const markdown = storage.markdown?.getMarkdown?.() || editorRef.current.getText();
+              onChange?.(markdown);
+            } catch (error) {
+              // 静默失败
+            }
+          }
         }, autoSaveDelay)
-      : (markdown: string) => {
-          onChange?.(markdown);
+      : () => {
+          if (editorRef.current) {
+            try {
+              const storage = editorRef.current.storage as any;
+              const markdown = storage.markdown?.getMarkdown?.() || editorRef.current.getText();
+              onChange?.(markdown);
+            } catch (error) {
+              // 静默失败
+            }
+          }
         },
     [onChange, autoSaveDelay]
   );
@@ -157,15 +175,11 @@ export function TiptapEditor({
     content: initialContent,
     editable,
     
-    // 内容更新回调
+    // ✅ P0优化: onUpdate 仅触发防抖，不执行 Markdown 转换
+    // Markdown 转换在防抖函数内执行，减少计算开销
     onUpdate: ({ editor }) => {
-      try {
-        const storage = editor.storage as any;
-        const markdown = storage.markdown?.getMarkdown?.() || editor.getText();
-        debouncedOnChange(markdown);
-      } catch (error) {
-        // 静默失败，避免报错
-      }
+      editorRef.current = editor;
+      debouncedOnChange();
     },
   });
 

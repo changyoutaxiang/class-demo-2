@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useNotebook, useNotebookMutations } from '@/hooks/useNotebooks';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';
 import type { Editor } from '@tiptap/react';
+import { SaveScheduler } from '@/lib/utils/save-scheduler';
+import type { UpdateNotebookInput } from '@/types/notebook';
 import {
   ArrowLeft,
   Save,
@@ -52,8 +54,26 @@ export default function NotebookEditPage() {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [polishDialogOpen, setPolishDialogOpen] = useState(false);
   const [showTagsManager, setShowTagsManager] = useState(false);
-  const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+
+  // ✅ P2优化: 使用保存调度器合并多次更新
+  const saveScheduler = useMemo(
+    () =>
+      new SaveScheduler<UpdateNotebookInput>({
+        mergeWindow: 800, // 800ms 合并窗口
+        onSave: (data) => {
+          updateMutation.mutate({ id, data });
+        },
+      }),
+    [id, updateMutation]
+  );
+
+  // 清理调度器
+  useEffect(() => {
+    return () => {
+      saveScheduler.dispose();
+    };
+  }, [saveScheduler]);
 
   // TanStack Query 自动加载笔记（useNotebook hook）
 
@@ -78,19 +98,21 @@ export default function NotebookEditPage() {
 
   const handleTitleBlur = useCallback(() => {
     if (currentNotebook && title !== currentNotebook.title) {
-      updateMutation.mutate({ id, data: { title } });
+      // ✅ P2优化: 使用调度器，可能与 content 更新合并
+      saveScheduler.schedule({ title });
     }
     setIsEditingTitle(false);
-  }, [currentNotebook, title, id, updateMutation]);
+  }, [currentNotebook, title, saveScheduler]);
 
   const handleTitleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       if (currentNotebook && title !== currentNotebook.title) {
-        updateMutation.mutate({ id, data: { title } });
+        // ✅ P2优化: 使用调度器
+        saveScheduler.schedule({ title });
       }
       setIsEditingTitle(false);
     }
-  }, [currentNotebook, title, id, updateMutation]);
+  }, [currentNotebook, title, saveScheduler]);
 
 
   const handleSave = () => {
@@ -120,21 +142,12 @@ export default function NotebookEditPage() {
 
   const handleAutoSave = (value: string) => {
     setContent(value);
-
-    // 清除之前的保存定时器
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
+    
+    // ✅ P2优化: 使用调度器，可能与 title 更新合并
+    // 如果用户在 800ms 内同时修改标题和内容，将合并为一次请求
+    if (currentNotebook && value !== currentNotebook.content) {
+      saveScheduler.schedule({ content: value });
     }
-
-    // 增加防抖时间到3秒，减少API调用频率
-    saveTimeoutRef.current = setTimeout(() => {
-      if (currentNotebook && value !== currentNotebook.content) {
-        updateMutation.mutate({
-          id,
-          data: { content: value }
-        });
-      }
-    }, 3000);
   };
 
   // AI生成标题（使用 TanStack Query mutation）
@@ -378,7 +391,7 @@ export default function NotebookEditPage() {
           onEditorReady={handleEditorReady}
           editable={true}
           className="min-h-[500px]"
-          autoSaveDelay={3000}
+          autoSaveDelay={800}
         />
 
         {/* 标签管理 */}
@@ -406,7 +419,7 @@ export default function NotebookEditPage() {
 
         {/* 底部提示 */}
         <div className="mt-8 pt-6 border-t text-sm text-muted-foreground">
-          <p>提示：支持 Markdown 格式，自动保存每2秒触发一次</p>
+          <p>提示：支持 Markdown 格式，自动保存延迟 0.8s</p>
           <p className="mt-1">AI功能：输入内容后会自动生成标题，也可以点击工具栏的AI按钮手动生成标题或润色文本</p>
         </div>
       </div>

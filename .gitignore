@@ -54,3 +54,4 @@ test-specified-models.js
 *.tsbuildinfo
 next-env.d.ts
 .claude/
+/WARP.md

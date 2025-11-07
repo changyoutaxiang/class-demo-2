@@ -295,26 +295,27 @@ export function useUpdateNotebook() {
         }
       })
 
-      // 乐观更新单个笔记
+      // ✅ P0优化: 乐观更新单个笔记，但不改变 updated_at
+      // 避免触发列表重排，等待服务器响应后再更新时间戳
       if (previousNotebook) {
         queryClient.setQueryData<NotebookWithRelations>(
           queryKeys.notebooks.detail(id),
           {
             ...previousNotebook,
             ...data,
-            updated_at: new Date().toISOString(),
+            // 保持原有的 updated_at，不立即更新
           }
         )
       }
 
-      // 乐观更新所有列表中的笔记
+      // ✅ P0优化: 乐观更新列表，但不改变 updated_at
       queryClient.setQueriesData<NotebookWithRelations[]>(
         { queryKey: queryKeys.notebooks.lists() },
         (oldData) => {
           if (!oldData) return oldData
           return oldData.map((notebook) =>
             notebook.id === id
-              ? { ...notebook, ...data, updated_at: new Date().toISOString() }
+              ? { ...notebook, ...data } // 不更新 updated_at
               : notebook
           )
         }
