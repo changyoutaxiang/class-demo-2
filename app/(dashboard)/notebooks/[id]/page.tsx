@@ -54,6 +54,11 @@ export default function NotebookEditPage() {
   const [showTagsManager, setShowTagsManager] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
 
+  // ✅ 防止循环保存: 跟踪用户是否正在编辑
+  const isUserEditingRef = useRef(false);
+  const lastSyncedContentRef = useRef('');
+  const lastSyncedTitleRef = useRef('');
+
   // ✅ 保存状态管理
   const {
     status: saveStatus,
@@ -75,6 +80,15 @@ export default function NotebookEditPage() {
         onSave: async (data) => {
           try {
             await updateMutation.mutateAsync({ id, data });
+            
+            // ✅ 防止循环: 更新同步内容引用
+            if (data.content !== undefined) {
+              lastSyncedContentRef.current = data.content;
+            }
+            if (data.title !== undefined) {
+              lastSyncedTitleRef.current = data.title;
+            }
+            
             markAsSaved(); // 标记为"已保存"
           } catch (error) {
             markAsError('保存失败'); // 标记为"错误"
@@ -94,13 +108,22 @@ export default function NotebookEditPage() {
 
   // TanStack Query 自动加载笔记（useNotebook hook）
 
+  // ✅ 防止循环: 只在首次加载或切换记事本时同步内容
   useEffect(() => {
     if (currentNotebook) {
-      setTitle(currentNotebook.title);
-      setContent(currentNotebook.content || '');
-      setType(currentNotebook.type || 'project_overview');
+      // 只在首次或 ID 变化时同步，避免保存后的缓存更新触发重复 setContent
+      if (!isUserEditingRef.current || currentNotebook.id !== id) {
+        setTitle(currentNotebook.title);
+        setContent(currentNotebook.content || '');
+        setType(currentNotebook.type || 'project_overview');
+        
+        // 记录同步后的内容作为基准
+        lastSyncedContentRef.current = currentNotebook.content || '';
+        lastSyncedTitleRef.current = currentNotebook.title;
+        isUserEditingRef.current = false;
+      }
     }
-  }, [currentNotebook]);
+  }, [currentNotebook?.id, id]); // ✅ 只依赖 ID，不依赖整个对象
 
   // 稳定的编辑器初始化回调
   const handleEditorReady = useCallback((editor: Editor) => {
@@ -114,8 +137,9 @@ export default function NotebookEditPage() {
   }, []);
 
   const handleTitleBlur = useCallback(() => {
-    if (currentNotebook && title !== currentNotebook.title) {
-      // ✅ P2优化: 使用调度器，可能与 content 更新合并
+    // ✅ 与最后同步的标题比较，而非 currentNotebook.title
+    if (currentNotebook && title !== lastSyncedTitleRef.current) {
+      isUserEditingRef.current = true;
       markAsPending();
       saveScheduler.schedule({ title });
     }
@@ -124,8 +148,9 @@ export default function NotebookEditPage() {
 
   const handleTitleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      if (currentNotebook && title !== currentNotebook.title) {
-        // ✅ P2优化: 使用调度器
+      // ✅ 与最后同步的标题比较
+      if (currentNotebook && title !== lastSyncedTitleRef.current) {
+        isUserEditingRef.current = true;
         markAsPending();
         saveScheduler.schedule({ title });
       }
@@ -160,10 +185,13 @@ export default function NotebookEditPage() {
   const handleAutoSave = (value: string) => {
     setContent(value);
     
-    // ✅ P2优化: 使用调度器，可能与 title 更新合并
-    // 如果用户在 800ms 内同时修改标题和内容，将合并为一次请求
-    if (currentNotebook && value !== currentNotebook.content) {
-      markAsPending(); // 标记为"待保存"
+    // ✅ 防止循环: 标记用户正在编辑，并与最后同步的内容比较
+    isUserEditingRef.current = true;
+    
+    // ✅ 与 lastSyncedContentRef 比较，而非 currentNotebook.content
+    // 避免保存后缓存更新触发的 useEffect 导致的循环
+    if (currentNotebook && value !== lastSyncedContentRef.current) {
+      markAsPending();
       saveScheduler.schedule({ content: value });
     }
   };

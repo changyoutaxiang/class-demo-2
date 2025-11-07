@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { DocumentItem } from '@/types';
+import { supabase } from '@/lib/supabase/client';
 
 // 便签纸样式 - 单色深灰渐变（方案B）
 const STICKY_NOTE_STYLES = {
@@ -81,51 +82,58 @@ export const KeyInfoCard = memo(function KeyInfoCard({
 
   // 从 Supabase 加载便利贴内容
   useEffect(() => {
-    if (!projectId) {
-      setIsLoading(false);
-      return;
-    }
+    let isMounted = true;
 
     const fetchStickyNotes = async () => {
+      if (!projectId) {
+        setIsLoading(false);
+        return;
+      }
+
+      if (isMounted) {
+        setIsLoading(true);
+      }
+
       try {
-        console.log('【KEY-INFO-CARD】开始获取便利贴', { projectId, timestamp: new Date().toISOString() });
-        const response = await fetch(`/api/sticky-notes?projectId=${projectId}`);
-        console.log('【KEY-INFO-CARD】API响应', { status: response.status, ok: response.ok, url: response.url });
+        console.log('【KEY-INFO-CARD】Supabase 获取便利贴', { projectId, timestamp: new Date().toISOString() });
+        const { data, error } = await supabase
+          .from('sticky_notes')
+          .select('note_number, content')
+          .eq('project_id', projectId)
+          .order('note_number', { ascending: true });
 
-        const data = await response.json();
-        console.log('【KEY-INFO-CARD】API数据', { data, hasNotes: !!data.notes });
+        if (error) {
+          console.error('【KEY-INFO-CARD】Supabase 查询失败', error);
+          throw error;
+        }
 
-        if (response.ok) {
-          setNote1Content(data.notes?.[1] || '');
-          console.log('【KEY-INFO-CARD】便利贴加载成功', { content: data.notes?.[1] || '' });
-        } else {
-          // 详细记录错误信息
-          console.error('【KEY-INFO-CARD】API错误', {
-            status: response.status,
-            statusText: response.statusText,
-            error: data.error,
-            debug: data.debug
-          });
-
-          // 如果是表不存在或其他非关键错误，静默失败
-          if (data.error && !data.error.includes('relation "sticky_notes" does not exist')) {
-            console.warn('便利贴功能暂时不可用:', data.error);
+        const notes: Record<number, string> = { 1: '', 2: '' };
+        data?.forEach((note) => {
+          if (note?.note_number && (note.note_number === 1 || note.note_number === 2)) {
+            notes[note.note_number] = note.content || '';
           }
+        });
+
+        if (isMounted) {
+          setNote1Content(notes[1] || '');
+          console.log('【KEY-INFO-CARD】便利贴加载成功', { content: notes[1] || '' });
         }
       } catch (error) {
-        // 网络错误或其他异常，记录详细错误
-        console.error('【KEY-INFO-CARD】网络错误', {
-          error: error,
-          message: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined
-        });
-        console.warn('便利贴功能暂时不可用:', error);
+        if (isMounted) {
+          console.warn('便利贴功能暂时不可用:', error);
+        }
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchStickyNotes();
+
+    return () => {
+      isMounted = false;
+    };
   }, [projectId]);
 
   // 保存便利贴到 Supabase
@@ -133,25 +141,22 @@ export const KeyInfoCard = memo(function KeyInfoCard({
     if (!projectId) return;
 
     try {
-      const response = await fetch('/api/sticky-notes', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId,
-          noteNumber,
-          content,
-        }),
-      });
+      const { error } = await supabase
+        .from('sticky_notes')
+        .upsert(
+          {
+            project_id: projectId,
+            note_number: noteNumber,
+            content,
+          },
+          {
+            onConflict: 'project_id,note_number',
+          }
+        );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to save');
+      if (error) {
+        throw error;
       }
-
-      return data;
     } catch (error) {
       console.error('Error saving sticky note:', error);
       throw error;
