@@ -46,6 +46,24 @@ export default function NotebookEditPage() {
   const { data: currentNotebook, isLoading: isLoadingNotebook } = useNotebook(id);
   const { updateMutation } = useNotebookMutations();
 
+  // 🔧 关键修复: 创建独立的更新函数，完全不依赖 updateMutation 引用
+  const updateNotebookFn = useCallback(
+    async ({ id, data }: { id: string; data: UpdateNotebookInput }) => {
+      const response = await fetch(`/api/notebooks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error('更新失败');
+      }
+
+      return response.json();
+    },
+    [] // 空依赖数组，函数永远不会改变
+  );
+
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [type, setType] = useState<NotebookType>('project_overview');
@@ -91,7 +109,7 @@ export default function NotebookEditPage() {
         },
         onSave: async (data) => {
           try {
-            await updateMutation.mutateAsync({ id, data });
+            await updateNotebookFn({ id, data });
 
             // ✅ 防止循环: 更新同步内容引用
             if (data.content !== undefined) {
@@ -118,7 +136,7 @@ export default function NotebookEditPage() {
         saveSchedulerRef.current = null;
       }
     };
-  }, [id, updateMutation, markAsSaving, markAsSaved, markAsError]);
+  }, [id, updateNotebookFn]);
 
   const saveScheduler = saveSchedulerRef.current;
 
