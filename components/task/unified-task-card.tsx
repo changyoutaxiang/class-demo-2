@@ -369,13 +369,15 @@ export const UnifiedTaskCard = React.memo(function UnifiedTaskCard({
         )}
       </div>
 
-      {/* 任务详情对话框 */}
-      <TaskDetailDialog
-        open={isDetailOpen}
-        onOpenChange={setIsDetailOpen}
-        taskId={task.id}
-        onTaskUpdate={handleTaskUpdate}
-      />
+      {/* 任务详情对话框：仅在需要时挂载，避免无意义的数据加载 */}
+      {isDetailOpen && (
+        <TaskDetailDialog
+          open={isDetailOpen}
+          onOpenChange={setIsDetailOpen}
+          taskId={task.id}
+          onTaskUpdate={handleTaskUpdate}
+        />
+      )}
     </>
   );
 }, (prevProps, nextProps) => {
