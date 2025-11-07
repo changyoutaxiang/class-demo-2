@@ -10,11 +10,11 @@ import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEd
 import type { Editor } from '@tiptap/react';
 import { SaveScheduler } from '@/lib/utils/save-scheduler';
 import type { UpdateNotebookInput } from '@/types/notebook';
+import { SaveStatusIndicator, useSaveStatus, SaveStatus } from '@/components/notebook/SaveStatusIndicator';
 import {
   ArrowLeft,
   Save,
   FileText,
-  Check,
   Loader2,
   Edit3,
 } from 'lucide-react';
@@ -49,23 +49,40 @@ export default function NotebookEditPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [type, setType] = useState<NotebookType>('project_overview');
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedIndicator, setSavedIndicator] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [polishDialogOpen, setPolishDialogOpen] = useState(false);
   const [showTagsManager, setShowTagsManager] = useState(false);
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+
+  // ✅ 保存状态管理
+  const {
+    status: saveStatus,
+    markAsSaved,
+    markAsPending,
+    markAsSaving,
+    markAsError,
+    lastSavedAt,
+  } = useSaveStatus();
 
   // ✅ P2优化: 使用保存调度器合并多次更新
   const saveScheduler = useMemo(
     () =>
       new SaveScheduler<UpdateNotebookInput>({
         mergeWindow: 800, // 800ms 合并窗口
-        onSave: (data) => {
-          updateMutation.mutate({ id, data });
+        onBeforeSave: () => {
+          markAsSaving(); // 标记为"保存中"
+        },
+        onSave: async (data) => {
+          try {
+            await updateMutation.mutateAsync({ id, data });
+            markAsSaved(); // 标记为"已保存"
+          } catch (error) {
+            markAsError('保存失败'); // 标记为"错误"
+            throw error;
+          }
         },
       }),
-    [id, updateMutation]
+    [id, updateMutation, markAsSaving, markAsSaved, markAsError]
   );
 
   // 清理调度器
@@ -99,26 +116,28 @@ export default function NotebookEditPage() {
   const handleTitleBlur = useCallback(() => {
     if (currentNotebook && title !== currentNotebook.title) {
       // ✅ P2优化: 使用调度器，可能与 content 更新合并
+      markAsPending();
       saveScheduler.schedule({ title });
     }
     setIsEditingTitle(false);
-  }, [currentNotebook, title, saveScheduler]);
+  }, [currentNotebook, title, saveScheduler, markAsPending]);
 
   const handleTitleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       if (currentNotebook && title !== currentNotebook.title) {
         // ✅ P2优化: 使用调度器
+        markAsPending();
         saveScheduler.schedule({ title });
       }
       setIsEditingTitle(false);
     }
-  }, [currentNotebook, title, saveScheduler]);
+  }, [currentNotebook, title, saveScheduler, markAsPending]);
 
 
   const handleSave = () => {
-    if (!currentNotebook || isSaving) return;
+    if (!currentNotebook || saveStatus === SaveStatus.SAVING) return;
 
-    setIsSaving(true);
+    markAsSaving();
     updateMutation.mutate(
       {
         id,
@@ -126,13 +145,11 @@ export default function NotebookEditPage() {
       },
       {
         onSuccess: () => {
-          setIsSaving(false);
-          setSavedIndicator(true);
-          setTimeout(() => setSavedIndicator(false), 2000);
+          markAsSaved();
           toast.success('保存成功');
         },
         onError: (error) => {
-          setIsSaving(false);
+          markAsError('保存失败');
           console.error('保存失败:', error);
           toast.error('保存失败');
         }
@@ -146,6 +163,7 @@ export default function NotebookEditPage() {
     // ✅ P2优化: 使用调度器，可能与 title 更新合并
     // 如果用户在 800ms 内同时修改标题和内容，将合并为一次请求
     if (currentNotebook && value !== currentNotebook.content) {
+      markAsPending(); // 标记为"待保存"
       saveScheduler.schedule({ content: value });
     }
   };
@@ -307,22 +325,21 @@ export default function NotebookEditPage() {
                 </SelectContent>
               </Select>
 
-              {savedIndicator && (
-                <span className="flex items-center gap-1 text-sm text-green-600">
-                  <Check className="h-3 w-3" />
-                  已保存
-                </span>
-              )}
+              <SaveStatusIndicator 
+                status={saveStatus}
+                lastSavedAt={lastSavedAt}
+                variant="compact"
+              />
             </div>
 
             <div className="flex items-center gap-2">
               <Button
                 onClick={handleSave}
-                disabled={isSaving}
+                disabled={saveStatus === SaveStatus.SAVING}
                 size="sm"
                 className={gradientSaveButtonStyles}
               >
-                {isSaving ? (
+                {saveStatus === SaveStatus.SAVING ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
                   <Save className="mr-2 h-4 w-4" />
@@ -391,7 +408,7 @@ export default function NotebookEditPage() {
           onEditorReady={handleEditorReady}
           editable={true}
           className="min-h-[500px]"
-          autoSaveDelay={800}
+          autoSaveDelay={0}
         />
 
         {/* 标签管理 */}
