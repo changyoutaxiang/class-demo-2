@@ -2144,6 +2144,55 @@ export type Database = {
           },
         ]
       }
+      sticky_notes: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          id: string
+          note_number: number
+          project_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          note_number: number
+          project_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          note_number?: number
+          project_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sticky_notes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sticky_notes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_statistics"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "sticky_notes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_task_stats"
+            referencedColumns: ["project_id"]
+          },
+        ]
+      }
       smart_suggestions: {
         Row: {
           confidence_score: number | null
