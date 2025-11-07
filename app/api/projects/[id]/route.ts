@@ -8,11 +8,23 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    console.log('【PROJECTS-API】收到请求', { url: req.url, method: req.method });
     const supabase = await createClient();
+    console.log('【PROJECTS-API】Supabase客户端创建成功');
+
+    // 获取用户信息
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    console.log('【PROJECTS-API】用户认证结果', { hasUser: !!user, error: authError });
+
+    if (!user) {
+      console.log('【PROJECTS-API】未认证，返回401');
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { id } = await params;
+    console.log('【PROJECTS-API】查询项目ID:', id);
 
     // 获取项目完整信息（包含关联数据）
-    console.log('【API调试】查询项目:', id);
     const { data, error } = await supabase
       .from("projects")
       .select(`
@@ -52,6 +64,8 @@ export async function GET(
       `)
       .eq("id", id)
       .single();
+
+    console.log('【PROJECTS-API】查询结果', { hasData: !!data, errorCode: error?.code });
 
     if (error) {
       console.error("Error querying project:", { id, error });
@@ -107,15 +121,25 @@ export async function GET(
 
     return NextResponse.json({ data: projectWithBudget });
   } catch (error) {
-    console.error("Error fetching project:", error);
+    console.error("【PROJECTS-API】错误详情:", error);
+    console.error("【PROJECTS-API】错误堆栈:", error instanceof Error ? error.stack : 'N/A');
 
-    // 返回详细错误信息用于调试（临时）
-    const errorMessage = error instanceof Error ? error.message : '未知错误';
+    // 区分网络错误和数据库错误
+    const isNetworkError = error instanceof TypeError && error.message.includes('Failed to fetch');
+    const errorMessage = isNetworkError
+      ? `Network error: ${error.message}. 可能原因: 1) 认证失败 2) 中间件拦截 3) Supabase服务不可用`
+      : `Database/API error: ${error instanceof Error ? error.message : 'Unknown error'}`;
 
+    // 返回详细错误信息用于调试
     return NextResponse.json(
       {
         error: `获取项目详情失败: ${errorMessage}`,
-        details: String(error)
+        details: String(error),
+        debug: {
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+          name: error instanceof Error ? error.name : undefined
+        }
       },
       { status: 500 }
     );

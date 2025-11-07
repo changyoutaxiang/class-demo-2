@@ -4,10 +4,15 @@ import { NextRequest, NextResponse } from 'next/server'
 // GET - 获取项目的便利贴
 export async function GET(req: NextRequest) {
   try {
+    console.log('【STICKY-API】收到请求', { url: req.url, method: req.method });
     const supabase = await createClient()
+    console.log('【STICKY-API】Supabase客户端创建成功');
+
     const { data: { user }, error: authError } = await supabase.auth.getUser()
+    console.log('【STICKY-API】用户认证结果', { hasUser: !!user, error: authError });
 
     if (!user) {
+      console.log('【STICKY-API】未认证，返回401');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -53,12 +58,25 @@ export async function GET(req: NextRequest) {
       updated_at: data?.find(d => d.note_number === 1)?.updated_at
     })
   } catch (error) {
-    console.error('Error fetching sticky notes:', error)
-    // 返回空数据而不是错误，让前端优雅降级
+    console.error('【STICKY-API】错误详情:', error)
+    console.error('【STICKY-API】错误堆栈:', error instanceof Error ? error.stack : 'N/A')
+
+    // 区分网络错误和数据库错误
+    const isNetworkError = error instanceof TypeError && error.message.includes('Failed to fetch');
+    const errorMessage = isNetworkError
+      ? `Network error: ${error.message}. 可能原因: 1) 认证失败 2) 中间件拦截 3) Supabase服务不可用`
+      : `Database/API error: ${error instanceof Error ? error.message : 'Unknown error'}`;
+
+    // 返回详细错误信息帮助调试
     return NextResponse.json({
       notes: { 1: '', 2: '' },
       updated_at: null,
-      error: 'Table not available yet'
+      error: errorMessage,
+      debug: {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : undefined
+      }
     }, { status: 200 })
   }
 }
