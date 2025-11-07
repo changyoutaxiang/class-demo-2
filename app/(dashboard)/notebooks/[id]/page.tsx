@@ -69,18 +69,30 @@ export default function NotebookEditPage() {
     lastSavedAt,
   } = useSaveStatus();
 
-  // ✅ P2优化: 使用保存调度器合并多次更新
-  const saveScheduler = useMemo(
-    () =>
-      new SaveScheduler<UpdateNotebookInput>({
-        mergeWindow: 800, // 800ms 合并窗口
+  // 🔧 修复: 使用ref缓存调度器，完全避免依赖问题
+  const saveSchedulerRef = useRef<SaveScheduler<UpdateNotebookInput> | null>(null);
+
+  // 🔧 修复: 只有在id变化时才创建新的调度器
+  // 使用useEffect来初始化，确保只在必要时创建
+  useEffect(() => {
+    // 创建新的调度器（只在id变化或调度器不存在时）
+    if (!saveSchedulerRef.current || id) {
+      // 清理旧调度器
+      if (saveSchedulerRef.current) {
+        saveSchedulerRef.current.dispose();
+      }
+
+      // 创建新调度器
+      saveSchedulerRef.current = new SaveScheduler<UpdateNotebookInput>({
+        mergeWindow: 800,
         onBeforeSave: () => {
-          markAsSaving(); // 标记为"保存中"
+          // 🔧 直接设置状态，不通过回调
+          setSaveStatus(SaveStatus.SAVING);
         },
         onSave: async (data) => {
           try {
             await updateMutation.mutateAsync({ id, data });
-            
+
             // ✅ 防止循环: 更新同步内容引用
             if (data.content !== undefined) {
               lastSyncedContentRef.current = data.content;
@@ -88,16 +100,27 @@ export default function NotebookEditPage() {
             if (data.title !== undefined) {
               lastSyncedTitleRef.current = data.title;
             }
-            
-            markAsSaved(); // 标记为"已保存"
+
+            // 🔧 直接设置状态
+            setSaveStatus(SaveStatus.SAVED);
           } catch (error) {
-            markAsError('保存失败'); // 标记为"错误"
+            setSaveStatus(SaveStatus.ERROR);
             throw error;
           }
         },
-      }),
-    [id, updateMutation, markAsSaving, markAsSaved, markAsError]
-  );
+      });
+    }
+
+    // 清理函数
+    return () => {
+      if (saveSchedulerRef.current) {
+        saveSchedulerRef.current.dispose();
+        saveSchedulerRef.current = null;
+      }
+    };
+  }, [id, updateMutation]);
+
+  const saveScheduler = saveSchedulerRef.current;
 
   // 清理调度器
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { Check, Loader2, WifiOff, AlertCircle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -269,36 +269,37 @@ export function useSaveStatus() {
   const [errorMessage, setErrorMessage] = useState<string>();
   const [lastSavedAt, setLastSavedAt] = useState<Date>();
 
-  const markAsSaved = () => {
+  // 🔧 修复: 使用 useCallback 包装函数，确保引用稳定
+  const markAsSaved = useCallback(() => {
     setStatus(SaveStatus.SAVED);
     setLastSavedAt(new Date());
     setErrorMessage(undefined);
-  };
+  }, []);
 
-  const markAsPending = () => {
+  const markAsPending = useCallback(() => {
     setStatus(SaveStatus.PENDING);
     setErrorMessage(undefined);
-  };
+  }, []);
 
-  const markAsSaving = () => {
+  const markAsSaving = useCallback(() => {
     setStatus(SaveStatus.SAVING);
     setErrorMessage(undefined);
-  };
+  }, []);
 
-  const markAsError = (message?: string) => {
+  const markAsError = useCallback((message?: string) => {
     setStatus(SaveStatus.ERROR);
     setErrorMessage(message);
-  };
+  }, []);
 
-  const markAsOffline = () => {
+  const markAsOffline = useCallback(() => {
     setStatus(SaveStatus.OFFLINE);
     setErrorMessage(undefined);
-  };
+  }, []);
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setStatus(SaveStatus.IDLE);
     setErrorMessage(undefined);
-  };
+  }, []);
 
   return {
     status,
