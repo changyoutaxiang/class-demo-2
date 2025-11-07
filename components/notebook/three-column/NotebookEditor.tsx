@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Star, Trash2, Archive, ArchiveRestore } from 'lucide-react';
-import { debounce } from '@/lib/utils/debounce';
 import { Button } from '@/components/ui/button';
 import { LazyTiptapEditor as TiptapEditor } from '@/components/notebook/LazyTiptapEditor';
 import { LazyEditorToolbar as EditorToolbar } from '@/components/notebook/LazyEditorToolbar';
@@ -40,6 +39,7 @@ import {
 import type { NotebookWithRelations, UpdateNotebookInput } from '@/types/notebook';
 import { SaveStatusIndicator, SaveStatus, useSaveStatus } from '@/components/notebook/SaveStatusIndicator';
 import { parseNotebookError, NotebookErrorType } from '@/lib/errors/notebook-errors';
+import { SaveScheduler } from '@/lib/utils/save-scheduler';
 
 interface NotebookEditorProps {
   notebookId: string | null;
@@ -84,11 +84,10 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   const titleValueRef = useRef('');
   const latestContentRef = useRef('');
   const lastSyncedTitleRef = useRef('');
+  const saveSchedulerRef = useRef<SaveScheduler<UpdateNotebookInput> | null>(null);
 
   // 🔧 修复无限循环：使用 ref 存储函数的最新版本，避免 useEffect 依赖函数引用
   const flushNotebookRef = useRef<any>(null);
-  const debouncedSaveRef = useRef<any>(null);
-  const handleTitleChangeRef = useRef<any>(null);
 
   // 🚀 修复崩溃: 编辑器必须使用完整的notebook数据（包含content）
   // 🔴 关键修复: 不使用列表数据，避免content字段缺失导致编辑器崩溃
@@ -181,8 +180,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   // 🔧 修复无限循环：更新函数 ref，保持最新版本可访问
   useEffect(() => {
     flushNotebookRef.current = flushNotebook;
-    debouncedSaveRef.current = debouncedSave;
-    handleTitleChangeRef.current = handleTitleChange;
   });
 
   // 🔧 修复无限循环：网络状态监听，使用 ref 访问函数
@@ -221,6 +218,61 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
   useEffect(() => {
     titleValueRef.current = titleValue;
   }, [titleValue]);
+
+  // 自动保存调度器：合并频繁输入，避免状态闪烁
+  useEffect(() => {
+    if (!notebookId) {
+      saveSchedulerRef.current?.dispose();
+      saveSchedulerRef.current = null;
+      return;
+    }
+
+    if (saveSchedulerRef.current) {
+      saveSchedulerRef.current.dispose();
+    }
+
+    saveSchedulerRef.current = new SaveScheduler<UpdateNotebookInput>({
+      mergeWindow: 1200,
+      onBeforeSave: () => {
+        if (!isMountedRef.current) return;
+        markAsSaving();
+      },
+      onSave: async (payload) => {
+        if (!isMountedRef.current) return;
+        try {
+          await updateMutation.mutateAsync({ id: notebookId, data: payload });
+
+          if (!isMountedRef.current) return;
+
+          const notebook = activeNotebookRef.current;
+          if (notebook) {
+            activeNotebookRef.current = { ...notebook, ...payload };
+          }
+
+          if (payload.title) {
+            lastSyncedTitleRef.current = payload.title;
+          }
+
+          markAsSaved();
+        } catch (error) {
+          if (!isMountedRef.current) return;
+          const parsedError = parseNotebookError(error);
+          markAsError(parsedError.userMessage);
+
+          if (parsedError.type === NotebookErrorType.PERMISSION) {
+            toast.error(parsedError.userMessage, { duration: 5000 });
+          }
+
+          throw error;
+        }
+      },
+    });
+
+    return () => {
+      saveSchedulerRef.current?.dispose();
+      saveSchedulerRef.current = null;
+    };
+  }, [notebookId, updateMutation, markAsSaving, markAsSaved, markAsError]);
 
   // 当笔记标题为"未命名笔记"时自动聚焦并选中文字
   useEffect(() => {
@@ -271,50 +323,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     };
   }, []);
 
-  // 节流的内容保存函数 - 停止输入0.3秒后保存（接近 Notion 体验）
-  const debouncedSave = useMemo(
-    () => debounce((notebookId: string, content: string) => {
-      if (!isMountedRef.current) return;
-
-      // 🔒 Race Condition 防护: 检查当前笔记是否仍然是目标笔记
-      if (activeNotebookRef.current?.id !== notebookId) {
-        console.log('⚠️ 笔记已切换，取消保存:', notebookId);
-        return;
-      }
-
-      markAsSaving();
-
-      // 使用 TanStack Query mutation 进行自动保存
-      updateMutation.mutate(
-        { id: notebookId, data: { content } },
-        {
-          onSuccess: () => {
-            if (isMountedRef.current) {
-              markAsSaved();
-            }
-          },
-          onError: (error) => {
-            if (isMountedRef.current) {
-              const parsedError = parseNotebookError(error);
-              console.error('保存笔记失败:', {
-                type: parsedError.type,
-                message: parsedError.message,
-              });
-
-              // 更新保存状态（不显示 toast，由状态指示器显示）
-              markAsError(parsedError.userMessage);
-
-              // 只在严重错误时显示 toast
-              if (parsedError.type === NotebookErrorType.PERMISSION) {
-                toast.error(parsedError.userMessage, { duration: 5000 });
-              }
-            }
-          }
-        }
-      );
-    }, 300), // 0.3秒防抖延迟（接近 Notion 的随写随存体验）
-    [updateMutation, markAsSaving, markAsSaved, markAsError]
-  );
+  const scheduleSave = useCallback((updates: UpdateNotebookInput) => {
+    saveSchedulerRef.current?.schedule(updates);
+  }, []);
 
   const handleContentChange = (markdown: string) => {
     if (!notebookId || !isMountedRef.current) return;
@@ -337,8 +348,9 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     // 更新本地缓存（立即响应）
     latestContentRef.current = normalizedContent;
 
-    // 标记为待保存状态
-    markAsPending();
+    if (status !== SaveStatus.PENDING && status !== SaveStatus.SAVING) {
+      markAsPending();
+    }
 
     // 离线状态下，只更新本地缓存，不触发网络请求
     if (!isOnline) {
@@ -346,78 +358,46 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       return;
     }
 
-    // 触发节流保存（延迟300ms）
-    debouncedSave(notebookId, normalizedContent);
+    scheduleSave({ content: normalizedContent });
   };
-
-  // 处理标题变化，添加防抖避免频繁保存
-  const handleTitleChange = useMemo(
-    () => debounce((notebookId: string, newTitle: string) => {
-      if (!newTitle.trim() || !isMountedRef.current) return;
-
-      // 🔒 Race Condition 防护: 检查当前笔记是否仍然是目标笔记
-      if (activeNotebookRef.current?.id !== notebookId) {
-        console.log('⚠️ 笔记已切换，取消标题保存:', notebookId);
-        return;
-      }
-
-      const notebook = activeNotebookRef.current;
-      const trimmed = newTitle.trim();
-      if ((notebook.title || '').trim() === trimmed) {
-        return;
-      }
-
-      markAsSaving();
-
-      // 使用 TanStack Query mutation 保存标题
-      updateMutation.mutate(
-        {
-          id: notebookId,
-          data: { title: trimmed }
-        },
-        {
-          onSuccess: () => {
-            if (isMountedRef.current) {
-              markAsSaved();
-            }
-          },
-          onError: (error) => {
-            if (isMountedRef.current) {
-              const parsedError = parseNotebookError(error);
-              markAsError(parsedError.userMessage);
-
-              // 标题保存失败时也显示 toast
-              if (parsedError.type === NotebookErrorType.PERMISSION) {
-                toast.error(parsedError.userMessage, { duration: 5000 });
-              }
-            }
-          }
-        }
-      );
-    }, 300), // 与内容保存保持一致的防抖延迟（0.3秒）
-    [updateMutation, markAsSaving, markAsSaved, markAsError]
-  );
-
-  // 组件卸载时清理防抖函数（内存泄漏防护）
-  useEffect(() => {
-    return () => {
-      debouncedSaveRef.current?.cancel?.();
-      handleTitleChangeRef.current?.cancel?.();
-    };
-  }, []);
 
   // ✅ 修复无限循环: 使用 useCallback 包装标题输入处理器
   const handleTitleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = e.target.value;
     setTitleValue(newTitle);
-    if (notebookId) {
-      handleTitleChange(notebookId, newTitle);
+    titleValueRef.current = newTitle;
+
+    if (!notebookId || !isMountedRef.current) {
+      return;
     }
-  }, [notebookId, handleTitleChange]);
+
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const notebook = activeNotebookRef.current;
+    const originalTitle = (notebook?.title || '').trim();
+    if (trimmed === originalTitle) {
+      return;
+    }
+
+    if (status !== SaveStatus.PENDING && status !== SaveStatus.SAVING) {
+      markAsPending();
+    }
+
+    if (!isOnline) {
+      console.log('📡 离线状态，跳过标题自动保存');
+      return;
+    }
+
+    scheduleSave({ title: trimmed });
+  }, [notebookId, scheduleSave, status, markAsPending, isOnline]);
 
   const handleTitleInputKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
+      void saveSchedulerRef.current?.flush();
       e.currentTarget.blur();
     }
   }, []);
@@ -551,7 +531,7 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       return;
     }
 
-    debouncedSave.cancel?.();
+    saveSchedulerRef.current?.cancel();
 
     editor.commands.setContent(polishedText);
     latestContentRef.current = polishedText;
@@ -581,7 +561,6 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
       }
     );
   }, [
-    debouncedSave,
     markAsError,
     markAsSaving,
     markAsSaved,
@@ -627,9 +606,8 @@ export function NotebookEditor({ notebookId, onNotebookDeleted, onNotebookArchiv
     const nextNotebook = currentNotebook ?? null;
 
     if (previousNotebook && previousNotebook.id !== nextNotebook?.id) {
-      // 🔒 Race Condition 防护: 切换笔记时取消所有待执行的防抖函数
-      debouncedSaveRef.current?.cancel?.();
-      handleTitleChangeRef.current?.cancel?.();
+      // 🔒 Race Condition 防护: 切换笔记时取消调度中的保存任务
+      saveSchedulerRef.current?.cancel();
 
       // 使用 ref 调用函数，避免依赖函数引用
       flushNotebookRef.current?.(previousNotebook);
