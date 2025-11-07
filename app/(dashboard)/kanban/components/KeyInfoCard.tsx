@@ -88,19 +88,37 @@ export const KeyInfoCard = memo(function KeyInfoCard({
 
     const fetchStickyNotes = async () => {
       try {
+        console.log('【KEY-INFO-CARD】开始获取便利贴', { projectId, timestamp: new Date().toISOString() });
         const response = await fetch(`/api/sticky-notes?projectId=${projectId}`);
+        console.log('【KEY-INFO-CARD】API响应', { status: response.status, ok: response.ok, url: response.url });
+
         const data = await response.json();
+        console.log('【KEY-INFO-CARD】API数据', { data, hasNotes: !!data.notes });
 
         if (response.ok) {
-          setNote1Content(data.notes[1] || '');
+          setNote1Content(data.notes?.[1] || '');
+          console.log('【KEY-INFO-CARD】便利贴加载成功', { content: data.notes?.[1] || '' });
         } else {
+          // 详细记录错误信息
+          console.error('【KEY-INFO-CARD】API错误', {
+            status: response.status,
+            statusText: response.statusText,
+            error: data.error,
+            debug: data.debug
+          });
+
           // 如果是表不存在或其他非关键错误，静默失败
           if (data.error && !data.error.includes('relation "sticky_notes" does not exist')) {
             console.warn('便利贴功能暂时不可用:', data.error);
           }
         }
       } catch (error) {
-        // 网络错误或其他异常，静默处理不阻塞页面
+        // 网络错误或其他异常，记录详细错误
+        console.error('【KEY-INFO-CARD】网络错误', {
+          error: error,
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        });
         console.warn('便利贴功能暂时不可用:', error);
       } finally {
         setIsLoading(false);

@@ -130,11 +130,14 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
 
     try {
       // 调用现有API获取项目完整数据
+      console.log('【USE-PROJECT-DASHBOARD】开始获取项目数据', { projectId, timestamp: new Date().toISOString() });
       const response = await fetch(`/api/projects/${projectId}`);
+      console.log('【USE-PROJECT-DASHBOARD】API响应', { status: response.status, ok: response.ok, url: response.url });
 
       if (!response.ok) {
         // 处理认证失败，重定向到登录页
         if (response.status === 401) {
+          console.log('【USE-PROJECT-DASHBOARD】401未认证，重定向到登录页');
           window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
           return;
         }
@@ -142,16 +145,25 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         // 尝试解析错误响应体
         try {
           const errorResult = await response.json();
+          console.error('【USE-PROJECT-DASHBOARD】API错误响应', {
+            status: response.status,
+            statusText: response.statusText,
+            error: errorResult.error,
+            details: errorResult.details,
+            debug: errorResult.debug
+          });
           const errorMsg = errorResult.error || `HTTP ${response.status}`;
           const details = errorResult.details ? `\n详情: ${errorResult.details}` : '';
           throw new Error(`获取项目数据失败: ${errorMsg}${details}`);
         } catch (parseError) {
           // 如果解析失败，使用基本错误信息
+          console.error('【USE-PROJECT-DASHBOARD】解析错误响应失败', { parseError });
           throw new Error(`获取项目数据失败: HTTP ${response.status} ${response.statusText || 'Internal Server Error'}`);
         }
       }
 
       const result = await response.json();
+      console.log('【USE-PROJECT-DASHBOARD】API数据获取成功', { hasData: !!result.data });
 
       const project: ProjectWithRelations = result.data;
 
@@ -305,7 +317,13 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
 
       setData(dashboardData);
     } catch (err) {
-      console.error('加载项目仪表板数据失败:', err);
+      console.error('【USE-PROJECT-DASHBOARD】加载项目仪表板数据失败:', err);
+      console.error('【USE-PROJECT-DASHBOARD】错误详情', {
+        error: err,
+        message: err instanceof Error ? err.message : String(err),
+        stack: err instanceof Error ? err.stack : undefined,
+        name: err instanceof Error ? err.name : undefined
+      });
       setError(err instanceof Error ? err : new Error('未知错误'));
     } finally {
       setIsLoading(false);
