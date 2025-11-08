@@ -7,19 +7,10 @@
 "use client"
 
 import React, { useRef, useCallback, useMemo, useEffect } from 'react'
-import { format, differenceInDays } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import { differenceInDays } from 'date-fns'
 import type { GanttTask } from '@/lib/adapters/gantt-adapter'
-import { isTaskOverdue, getTaskDuration } from '@/lib/adapters/gantt-adapter'
-import { formatDateRange } from '@/hooks/kanban/useGanttInteractions'
+import { getTaskDuration } from '@/lib/adapters/gantt-adapter'
 import { getZoomConfig, type ZoomLevel } from './ZoomControls'
-import {
-  compareProgress,
-  getHealthColorClass,
-  getHealthIcon,
-  getHealthLabel,
-  formatProgressLabel,
-} from '@/lib/utils/gantt-progress'
 
 interface GanttChartTaskProps {
   task: GanttTask
@@ -37,25 +28,16 @@ interface GanttChartTaskProps {
 }
 
 /**
- * 获取任务条样式（颜色）
+ * 获取任务条样式（颜色） - 简化版：只根据状态
  */
 function getTaskBarColor(task: GanttTask): string {
-  // 根据状态和优先级设置颜色
-  const colors: Record<string, string> = {
-    done: 'bg-emerald-500/80 border-emerald-400',
-    in_progress: 'bg-sky-500/80 border-sky-400',
-    todo: 'bg-slate-500/80 border-slate-400',
-    blocked: 'bg-rose-500/80 border-rose-400',
-    pending: 'bg-amber-500/80 border-amber-400',
-    planning: 'bg-violet-500/80 border-violet-400',
+  // 只区分两种状态：已完成 vs 进行中
+  if (task.status === 'done') {
+    return 'bg-emerald-500/90 border-emerald-400'
   }
-
-  // 紧急任务使用更高对比度
-  if (task.priority === 'urgent' && task.status !== 'done') {
-    return 'bg-rose-600/90 border-rose-500'
-  }
-
-  return colors[task.status || ''] || colors.todo
+  
+  // 所有其他状态统一使用蓝色（进行中）
+  return 'bg-sky-500/90 border-sky-400'
 }
 
 /**
@@ -159,14 +141,6 @@ export function GanttChartTask({
     }
   }, [isDragging, task, onDragMove, onDragEnd, zoom])
 
-  // 判断任务是否逾期 - 所有Hook必须在条件判断之前
-  const overdue = useMemo(() => isTaskOverdue(displayTask), [displayTask])
-
-  // 计算进度对比
-  const progressComparison = useMemo(
-    () => compareProgress(displayTask),
-    [displayTask]
-  )
 
   // 里程碑任务由 GanttMilestone 组件单独处理 - 条件判断在所有Hook之后
   if (task.type === 'milestone') {
@@ -180,18 +154,8 @@ export function GanttChartTask({
       >
       {/* 任务标签 */}
       <div className="w-1/4 min-w-[200px] flex-shrink-0">
-        <div className="flex items-center gap-2">
-          {/* 优先级指示器 */}
-          {task.priority === 'urgent' && (
-            <div className="w-2 h-2 bg-rose-400 rounded-full animate-pulse" />
-          )}
-          <div className="text-sm text-slate-200 truncate" title={task.name}>
-            {task.name}
-          </div>
-        </div>
-        <div className="text-xs text-slate-400 mt-1">
-          {format(displayTask.start, 'MM/dd', { locale: zhCN })} -{' '}
-          {format(displayTask.end, 'MM/dd', { locale: zhCN })}
+        <div className="text-sm text-slate-200 truncate" title={task.name}>
+          {task.name}
         </div>
       </div>
 
@@ -206,49 +170,14 @@ export function GanttChartTask({
             ${getTaskBarColor(task)}
             ${isDragging ? 'shadow-lg scale-105' : 'hover:shadow-md'}
             transition-all duration-200 ease-in-out
-            flex items-center justify-between px-2
-            ${overdue && task.status !== 'done' ? 'ring-2 ring-rose-400/50' : ''}
-            ${isPreview ? 'ring-2 ring-sky-400/70 shadow-sky-400/50' : ''}
-            ${task.status !== 'done' ? getHealthColorClass(progressComparison.health) : ''}
+            ${isPreview ? 'ring-2 ring-white/50' : ''}
           `}
           style={{
             ...barStyle,
             opacity: isPreview ? 0.8 : 1,
           }}
           onMouseDown={handleMouseDown}
-        >
-          {/* 双色进度条：计划进度（浅色）+ 实际进度（深色） */}
-          {task.status !== 'done' && progressComparison.plannedProgress > 0 && (
-            <>
-              {/* 计划进度（背景层） */}
-              <div
-                className="absolute left-0 top-0 bottom-0 bg-white/15 rounded-l border-r border-white/30"
-                style={{ width: `${progressComparison.plannedProgress}%` }}
-              />
-              {/* 实际进度（前景层） */}
-              <div
-                className="absolute left-0 top-0 bottom-0 bg-white/40 rounded-l"
-                style={{ width: `${progressComparison.actualProgress}%` }}
-              />
-            </>
-          )}
-          {/* 已完成任务显示完整进度 */}
-          {task.status === 'done' && (
-            <div className="absolute left-0 top-0 bottom-0 bg-white/30 rounded-l w-full" />
-          )}
-
-          {/* 任务标签 */}
-          <span className="text-xs text-white font-medium truncate flex items-center gap-1">
-            <span>{formatDateRange(displayTask.start, displayTask.end)}</span>
-          </span>
-        </div>
-
-        {/* 逾期标记 */}
-        {overdue && task.status !== 'done' && (
-          <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-rose-400">
-            逾期
-          </div>
-        )}
+        />
         </div>
       </div>
 
