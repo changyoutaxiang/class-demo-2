@@ -9,7 +9,6 @@ import { zhCN } from "date-fns/locale";
 import { Info, ChevronDown, ChevronUp } from "lucide-react";
 import type { Task } from "@/types";
 import { tasksToGanttTasks, getProjectTimeRange } from "@/lib/adapters/gantt-adapter";
-import { useGanttInteractions } from "@/hooks/kanban/useGanttInteractions";
 import { ZoomControls, ZoomLevel, getZoomConfig } from "./ZoomControls";
 import { GanttChartTask } from "./GanttChartTask";
 import { GanttMilestone } from "./GanttMilestone";
@@ -88,20 +87,6 @@ export function ProjectGanttChart({
 
   // 获取当前缩放配置
   const zoomConfig = getZoomConfig(zoom);
-
-  // 拖拽交互Hook
-  const {
-    isDragging,
-    dragPreview,
-    handleDragStart,
-    handleDragMove,
-    handleDragEnd,
-  } = useGanttInteractions({
-    tasks,
-    projectId: projectId || '',
-    projectStartDate,
-    projectEndDate,
-  });
 
   // 生成时间刻度
   const timeScale = useMemo(() => {
@@ -360,13 +345,6 @@ export function ProjectGanttChart({
                       task={task}
                       timeRange={timeRange}
                       zoom={zoom}
-                      isDragging={isDragging}
-                      dragPreview={dragPreview}
-                      onDragStart={handleDragStart}
-                      onDragMove={(task, deltaDays) =>
-                        handleDragMove(task, deltaDays, timeRange, true)
-                      }
-                      onDragEnd={handleDragEnd}
                     />
                   </div>
                 );
@@ -374,14 +352,6 @@ export function ProjectGanttChart({
             </div>
           </div>
 
-          {/* 拖拽提示 */}
-          {isDragging && (
-            <div className="fixed bottom-4 right-4 bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-lg">
-              <p className="text-sm text-slate-300">
-                拖拽任务条调整时间 | 释放确认更改
-              </p>
-            </div>
-          )}
         </div>
       )}
     </Card>

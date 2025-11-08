@@ -6,7 +6,7 @@
 
 "use client"
 
-import React, { useRef, useCallback, useMemo, useEffect } from 'react'
+import React, { useMemo } from 'react'
 import { differenceInDays } from 'date-fns'
 import type { GanttTask } from '@/lib/adapters/gantt-adapter'
 import { getTaskDuration } from '@/lib/adapters/gantt-adapter'
@@ -16,15 +16,6 @@ interface GanttChartTaskProps {
   task: GanttTask
   timeRange: { start: Date; end: Date }
   zoom: ZoomLevel
-  isDragging?: boolean
-  dragPreview?: {
-    taskId: string
-    newStart: Date
-    newEnd: Date
-  } | null
-  onDragStart: (task: GanttTask) => void
-  onDragMove: (task: GanttTask, deltaDays: number) => void
-  onDragEnd: (task: GanttTask) => void
 }
 
 /**
@@ -71,75 +62,14 @@ export function GanttChartTask({
   task,
   timeRange,
   zoom,
-  isDragging = false,
-  dragPreview = null,
-  onDragStart,
-  onDragMove,
-  onDragEnd,
 }: GanttChartTaskProps) {
-  const dragRef = useRef<HTMLDivElement>(null)
-  const startPageX = useRef<number>(0)
-  const lastDeltaDays = useRef<number>(0)
 
-  // 判断是否是预览状态
-  const isPreview = dragPreview?.taskId === task.id
-
-  const displayTask = isPreview
-    ? { ...task, start: dragPreview.newStart, end: dragPreview.newEnd }
-    : task
-
-  // 计算任务条位置 - 所有Hook必须在条件判断之前
+  // 计算任务条位置
   const barStyle = useMemo(
-    () => calculateTaskBarStyle(displayTask, timeRange, zoom),
-    [displayTask, timeRange, zoom]
+    () => calculateTaskBarStyle(task, timeRange, zoom),
+    [task, timeRange, zoom]
   )
 
-  // 拖拽处理函数 - 所有Hook必须在条件判断之前
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-
-      startPageX.current = e.pageX
-      lastDeltaDays.current = 0
-      onDragStart(task)
-    },
-    [task, onDragStart]
-  )
-
-  // 全局鼠标移动事件
-  useEffect(() => {
-    if (!isDragging) return
-
-    const handleGlobalMouseMove = (e: MouseEvent) => {
-      e.preventDefault()
-
-      const zoomConfig = getZoomConfig(zoom)
-      const deltaX = e.pageX - startPageX.current
-      const deltaDays = Math.round(deltaX / zoomConfig.pixelsPerDay)
-
-      // 只在变化时触发
-      if (deltaDays !== lastDeltaDays.current) {
-        const incrementalDelta = deltaDays - lastDeltaDays.current
-        onDragMove(task, incrementalDelta)
-        lastDeltaDays.current = deltaDays
-      }
-    }
-
-    const handleGlobalMouseUp = (e: MouseEvent) => {
-      e.preventDefault()
-      onDragEnd(task)
-    }
-
-    // 添加全局监听
-    document.addEventListener('mousemove', handleGlobalMouseMove)
-    document.addEventListener('mouseup', handleGlobalMouseUp)
-
-    return () => {
-      document.removeEventListener('mousemove', handleGlobalMouseMove)
-      document.removeEventListener('mouseup', handleGlobalMouseUp)
-    }
-  }, [isDragging, task, onDragMove, onDragEnd, zoom])
 
 
   // 里程碑任务由 GanttMilestone 组件单独处理 - 条件判断在所有Hook之后
@@ -149,35 +79,25 @@ export function GanttChartTask({
 
   return (
     <>
-      <div
-        className={`relative flex items-center gap-3 group ${isDragging ? 'opacity-50' : ''}`}
-      >
-      {/* 任务标签 */}
-      <div className="w-1/4 min-w-[200px] flex-shrink-0">
-        <div className="text-sm text-slate-200 truncate" title={task.name}>
-          {task.name}
+      <div className="relative flex items-center gap-3">
+        {/* 任务标签 */}
+        <div className="w-1/4 min-w-[200px] flex-shrink-0">
+          <div className="text-sm text-slate-200 truncate" title={task.name}>
+            {task.name}
+          </div>
         </div>
-      </div>
 
-      {/* 时间线 */}
-      <div className="flex-1 relative h-10 bg-slate-900/50 rounded">
-        {/* 任务条 */}
-        <div
-          ref={dragRef}
-          className={`
-            absolute top-1/2 transform -translate-y-1/2 rounded
-            border-2 cursor-grab active:cursor-grabbing
-            ${getTaskBarColor(task)}
-            ${isDragging ? 'shadow-lg scale-105' : 'hover:shadow-md'}
-            transition-all duration-200 ease-in-out
-            ${isPreview ? 'ring-2 ring-white/50' : ''}
-          `}
-          style={{
-            ...barStyle,
-            opacity: isPreview ? 0.8 : 1,
-          }}
-          onMouseDown={handleMouseDown}
-        />
+        {/* 时间线 */}
+        <div className="flex-1 relative h-10 bg-slate-900/50 rounded">
+          {/* 任务条 */}
+          <div
+            className={`
+              absolute top-1/2 transform -translate-y-1/2 rounded
+              border-2
+              ${getTaskBarColor(task)}
+            `}
+            style={barStyle}
+          />
         </div>
       </div>
 
@@ -190,11 +110,6 @@ export function GanttChartTask({
               task={subtask}
               timeRange={timeRange}
               zoom={zoom}
-              isDragging={isDragging}
-              dragPreview={dragPreview}
-              onDragStart={onDragStart}
-              onDragMove={onDragMove}
-              onDragEnd={onDragEnd}
             />
           ))}
         </div>
