@@ -143,7 +143,7 @@ const TaskItem = React.memo<TaskItemProps>(({
         <div className="border-t border-[#475569] bg-[#0f172a]/50">
           {/* 时间跟踪区域 */}
           <div className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <TimeTracker
                 taskId={task.id}
                 taskName={task.title}

@@ -264,7 +264,7 @@ export function QuickCreateContent({
                         className="flex items-center gap-1.5 data-[state=active]:bg-slate-700"
                       >
                         <TabIcon className="h-4 w-4" />
-                        <span className="hidden sm:inline">{config.label.replace('创建', '')}</span>
+                        <span>{config.label.replace('创建', '')}</span>
                       </TabsTrigger>
                     );
                   })}

@@ -351,7 +351,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
         {/* 项目网格 */}
         <div
-          className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+          className="grid gap-4 grid-cols-1-cols-2-cols-3-cols-4"
           role="list"
           aria-label="重点项目列表"
         >

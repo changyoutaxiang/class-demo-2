@@ -52,7 +52,7 @@ export function UserFilter({
         )
       )}
       {showText && (
-        <span className="hidden md:inline">
+        <span className="inline">
           {showOnlyMyProjects ? "我创建的" : "全部项目"}
         </span>
       )}

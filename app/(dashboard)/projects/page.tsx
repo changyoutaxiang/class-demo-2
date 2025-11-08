@@ -628,8 +628,8 @@ function ProjectsContent() {
           <div className="flex-1 min-w-0">
             {/* 已移除：页面主标题 h2 与副标题 p */}
           </div>
-          {/* 移动端：只显示新建按钮 */}
-          <div className="flex gap-2 sm:hidden shrink-0">
+          {/* 新建按钮 */}
+          <div className="flex gap-2 shrink-0">
             <Button
               onClick={() => setIsCreateDialogOpen(true)}
               size="sm"
@@ -639,8 +639,8 @@ function ProjectsContent() {
             </Button>
           </div>
         </div>
-        {/* 操作按钮区域 - 桌面端显示 */}
-        <div className="hidden sm:flex gap-2 flex-wrap">
+        {/* 操作按钮区域 */}
+        <div className="flex gap-2 flex-wrap">
           {/* 已移除：用户过滤按钮 */}
           <Button
             variant="outline"
@@ -758,7 +758,7 @@ function ProjectsContent() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-3 gap-4">
                         {groupProjects.map((project: any) => {
                           const summary = projectToCardSummary(project as Project, {
                             href: `/kanban?projectId=${project.id}`,
@@ -839,7 +839,7 @@ function ProjectsContent() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="okr_objective">OKR 目标</Label>
                 <Textarea

@@ -490,7 +490,7 @@ export function GalleryView({
             </div>
           ) : isLoading ? (
             // 🔵 优化：添加 Loading 骨架屏
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={`skeleton-${idx}`}

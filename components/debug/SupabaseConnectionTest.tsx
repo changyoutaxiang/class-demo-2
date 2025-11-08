@@ -243,7 +243,7 @@ export function SupabaseConnectionTest() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <strong>Supabase URL:</strong>
               <p className="font-mono text-xs mt-1 break-all">

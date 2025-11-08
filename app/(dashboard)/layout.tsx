@@ -60,7 +60,7 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
         <Sidebar />
 
         {/* 主内容区 - 响应式布局 */}
-        <main className="ml-0 lg:ml-[102px] mt-14 md:mt-[60px] p-4 md:p-6 min-h-[calc(100vh-3.5rem)] md:min-h-[calc(100vh-60px)]">
+        <main className="ml-[102px] mt-[60px] p-4 min-h-[calc(100vh-60px)]">
           <div className="mx-auto max-w-[1640px] min-h-full">
             {children}
           </div>

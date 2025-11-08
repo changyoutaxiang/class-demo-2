@@ -156,7 +156,7 @@ export function CreateNotebookDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[525px]">
+      <DialogContent className="max-w-[525px]">
         <DialogHeader>
           <DialogTitle>新建记事本</DialogTitle>
           <DialogDescription>

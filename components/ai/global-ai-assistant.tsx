@@ -41,7 +41,7 @@ export function GlobalAIAssistant({ className }: GlobalAIAssistantProps) {
       className={cn(
         'global-ai-assistant',
         // 移动端隐藏（已有独立页面）
-        'hidden lg:block',
+        'hidden',
         className
       )}
     >

@@ -179,45 +179,40 @@ export default function SettingsPage() {
   const initials = getInitials(displayName);
 
   return (
-    <div className="container mx-auto p-3 sm:p-6 max-w-6xl pb-24 sm:pb-6">
-      <div className="mb-4 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2 sm:gap-3">
-          <SettingsIcon className="h-6 w-6 sm:h-8 sm:w-8" />
+    <div className="container mx-auto p-6 max-w-6xl pb-6">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white flex items-center gap-3">
+          <SettingsIcon className="h-8 w-8" />
           系统设置
         </h1>
-        <p className="text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">自定义您的项目管理系统</p>
+        <p className="text-gray-400 mt-2 text-base">自定义您的项目管理系统</p>
       </div>
 
-      <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
-        <div className="relative overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+      <Tabs defaultValue="profile" className="space-y-6">
+        <div className="relative overflow-x-auto px-0">
           {/* 横向滚动渐变提示 */}
-          <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-gray-900 via-gray-900/50 to-transparent pointer-events-none sm:hidden z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-gray-900 via-gray-900/50 to-transparent pointer-events-none hidden z-10" />
 
-          <TabsList className="bg-gray-800 border-gray-700 w-full min-w-max sm:w-auto inline-flex">
-            <TabsTrigger value="profile" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <User className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">个人</span>
-              <span className="hidden sm:inline">个人资料</span>
+          <TabsList className="bg-gray-800 border-gray-700 w-full min-w-max inline-flex">
+            <TabsTrigger value="profile" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-sm px-3">
+              <User className="h-4 w-4 mr-2" />
+              个人资料
             </TabsTrigger>
-            <TabsTrigger value="appearance" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Palette className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">外观</span>
-              <span className="hidden sm:inline">外观</span>
+            <TabsTrigger value="appearance" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-sm px-3">
+              <Palette className="h-4 w-4 mr-2" />
+              外观
             </TabsTrigger>
-            <TabsTrigger value="timezone" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Globe className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">时区</span>
-              <span className="hidden sm:inline">时区</span>
+            <TabsTrigger value="timezone" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-sm px-3">
+              <Globe className="h-4 w-4 mr-2" />
+              时区
             </TabsTrigger>
-            <TabsTrigger value="data" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Database className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">数据</span>
-              <span className="hidden sm:inline">数据</span>
+            <TabsTrigger value="data" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-sm px-3">
+              <Database className="h-4 w-4 mr-2" />
+              数据
             </TabsTrigger>
-            <TabsTrigger value="vector-queue" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3">
-              <Activity className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="sm:hidden">向量队列</span>
-              <span className="hidden sm:inline">向量队列</span>
+            <TabsTrigger value="vector-queue" className="data-[state=active]:bg-gray-700 flex-shrink-0 text-sm px-3">
+              <Activity className="h-4 w-4 mr-2" />
+              向量队列
             </TabsTrigger>
           </TabsList>
         </div>
@@ -225,30 +220,30 @@ export default function SettingsPage() {
         {/* 个人资料 */}
         <TabsContent value="profile">
           <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">个人资料</CardTitle>
+            <CardHeader className="p-6">
+              <CardTitle className="text-white text-xl">个人资料</CardTitle>
               <CardDescription className="text-gray-400 text-sm">
                 管理您的个人信息和头像
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+            <CardContent className="space-y-6 p-6">
               {/* 头像上传 */}
-              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <div className="flex flex-row items-center gap-6">
                 <div className="relative flex-shrink-0">
-                  <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
+                  <Avatar className="h-24 w-24">
                     <AvatarImage
                       src={avatarPreview || user?.user_metadata?.avatar_url}
                       alt={displayName}
                     />
-                    <AvatarFallback className="bg-blue-600 text-white text-xl sm:text-2xl font-semibold">
+                    <AvatarFallback className="bg-blue-600 text-white text-2xl font-semibold">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
                   <label
                     htmlFor="avatar-upload"
-                    className="absolute bottom-0 right-0 h-11 w-11 sm:h-8 sm:w-8 rounded-full bg-blue-600 flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors active:scale-95"
+                    className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors active:scale-95"
                   >
-                    <Camera className="h-6 w-6 sm:h-4 sm:w-4 text-white" />
+                    <Camera className="h-6 w-6 text-white" />
                     <input
                       id="avatar-upload"
                       type="file"
@@ -259,13 +254,13 @@ export default function SettingsPage() {
                     />
                   </label>
                 </div>
-                <div className="flex-1 text-center sm:text-left">
-                  <h3 className="text-white font-semibold mb-1 text-base sm:text-lg">{displayName}</h3>
-                  <p className="text-gray-400 text-sm mb-2 sm:mb-3">{user?.email}</p>
+                <div className="flex-1 text-left">
+                  <h3 className="text-white font-semibold mb-1 text-lg">{displayName}</h3>
+                  <p className="text-gray-400 text-sm mb-3">{user?.email}</p>
                   <p className="text-gray-500 text-xs leading-relaxed">
                     点击相机图标上传新头像。支持 JPG、PNG、GIF 格式。
-                    <br className="hidden sm:block" />
-                    <span className="sm:hidden"> </span>
+                    <br />
+                    <span className="hidden"> </span>
                     大于 2MB 的图片将自动压缩。
                   </p>
                   {uploadingAvatar && (
@@ -306,13 +301,13 @@ export default function SettingsPage() {
         {/* 外观设置 */}
         <TabsContent value="appearance">
           <Card className="bg-gray-800 border-gray-700">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-white text-lg sm:text-xl">外观设置</CardTitle>
+            <CardHeader className="p-6">
+              <CardTitle className="text-white text-xl">外观设置</CardTitle>
               <CardDescription className="text-gray-400 text-sm">
                 自定义系统的视觉风格
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+            <CardContent className="space-y-6 p-6">
               {/* 字体大小 */}
               <div className="space-y-3">
                 <Label className="text-white flex items-center gap-2">
@@ -377,18 +372,18 @@ export default function SettingsPage() {
       </Tabs>
 
       {/* 操作按钮 */}
-      <div className="fixed sm:static bottom-0 left-0 right-0 sm:relative flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 mt-6 sm:mt-8 bg-gray-900 sm:bg-transparent p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-0 -mx-3 sm:mx-0 border-t sm:border-t-0 border-gray-700 z-10 shadow-lg sm:shadow-none">
+      <div className="fixed bottom-0 left-0 right-0 flex flex-row justify-end gap-3 mt-8 bg-transparent p-0 mx-0 border-t-0 border-gray-700 z-10 shadow-none">
         <Button
           variant="outline"
           onClick={handleReset}
-          className="bg-gray-800 text-white hover:bg-gray-700 border-gray-600 w-full sm:w-auto h-11 sm:h-10"
+          className="bg-gray-800 text-white hover:bg-gray-700 border-gray-600 w-full h-10"
         >
           <RotateCcw className="h-4 w-4 mr-2" />
           恢复默认
         </Button>
         <Button
           onClick={handleSave}
-          className="bg-blue-600 text-white hover:bg-blue-700 w-full sm:w-auto h-11 sm:h-10"
+          className="bg-blue-600 text-white hover:bg-blue-700 w-full h-10"
         >
           <Save className="h-4 w-4 mr-2" />
           保存设置

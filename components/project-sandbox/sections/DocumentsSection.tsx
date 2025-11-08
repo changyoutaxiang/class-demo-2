@@ -28,7 +28,7 @@ export function DocumentsSection({ data, projectId }: DocumentsSectionProps) {
       </div>
 
       {/* 4 个固定槽位 */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3-cols-2">
         {data.slots.map((slot) => (
           <DocumentSlotCard key={slot.type} slot={slot} projectId={projectId} />
         ))}

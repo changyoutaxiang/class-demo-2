@@ -44,9 +44,9 @@ export function ActiveUsersIndicator({
   const hiddenCount = Math.max(0, totalUsers - maxUsers)
 
   const sizeClasses = {
-    sm: 'h-6 w-6 text-xs',
-    md: 'h-8 w-8 text-sm',
-    lg: 'h-10 w-10 text-base'
+    size: 'sm',
+    size: 'md',
+    size: 'lg'
   }
 
   const getActivityIcon = (activityType: string) => {

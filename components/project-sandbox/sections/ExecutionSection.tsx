@@ -60,7 +60,7 @@ export function ExecutionSection({ data }: ExecutionSectionProps) {
       </div>
 
       {/* 三列列表 */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4-cols-3">
         {/* 即将到期 */}
         <TaskColumn
           title="即将到期"

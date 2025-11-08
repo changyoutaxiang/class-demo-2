@@ -450,9 +450,9 @@ interface UserAvatarProps {
 
 const SIZE_CLASSES = {
   xs: 'h-6 w-6',
-  sm: 'h-8 w-8',
+  size: 'sm',
   default: 'h-10 w-10',
-  lg: 'h-12 w-12',
+  size: 'lg',
 } as const
 
 export const UserAvatar = React.memo(function UserAvatar({

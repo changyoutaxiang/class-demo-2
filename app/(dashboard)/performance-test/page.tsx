@@ -111,7 +111,7 @@ export default function PerformanceTestPage() {
       </div>
 
       {/* 实时指标 */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4-cols-2-cols-4">
         {/* 渲染性能 */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -244,7 +244,7 @@ export default function PerformanceTestPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4-cols-3">
               <div className="space-y-1">
                 <p className="text-sm font-medium">渲染性能</p>
                 <div className="flex items-center gap-2">

@@ -212,7 +212,7 @@ export default function WorkspaceError({ error, reset }: ErrorProps) {
         <button
           onClick={handleRetry}
           disabled={!canRetry || isRetrying}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[#1e293b] w-full sm:w-auto"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[#1e293b] w-full"
           aria-label={isRetrying ? '正在重新加载' : '重新加载工作台'}
         >
           {isRetrying ? (

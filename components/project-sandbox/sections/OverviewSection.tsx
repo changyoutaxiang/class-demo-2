@@ -79,7 +79,7 @@ export function OverviewSection({ data }: OverviewSectionProps) {
       </div>
 
       {/* 核心指标瓷片 */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4-cols-4">
         {data.metrics.map((metric) => (
           <MetricCard key={metric.key} metric={metric} />
         ))}

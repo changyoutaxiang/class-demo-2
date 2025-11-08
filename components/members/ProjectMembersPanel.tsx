@@ -318,16 +318,16 @@ export function ProjectMembersPanel({
       )}
 
       {/* 顶部工具栏 */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="flex flex-col-row gap-4 items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-muted-foreground" />
           <h2 className="text-lg font-semibold">项目成员</h2>
           <span className="text-sm text-muted-foreground">({members.length})</span>
         </div>
 
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap gap-2 w-full
           {/* 搜索框 */}
-          <div className="relative flex-1 sm:flex-initial sm:w-64">
+          <div className="relative flex-1-initial
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="搜索成员..."
@@ -435,7 +435,7 @@ export function ProjectMembersPanel({
       </div>
 
       {/* 团队统计卡片 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1-cols-2-cols-4 gap-4">
         <div className="p-4 border rounded-lg">
           <div className="flex items-center justify-between">
             <div className="text-sm text-muted-foreground">总成员</div>
@@ -480,7 +480,7 @@ export function ProjectMembersPanel({
         <div className={cn(
           'grid gap-4',
           viewMode === 'grid'
-            ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+            ? 'grid-cols-1-cols-2-cols-3'
             : 'grid-cols-1'
         )}>
           {[...Array(6)].map((_, i) => (
@@ -495,7 +495,7 @@ export function ProjectMembersPanel({
         <div className={cn(
           'grid gap-4',
           viewMode === 'grid'
-            ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+            ? 'grid-cols-1-cols-2-cols-3'
             : 'grid-cols-1'
         )}>
           {filteredMembers.map((member) => {

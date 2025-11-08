@@ -539,7 +539,7 @@ export function ProjectTemplateSelectorNew({
         </div>
 
         {/* 模板网格 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8 min-h-0">
+        <div className="grid grid-cols-2-cols-3-cols-4 gap-8 min-h-0">
           {filteredTemplates.map((template: any) => {
             const { taskCount, subtaskCount } = getTaskCount(template);
             const totalHours = getTotalHours(template);
@@ -727,7 +727,7 @@ export function ProjectTemplateSelectorNew({
             </div>
 
             {/* OKR 目标和关键结果 */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="okr_objective">OKR 目标</Label>
                 <Textarea

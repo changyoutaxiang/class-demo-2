@@ -204,7 +204,7 @@ export function QuickCreatePanel({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+      <SheetContent side="right" className="w-full overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <Icon className={cn('h-5 w-5', currentConfig.color)} />
@@ -225,7 +225,7 @@ export function QuickCreatePanel({
                     return (
                       <TabsTrigger key={key} value={key} className="flex items-center gap-1.5">
                         <TabIcon className="h-4 w-4" />
-                        <span className="hidden sm:inline">{config.label.replace('创建', '')}</span>
+                        <span>{config.label.replace('创建', '')}</span>
                       </TabsTrigger>
                     );
                   })}

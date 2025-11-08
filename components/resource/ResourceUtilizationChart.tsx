@@ -57,7 +57,7 @@ export function ResourceUtilizationChart({ utilizations }: ResourceUtilizationCh
   return (
     <div className="space-y-6">
       {/* 统计概览 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">总资源数</CardTitle>
@@ -181,7 +181,7 @@ export function ResourceUtilizationChart({ utilizations }: ResourceUtilizationCh
           <CardTitle>利用率分布统计</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             <div className="text-center">
               <div className="text-2xl font-bold text-gray-600">{stats.underutilized}</div>
               <div className="text-sm text-muted-foreground">低利用率</div>

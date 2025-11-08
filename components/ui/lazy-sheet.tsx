@@ -36,7 +36,7 @@ export type SheetDescriptionProps = React.ComponentProps<typeof SheetPrimitive.D
  */
 function SheetLoadingSkeleton() {
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-3/4 gap-4 bg-background p-6 shadow-lg sm:w-[540px]">
+    <div className="fixed inset-y-0 right-0 z-50 w-3/4 gap-4 bg-background p-6 shadow-lg max-w-sm">
       <div className="space-y-4">
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-4 w-full" />

@@ -70,13 +70,13 @@ export function ProjectSandboxView({ data }: ProjectSandboxViewProps) {
               </div>
 
               {/* 预算和团队并排 */}
-              <div className="grid gap-8 lg:grid-cols-2">
+              <div className="grid gap-8 grid-cols-2">
                 <BudgetSection data={data.budget} />
                 <TeamSection data={data.team} />
               </div>
 
               {/* 风险和文档并排 */}
-              <div className="grid gap-8 lg:grid-cols-2">
+              <div className="grid gap-8 grid-cols-2">
                 <RisksSection data={data.risks} />
                 <DocumentsSection data={data.documents} projectId={projectId} />
               </div>

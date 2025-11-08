@@ -87,7 +87,7 @@ export function QuadrantDropzone({
       <p className="text-xs text-gray-500 mb-3 ml-6">{description}</p>
 
       {/* 任务列表 - 响应式双列瀑布布局 */}
-      <div className="columns-1 md:columns-2 gap-4 min-h-[100px]">
+      <div className="columns-2 gap-4 min-h-[100px]">
         {tasks.length === 0 ? (
           <p className="text-center py-8 text-sm text-gray-400 break-inside-avoid w-full">
             {isOver ? '释放以放置任务' : '暂无任务'}

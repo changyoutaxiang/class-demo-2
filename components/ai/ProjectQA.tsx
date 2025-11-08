@@ -284,7 +284,7 @@ export function ProjectQA({ className }: ProjectQAProps) {
               <span className="text-sm font-medium">问答范围设置</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2-cols-4 gap-3">
               {/* 层级类型选择 */}
               <div className="space-y-2">
                 <label className="text-xs text-muted-foreground">层级范围</label>

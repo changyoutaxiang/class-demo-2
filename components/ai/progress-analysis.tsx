@@ -211,7 +211,7 @@ export function ProgressAnalysis({ projectId, projectName, className }: Progress
         ) : analysis ? (
           <>
             {/* 进度概览 */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-4">
               <div className="space-y-1">
                 <p className="text-sm text-gray-400">整体进度</p>
                 <div className="flex items-center gap-2">

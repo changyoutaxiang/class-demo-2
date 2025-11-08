@@ -69,7 +69,7 @@ export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysi
           <CardDescription>基于PERT方法的时间估算分析</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-3 gap-4 mb-6">
             <div className="text-center p-4 border rounded-lg">
               <div className="text-2xl font-bold text-green-600">
                 {formatDuration(three_point_estimate.optimistic, three_point_estimate.unit)}
@@ -90,7 +90,7 @@ export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysi
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <div className="flex items-center space-x-2 mb-2">
                 <Target className="h-4 w-4 text-blue-600" />
@@ -129,7 +129,7 @@ export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysi
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div className={`p-4 border rounded-lg ${getRiskColor(risk_assessment.schedule_risk)}`}>
               <div className="font-medium mb-2">进度风险等级</div>
               <div className="text-xl font-bold">
@@ -217,7 +217,7 @@ export function PERTAnalysisChart({ analysis, showDetailed = true }: PERTAnalysi
             <CardTitle>统计数据</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="grid grid-cols-4 gap-4 text-sm">
               <div>
                 <div className="text-muted-foreground">方差</div>
                 <div className="font-medium">

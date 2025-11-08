@@ -226,7 +226,7 @@ export default function PerformanceDashboard() {
 
       {/* Stats Overview */}
       {report && typeof report === 'object' && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4-cols-2-cols-3">
           {Object.keys(THRESHOLDS).map(metricName => {
             const data = report[metricName]
             if (!data) return null

@@ -283,7 +283,7 @@ export default function StatsPage() {
         <h2 className="text-xl font-semibold">项目组健康度</h2>
 
         {loading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-3 gap-4">
             {[1, 2, 3].map(i => (
               <div key={i} className="h-64 bg-muted animate-pulse rounded-lg" />
             ))}
@@ -297,7 +297,7 @@ export default function StatsPage() {
         ) : (
           <>
             {/* 项目组健康卡片网格 */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-3 gap-4">
               {groupStats.map(group => (
                 <GroupHealthCard
                   key={group.group_id}
@@ -336,7 +336,7 @@ export default function StatsPage() {
       <div className="space-y-4">
         <h2 className="text-xl font-semibold">深度洞察</h2>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-2 gap-4">
           {/* 项目组对比分析 */}
           <GroupComparisonChart
             comparisons={groupComparisons}

@@ -376,7 +376,7 @@ export function InsightsCharts({
   return (
     <div className="space-y-6">
       {/* 第一行: Token趋势图和调用次数图 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6">
         {isLoading ? (
           <>
             <ChartSkeleton />
@@ -396,7 +396,7 @@ export function InsightsCharts({
       </div>
 
       {/* 第二行: 模型分布图 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6">
         {isLoading ? (
           <ChartSkeleton />
         ) : hasModelData ? (
@@ -406,7 +406,7 @@ export function InsightsCharts({
         )}
 
         {/* 预留位置供后续扩展 */}
-        <div className="hidden lg:block" />
+        <div className="hidden" />
       </div>
     </div>
   );

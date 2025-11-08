@@ -74,7 +74,7 @@ export function ExecutionOverview({
       )}
 
       {/* KPI卡片网格 */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4-cols-2-cols-4">
         {kpiCards.map((card, index) => (
           <KPICard
             key={index}

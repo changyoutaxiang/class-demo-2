@@ -74,7 +74,7 @@ export function ProjectsLoadingSkeleton() {
       </div>
 
       {/* 项目卡片网格骨架 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-2-cols-3 gap-6">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="bg-gray-700 rounded-lg p-6 space-y-4">
             <div className="flex items-start justify-between">
@@ -157,7 +157,7 @@ export function AILoadingSkeleton() {
       </div>
 
       {/* AI功能卡片骨架 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-2-cols-3 gap-6">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="bg-gray-700 rounded-lg p-6 space-y-4">
             <div className="flex items-center gap-3">
@@ -223,7 +223,7 @@ export function ReportsLoadingSkeleton() {
       </div>
 
       {/* 统计卡片骨架 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2-cols-4 gap-6">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="bg-gray-700 rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
@@ -237,7 +237,7 @@ export function ReportsLoadingSkeleton() {
       </div>
 
       {/* 图表区域骨架 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6">
         <div className="bg-gray-700 rounded-lg p-6">
           <div className="h-6 bg-gray-600 rounded w-48 mb-4"></div>
           <div className="h-64 bg-gray-600 rounded"></div>

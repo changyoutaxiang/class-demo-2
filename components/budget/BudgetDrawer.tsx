@@ -82,7 +82,7 @@ export function BudgetDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+      <SheetContent className="w-full overflow-y-auto">
         <SheetHeader>
           <SheetTitle>{isEditMode ? '编辑预算' : '新增预算'}</SheetTitle>
           <SheetDescription>

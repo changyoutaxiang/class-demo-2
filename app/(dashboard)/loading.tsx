@@ -38,7 +38,7 @@ export default function DashboardLoading() {
       </div>
 
       {/* 统计摘要卡片 - 4个 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
           <div
             key={`stat-${i}`}
@@ -68,7 +68,7 @@ export default function DashboardLoading() {
           </div>
         </div>
         <div className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => (
               <div
                 key={`overdue-${i}`}
@@ -108,7 +108,7 @@ export default function DashboardLoading() {
                 <div className="h-4 w-20 bg-slate-700 rounded animate-pulse" />
                 <div className="h-5 w-6 bg-slate-700 rounded-full animate-pulse" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 {[...Array(4)].map((_, i) => (
                   <div
                     key={`task-${i}`}
@@ -130,7 +130,7 @@ export default function DashboardLoading() {
                 <div className="h-4 w-20 bg-slate-700 rounded animate-pulse" />
                 <div className="h-5 w-6 bg-slate-700 rounded-full animate-pulse" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 {[...Array(3)].map((_, i) => (
                   <div
                     key={`task-tomorrow-${i}`}
@@ -190,7 +190,7 @@ export default function DashboardLoading() {
             </div>
           </div>
           <div className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {[...Array(6)].map((_, i) => (
                 <div
                   key={`recent-${i}`}

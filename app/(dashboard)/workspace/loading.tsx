@@ -20,7 +20,7 @@ export default function WorkspaceLoading() {
       {/* 重点项目骨架 */}
       <div className="bg-[#1e293b] border border-[#475569] rounded-lg p-6">
         <div className="h-6 w-40 bg-gray-700 rounded mb-4 animate-pulse"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2-cols-3 gap-4">
           {[1, 2, 3].map((i: any) => (
             <div key={i} className="bg-[#0f172a] rounded-lg p-4 border border-[#475569]">
               <div className="h-5 w-3/4 bg-gray-700 rounded mb-3 animate-pulse"></div>
@@ -38,7 +38,7 @@ export default function WorkspaceLoading() {
       {/* 任务矩阵骨架 */}
       <div className="bg-[#1e293b] border border-[#475569] rounded-lg p-6">
         <div className="h-6 w-48 bg-gray-700 rounded mb-4 animate-pulse"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i: any) => (
             <div key={i} className="bg-[#0f172a] rounded-lg p-4 border border-[#475569] min-h-[200px]">
               <div className="h-5 w-32 bg-gray-700 rounded mb-3 animate-pulse"></div>

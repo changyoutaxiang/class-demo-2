@@ -107,7 +107,7 @@ function StatCard({
  */
 function LoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div className="grid grid-cols-4 gap-4">
       {[1, 2, 3, 4].map((i) => (
         <div
           key={i}
@@ -342,7 +342,7 @@ export function InsightsPanel({ initialStats, onRefresh }: InsightsPanelProps) {
             ) : statsLoading && !stats ? (
               <LoadingSkeleton />
             ) : stats ? (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 {configStatCards.map((stat, index) => (
                   <StatCard key={index} {...stat} />
                 ))}

@@ -247,10 +247,10 @@ export function EmbeddingQueueMonitor() {
 
   return (
     <Card className="bg-gray-800 border-gray-700">
-      <CardHeader className="p-4 sm:p-6">
+      <CardHeader className="p-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-white text-lg sm:text-xl flex items-center gap-2">
+            <CardTitle className="text-white text-lg flex items-center gap-2">
               <Activity className="h-5 w-5" />
               向量队列监控
             </CardTitle>
@@ -271,9 +271,9 @@ export function EmbeddingQueueMonitor() {
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 sm:p-6 space-y-6">
+      <CardContent className="p-4 space-y-6">
         {/* 总览卡片 */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2-cols-5 gap-3">
           {/* 总任务数 */}
           <div className="bg-gray-700/50 rounded-lg p-3">
             <div className="flex items-center gap-2 text-gray-400 text-xs mb-1">
@@ -371,7 +371,7 @@ export function EmbeddingQueueMonitor() {
 
           {(['notebooks', 'projects', 'tasks'] as const).map((entityType) => (
             <TabsContent key={entityType} value={entityType} className="mt-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-4 gap-3">
                 <StatCard
                   label="待处理"
                   value={stats[entityType].pending}

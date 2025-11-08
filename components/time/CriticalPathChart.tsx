@@ -83,7 +83,7 @@ export function CriticalPathChart({ analysis }: CriticalPathChartProps) {
   return (
     <div className="space-y-6">
       {/* 概览统计 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">项目工期</CardTitle>
@@ -214,7 +214,7 @@ export function CriticalPathChart({ analysis }: CriticalPathChartProps) {
             {/* 任务网络图 */}
             <div>
               <h4 className="font-medium mb-3">任务网络图</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2-cols-3 gap-3">
                 {nodes
                   .sort((a, b) => a.early_start - b.early_start)
                   .map((node: any) => (
@@ -250,7 +250,7 @@ export function CriticalPathChart({ analysis }: CriticalPathChartProps) {
           <CardDescription>任务缓冲时间分布情况</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div className="text-center p-4 bg-red-50 border border-red-200 rounded-lg">
               <div className="text-2xl font-bold text-red-600">{floatStats.zero}</div>
               <div className="text-sm text-muted-foreground">关键任务 (0天浮动)</div>

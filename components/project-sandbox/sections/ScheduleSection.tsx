@@ -113,7 +113,7 @@ export function ScheduleSection({ data }: ScheduleSectionProps) {
         {data.milestones.length === 0 ? (
           <p className="text-center text-sm text-slate-500">暂无里程碑</p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3-cols-2">
             {data.milestones.map((milestone) => (
               <MilestoneCard key={milestone.id} milestone={milestone} />
             ))}

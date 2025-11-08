@@ -127,7 +127,7 @@ export function ScheduleAlertsPanel({
   return (
     <div className="space-y-6">
       {/* 统计概览 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">总预警</CardTitle>

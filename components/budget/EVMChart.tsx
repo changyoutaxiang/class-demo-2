@@ -65,7 +65,7 @@ export function EVMChart({ metrics }: EVMChartProps) {
   return (
     <div className="space-y-6">
       {/* 核心指标卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">计划价值 (PV)</CardTitle>
@@ -107,7 +107,7 @@ export function EVMChart({ metrics }: EVMChartProps) {
       </div>
 
       {/* 绩效指标 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>绩效指标</CardTitle>
@@ -223,7 +223,7 @@ export function EVMChart({ metrics }: EVMChartProps) {
           <CardTitle>项目健康状态</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div className="text-center">
               <div className={`text-2xl font-bold ${getPerformanceColor(costPerformanceIndex)}`}>
                 {costPerformanceIndex >= 1 ? '良好' : costPerformanceIndex >= 0.9 ? '注意' : '警告'}

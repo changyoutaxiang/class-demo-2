@@ -60,7 +60,7 @@ export function WorkspaceFilter() {
       ) : (
         <Users className="h-4 w-4 mr-2" />
       )}
-      <span className="hidden md:inline">
+      <span>
         {showOnlyMyProjects ? "我创建的" : "全部项目"}
       </span>
     </Button>

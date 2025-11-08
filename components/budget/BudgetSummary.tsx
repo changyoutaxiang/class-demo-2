@@ -41,7 +41,7 @@ export function BudgetSummary({
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-3 gap-4">
       {/* 预算总额 vs 实际支出 */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

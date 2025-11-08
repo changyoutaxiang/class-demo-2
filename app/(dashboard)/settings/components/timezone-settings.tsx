@@ -131,8 +131,8 @@ export default function TimezoneSettings() {
 
   return (
     <Card className="bg-gray-800 border-gray-700">
-      <CardHeader className="p-4 sm:p-6">
-        <CardTitle className="text-white text-lg sm:text-xl flex items-center gap-2">
+      <CardHeader className="p-4">
+        <CardTitle className="text-white text-lg flex items-center gap-2">
           <Globe className="h-5 w-5" />
           时区设置
         </CardTitle>
@@ -141,7 +141,7 @@ export default function TimezoneSettings() {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-6 p-4 sm:p-6">
+      <CardContent className="space-y-6 p-4">
         {/* 时区模式选择 */}
         <div className="space-y-3">
           <Label className="text-white font-semibold">时区模式</Label>
@@ -196,7 +196,7 @@ export default function TimezoneSettings() {
             {/* 中国时区 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">中国</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.china.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -211,7 +211,7 @@ export default function TimezoneSettings() {
             {/* 亚洲其他地区 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">亚洲其他地区</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.asia.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -226,7 +226,7 @@ export default function TimezoneSettings() {
             {/* 美洲 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">美洲</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.americas.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -241,7 +241,7 @@ export default function TimezoneSettings() {
             {/* 欧洲 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">欧洲</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.europe.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -256,7 +256,7 @@ export default function TimezoneSettings() {
             {/* 大洋洲 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">大洋洲</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.oceania.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -271,7 +271,7 @@ export default function TimezoneSettings() {
             {/* 其他 */}
             <div className="space-y-2">
               <div className="text-sm text-gray-400 font-medium">其他</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1-cols-2 gap-2">
                 {groupedTimezones.others.map((tz) => (
                   <TimezoneButton
                     key={tz.value}
@@ -292,7 +292,7 @@ export default function TimezoneSettings() {
               搜索结果（{filteredTimezones.length} 个）
             </Label>
             {filteredTimezones.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-96 overflow-y-auto">
+              <div className="grid grid-cols-1-cols-2 gap-2 max-h-96 overflow-y-auto">
                 {filteredTimezones.map((tz) => (
                   <TimezoneButton
                     key={tz.value}

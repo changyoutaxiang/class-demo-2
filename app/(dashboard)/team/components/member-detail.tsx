@@ -86,7 +86,7 @@ export default function MemberDetail() {
 
 function OverviewTab({ overview }: any) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-3 gap-4">
       <StatCard title="参与项目" value={overview.projectCount} subtitle={`${overview.activeProjects} 个活跃`} />
       <StatCard title="总任务数" value={overview.totalTasks} subtitle={`${overview.completedTasks} 个已完成`} />
       <StatCard title="完成率" value={`${overview.completionRate}%`} subtitle={`${overview.activeTasks} 个进行中`} />

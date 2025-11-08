@@ -292,7 +292,7 @@ export function TemplateManager() {
               没有找到匹配的预设模板
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2-cols-3 gap-4">
               {filteredPresetTemplates.map(template => (
                 <TemplateCard
                   key={template.id}
@@ -313,7 +313,7 @@ export function TemplateManager() {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2-cols-3 gap-4">
               {filteredCustomTemplates.map(template => (
                 <TemplateCard
                   key={template.id}

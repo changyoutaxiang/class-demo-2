@@ -58,7 +58,7 @@ export default function TeamOverview() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         <KPICard
           icon={<Users className="h-5 w-5" />}
           title="总成员数"
@@ -204,7 +204,7 @@ function WorkloadChart({ distribution }: WorkloadChartProps) {
 function TeamOverviewSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="h-24 bg-slate-800 rounded animate-pulse" />
         ))}

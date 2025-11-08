@@ -36,7 +36,7 @@ export type AlertDialogCancelProps = React.ComponentPropsWithoutRef<typeof Alert
  */
 function AlertDialogLoadingSkeleton() {
   return (
-    <div className="fixed left-[50%] top-[50%] z-50 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 bg-background p-6 shadow-lg sm:rounded-lg">
+    <div className="fixed left-[50%] top-[50%] z-50 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 bg-background p-6 shadow-lg">
       <div className="space-y-4">
         <Skeleton className="h-6 w-3/4" />
         <Skeleton className="h-4 w-full" />
