@@ -9,7 +9,6 @@
 import React from 'react'
 import type { GanttTask } from '@/lib/adapters/gantt-adapter'
 import { isTaskOverdue } from '@/lib/adapters/gantt-adapter'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { format, differenceInDays } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 
@@ -93,13 +92,10 @@ export function GanttMilestone({
   const size = 16 // 16x16 像素
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div
-            className={`absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 hover:scale-110 ${className}`}
-            style={{ left: position.left, top: position.top }}
-          >
+    <div
+      className={`absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 hover:scale-110 ${className}`}
+      style={{ left: position.left, top: position.top }}
+    >
             {/* 里程碑菱形 */}
             <div
               className="relative"
@@ -157,70 +153,19 @@ export function GanttMilestone({
               )}
             </div>
 
-            {/* 里程碑标签 */}
-            <div
-              className="absolute top-1/2 left-1/2 transform -translate-y-1/2 ml-4 whitespace-nowrap"
-              style={{
-                transform: 'translate-y(-50%) translateX(8px)',
-              }}
-            >
-              <div className="text-xs text-slate-200 font-medium">{task.name}</div>
-              <div className="text-xs text-slate-400">
-                {format(task.start, 'yyyy/MM/dd', { locale: zhCN })}
-              </div>
-            </div>
-          </div>
-        </TooltipTrigger>
-        <TooltipContent>
-          <div className="space-y-2">
-            <div className="font-semibold flex items-center gap-2">
-              🎯 里程碑
-              {overdue && <span className="text-rose-400 text-xs">(逾期)</span>}
-            </div>
-            <div className="text-sm space-y-1">
-              <div>
-                <span className="text-slate-400">名称:</span> {task.name}
-              </div>
-              <div>
-                <span className="text-slate-400">日期:</span>{' '}
-                {format(task.start, 'yyyy年MM月dd日', { locale: zhCN })}
-              </div>
-              <div>
-                <span className="text-slate-400">状态:</span>{' '}
-                <span
-                  className={
-                    task.status === 'done'
-                      ? 'text-emerald-400'
-                      : overdue
-                      ? 'text-rose-400'
-                      : 'text-amber-400'
-                  }
-                >
-                  {task.status === 'done'
-                    ? '已完成'
-                    : overdue
-                    ? '逾期'
-                    : '未完成'}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400">优先级:</span> {task.priority}
-              </div>
-              {task.progress > 0 && (
-                <div>
-                  <span className="text-slate-400">进度:</span> {task.progress}%
-                </div>
-              )}
-            </div>
-
-            {/* 里程碑说明 */}
-            <div className="text-xs text-slate-500 mt-2 pt-2 border-t border-slate-700">
-              💡 里程碑是项目中的重要节点，标志着关键阶段的完成
-            </div>
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+      {/* 里程碑标签 */}
+      <div
+        className="absolute top-1/2 left-1/2 transform -translate-y-1/2 ml-4 whitespace-nowrap"
+        style={{
+          transform: 'translate-y(-50%) translateX(8px)',
+        }}
+      >
+        <div className="text-xs text-slate-200 font-medium">{task.name}</div>
+        <div className="text-xs text-slate-400">
+          {format(task.start, 'yyyy/MM/dd', { locale: zhCN })}
+        </div>
+      </div>
+    </div>
   )
 }
 
