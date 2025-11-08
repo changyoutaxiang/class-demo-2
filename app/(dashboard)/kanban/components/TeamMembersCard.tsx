@@ -9,7 +9,6 @@
 
 import { memo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Users, ChevronDown, ChevronRight } from 'lucide-react';
@@ -26,7 +25,6 @@ interface TeamMember {
   userId: string;
   role: string;
   name: string;
-  avatar?: string | null;
   taskCount: number;
   tasks: MemberTask[];
 }
@@ -155,13 +153,6 @@ export const TeamMembersCard = memo(function TeamMembersCard({
               >
                 {/* 成员基础信息 */}
                 <div className="flex items-center gap-3 p-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={member.avatar || undefined} alt={member.name} />
-                    <AvatarFallback className="text-xs">
-                      {member.name.slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-slate-200 truncate">
                       {member.name}
@@ -203,7 +194,7 @@ export const TeamMembersCard = memo(function TeamMembersCard({
                       return (
                         <div
                           key={task.id}
-                          className="flex items-center gap-2 pl-11 pr-2 py-1.5 text-xs rounded bg-slate-800/50"
+                          className="flex items-center gap-2 pl-2 pr-2 py-1.5 text-xs rounded bg-slate-800/50"
                         >
                           {/* 优先级指示器（彩色圆点） */}
                           <div
