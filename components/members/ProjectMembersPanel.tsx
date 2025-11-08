@@ -325,9 +325,9 @@ export function ProjectMembersPanel({
           <span className="text-sm text-muted-foreground">({members.length})</span>
         </div>
 
-        <div className="flex flex-wrap gap-2 w-full
+        <div className="flex flex-wrap gap-2 w-full">
           {/* 搜索框 */}
-          <div className="relative flex-1-initial
+          <div className="relative flex-1 w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="搜索成员..."

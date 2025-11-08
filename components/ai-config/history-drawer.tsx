@@ -134,7 +134,7 @@ export function HistoryDrawer({
   return (
     <>
       <Sheet open={isOpen} onOpenChange={onClose}>
-        <SheetContent side="right" className="w-full
+        <SheetContent side="right" className="w-[600px] max-w-none">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <History className="h-5 w-5" />
