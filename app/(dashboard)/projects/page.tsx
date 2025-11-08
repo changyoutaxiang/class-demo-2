@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, Fragment, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Fragment, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
 // 已移除：智能项目创建对话框组件
 import ProjectCardNeo from "@/components/projects/project-card-neo";
 import { projectToCardSummary } from "@/components/projects/project-card-neo/transformers";
+import { getCachedProjectSummary, clearProjectCache, clearAllProjectCache } from "@/lib/utils/project-cache";
 
 // 懒加载大型对话框组件以优化首屏性能
 const ProjectTemplateSelectorNew = dynamic(
@@ -471,6 +472,8 @@ function ProjectsContent() {
       saveExpandedState(newExpanded);
       resetForm();
       await loadData();
+      // 🎯 Week 1 任务 1.5: 清理所有项目缓存（创建新项目后）
+      clearAllProjectCache();
     } catch (error) {
       console.error("创建项目失败:", error);
       toast.error("创建项目失败，请重试");
@@ -478,7 +481,7 @@ function ProjectsContent() {
       setIsSubmitting(false);
     }
   };
-  // 处理编辑项目
+  // 处理编辑项目（需在getStableCallbacks之前声明）
   // ✅ 处理删除项目 - 使用乐观更新
   const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!confirm("确定要删除这个项目吗？")) {
@@ -494,6 +497,8 @@ function ProjectsContent() {
 
     try {
       await deleteProject(projectId);
+      // 🎯 Week 1 任务 1.5: 清理项目缓存（数据变更后）
+      clearProjectCache(projectId);
     } catch (error: unknown) {
       console.error("删除项目失败:", error);
       // 回滚到之前的状态
@@ -515,6 +520,8 @@ function ProjectsContent() {
       await toggleFeaturedProject(projectId, isFeatured);
       // 刷新所有路由数据，确保仪表盘立即显示最新的重点项目
       router.refresh();
+      // 🎯 Week 1 任务 1.5: 清理项目缓存（数据变更后）
+      clearProjectCache(projectId);
     } catch (error: unknown) {
       console.error("切换重点项目状态失败:", error);
       // 回滚：恢复原状态
@@ -541,6 +548,8 @@ function ProjectsContent() {
       await toggleArchiveProject(projectId, isArchived);
       // 刷新所有路由数据
       router.refresh();
+      // 🎯 Week 1 任务 1.5: 清理项目缓存（数据变更后）
+      clearProjectCache(projectId);
     } catch (error: unknown) {
       console.error("归档项目失败:", error);
       // 回滚：恢复原状态
@@ -583,6 +592,8 @@ function ProjectsContent() {
         const error = await response.json();
         throw new Error(error.message || '更新失败');
       }
+      // 🎯 Week 1 任务 1.5: 清理项目缓存（数据变更后）
+      clearProjectCache(projectId);
     } catch (error: unknown) {
       console.error("切换关键结果状态失败:", error);
       // 回滚：恢复原状态
@@ -619,6 +630,51 @@ function ProjectsContent() {
     setSelectedProject(project);
     setIsEditDialogOpen(true);
   }, []);
+
+  // 🎯 Week 1 任务 1.3: 稳定回调工厂函数 - 使用useRef缓存Map避免重复创建
+  const stableCallbacksRef = useRef(new Map<string, any>());
+
+  const getStableCallbacks = useCallback((project: any) => {
+    // 检查缓存中是否已存在该项目的稳定回调
+    if (stableCallbacksRef.current.has(project.id)) {
+      return stableCallbacksRef.current.get(project.id);
+    }
+
+    // 创建新的稳定回调集合
+    const callbacks = {
+      onClick: () => router.push(`/kanban?projectId=${project.id}`),
+      onViewDashboard: () => router.push(`/kanban?projectId=${project.id}`),
+      onViewSandbox: () => router.push(`/projects/${project.id}/sandbox`),
+      onViewNotebook: () => router.push(`/notebooks?project_id=${project.id}`),
+      onToggleFeatured: () => {
+        void handleToggleFeatured(project.id, !project.is_featured);
+      },
+      onArchive: () => {
+        void handleArchive(project.id, !project.is_archived);
+      },
+      onDelete: () => {
+        void handleDeleteProject(project.id);
+      },
+      onEdit: () => {
+        void openEditDialog(project);
+      },
+      onAddTask: () => handleCreateTask(project.id),
+      onToggleKeyResultAchieved: (krId: string, isAchieved: boolean) =>
+        void handleToggleKeyResultAchieved(project.id, krId, isAchieved),
+    };
+
+    // 缓存到Map中
+    stableCallbacksRef.current.set(project.id, callbacks);
+
+    return callbacks;
+  }, [router, handleToggleFeatured, handleArchive, handleDeleteProject, handleCreateTask, handleToggleKeyResultAchieved, openEditDialog]);
+
+  // 清理缓存（当数据重新加载时）
+  useEffect(() => {
+    return () => {
+      stableCallbacksRef.current.clear();
+    };
+  }, [projects]);
   return (
     <div className="space-y-6">
       {/* 页面标题和操作栏 - 响应式优化 */}
@@ -760,34 +816,21 @@ function ProjectsContent() {
                     ) : (
                       <div className="grid grid-cols-3 gap-4">
                         {groupProjects.map((project: any) => {
-                          const summary = projectToCardSummary(project as Project, {
+                          // 🎯 Week 1 任务 1.4: 使用缓存优化的转换函数
+                          const summary = getCachedProjectSummary(project as Project, {
                             href: `/kanban?projectId=${project.id}`,
                             documents: (project as any).project_documents || [],
-                          });
+                          }, projectToCardSummary);
+
+                          // 🎯 Week 1 任务 1.3: 为每个项目创建稳定回调集合
+                          const callbacks = getStableCallbacks(project);
 
                           return (
                             <ProjectCardNeo
                               key={project.id}
                               data={summary}
-                              onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                              onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                              onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
-                              onViewNotebook={() => router.push(`/notebooks?project_id=${project.id}`)}
-                              onToggleFeatured={() =>
-                                void handleToggleFeatured(project.id, !project.is_featured)
-                              }
-                              onArchive={() =>
-                                void handleArchive(project.id, !project.is_archived)
-                              }
-                              onDelete={() => void handleDeleteProject(project.id)}
-                              onEdit={() => {
-                                void openEditDialog(project);
-                              }}
-                              onTaskClick={handleTaskClick}
-                              onAddTask={() => handleCreateTask(project.id)}
-                              onToggleKeyResultAchieved={(krId, isAchieved) =>
-                                void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
-                              }
+                              {...callbacks} // 展开所有稳定回调
+                              onTaskClick={handleTaskClick} // 已经是稳定的全局回调
                             />
                           );
                         })}

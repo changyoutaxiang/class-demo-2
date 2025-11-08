@@ -26,6 +26,7 @@ import type { Project, ProjectKeyResult } from '@/types';
 import { useUser } from '@/contexts/auth-context';
 import { useFilterStore } from '@/lib/stores/filter-store';
 import { projectToCardSummary } from '@/components/projects/project-card-neo/transformers';
+import { getCachedProjectSummary } from '@/lib/utils/project-cache';
 
 interface FeaturedProjectsProps {
   initialData: Project[];
@@ -278,13 +279,41 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
     }
   }, [router]);
 
+  // 1.10 创建稳定的回调工厂
+  const createStableCallbacks = useCallback((project: Project) => {
+    return {
+      onViewDashboard: () => router.push(`/kanban?projectId=${project.id}`),
+      onViewSandbox: () => router.push(`/projects/${project.id}/sandbox`),
+      onViewNotebook: () => router.push(`/notebooks?project_id=${project.id}`),
+      onToggleFeatured: () => {
+        void handleToggleFeatured(project.id, project.is_featured);
+      },
+      onEdit: () => {
+        void openEditDialog(project.id);
+      },
+      onArchive: () => {
+        void handleArchive(project.id, !(project.status === 'archived'));
+      },
+      onDelete: () => {
+        void handleDeleteProject(project.id);
+      },
+      onAddTask: () => handleCreateTask(project.id),
+      onToggleKeyResultAchieved: (krId: string, isAchieved: boolean) =>
+        void handleToggleKeyResultAchieved(project.id, krId, isAchieved),
+    };
+  }, [router, handleToggleFeatured, handleArchive, handleDeleteProject, handleCreateTask, handleToggleKeyResultAchieved, openEditDialog]);
+
   const projectSummaries = useMemo(() => {
     return projects.map(project => ({
       project,
-      summary: projectToCardSummary(project as Project, {
-        href: `/kanban?projectId=${project.id}`,
-        documents: (project as any).project_documents || [],
-      }),
+      summary: getCachedProjectSummary(
+        project as Project,
+        {
+          href: `/kanban?projectId=${project.id}`,
+          documents: (project as any).project_documents || [],
+        },
+        projectToCardSummary
+      ),
     }));
   }, [projects]);
 
@@ -355,35 +384,22 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
           role="list"
           aria-label="重点项目列表"
         >
-          {projectSummaries.map(({ project, summary }) => (
-            <div key={project.id} role="listitem">
-              <ProjectCardNeo
-                data={summary}
-                onClick={() => router.push(`/kanban?projectId=${project.id}`)}
-                onViewDashboard={() => router.push(`/kanban?projectId=${project.id}`)}
-                onViewSandbox={() => router.push(`/projects/${project.id}/sandbox`)}
-                onViewNotebook={() => router.push(`/notebooks?project_id=${project.id}`)}
-                onAddTask={() => handleCreateTask(project.id)}
-                onToggleFeatured={() => {
-                  void handleToggleFeatured(project.id, project.is_featured); // 使用项目的实际 is_featured 状态
-                }}
-                onEdit={() => {
-                  void openEditDialog(project.id);
-                }}
-                onArchive={() => {
-                  void handleArchive(project.id, !(project.status === 'archived'));
-                }}
-                onDelete={() => {
-                  void handleDeleteProject(project.id);
-                }}
-                onTaskClick={handleTaskClick}
-                onToggleKeyResultAchieved={(krId, isAchieved) =>
-                  void handleToggleKeyResultAchieved(project.id, krId, isAchieved)
-                }
-                isTogglingFeatured={togglingFeaturedId === project.id}
-              />
-            </div>
-          ))}
+          {projectSummaries.map(({ project, summary }) => {
+            // 1.11 为每个项目创建稳定的回调
+            const callbacks = createStableCallbacks(project);
+
+            return (
+              <div key={project.id} role="listitem">
+                <ProjectCardNeo
+                  data={summary}
+                  onClick={() => router.push(`/kanban?projectId=${project.id}`)} // onClick 可以不稳定，因为通常只在点击时触发
+                  onTaskClick={handleTaskClick} // 已经是稳定的
+                  isTogglingFeatured={togglingFeaturedId === project.id}
+                  {...callbacks} // 1.12 传递稳定的回调
+                />
+              </div>
+            );
+          })}
         </div>
 
         {/* 提示：最多显示数量 */}

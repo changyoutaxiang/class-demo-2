@@ -730,35 +730,105 @@ const DocumentsSection = memo(function DocumentsSection({
   );
 });
 
-export const ProjectCardNeo = memo(function ProjectCardNeo({
-  data,
-  className,
-  isTogglingFeatured,
-  onClick,
-  ...actions
-}: ProjectCardNeoProps) {
-  return (
-    <Card
-      className={cn(
-        "group flex h-full flex-col gap-4 overflow-hidden border border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950/80 p-5 transition hover:border-sky-400",
-        className
-      )}
-    >
-      <Header data={data} actions={actions} isTogglingFeatured={isTogglingFeatured} onClick={onClick} />
+export const ProjectCardNeo = memo(
+  function ProjectCardNeo({
+    data,
+    className,
+    isTogglingFeatured,
+    onClick,
+    ...actions
+  }: ProjectCardNeoProps) {
+    return (
+      <Card
+        className={cn(
+          "group flex h-full flex-col gap-4 overflow-hidden border border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950/80 p-5 transition hover:border-sky-400",
+          className
+        )}
+      >
+        <Header data={data} actions={actions} isTogglingFeatured={isTogglingFeatured} onClick={onClick} />
 
-      <div className="space-y-3">
-        <OKRSection
-          objective={data.okrObjective}
-          results={data.okrKeyResults}
-          onToggleAchieved={actions.onToggleKeyResultAchieved}
-        />
-        <ProgressSection progress={data.progress} inProgressTasks={data.inProgressTasks} onTaskClick={actions.onTaskClick} />
-        <RiskSection risks={data.risks} />
-        <DocumentsSection documents={data.documents} />
-      </div>
-    </Card>
-  );
-});
+        <div className="space-y-3">
+          <OKRSection
+            objective={data.okrObjective}
+            results={data.okrKeyResults}
+            onToggleAchieved={actions.onToggleKeyResultAchieved}
+          />
+          <ProgressSection progress={data.progress} inProgressTasks={data.inProgressTasks} onTaskClick={actions.onTaskClick} />
+          <RiskSection risks={data.risks} />
+          <DocumentsSection documents={data.documents} />
+        </div>
+      </Card>
+    );
+  },
+  // 2.1 自定义比较函数
+  (prevProps, nextProps) => {
+    // 解构属性
+    const {
+      data: prevData,
+      className: prevClassName,
+      isTogglingFeatured: prevIsTogglingFeatured,
+    } = prevProps;
+
+    const {
+      data: nextData,
+      className: nextClassName,
+      isTogglingFeatured: nextIsTogglingFeatured,
+    } = nextProps;
+
+    // 1. 比较 project 关键字段
+    if (
+      prevData.id !== nextData.id ||
+      prevData.name !== nextData.name ||
+      prevData.status !== nextData.status ||
+      prevData.priority !== nextData.priority
+    ) {
+      return false; // 需要重新渲染
+    }
+
+    // 2. 比较 progress（重要）
+    if (prevData.progress.taskProgress !== nextData.progress.taskProgress) {
+      return false;
+    }
+
+    // 3. 比较 OKR 关键结果数量
+    if (prevData.okrKeyResults.length !== nextData.okrKeyResults.length) {
+      return false;
+    }
+
+    // 4. 比较风险数量
+    if (prevData.risks.length !== nextData.risks.length) {
+      return false;
+    }
+
+    // 5. 比较进行中的任务数量
+    if (prevData.inProgressTasks.length !== nextData.inProgressTasks.length) {
+      return false;
+    }
+
+    // 6. 比较 className
+    if (prevClassName !== nextClassName) {
+      return false;
+    }
+
+    // 7. 比较加载状态
+    if (prevIsTogglingFeatured !== nextIsTogglingFeatured) {
+      return false;
+    }
+
+    // 8. 回调函数数量验证（假设通过父组件的 useCallback 保持稳定）
+    const prevActions = Object.keys(prevProps).filter(k => k.startsWith('on'));
+    const nextActions = Object.keys(nextProps).filter(k => k.startsWith('on'));
+    if (prevActions.length !== nextActions.length) {
+      return false;
+    }
+
+    // 如果以上所有检查都通过，认为 props 没有变化
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[ProjectCardNeo Memo] Skipped render for project: ${prevData.name}`);
+    }
+    return true;
+  }
+);
 
 ProjectCardNeo.displayName = "ProjectCardNeo";
 
