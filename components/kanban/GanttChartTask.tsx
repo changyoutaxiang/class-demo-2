@@ -20,7 +20,6 @@ interface GanttChartTaskProps {
   timeRange: { start: Date; end: Date }
   zoom: ZoomLevel
   isDragging?: boolean
-  isCritical?: boolean
   dragPreview?: {
     taskId: string
     newStart: Date
@@ -85,7 +84,6 @@ export function GanttChartTask({
   timeRange,
   zoom,
   isDragging = false,
-  isCritical = false,
   dragPreview = null,
   onDragStart,
   onDragMove,
@@ -190,7 +188,6 @@ export function GanttChartTask({
                   absolute top-1/2 transform -translate-y-1/2 rounded
                   border cursor-grab active:cursor-grabbing
                   ${getTaskBarColor(task)}
-                  ${isCritical ? 'ring-2 ring-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.6)]' : ''}
                   ${isDragging ? 'shadow-lg scale-105' : 'hover:shadow-md'}
                   transition-all duration-200 ease-in-out
                   flex items-center justify-between px-2
@@ -217,9 +214,6 @@ export function GanttChartTask({
                 {/* 任务标签 */}
                 <span className="text-xs text-white font-medium truncate flex items-center gap-1">
                   <span>{formatDateRange(displayTask.start, displayTask.end)}</span>
-                  {isCritical && (
-                    <span className="text-orange-300" title="关键路径">⚡</span>
-                  )}
                 </span>
               </div>
             </TooltipTrigger>
@@ -251,9 +245,6 @@ export function GanttChartTask({
                   </div>
                   {overdue && task.status !== 'done' && (
                     <div className="text-rose-400 font-semibold">⚠ 任务逾期</div>
-                  )}
-                  {isCritical && (
-                    <div className="text-orange-400 font-semibold">⚡ 关键路径</div>
                   )}
                   {isPreview && (
                     <div className="text-sky-400 font-semibold">

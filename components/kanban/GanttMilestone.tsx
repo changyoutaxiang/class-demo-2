@@ -17,7 +17,6 @@ interface GanttMilestoneProps {
   task: GanttTask
   timeRange: { start: Date; end: Date }
   totalDays: number
-  isCritical?: boolean
   className?: string
 }
 
@@ -84,7 +83,6 @@ export function GanttMilestone({
   task,
   timeRange,
   totalDays,
-  isCritical = false,
   className = '',
 }: GanttMilestoneProps) {
   const colors = getMilestoneColor(task)
@@ -114,7 +112,7 @@ export function GanttMilestone({
             >
               {/* 主菱形 */}
               <div
-                className={`w-full h-full rounded-sm ${isCritical ? 'ring-2 ring-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.6)]' : ''}`}
+                className="w-full h-full rounded-sm"
                 style={{
                   backgroundColor: colors.fill,
                   border: `2px solid ${colors.stroke}`,
@@ -208,9 +206,6 @@ export function GanttMilestone({
               <div>
                 <span className="text-slate-400">优先级:</span> {task.priority}
               </div>
-              {isCritical && (
-                <div className="text-orange-400 font-semibold">⚡ 关键路径</div>
-              )}
               {task.progress > 0 && (
                 <div>
                   <span className="text-slate-400">进度:</span> {task.progress}%
