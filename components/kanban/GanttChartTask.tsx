@@ -6,7 +6,7 @@
 
 "use client"
 
-import React, { useRef, useCallback, useMemo } from 'react'
+import React, { useRef, useCallback, useMemo, useEffect } from 'react'
 import { format, differenceInDays } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import type { GanttTask } from '@/lib/adapters/gantt-adapter'
@@ -98,6 +98,7 @@ export function GanttChartTask({
 }: GanttChartTaskProps) {
   const dragRef = useRef<HTMLDivElement>(null)
   const startPageX = useRef<number>(0)
+  const lastDeltaDays = useRef<number>(0)
 
   // 判断是否是预览状态
   const isPreview = dragPreview?.taskId === task.id
@@ -119,40 +120,45 @@ export function GanttChartTask({
       e.stopPropagation()
 
       startPageX.current = e.pageX
+      lastDeltaDays.current = 0
       onDragStart(task)
     },
     [task, onDragStart]
   )
 
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      if (!isDragging) return
+  // 全局鼠标移动事件
+  useEffect(() => {
+    if (!isDragging) return
 
+    const handleGlobalMouseMove = (e: MouseEvent) => {
       e.preventDefault()
-      e.stopPropagation()
 
       const zoomConfig = getZoomConfig(zoom)
       const deltaX = e.pageX - startPageX.current
       const deltaDays = Math.round(deltaX / zoomConfig.pixelsPerDay)
 
-      if (deltaDays !== 0) {
-        onDragMove(task, deltaDays)
-        startPageX.current = e.pageX
+      // 只在变化时触发
+      if (deltaDays !== lastDeltaDays.current) {
+        const incrementalDelta = deltaDays - lastDeltaDays.current
+        onDragMove(task, incrementalDelta)
+        lastDeltaDays.current = deltaDays
       }
-    },
-    [isDragging, task, onDragMove, zoom]
-  )
+    }
 
-  const handleMouseUp = useCallback(
-    (e: React.MouseEvent) => {
-      if (!isDragging) return
-
+    const handleGlobalMouseUp = (e: MouseEvent) => {
       e.preventDefault()
-      e.stopPropagation()
       onDragEnd(task)
-    },
-    [isDragging, task, onDragEnd]
-  )
+    }
+
+    // 添加全局监听
+    document.addEventListener('mousemove', handleGlobalMouseMove)
+    document.addEventListener('mouseup', handleGlobalMouseUp)
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove)
+      document.removeEventListener('mouseup', handleGlobalMouseUp)
+    }
+  }, [isDragging, task, onDragMove, onDragEnd, zoom])
 
   // 判断任务是否逾期 - 所有Hook必须在条件判断之前
   const overdue = useMemo(() => isTaskOverdue(displayTask), [displayTask])
@@ -213,9 +219,6 @@ export function GanttChartTask({
                   opacity: isPreview ? 0.8 : 1,
                 }}
                 onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
               >
                 {/* 双色进度条：计划进度（浅色）+ 实际进度（深色） */}
                 {task.status !== 'done' && progressComparison.plannedProgress > 0 && (
