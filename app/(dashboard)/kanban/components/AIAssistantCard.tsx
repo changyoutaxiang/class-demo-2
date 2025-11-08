@@ -71,7 +71,7 @@ export const AIAssistantCard = memo(function AIAssistantCard({
       }
 
       const result = await response.json();
-      setAnswer(result.answer || '暂无回答');
+      setAnswer(result.response || result.answer || '暂无回答');
 
       if (!q) {
         setQuestion('');
