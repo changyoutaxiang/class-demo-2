@@ -2,14 +2,22 @@
 
 import React, { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { format, differenceInDays, parseISO, isValid, addDays } from "date-fns";
 import { zhCN } from "date-fns/locale";
+import { Info, ChevronDown, ChevronUp } from "lucide-react";
 import type { Task } from "@/types";
 import { tasksToGanttTasks, getProjectTimeRange } from "@/lib/adapters/gantt-adapter";
 import { useGanttInteractions } from "@/hooks/kanban/useGanttInteractions";
 import { ZoomControls, ZoomLevel, getZoomConfig } from "./ZoomControls";
 import { GanttChartTask } from "./GanttChartTask";
 import { GanttMilestone } from "./GanttMilestone";
+import {
+  calculateProjectProgress,
+  getHealthIcon,
+  getHealthLabel,
+} from "@/lib/utils/gantt-progress";
 
 // 任务状态类型 - 从数据库 schema 实际支持的状态
 type TaskStatus = 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';
@@ -29,6 +37,8 @@ export function ProjectGanttChart({
 }: ProjectGanttChartProps) {
   // 缩放状态
   const [zoom, setZoom] = useState<ZoomLevel>('week');
+  // 图例显示状态
+  const [showLegend, setShowLegend] = useState(false);
   // 任务行高度
   const TASK_ROW_HEIGHT = 48;
 
@@ -132,26 +142,136 @@ export function ProjectGanttChart({
     return (daysFromStart / totalDays) * 100;
   }, [timeRange, totalDays]);
 
+  // 计算项目整体进度
+  const projectProgress = useMemo(() => {
+    if (tasksWithDates.length === 0) {
+      return null;
+    }
+    return calculateProjectProgress(tasksWithDates);
+  }, [tasksWithDates]);
+
+  // 计算延期任务数量
+  const delayedTasksCount = useMemo(() => {
+    return tasksWithDates.filter(task => {
+      if (task.status === 'done') return false;
+      const progress = calculateProjectProgress([task]);
+      return progress && progress.health === 'at-risk';
+    }).length;
+  }, [tasksWithDates]);
+
   return (
     <Card className="bg-slate-800/50 border-slate-700/50 p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-200 mb-1">项目时间线</h3>
-          <p className="text-sm text-slate-400">
-            {tasksWithDates.length > 0
-              ? `显示 ${tasksWithDates.length} 个有日期的任务（共 ${tasks.length} 个任务）`
-              : `暂无有日期的任务（共 ${tasks.length} 个任务）`
-            }
-          </p>
+      <div className="mb-4 space-y-3">
+        {/* 标题和控制 */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h3 className="text-lg font-semibold text-slate-200">项目时间线</h3>
+            {projectProgress && (
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-slate-700/50 border-slate-600">
+                  实际: {projectProgress.actualProgress}%
+                </Badge>
+                <Badge variant="outline" className="bg-slate-700/50 border-slate-600">
+                  计划: {projectProgress.plannedProgress}%
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={`${
+                    projectProgress.health === 'healthy'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : projectProgress.health === 'warning'
+                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                  }`}
+                >
+                  {getHealthIcon(projectProgress.health)} {getHealthLabel(projectProgress.health)}
+                </Badge>
+                {delayedTasksCount > 0 && (
+                  <Badge variant="outline" className="bg-rose-500/10 border-rose-500/30 text-rose-400">
+                    {delayedTasksCount} 个任务延期
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {/* 图例按钮 */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowLegend(!showLegend)}
+              className="text-xs text-slate-400 hover:text-slate-200"
+            >
+              <Info className="h-4 w-4 mr-1" />
+              图例
+              {showLegend ? <ChevronUp className="h-3 w-3 ml-1" /> : <ChevronDown className="h-3 w-3 ml-1" />}
+            </Button>
+            {/* 缩放控制 */}
+            <ZoomControls
+              currentZoom={zoom}
+              onZoomChange={setZoom}
+              className="flex-shrink-0"
+            />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {/* 缩放控制 */}
-          <ZoomControls
-            currentZoom={zoom}
-            onZoomChange={setZoom}
-            className="flex-shrink-0"
-          />
-        </div>
+
+        {/* 任务统计 */}
+        <p className="text-sm text-slate-400">
+          {tasksWithDates.length > 0
+            ? `显示 ${tasksWithDates.length} 个有日期的任务（共 ${tasks.length} 个任务）`
+            : `暂无有日期的任务（共 ${tasks.length} 个任务）`
+          }
+        </p>
+
+        {/* 图例说明 */}
+        {showLegend && (
+          <div className="bg-slate-700/30 border border-slate-600/50 rounded-lg p-4">
+            <div className="grid grid-cols-2 gap-4">
+              {/* 左列：进度条说明 */}
+              <div className="space-y-3">
+                <div className="text-sm font-medium text-slate-300">进度条说明</div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-16 h-4 bg-slate-600 rounded relative overflow-hidden">
+                      <div className="absolute left-0 top-0 bottom-0 w-3/5 bg-white/15 border-r border-white/30" />
+                      <div className="absolute left-0 top-0 bottom-0 w-2/5 bg-white/40" />
+                    </div>
+                    <span className="text-xs text-slate-400">浅色 = 计划进度，深色 = 实际进度</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-16 h-4 bg-slate-600 rounded relative overflow-hidden">
+                      <div className="absolute left-0 top-0 bottom-0 w-4/5 bg-white/15 border-r border-white/30" />
+                      <div className="absolute left-0 top-0 bottom-0 w-full bg-white/40" />
+                    </div>
+                    <span className="text-xs text-slate-400">实际 &gt; 计划 = 提前于计划</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 右列：健康度说明 */}
+              <div className="space-y-3">
+                <div className="text-sm font-medium text-slate-300">健康度指标</div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded border-2 border-emerald-400/60" />
+                    <span className="text-xs text-slate-400">🟢 健康：实际 &ge; 计划</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded border-2 border-amber-400/60" />
+                    <span className="text-xs text-slate-400">🟡 警告：落后 0-10%</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded border-2 border-rose-400/60" />
+                    <span className="text-xs text-slate-400">🔴 风险：落后 &gt; 10%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 pt-3 border-t border-slate-600/50 text-xs text-slate-500">
+              💡 提示：将鼠标悬停在任务条上查看详细进度对比
+            </div>
+          </div>
+        )}
       </div>
 
       {tasksWithDates.length === 0 ? (

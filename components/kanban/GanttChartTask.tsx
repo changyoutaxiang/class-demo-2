@@ -14,6 +14,13 @@ import { isTaskOverdue, getTaskDuration } from '@/lib/adapters/gantt-adapter'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateRange } from '@/hooks/kanban/useGanttInteractions'
 import { getZoomConfig, type ZoomLevel } from './ZoomControls'
+import {
+  compareProgress,
+  getHealthColorClass,
+  getHealthIcon,
+  getHealthLabel,
+  formatProgressLabel,
+} from '@/lib/utils/gantt-progress'
 
 interface GanttChartTaskProps {
   task: GanttTask
@@ -150,6 +157,12 @@ export function GanttChartTask({
   // 判断任务是否逾期 - 所有Hook必须在条件判断之前
   const overdue = useMemo(() => isTaskOverdue(displayTask), [displayTask])
 
+  // 计算进度对比
+  const progressComparison = useMemo(
+    () => compareProgress(displayTask),
+    [displayTask]
+  )
+
   // 里程碑任务由 GanttMilestone 组件单独处理 - 条件判断在所有Hook之后
   if (task.type === 'milestone') {
     return null
@@ -186,13 +199,14 @@ export function GanttChartTask({
                 ref={dragRef}
                 className={`
                   absolute top-1/2 transform -translate-y-1/2 rounded
-                  border cursor-grab active:cursor-grabbing
+                  border-2 cursor-grab active:cursor-grabbing
                   ${getTaskBarColor(task)}
                   ${isDragging ? 'shadow-lg scale-105' : 'hover:shadow-md'}
                   transition-all duration-200 ease-in-out
                   flex items-center justify-between px-2
                   ${overdue && task.status !== 'done' ? 'ring-2 ring-rose-400/50' : ''}
                   ${isPreview ? 'ring-2 ring-sky-400/70 shadow-sky-400/50' : ''}
+                  ${task.status !== 'done' ? getHealthColorClass(progressComparison.health) : ''}
                 `}
                 style={{
                   ...barStyle,
@@ -203,12 +217,26 @@ export function GanttChartTask({
                 onMouseUp={handleMouseUp}
                 onMouseLeave={handleMouseUp}
               >
-                {/* 进度条 */}
-                {task.progress > 0 && task.progress < 100 && (
-                  <div
-                    className="absolute left-0 top-0 bottom-0 bg-white/20 rounded-l"
-                    style={{ width: `${task.progress}%` }}
-                  />
+                {/* 双色进度条：计划进度（浅色）+ 实际进度（深色） */}
+                {task.status !== 'done' && progressComparison.plannedProgress > 0 && (
+                  <>
+                    {/* 计划进度（背景层） */}
+                    <div
+                      className="absolute left-0 top-0 bottom-0 bg-white/15 rounded-l border-r border-white/30"
+                      style={{ width: `${progressComparison.plannedProgress}%` }}
+                      title={`计划进度: ${progressComparison.plannedProgress}%`}
+                    />
+                    {/* 实际进度（前景层） */}
+                    <div
+                      className="absolute left-0 top-0 bottom-0 bg-white/40 rounded-l"
+                      style={{ width: `${progressComparison.actualProgress}%` }}
+                      title={`实际进度: ${progressComparison.actualProgress}%`}
+                    />
+                  </>
+                )}
+                {/* 已完成任务显示完整进度 */}
+                {task.status === 'done' && (
+                  <div className="absolute left-0 top-0 bottom-0 bg-white/30 rounded-l w-full" />
                 )}
 
                 {/* 任务标签 */}
@@ -226,8 +254,33 @@ export function GanttChartTask({
                     {formatDateRange(displayTask.start, displayTask.end)}
                   </div>
                   <div>
-                    <span className="text-slate-400">进度:</span> {task.progress}%
+                    <span className="text-slate-400">实际进度:</span> {progressComparison.actualProgress}%
                   </div>
+                  {task.status !== 'done' && (
+                    <>
+                      <div>
+                        <span className="text-slate-400">计划进度:</span> {progressComparison.plannedProgress}%
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-slate-400">健康度:</span>
+                        <span className={`font-semibold ${
+                          progressComparison.health === 'healthy' ? 'text-emerald-400' :
+                          progressComparison.health === 'warning' ? 'text-amber-400' :
+                          'text-rose-400'
+                        }`}>
+                          {getHealthIcon(progressComparison.health)} {getHealthLabel(progressComparison.health)}
+                        </span>
+                      </div>
+                      {progressComparison.deviation !== 0 && (
+                        <div className="text-xs text-slate-500">
+                          {progressComparison.deviation > 0
+                            ? `提前 ${progressComparison.deviation}%`
+                            : `落后 ${Math.abs(progressComparison.deviation)}%`
+                          }
+                        </div>
+                      )}
+                    </>
+                  )}
                   <div>
                     <span className="text-slate-400">状态:</span>{' '}
                     <span
