@@ -693,7 +693,7 @@ const DocumentsSection = memo(function DocumentsSection({
         <BookOpen className="h-4 w-4" />
         文档
       </div>
-      <div className="grid grid-cols-2 gap-2-cols-4">
+      <div className="grid grid-cols-4 gap-2">
         {slots.map((slot) => {
           // 🎯 从 Map 中获取文档（时间复杂度 O(1)）
           const doc = documentMap.get(slot.id);
