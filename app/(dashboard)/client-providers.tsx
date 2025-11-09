@@ -1,7 +1,8 @@
 "use client";
 
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider";
-import { DesktopOnlyGuard } from "@/components/layout/desktop-only-guard";
+// 使用修复版本的DesktopOnlyGuard
+import { DesktopOnlyGuard } from "@/components/layout/desktop-only-guard-fixed";
 import { PageContextProvider } from "@/contexts/page-context";
 import { ReactNode } from "react";
 
@@ -9,7 +10,7 @@ import { ReactNode } from "react";
  * 集中管理Dashboard的客户端Providers
  *
  * 包含的Providers:
- * - DesktopOnlyGuard: 移动端访问控制
+ * - DesktopOnlyGuard: 移动端访问控制（修复版）
  * - PageContextProvider: 页面上下文状态
  * - KeyboardShortcutsProvider: 快捷键支持
  *
@@ -21,12 +22,12 @@ interface ClientProvidersProps {
 
 export function ClientProviders({ children }: ClientProvidersProps) {
   return (
-    // <DesktopOnlyGuard mobileRedirectPath="/assistant">
+    <DesktopOnlyGuard mobileRedirectPath="/assistant">
       <PageContextProvider>
         <KeyboardShortcutsProvider>
           {children}
         </KeyboardShortcutsProvider>
       </PageContextProvider>
-    // </DesktopOnlyGuard>
+    </DesktopOnlyGuard>
   );
 }
