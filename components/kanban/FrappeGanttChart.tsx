@@ -29,17 +29,27 @@ export function FrappeGanttChart({
 }: FrappeGanttChartProps) {
   const ganttContainerRef = useRef<HTMLDivElement>(null);
   const ganttInstanceRef = useRef<any>(null);
+  const isMountedRef = useRef(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('Week');
 
+  // 组件卸载时标记为未挂载
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   // 验证任务日期的有效性
   const isTaskValid = useCallback((task: Task): boolean => {
+    // 注意：数据库中使用 due_date 字段作为结束日期（对应甘特图的 end_date）
     return Boolean(
       task.start_date &&
-      task.end_date &&
+      task.due_date &&
       isValid(parseISO(task.start_date)) &&
-      isValid(parseISO(task.end_date))
+      isValid(parseISO(task.due_date))
     );
   }, []);
 
@@ -81,8 +91,8 @@ export function FrappeGanttChart({
     return {
       id: task.id,
       name: task.name,
-      start: task.start_date!,
-      end: task.end_date!,
+      start: task.start_date!,  // 使用数据库的 start_date 字段
+      end: task.due_date!,      // 使用数据库的 due_date 字段作为 end_date
       progress,
       custom_class: customClass,
     };
@@ -106,62 +116,130 @@ export function FrappeGanttChart({
     [onProgressChange]
   );
 
+  // 调试信息
+  useEffect(() => {
+    console.log('=== 甘特图调试信息 ===');
+    console.log('总任务数量:', tasks.length);
+    console.log('有效任务数量:', ganttTasks.length);
+    console.log('原始任务示例:', tasks.slice(0, 3));
+    console.log('甘特图任务示例:', ganttTasks.slice(0, 3));
+    console.log('=========================');
+  }, [tasks, ganttTasks]);
+
   // 初始化 frappe-gantt
   useEffect(() => {
-    const initGantt = () => {
-      if (!ganttContainerRef.current) return;
+    const initGantt = async () => {
+      console.log('开始初始化甘特图...');
+      console.log('容器是否存在:', !!ganttContainerRef.current);
+      console.log('任务数据:', ganttTasks.length, '个任务');
+
+      if (!ganttContainerRef.current) {
+        console.warn('甘特图容器不存在，跳过初始化');
+        if (isMountedRef.current) {
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      // 等待 DOM 完全渲染
+      await new Promise(resolve => setTimeout(resolve, 100));
 
       try {
+        console.log('设置加载状态为 true');
         setIsLoading(true);
         setError(null);
 
+        // 检查是否有有效任务
         if (ganttTasks.length === 0) {
-          setIsLoading(false);
+          console.log('没有有效任务，显示空状态');
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
           return;
         }
 
+        console.log('开始清理旧实例');
         // 清理之前的实例
         if (ganttInstanceRef.current) {
-          ganttInstanceRef.current.clear();
+          try {
+            console.log('调用 clear() 方法');
+            ganttInstanceRef.current.clear();
+          } catch (e) {
+            console.warn('清理旧实例失败:', e);
+          }
           ganttInstanceRef.current = null;
         }
 
+        // 再次检查容器和组件是否已卸载
+        if (!ganttContainerRef.current || !isMountedRef.current) {
+          console.warn('容器或组件已卸载');
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
+          return;
+        }
+
+        console.log('开始创建甘特图实例...');
         // 创建新的甘特图实例
-        const gantt = new (Gantt as any)(ganttContainerRef.current, ganttTasks, {
-          view_mode: viewMode,
-          date_format: 'YYYY-MM-DD',
-          custom_popup_html: null,
-          on_click: (task: Gantt.Task) => {
-            console.log('点击任务:', task);
-          },
-          on_date_change: (task: Gantt.Task, start: Date, end: Date) => {
-            console.log('日期变更:', task.id, start, end);
-            debouncedTaskChange(task.id!, {
-              start_date: format(start, 'yyyy-MM-dd'),
-              end_date: format(end, 'yyyy-MM-dd'),
-            });
-          },
-          on_progress_change: (task: Gantt.Task, progress: number) => {
-            console.log('进度变更:', task.id, progress);
-            debouncedProgressChange(task.id!, progress);
-          },
-        });
+        const gantt = new (Gantt as any)(
+          ganttContainerRef.current,
+          ganttTasks,
+          {
+            view_mode: viewMode,
+            date_format: 'YYYY-MM-DD',
+            custom_popup_html: null,
+            on_click: (task: Gantt.Task) => {
+              console.log('点击任务:', task);
+            },
+            on_date_change: (task: Gantt.Task, start: Date, end: Date) => {
+              console.log('日期变更:', task.id, start, end);
+              debouncedTaskChange(task.id!, {
+                start_date: format(start, 'yyyy-MM-dd'),
+                end_date: format(end, 'yyyy-MM-dd'),
+              });
+            },
+            on_progress_change: (task: Gantt.Task, progress: number) => {
+              console.log('进度变更:', task.id, progress);
+              debouncedProgressChange(task.id!, progress);
+            },
+          }
+        );
 
         ganttInstanceRef.current = gantt;
-        setIsLoading(false);
+        console.log('甘特图实例创建成功');
+
+        // 延迟一下再设置为完成加载，让甘特图有时间渲染
+        setTimeout(() => {
+          console.log('设置加载状态为 false');
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
+        }, 500);
+
       } catch (error) {
         console.error('初始化甘特图失败:', error);
-        setError('甘特图加载失败，请刷新重试');
-        setIsLoading(false);
+        if (isMountedRef.current) {
+          setError(`甘特图加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
+          setIsLoading(false);
+        }
       }
     };
 
-    initGantt();
+    // 使用 requestAnimationFrame 确保在下一帧渲染
+    const timeoutId = setTimeout(() => {
+      initGantt();
+    }, 100);
 
     // 清理函数
     return () => {
+      clearTimeout(timeoutId);
+      console.log('清理甘特图实例');
       if (ganttInstanceRef.current) {
-        ganttInstanceRef.current.clear();
+        try {
+          ganttInstanceRef.current.clear();
+        } catch (e) {
+          console.warn('清理实例失败:', e);
+        }
         ganttInstanceRef.current = null;
       }
       // 清理防抖函数
