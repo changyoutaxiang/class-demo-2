@@ -50,6 +50,8 @@ export type Task = Tables<'tasks'> & {
   type?: TaskType
   // 任务负责人（单一负责人）
   assigned_to?: string | null
+  // 甘特图进度百分比（0-100）
+  progress?: number
 }
 
 // ✅ 任务（带UI字段映射）- 用于组件显示
