@@ -29,18 +29,9 @@ export function FrappeGanttChart({
 }: FrappeGanttChartProps) {
   const ganttContainerRef = useRef<HTMLDivElement>(null);
   const ganttInstanceRef = useRef<any>(null);
-  const isMountedRef = useRef(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('Week');
-
-  // 组件卸载时标记为未挂载
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
 
   // 验证任务日期的有效性
   const isTaskValid = useCallback((task: Task): boolean => {
@@ -128,119 +119,43 @@ export function FrappeGanttChart({
 
   // 初始化 frappe-gantt
   useEffect(() => {
-    let retryCount = 0;
-    const maxRetries = 10; // 增加重试次数
-    let isInitializing = false;
+    if (typeof window === 'undefined') {
+      return;
+    }
 
-    const initGantt = async () => {
-      // 防止并发初始化
-      if (isInitializing) {
-        console.log('甘特图正在初始化中，跳过本次调用');
-        return;
-      }
-      isInitializing = true;
+    const container = ganttContainerRef.current;
 
-      console.log('=== 开始初始化甘特图 (尝试 ' + (retryCount + 1) + '/' + maxRetries + ') ===');
-      console.log('容器是否存在:', !!ganttContainerRef.current);
-      console.log('任务数据:', ganttTasks.length, '个任务');
-      console.log('是否在客户端:', typeof window !== 'undefined');
-      console.log('DOM readyState:', typeof document !== 'undefined' ? document.readyState : 'N/A');
+    if (!container) {
+      return;
+    }
 
-      // 检查是否在客户端环境
-      if (typeof window === 'undefined' || typeof document === 'undefined') {
-        console.log('服务端环境，跳过甘特图初始化');
-        isInitializing = false;
-        return;
-      }
-
-      // 等待 DOM 完全加载
-      if (document.readyState === 'loading') {
-        console.log('DOM 正在加载，等待 DOMContentLoaded 事件');
-        const handleDOMReady = () => {
-          document.removeEventListener('DOMContentLoaded', handleDOMReady);
-          setTimeout(initGantt, 100);
-        };
-        document.addEventListener('DOMContentLoaded', handleDOMReady);
-        isInitializing = false;
-        return;
-      }
-
-      // 检查容器是否存在
-      if (!ganttContainerRef.current) {
-        retryCount++;
-        console.warn('甘特图容器不存在，第', retryCount, '次尝试');
-        isInitializing = false;
-
-        if (retryCount < maxRetries) {
-          // 等待更长时间后重试
-          setTimeout(() => {
-            initGantt();
-          }, 500);
-          return;
-        } else {
-          console.error('甘特图容器多次不存在，放弃初始化');
-          if (isMountedRef.current) {
-            setError('甘特图容器加载失败，请刷新页面重试');
-            setIsLoading(false);
-          }
-          return;
+    if (ganttTasks.length === 0) {
+      if (ganttInstanceRef.current) {
+        try {
+          ganttInstanceRef.current.clear();
+        } catch (e) {
+          console.warn('清理实例失败:', e);
         }
+        ganttInstanceRef.current = null;
       }
+      setIsLoading(false);
+      setError(null);
+      return;
+    }
 
-      // 等待一帧渲染
-      await new Promise(resolve => requestAnimationFrame(resolve));
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
 
-      // 检查容器是否可见或有尺寸
-      const container = ganttContainerRef.current;
-      let rect;
-      try {
-        rect = container.getBoundingClientRect();
-        console.log('容器尺寸:', rect.width, 'x', rect.height);
-      } catch (e) {
-        console.error('获取容器尺寸失败:', e);
-        isInitializing = false;
+    const init = () => {
+      if (!ganttContainerRef.current || cancelled) {
+        setIsLoading(false);
         return;
-      }
-
-      if (rect.width === 0 || rect.height === 0) {
-        retryCount++;
-        console.warn('甘特图容器尺寸为0，第', retryCount, '次尝试，尺寸:', rect);
-        isInitializing = false;
-
-        if (retryCount < maxRetries) {
-          setTimeout(() => {
-            initGantt();
-          }, 500);
-          return;
-        } else {
-          console.error('甘特图容器尺寸为0，放弃初始化');
-          if (isMountedRef.current) {
-            setIsLoading(false);
-          }
-          return;
-        }
       }
 
       try {
-        console.log('设置加载状态为 true');
-        setIsLoading(true);
-        setError(null);
-
-        // 检查是否有有效任务
-        if (ganttTasks.length === 0) {
-          console.log('没有有效任务，显示空状态');
-          if (isMountedRef.current) {
-            setIsLoading(false);
-          }
-          isInitializing = false;
-          return;
-        }
-
-        console.log('开始清理旧实例');
-        // 清理之前的实例
         if (ganttInstanceRef.current) {
           try {
-            console.log('调用 clear() 方法');
             ganttInstanceRef.current.clear();
           } catch (e) {
             console.warn('清理旧实例失败:', e);
@@ -248,20 +163,6 @@ export function FrappeGanttChart({
           ganttInstanceRef.current = null;
         }
 
-        // 再次检查容器和组件是否已卸载
-        if (!ganttContainerRef.current || !isMountedRef.current) {
-          console.warn('容器或组件已卸载');
-          if (isMountedRef.current) {
-            setIsLoading(false);
-          }
-          isInitializing = false;
-          return;
-        }
-
-        console.log('开始创建甘特图实例...');
-        console.log('甘特图任务数据:', JSON.stringify(ganttTasks.slice(0, 1), null, 2));
-
-        // 创建新的甘特图实例
         const gantt = new (Gantt as any)(
           ganttContainerRef.current,
           ganttTasks,
@@ -287,43 +188,21 @@ export function FrappeGanttChart({
         );
 
         ganttInstanceRef.current = gantt;
-        console.log('✅ 甘特图实例创建成功');
-        isInitializing = false;
-
-        // 延迟一下再设置为完成加载，让甘特图有时间渲染
-        setTimeout(() => {
-          console.log('✅ 设置加载状态为 false');
-          if (isMountedRef.current) {
-            setIsLoading(false);
-          }
-        }, 800);
-
+        setIsLoading(false);
       } catch (error) {
         console.error('❌ 初始化甘特图失败:', error);
-        isInitializing = false;
-        if (isMountedRef.current) {
+        if (!cancelled) {
           setError(`甘特图加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
           setIsLoading(false);
         }
       }
     };
 
-    // 等待页面完全加载后再初始化
-    if (document.readyState === 'complete') {
-      setTimeout(() => {
-        initGantt();
-      }, 1000); // 增加到1000ms
-    } else {
-      window.addEventListener('load', () => {
-        setTimeout(() => {
-          initGantt();
-        }, 1000);
-      });
-    }
+    const rafId = requestAnimationFrame(init);
 
-    // 清理函数
     return () => {
-      console.log('清理甘特图实例');
+      cancelled = true;
+      cancelAnimationFrame(rafId);
       if (ganttInstanceRef.current) {
         try {
           ganttInstanceRef.current.clear();
@@ -332,7 +211,6 @@ export function FrappeGanttChart({
         }
         ganttInstanceRef.current = null;
       }
-      // 清理防抖函数
       debouncedTaskChange.cancel();
       debouncedProgressChange.cancel();
     };
@@ -349,6 +227,7 @@ export function FrappeGanttChart({
   // 过滤后的任务数量
   const totalTasks = tasks.length;
   const tasksWithDates = ganttTasks.length;
+  const hasTimelineData = tasksWithDates > 0;
 
   return (
     <Card className="bg-slate-800/50 border-slate-700/50 shadow-none">
@@ -400,14 +279,7 @@ export function FrappeGanttChart({
           </Alert>
         )}
 
-        {isLoading ? (
-          <div className="flex items-center justify-center h-72">
-            <div className="flex items-center gap-2 text-slate-400">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>加载甘特图...</span>
-            </div>
-          </div>
-        ) : tasksWithDates === 0 ? (
+        {!hasTimelineData ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <div className="w-16 h-16 bg-slate-700/50 rounded-full flex items-center justify-center mb-4">
               <svg className="w-8 h-8 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -425,7 +297,15 @@ export function FrappeGanttChart({
         ) : (
           <>
             {/* 甘特图容器 */}
-            <div className="gantt-container-wrapper">
+            <div className="gantt-container-wrapper relative">
+              {isLoading && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+                  <div className="flex items-center gap-2 text-slate-300">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>加载甘特图...</span>
+                  </div>
+                </div>
+              )}
               <div
                 ref={ganttContainerRef}
                 className="gantt-container overflow-x-auto"
