@@ -42,6 +42,14 @@ export const getCachedProjectSummary = (
     if (process.env.NODE_ENV === 'development') {
       console.log(`[Cache Hit] ${project.name} (key: ${cacheKey})`);
     }
+
+    // 🎯 Week 3 优化：发送缓存命中事件
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('project-cache-hit', {
+        detail: { projectId: project.id, cacheKey }
+      }));
+    }
+
     return cached.summary;
   }
 
@@ -69,6 +77,13 @@ export const getCachedProjectSummary = (
   if (process.env.NODE_ENV === 'development') {
     console.log(`[Cache Miss] ${project.name} (new cache created)`);
     console.log(`[Cache Size] ${projectSummaryCache.size} items`);
+  }
+
+  // 🎯 Week 3 优化：发送缓存未命中事件
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('project-cache-miss', {
+      detail: { projectId: project.id, cacheKey }
+    }));
   }
 
   return summary;
