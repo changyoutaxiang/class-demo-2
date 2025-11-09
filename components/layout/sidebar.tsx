@@ -12,7 +12,6 @@ import {
   Cog,
   Briefcase,
   Network,
-  BarChart3,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +35,6 @@ interface NavItem {
 const MAIN_NAVIGATION: NavItem[] = [
   { name: "工作台", href: "/workspace", icon: Briefcase },
   { name: "项目管理", href: "/projects", icon: FolderOpen },
-  { name: "统计视图", href: "/stats", icon: BarChart3 },
   { name: "团队视角", href: "/team", icon: Users },
   { name: "记事本", href: "/notebooks", icon: BookOpen },
   { name: "知识图谱", href: "/knowledge-graph", icon: Network, showBadge: true },
