@@ -16,14 +16,14 @@ type ViewMode = 'Day' | 'Week' | 'Month';
 
 interface FrappeGanttChartProps {
   tasks: Task[];
-  projectId?: string;
+  projectId?: string; // 保留字段，未来可能用于项目特定配置
   onTaskChange?: (taskId: string, changes: { start_date: string; end_date: string }) => void;
   onProgressChange?: (taskId: string, progress: number) => void;
 }
 
 export function FrappeGanttChart({
   tasks,
-  projectId,
+  projectId: _projectId, // 使用下划线前缀表示未使用
   onTaskChange,
   onProgressChange,
 }: FrappeGanttChartProps) {
@@ -62,31 +62,31 @@ export function FrappeGanttChart({
     // 计算任务进度
     const progress = task.progress || 0;
 
-    // 根据状态设置自定义样式类
-    let customClass = '';
-    switch (task.status) {
-      case 'done':
-        customClass = 'gantt-task-done';
-        break;
-      case 'in_progress':
-        customClass = 'gantt-task-in-progress';
-        break;
-      case 'blocked':
-        customClass = 'gantt-task-blocked';
-        break;
-      case 'todo':
-        customClass = 'gantt-task-todo';
-        break;
-      default:
-        customClass = 'gantt-task-default';
-    }
+    // 根据状态和优先级组合设置自定义样式类
+    // 注意：frappe-gantt 的 custom_class 不支持空格分隔的多个类名
+    const status = task.status || 'todo';
+    const statusClass = {
+      'done': 'gantt-task-done',
+      'in_progress': 'gantt-task-in-progress',
+      'blocked': 'gantt-task-blocked',
+      'todo': 'gantt-task-todo',
+      'planning': 'gantt-task-default',
+      'pending': 'gantt-task-default',
+    }[status] || 'gantt-task-default';
 
-    // 优先级样式
-    if (task.priority === 'urgent') {
-      customClass += ' gantt-task-urgent';
-    } else if (task.priority === 'high') {
-      customClass += ' gantt-task-high';
-    }
+    // 优先级样式（使用下划线连接）
+    const priority = task.priority || 'medium';
+    const priorityClass = {
+      'urgent': 'urgent',
+      'high': 'high',
+      'medium': 'medium',
+      'low': 'low',
+    }[priority] || 'medium';
+
+    // 组合类名（使用下划线而不是空格）
+    const customClass = priorityClass === 'medium'
+      ? statusClass
+      : `${statusClass}_${priorityClass}`;
 
     return {
       id: task.id,
@@ -446,12 +446,25 @@ export function FrappeGanttChart({
                 stroke: rgb(59 130 246);
               }
 
-              /* 优先级样式 */
-              .gantt-task-urgent .bar {
+              .gantt-task-default .bar {
+                fill: rgb(148 163 184 / 0.2);
+                stroke: rgb(148 163 184);
+              }
+
+              /* 优先级样式 - 使用下划线连接的类名 */
+              .gantt-task-done_urgent .bar,
+              .gantt-task-in-progress_urgent .bar,
+              .gantt-task-blocked_urgent .bar,
+              .gantt-task-todo_urgent .bar,
+              .gantt-task-default_urgent .bar {
                 filter: drop-shadow(0 0 4px rgb(244 63 94 / 0.6));
               }
 
-              .gantt-task-high .bar {
+              .gantt-task-done_high .bar,
+              .gantt-task-in-progress_high .bar,
+              .gantt-task-blocked_high .bar,
+              .gantt-task-todo_high .bar,
+              .gantt-task-default_high .bar {
                 filter: drop-shadow(0 0 2px rgb(251 146 60 / 0.6));
               }
 
