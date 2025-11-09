@@ -2,7 +2,7 @@
  * 重点项目模块 (Client Component)
  *
  * 职责：
- * - 展示用户标记的重点项目（最多10个，支持多用户）
+ * - 展示用户标记的重点项目（最多3个，支持多用户）
  * - 提供项目概览信息：进度、任务统计、状态
  * - 支持快速跳转到项目看板
  * - 支持取消重点项目标记
@@ -32,8 +32,8 @@ interface FeaturedProjectsProps {
   initialData: Project[];
 }
 
-// 常量定义 - 最多显示 10 个重点项目（支持多用户场景）
-const MAX_FEATURED_PROJECTS = 10;
+// 常量定义 - 最多显示 3 个重点项目（支持多用户场景）
+const MAX_FEATURED_PROJECTS = 3;
 
 const ProjectCardNeo = dynamic(
   () => import('@/components/projects/project-card-neo').then((mod) => mod.default),

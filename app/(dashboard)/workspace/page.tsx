@@ -34,7 +34,7 @@ export const dynamic = 'force-dynamic';
  * - loading.tsx 提供统一的加载骨架屏
  *
  * 模块组成：
- * 1. 重点项目 - 展示标记的重点项目（最多10个，支持多用户）
+ * 1. 重点项目 - 展示标记的重点项目（最多3个，支持多用户）
  * 2. 本周任务矩阵 - 重要紧急矩阵可视化任务
  */
 export default async function WorkspacePage({
