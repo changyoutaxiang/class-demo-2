@@ -129,21 +129,53 @@ export function FrappeGanttChart({
   // 初始化 frappe-gantt
   useEffect(() => {
     let retryCount = 0;
-    const maxRetries = 5;
+    const maxRetries = 10; // 增加重试次数
+    let isInitializing = false;
 
     const initGantt = async () => {
+      // 防止并发初始化
+      if (isInitializing) {
+        console.log('甘特图正在初始化中，跳过本次调用');
+        return;
+      }
+      isInitializing = true;
+
       console.log('=== 开始初始化甘特图 (尝试 ' + (retryCount + 1) + '/' + maxRetries + ') ===');
       console.log('容器是否存在:', !!ganttContainerRef.current);
       console.log('任务数据:', ganttTasks.length, '个任务');
+      console.log('是否在客户端:', typeof window !== 'undefined');
+      console.log('DOM readyState:', typeof document !== 'undefined' ? document.readyState : 'N/A');
+
+      // 检查是否在客户端环境
+      if (typeof window === 'undefined' || typeof document === 'undefined') {
+        console.log('服务端环境，跳过甘特图初始化');
+        isInitializing = false;
+        return;
+      }
+
+      // 等待 DOM 完全加载
+      if (document.readyState === 'loading') {
+        console.log('DOM 正在加载，等待 DOMContentLoaded 事件');
+        const handleDOMReady = () => {
+          document.removeEventListener('DOMContentLoaded', handleDOMReady);
+          setTimeout(initGantt, 100);
+        };
+        document.addEventListener('DOMContentLoaded', handleDOMReady);
+        isInitializing = false;
+        return;
+      }
 
       // 检查容器是否存在
       if (!ganttContainerRef.current) {
         retryCount++;
         console.warn('甘特图容器不存在，第', retryCount, '次尝试');
+        isInitializing = false;
 
         if (retryCount < maxRetries) {
           // 等待更长时间后重试
-          setTimeout(initGantt, 300);
+          setTimeout(() => {
+            initGantt();
+          }, 500);
           return;
         } else {
           console.error('甘特图容器多次不存在，放弃初始化');
@@ -155,16 +187,30 @@ export function FrappeGanttChart({
         }
       }
 
+      // 等待一帧渲染
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
       // 检查容器是否可见或有尺寸
       const container = ganttContainerRef.current;
-      const rect = container.getBoundingClientRect();
-      console.log('容器尺寸:', rect.width, 'x', rect.height);
+      let rect;
+      try {
+        rect = container.getBoundingClientRect();
+        console.log('容器尺寸:', rect.width, 'x', rect.height);
+      } catch (e) {
+        console.error('获取容器尺寸失败:', e);
+        isInitializing = false;
+        return;
+      }
 
       if (rect.width === 0 || rect.height === 0) {
         retryCount++;
-        console.warn('甘特图容器尺寸为0，第', retryCount, '次尝试');
+        console.warn('甘特图容器尺寸为0，第', retryCount, '次尝试，尺寸:', rect);
+        isInitializing = false;
+
         if (retryCount < maxRetries) {
-          setTimeout(initGantt, 300);
+          setTimeout(() => {
+            initGantt();
+          }, 500);
           return;
         } else {
           console.error('甘特图容器尺寸为0，放弃初始化');
@@ -186,6 +232,7 @@ export function FrappeGanttChart({
           if (isMountedRef.current) {
             setIsLoading(false);
           }
+          isInitializing = false;
           return;
         }
 
@@ -207,6 +254,7 @@ export function FrappeGanttChart({
           if (isMountedRef.current) {
             setIsLoading(false);
           }
+          isInitializing = false;
           return;
         }
 
@@ -240,6 +288,7 @@ export function FrappeGanttChart({
 
         ganttInstanceRef.current = gantt;
         console.log('✅ 甘特图实例创建成功');
+        isInitializing = false;
 
         // 延迟一下再设置为完成加载，让甘特图有时间渲染
         setTimeout(() => {
@@ -251,6 +300,7 @@ export function FrappeGanttChart({
 
       } catch (error) {
         console.error('❌ 初始化甘特图失败:', error);
+        isInitializing = false;
         if (isMountedRef.current) {
           setError(`甘特图加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
           setIsLoading(false);
@@ -258,14 +308,21 @@ export function FrappeGanttChart({
       }
     };
 
-    // 使用更长的延迟和重试机制
-    const timeoutId = setTimeout(() => {
-      initGantt();
-    }, 500); // 增加初始延迟到500ms
+    // 等待页面完全加载后再初始化
+    if (document.readyState === 'complete') {
+      setTimeout(() => {
+        initGantt();
+      }, 1000); // 增加到1000ms
+    } else {
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          initGantt();
+        }, 1000);
+      });
+    }
 
     // 清理函数
     return () => {
-      clearTimeout(timeoutId);
       console.log('清理甘特图实例');
       if (ganttInstanceRef.current) {
         try {
