@@ -94,7 +94,7 @@ export async function getWorkspaceFeaturedProjects(options?: { filterByCreatedBy
       currentUserId = user?.id;
     }
 
-    // ✅ 工作台专用：只查询最必要的字段
+    // ✅ 工作台专用：查询项目核心字段（包含OKR、风险等完整信息）
     let projectQuery = supabase
       .from('projects')
       .select(
@@ -107,6 +107,10 @@ export async function getWorkspaceFeaturedProjects(options?: { filterByCreatedBy
         updated_at,
         created_by,
         is_featured,
+        okr_objective,
+        okr_key_results,
+        risk_register,
+        description,
         project_group:project_groups!inner(
           id,
           name
@@ -233,12 +237,12 @@ export async function getWorkspaceFeaturedProjects(options?: { filterByCreatedBy
         // 工作台专用：空文档列表（不加载文档数据）
         project_documents: [],
 
-        // 其他字段设为null（工作台不需要）
-        description: null,
-        okr_objective: null,
-        okr_key_results: [],
-        risk_register: [],
-        owner_profile: null,
+        // 工作台专用：返回实际的项目相关数据（OKR、风险、描述等）
+        description: project.description || null,
+        okr_objective: project.okr_objective || null,
+        okr_key_results: project.okr_key_results || [],
+        risk_register: project.risk_register || [],
+        owner_profile: null, // 工作台暂时不加载负责人
         is_featured: project.is_featured,
         is_archived: false,
 
