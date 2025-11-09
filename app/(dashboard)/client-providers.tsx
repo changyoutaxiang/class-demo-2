@@ -21,12 +21,12 @@ interface ClientProvidersProps {
 
 export function ClientProviders({ children }: ClientProvidersProps) {
   return (
-    <DesktopOnlyGuard mobileRedirectPath="/assistant">
+    // <DesktopOnlyGuard mobileRedirectPath="/assistant">
       <PageContextProvider>
         <KeyboardShortcutsProvider>
           {children}
         </KeyboardShortcutsProvider>
       </PageContextProvider>
-    </DesktopOnlyGuard>
+    // </DesktopOnlyGuard>
   );
 }
