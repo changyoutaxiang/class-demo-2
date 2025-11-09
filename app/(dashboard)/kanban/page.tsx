@@ -28,6 +28,15 @@ const CardSkeleton = ({ className = "" }: { className?: string }) => (
   </Card>
 );
 
+// 动态导入甘特图组件（使用 frappe-gantt）
+const FrappeGanttChart = dynamic(
+  () => import("@/components/kanban/FrappeGanttChart").then((mod) => mod.FrappeGanttChart),
+  {
+    ssr: false,
+    loading: () => <CardSkeleton className="h-96" />
+  }
+);
+
 // 动态导入大型或复杂组件（减少初始 bundle 大小）
 const DynamicKanbanBoard = dynamic(
   () => import("@/components/kanban/KanbanBoard").then((mod) => mod.KanbanBoard),
@@ -176,19 +185,19 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
-      {/* TODO(甘特图)：后续在此位置集成新的开源甘特图组件（如 gantt-task-react / frappe-gantt / react-ganttastic），占位符仅供临时展示 */}
-      <Card className="bg-slate-800/50 border-slate-700/50 shadow-none">
-        <CardHeader className="flex flex-row items-center gap-3">
-          <GanttChart className="size-5 text-slate-300" />
-          <CardTitle className="text-slate-200">项目时间线（开发中）</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="h-72 flex items-center justify-center text-slate-400 text-sm text-center">
-            甘特图功能开发中，即将集成新的开源甘特图组件
-          </div>
-          <CardDescription className="sr-only">占位符模块，用于后续替换为新的开源甘特图组件。</CardDescription>
-        </CardContent>
-      </Card>
+      {/* 甘特图 - 使用 frappe-gantt 开源库 */}
+      <FrappeGanttChart
+        tasks={data?.project?.tasks || []}
+        projectId={projectId}
+        onTaskChange={(taskId, changes) => {
+          console.log('任务变更:', taskId, changes);
+          // TODO: 实现任务更新逻辑
+        }}
+        onProgressChange={(taskId, progress) => {
+          console.log('进度变更:', taskId, progress);
+          // TODO: 实现进度更新逻辑
+        }}
+      />
 
       {/* 中：任务看板（占满全宽） */}
       <div>
