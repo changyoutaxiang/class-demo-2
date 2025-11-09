@@ -380,7 +380,7 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
 
         {/* 项目网格 */}
         <div
-          className="grid gap-4 grid-cols-2"
+          className="grid gap-4 grid-cols-3"
           role="list"
           aria-label="重点项目列表"
         >
