@@ -401,13 +401,6 @@ export function FeaturedProjects({ initialData }: FeaturedProjectsProps) {
             );
           })}
         </div>
-
-        {/* 提示：最多显示数量 */}
-        {projects.length === MAX_FEATURED_PROJECTS && (
-          <p className="text-xs text-gray-500 text-center pt-2">
-            已达到最多显示数量
-          </p>
-        )}
       </section>
 
       {/* 编辑项目对话框 - 使用统一组件 */}
