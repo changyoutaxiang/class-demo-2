@@ -9,41 +9,17 @@ import { Loader2, GanttChart, AlertCircle } from "lucide-react";
 import type { Task } from "@/types";
 import { format, parseISO, isValid } from "date-fns";
 import { debounce } from "lodash";
+import Gantt from 'frappe-gantt';
+import type { Gantt } from 'frappe-gantt';
 
-// 动态导入 frappe-gantt 以避免 SSR 问题
-type GanttModule = typeof import('frappe-gantt');
-let Gantt: GanttModule['default'] | null = null;
+// 类型别名 - 使用 frappe-gantt 内置类型
+type ViewMode = 'Day' | 'Week' | 'Month';
 
 interface FrappeGanttChartProps {
   tasks: Task[];
   projectId?: string;
   onTaskChange?: (taskId: string, changes: { start_date: string; end_date: string }) => void;
   onProgressChange?: (taskId: string, progress: number) => void;
-}
-
-// FrappeGantt 任务格式
-interface GanttTask {
-  id: string;
-  name: string;
-  start: string;
-  end: string;
-  progress: number;
-  dependencies?: string;
-  custom_class?: string;
-}
-
-// FrappeGantt 实例接口
-interface GanttInstance {
-  clear(): void;
-  change_view_mode(mode: 'Day' | 'Week' | 'Month'): void;
-  refresh(tasks?: GanttTask[]): void;
-}
-
-// FrappeGantt 任务对象
-interface FrappeGanttTask extends GanttTask {
-  _start: Date;
-  _end: Date;
-  _duration: number;
 }
 
 export function FrappeGanttChart({
@@ -53,10 +29,10 @@ export function FrappeGanttChart({
   onProgressChange,
 }: FrappeGanttChartProps) {
   const ganttContainerRef = useRef<HTMLDivElement>(null);
-  const ganttInstanceRef = useRef<GanttInstance | null>(null);
+  const ganttInstanceRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'Day' | 'Week' | 'Month'>('Week');
+  const [viewMode, setViewMode] = useState<ViewMode>('Week');
 
   // 验证任务日期的有效性
   const isTaskValid = useCallback((task: Task): boolean => {
@@ -69,7 +45,7 @@ export function FrappeGanttChart({
   }, []);
 
   // 转换单个任务为 Gantt 格式
-  const convertTaskToGantt = useCallback((task: Task): GanttTask | null => {
+  const convertTaskToGantt = useCallback((task: Task): Gantt.Task | null => {
     if (!isTaskValid(task)) {
       return null;
     }
@@ -114,10 +90,10 @@ export function FrappeGanttChart({
   }, [isTaskValid]);
 
   // 转换任务数据为 frappe-gantt 格式（使用 useMemo 缓存）
-  const ganttTasks = useMemo<GanttTask[]>(() => {
+  const ganttTasks = useMemo<Gantt.Task[]>(() => {
     return tasks
       .map(convertTaskToGantt)
-      .filter((task): task is GanttTask => task !== null);
+      .filter((task): task is Gantt.Task => task !== null);
   }, [tasks, convertTaskToGantt]);
 
   // 防抖的回调函数
@@ -133,30 +109,12 @@ export function FrappeGanttChart({
 
   // 初始化 frappe-gantt
   useEffect(() => {
-    const initGantt = async () => {
+    const initGantt = () => {
       if (!ganttContainerRef.current) return;
 
       try {
         setIsLoading(true);
         setError(null);
-
-        // 动态导入 frappe-gantt（带重试机制）
-        const loadGantt = async (retryCount = 0) => {
-          try {
-            const GanttModule: GanttModule = await import('frappe-gantt');
-            Gantt = GanttModule.default || GanttModule;
-            return Gantt;
-          } catch (loadError) {
-            if (retryCount < 3) {
-              console.log(`重试加载甘特图 (${retryCount + 1}/3)`);
-              await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
-              return loadGantt(retryCount + 1);
-            }
-            throw loadError;
-          }
-        };
-
-        const GanttClass = await loadGantt();
 
         if (ganttTasks.length === 0) {
           setIsLoading(false);
@@ -170,24 +128,23 @@ export function FrappeGanttChart({
         }
 
         // 创建新的甘特图实例
-        const gantt = new Gantt(ganttContainerRef.current, ganttTasks, {
+        const gantt = new (Gantt as any)(ganttContainerRef.current, ganttTasks, {
           view_mode: viewMode,
           date_format: 'YYYY-MM-DD',
           custom_popup_html: null,
-          on_click: (task: FrappeGanttTask) => {
+          on_click: (task: Gantt.Task) => {
             console.log('点击任务:', task);
-            // 可以在这里添加点击处理逻辑
           },
-          on_date_change: (task: FrappeGanttTask, start: Date, end: Date) => {
+          on_date_change: (task: Gantt.Task, start: Date, end: Date) => {
             console.log('日期变更:', task.id, start, end);
-            debouncedTaskChange(task.id, {
+            debouncedTaskChange(task.id!, {
               start_date: format(start, 'yyyy-MM-dd'),
               end_date: format(end, 'yyyy-MM-dd'),
             });
           },
-          on_progress_change: (task: FrappeGanttTask, progress: number) => {
+          on_progress_change: (task: Gantt.Task, progress: number) => {
             console.log('进度变更:', task.id, progress);
-            debouncedProgressChange(task.id, progress);
+            debouncedProgressChange(task.id!, progress);
           },
         });
 
@@ -202,7 +159,7 @@ export function FrappeGanttChart({
 
     initGantt();
 
-    // 清理函数 - 使用 ref 避免内存泄漏
+    // 清理函数
     return () => {
       if (ganttInstanceRef.current) {
         ganttInstanceRef.current.clear();
@@ -215,7 +172,7 @@ export function FrappeGanttChart({
   }, [ganttTasks, viewMode, debouncedTaskChange, debouncedProgressChange]);
 
   // 处理视图模式切换
-  const handleViewModeChange = useCallback((mode: 'Day' | 'Week' | 'Month') => {
+  const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     if (ganttInstanceRef.current) {
       ganttInstanceRef.current.change_view_mode(mode);
