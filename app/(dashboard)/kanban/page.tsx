@@ -7,8 +7,8 @@ import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useProjectDashboard } from "@/hooks/kanban/useProjectDashboard";
 import { useToggleKeyResult } from "@/hooks/kanban/useToggleKeyResult";
-import { Card } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Loader2, GanttChart } from "lucide-react";
 
 // 静态导入小型、总是可见的组件（提升初始渲染速度，减少网络请求）
 import { ProjectHeader } from "./components/ProjectHeader";
@@ -16,7 +16,6 @@ import { ProjectInfoCard } from "./components/ProjectInfoCard";
 import { OKRCard } from "./components/OKRCard";
 import { KeyInfoCard } from "./components/KeyInfoCard";
 import { TeamMembersCard } from "./components/TeamMembersCard";
-import { ProjectGanttChart } from "@/components/kanban/ProjectGanttChart";
 
 // Skeleton 加载组件（用于动态导入的组件）
 const CardSkeleton = ({ className = "" }: { className?: string }) => (
@@ -177,13 +176,19 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
-      {/* 项目时间线 - 甘特图 */}
-      <ProjectGanttChart
-        tasks={data?.project?.tasks || []}
-        projectStartDate={project.start_date}
-        projectEndDate={project.estimated_end_date}
-        projectId={projectId}
-      />
+      {/* TODO(甘特图)：后续在此位置集成新的开源甘特图组件（如 gantt-task-react / frappe-gantt / react-ganttastic），占位符仅供临时展示 */}
+      <Card className="bg-slate-800/50 border-slate-700/50 shadow-none">
+        <CardHeader className="flex flex-row items-center gap-3">
+          <GanttChart className="size-5 text-slate-300" />
+          <CardTitle className="text-slate-200">项目时间线（开发中）</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="h-72 flex items-center justify-center text-slate-400 text-sm text-center">
+            甘特图功能开发中，即将集成新的开源甘特图组件
+          </div>
+          <CardDescription className="sr-only">占位符模块，用于后续替换为新的开源甘特图组件。</CardDescription>
+        </CardContent>
+      </Card>
 
       {/* 中：任务看板（占满全宽） */}
       <div>
