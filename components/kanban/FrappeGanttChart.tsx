@@ -128,21 +128,52 @@ export function FrappeGanttChart({
 
   // 初始化 frappe-gantt
   useEffect(() => {
+    let retryCount = 0;
+    const maxRetries = 5;
+
     const initGantt = async () => {
-      console.log('开始初始化甘特图...');
+      console.log('=== 开始初始化甘特图 (尝试 ' + (retryCount + 1) + '/' + maxRetries + ') ===');
       console.log('容器是否存在:', !!ganttContainerRef.current);
       console.log('任务数据:', ganttTasks.length, '个任务');
 
+      // 检查容器是否存在
       if (!ganttContainerRef.current) {
-        console.warn('甘特图容器不存在，跳过初始化');
-        if (isMountedRef.current) {
-          setIsLoading(false);
+        retryCount++;
+        console.warn('甘特图容器不存在，第', retryCount, '次尝试');
+
+        if (retryCount < maxRetries) {
+          // 等待更长时间后重试
+          setTimeout(initGantt, 300);
+          return;
+        } else {
+          console.error('甘特图容器多次不存在，放弃初始化');
+          if (isMountedRef.current) {
+            setError('甘特图容器加载失败，请刷新页面重试');
+            setIsLoading(false);
+          }
+          return;
         }
-        return;
       }
 
-      // 等待 DOM 完全渲染
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // 检查容器是否可见或有尺寸
+      const container = ganttContainerRef.current;
+      const rect = container.getBoundingClientRect();
+      console.log('容器尺寸:', rect.width, 'x', rect.height);
+
+      if (rect.width === 0 || rect.height === 0) {
+        retryCount++;
+        console.warn('甘特图容器尺寸为0，第', retryCount, '次尝试');
+        if (retryCount < maxRetries) {
+          setTimeout(initGantt, 300);
+          return;
+        } else {
+          console.error('甘特图容器尺寸为0，放弃初始化');
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
+          return;
+        }
+      }
 
       try {
         console.log('设置加载状态为 true');
@@ -180,6 +211,8 @@ export function FrappeGanttChart({
         }
 
         console.log('开始创建甘特图实例...');
+        console.log('甘特图任务数据:', JSON.stringify(ganttTasks.slice(0, 1), null, 2));
+
         // 创建新的甘特图实例
         const gantt = new (Gantt as any)(
           ganttContainerRef.current,
@@ -206,18 +239,18 @@ export function FrappeGanttChart({
         );
 
         ganttInstanceRef.current = gantt;
-        console.log('甘特图实例创建成功');
+        console.log('✅ 甘特图实例创建成功');
 
         // 延迟一下再设置为完成加载，让甘特图有时间渲染
         setTimeout(() => {
-          console.log('设置加载状态为 false');
+          console.log('✅ 设置加载状态为 false');
           if (isMountedRef.current) {
             setIsLoading(false);
           }
-        }, 500);
+        }, 800);
 
       } catch (error) {
-        console.error('初始化甘特图失败:', error);
+        console.error('❌ 初始化甘特图失败:', error);
         if (isMountedRef.current) {
           setError(`甘特图加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
           setIsLoading(false);
@@ -225,10 +258,10 @@ export function FrappeGanttChart({
       }
     };
 
-    // 使用 requestAnimationFrame 确保在下一帧渲染
+    // 使用更长的延迟和重试机制
     const timeoutId = setTimeout(() => {
       initGantt();
-    }, 100);
+    }, 500); // 增加初始延迟到500ms
 
     // 清理函数
     return () => {
