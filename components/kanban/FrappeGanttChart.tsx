@@ -10,7 +10,6 @@ import type { Task } from "@/types";
 import { format, parseISO, isValid } from "date-fns";
 import { debounce } from "lodash";
 import Gantt from 'frappe-gantt';
-import type { Gantt as GanttTypes } from 'frappe-gantt';
 
 // 类型别名 - 使用 frappe-gantt 内置类型
 type ViewMode = 'Day' | 'Week' | 'Month';
@@ -45,7 +44,7 @@ export function FrappeGanttChart({
   }, []);
 
   // 转换单个任务为 Gantt 格式
-  const convertTaskToGantt = useCallback((task: Task): GanttTypes.Task | null => {
+  const convertTaskToGantt = useCallback((task: Task): Gantt.Task | null => {
     if (!isTaskValid(task)) {
       return null;
     }
@@ -90,10 +89,10 @@ export function FrappeGanttChart({
   }, [isTaskValid]);
 
   // 转换任务数据为 frappe-gantt 格式（使用 useMemo 缓存）
-  const ganttTasks = useMemo<GanttTypes.Task[]>(() => {
+  const ganttTasks = useMemo<Gantt.Task[]>(() => {
     return tasks
       .map(convertTaskToGantt)
-      .filter((task): task is GanttTypes.Task => task !== null);
+      .filter((task): task is Gantt.Task => task !== null);
   }, [tasks, convertTaskToGantt]);
 
   // 防抖的回调函数
@@ -132,17 +131,17 @@ export function FrappeGanttChart({
           view_mode: viewMode,
           date_format: 'YYYY-MM-DD',
           custom_popup_html: null,
-          on_click: (task: GanttTypes.Task) => {
+          on_click: (task: Gantt.Task) => {
             console.log('点击任务:', task);
           },
-          on_date_change: (task: GanttTypes.Task, start: Date, end: Date) => {
+          on_date_change: (task: Gantt.Task, start: Date, end: Date) => {
             console.log('日期变更:', task.id, start, end);
             debouncedTaskChange(task.id!, {
               start_date: format(start, 'yyyy-MM-dd'),
               end_date: format(end, 'yyyy-MM-dd'),
             });
           },
-          on_progress_change: (task: GanttTypes.Task, progress: number) => {
+          on_progress_change: (task: Gantt.Task, progress: number) => {
             console.log('进度变更:', task.id, progress);
             debouncedProgressChange(task.id!, progress);
           },
