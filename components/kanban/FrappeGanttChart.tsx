@@ -129,22 +129,35 @@ export function FrappeGanttChart({
       .filter((task): task is GanttTaskType => task !== null);
   }, [tasks, convertTaskToGantt]);
 
-  // ✅ 优化：以当前日期为基准的扩展时间范围（向前1个月，向后3个月）
+  // ✅ 优化：智能时间范围 - 以任务为中心，向前1个月，向后3个月
   const { ganttStart, ganttEnd } = useMemo(() => {
-    // 以当前日期为基准，显示4个月的时间范围（向前1个月，向后3个月）
-    const today = new Date();
+    if (ganttTasks.length === 0) {
+      // 无任务时，以当前日期为基准
+      const today = new Date();
+      const start = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+      const end = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+      return {
+        ganttStart: format(start, 'yyyy-MM-dd'),
+        ganttEnd: format(end, 'yyyy-MM-dd'),
+      };
+    }
 
-    // 向前1个月
-    const start = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+    // 有任务时，以任务的最早和最晚日期为基准扩展
+    const dates = ganttTasks.flatMap(task => [task.start, task.end]);
+    const minDate = new Date(Math.min(...dates.map(d => new Date(d).getTime())));
+    const maxDate = new Date(Math.max(...dates.map(d => new Date(d).getTime())));
 
-    // 向后3个月
-    const end = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+    // 向前扩展1个月
+    const start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, minDate.getDate());
+
+    // 向后扩展3个月
+    const end = new Date(maxDate.getFullYear(), maxDate.getMonth() + 3, maxDate.getDate());
 
     return {
       ganttStart: format(start, 'yyyy-MM-dd'),
       ganttEnd: format(end, 'yyyy-MM-dd'),
     };
-  }, []); // 空依赖项，让日期始终基于当前时间
+  }, [ganttTasks]);
 
   // 防抖的回调函数 - 使用useRef保持引用稳定
   const debouncedTaskChangeRef = useRef<any>(null);
