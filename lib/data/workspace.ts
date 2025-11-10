@@ -111,6 +111,9 @@ export async function getWorkspaceFeaturedProjects(options?: { filterByCreatedBy
         okr_key_results,
         risk_register,
         description,
+        start_date,
+        end_date,
+        estimated_end_date,
         project_group:project_groups!inner(
           id,
           name
@@ -255,9 +258,9 @@ export async function getWorkspaceFeaturedProjects(options?: { filterByCreatedBy
         ai_generated: false,
         budget: totalBudget,
         currency: budgetInfo?.currency || 'CNY',
-        start_date: null,
-        end_date: null,
-        estimated_end_date: null,
+        start_date: project.start_date || null,
+        end_date: project.end_date || null,
+        estimated_end_date: project.estimated_end_date || null,
         is_category_pinned: false,
         goals: null,
         doc_url: null,
