@@ -207,8 +207,8 @@
 
 /* 任务状态样式 - custom_class应用在.bar-wrapper上 */
 .gantt .bar-wrapper.gantt-task-todo .bar {
-  fill: #3b82f6; /* 蓝色 - 未开始 */
-  stroke: #1d4ed8;
+  fill: #60a5fa; /* 淡蓝色 - 未开始 */
+  stroke: #3b82f6;
   stroke-width: 1;
 }
 
@@ -258,5 +258,5 @@
 }
 
 .gantt .bar-wrapper.gantt-task-todo .bar .bar-progress {
-  fill: #1d4ed8; /* 未开始任务的进度条颜色 */
+  fill: #3b82f6; /* 未开始任务的进度条颜色（与淡蓝色任务条形成对比） */
 }
