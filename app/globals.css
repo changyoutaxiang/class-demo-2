@@ -224,18 +224,6 @@
   stroke-width: 1;
 }
 
-.gantt .bar-wrapper.gantt-task-blocked .bar {
-  fill: #f43f5e; /* 红色 - 阻塞 */
-  stroke: #e11d48;
-  stroke-width: 1;
-}
-
-.gantt .bar-wrapper.gantt-task-default .bar {
-  fill: #8b5cf6; /* 紫色 - 默认 */
-  stroke: #7c3aed;
-  stroke-width: 1;
-}
-
 /* 优先级样式（左边框标识）- 应用在.bar上 */
 .gantt .bar-wrapper .bar.urgent {
   border-left: 4px solid #ef4444; /* 红色左边框 */
@@ -271,8 +259,4 @@
 
 .gantt .bar-wrapper.gantt-task-todo .bar .bar-progress {
   fill: #1d4ed8; /* 未开始任务的进度条颜色 */
-}
-
-.gantt .bar-wrapper.gantt-task-blocked .bar .bar-progress {
-  fill: #e11d48; /* 阻塞任务的进度条颜色 */
 }

@@ -88,15 +88,13 @@ export function FrappeGanttChart({
 
     // 根据状态和优先级组合设置自定义样式类
     // 注意：frappe-gantt 的 custom_class 不支持空格分隔的多个类名
+    // ✅ 简化为三种核心状态：待办、进行中、已完成（与数据库对齐）
     const status = task.status || 'todo';
     const statusClass = {
       'done': 'gantt-task-done',
       'in_progress': 'gantt-task-in-progress',
-      'blocked': 'gantt-task-blocked',
       'todo': 'gantt-task-todo',
-      'planning': 'gantt-task-default',
-      'pending': 'gantt-task-default',
-    }[status] || 'gantt-task-default';
+    }[status] || 'gantt-task-todo';
 
     // 优先级样式（使用下划线连接）
     const priority = task.priority || 'medium';
@@ -385,7 +383,7 @@ export function FrappeGanttChart({
             {/* 图例说明 */}
             <div className="mt-4 bg-slate-700/30 border border-slate-600/50 rounded-lg p-4">
               <div className="text-sm font-medium text-slate-300 mb-2">任务状态说明</div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-3 rounded bg-blue-500/20 border-l-2 border-blue-500" />
                   <span className="text-xs text-slate-400">未开始 (Todo)</span>
@@ -397,10 +395,6 @@ export function FrappeGanttChart({
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-3 rounded bg-slate-400/20 border-l-2 border-slate-400" />
                   <span className="text-xs text-slate-400">已完成 (Done)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-rose-500/20 border-l-2 border-rose-500" />
-                  <span className="text-xs text-slate-400">阻塞 (Blocked)</span>
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-slate-600/50 text-xs text-slate-500">
