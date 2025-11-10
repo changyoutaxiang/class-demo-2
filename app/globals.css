@@ -205,38 +205,38 @@
    甘特图任务状态自定义样式
    ======================================== */
 
-/* 任务状态样式 */
-.gantt .bar-wrapper .bar.gantt-task-todo {
+/* 任务状态样式 - custom_class应用在.bar-wrapper上 */
+.gantt .bar-wrapper.gantt-task-todo .bar {
   fill: #3b82f6; /* 蓝色 - 未开始 */
   stroke: #1d4ed8;
   stroke-width: 1;
 }
 
-.gantt .bar-wrapper .bar.gantt-task-in-progress {
+.gantt .bar-wrapper.gantt-task-in-progress .bar {
   fill: #10b981; /* 绿色 - 进行中 */
   stroke: #059669;
   stroke-width: 1;
 }
 
-.gantt .bar-wrapper .bar.gantt-task-done {
+.gantt .bar-wrapper.gantt-task-done .bar {
   fill: #6b7280; /* 灰色 - 已完成 */
   stroke: #4b5563;
   stroke-width: 1;
 }
 
-.gantt .bar-wrapper .bar.gantt-task-blocked {
+.gantt .bar-wrapper.gantt-task-blocked .bar {
   fill: #f43f5e; /* 红色 - 阻塞 */
   stroke: #e11d48;
   stroke-width: 1;
 }
 
-.gantt .bar-wrapper .bar.gantt-task-default {
+.gantt .bar-wrapper.gantt-task-default .bar {
   fill: #8b5cf6; /* 紫色 - 默认 */
   stroke: #7c3aed;
   stroke-width: 1;
 }
 
-/* 优先级样式（左边框标识） */
+/* 优先级样式（左边框标识）- 应用在.bar上 */
 .gantt .bar-wrapper .bar.urgent {
   border-left: 4px solid #ef4444; /* 红色左边框 */
 }
@@ -254,26 +254,25 @@
 }
 
 /* 组合样式示例：进行中 + 高优先级 = 绿色 + 橙色左边框 */
-.gantt .bar-wrapper .bar.gantt-task-in-progress_high {
+.gantt .bar-wrapper.gantt-task-in-progress_high .bar {
   fill: #10b981;
   stroke: #059669;
   stroke-width: 1;
-  border-left: 4px solid #f59e0b;
 }
 
 /* 进度条颜色调整 */
-.gantt .bar-wrapper .bar.gantt-task-done .bar-progress {
+.gantt .bar-wrapper.gantt-task-done .bar .bar-progress {
   fill: #4b5563; /* 已完成任务的进度条颜色 */
 }
 
-.gantt .bar-wrapper .bar.gantt-task-in-progress .bar-progress {
+.gantt .bar-wrapper.gantt-task-in-progress .bar .bar-progress {
   fill: #059669; /* 进行中任务的进度条颜色 */
 }
 
-.gantt .bar-wrapper .bar.gantt-task-todo .bar-progress {
+.gantt .bar-wrapper.gantt-task-todo .bar .bar-progress {
   fill: #1d4ed8; /* 未开始任务的进度条颜色 */
 }
 
-.gantt .bar-wrapper .bar.gantt-task-blocked .bar-progress {
+.gantt .bar-wrapper.gantt-task-blocked .bar .bar-progress {
   fill: #e11d48; /* 阻塞任务的进度条颜色 */
 }
