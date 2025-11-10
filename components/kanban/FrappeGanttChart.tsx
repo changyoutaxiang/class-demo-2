@@ -33,8 +33,8 @@ const loadGanttModule = async () => {
   return ganttPromise;
 };
 
-// 类型别名 - 使用 frappe-gantt 内置类型
-type ViewMode = 'Day' | 'Week' | 'Month';
+// ✅ 简化：只保留周视图
+type ViewMode = 'Week';
 
 // ✅ 定义甘特图任务类型（替代Gantt.Task）
 interface GanttTaskType {
@@ -63,7 +63,8 @@ export function FrappeGanttChart({
   const ganttInstanceRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('Week');
+  // ✅ 简化：默认只有Week视图，无需状态管理
+  const viewMode: ViewMode = 'Week';
 
   // 验证任务日期的有效性
   const isTaskValid = useCallback((task: Task): boolean => {
@@ -154,7 +155,7 @@ export function FrappeGanttChart({
     console.log('=========================');
   }, [tasks, ganttTasks]);
 
-  // ✅ 修复3: 优化甘特图初始化逻辑
+  // ✅ 简化：优化甘特图初始化逻辑（固定Week视图）
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
@@ -207,19 +208,19 @@ export function FrappeGanttChart({
           ganttInstanceRef.current = null;
         }
 
-        // ✅ 修复4: 确保容器有足够高度和动态尺寸
+        // ✅ 简化：设置容器尺寸
         if (container) {
           container.style.minHeight = '400px';
-          // 强制重新计算布局
           container.style.width = '100%';
           container.style.overflowX = 'auto';
         }
 
+        // ✅ 简化：固定使用Week视图
         const gantt = new (Gantt as any)(
           ganttContainerRef.current,
           ganttTasks,
           {
-            view_mode: viewMode,
+            view_mode: 'Week',  // 固定周视图
             date_format: 'YYYY-MM-DD',
             custom_popup_html: null,
             on_click: (task: any) => {
@@ -266,41 +267,12 @@ export function FrappeGanttChart({
       debouncedTaskChangeRef.current?.cancel();
       debouncedProgressChangeRef.current?.cancel();
     };
-  }, [ganttTasks, loadGanttModule]); // ✅ 移除不稳定依赖项
+  }, [ganttTasks, loadGanttModule]); // ✅ 简化依赖项
 
-  // ✅ 修复5: 改进视图模式切换逻辑
+  // ✅ 简化：移除视图切换逻辑（只有Week视图）
   const handleViewModeChange = useCallback((mode: ViewMode) => {
-    console.log('🔄 切换视图模式:', mode);
-    setViewMode(mode);
-    setError(null);
-
-    // 使用微任务确保状态更新后执行
-    queueMicrotask(() => {
-      const gantt = ganttInstanceRef.current;
-      if (gantt && typeof gantt.change_view_mode === 'function') {
-        try {
-          console.log('✅ 执行视图切换:', mode);
-          gantt.change_view_mode(mode);
-
-          // ✅ 重新计算容器尺寸
-          const container = ganttContainerRef.current;
-          if (container) {
-            // 延迟执行确保DOM已更新
-            setTimeout(() => {
-              container.style.width = '100%';
-              container.style.overflowX = 'auto';
-              // 强制甘特图重新渲染
-              gantt.refresh && gantt.refresh();
-            }, 0);
-          }
-        } catch (error) {
-          console.error('❌ 视图切换失败:', error);
-          setError(`切换视图失败: ${error instanceof Error ? error.message : '未知错误'}`);
-        }
-      } else {
-        console.warn('⚠️ 甘特图实例不存在或无change_view_mode方法');
-      }
-    });
+    // 简化：只保留Week，无需切换
+    console.log('📅 当前视图:', mode);
   }, []);
 
   // 过滤后的任务数量
@@ -319,34 +291,11 @@ export function FrappeGanttChart({
           </Badge>
         </div>
 
-        {/* 视图控制按钮组 */}
+        {/* ✅ 简化：只显示当前视图 */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-slate-700/30 rounded-lg p-1 border border-slate-600/50">
-            <Button
-              variant={viewMode === 'Day' ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => handleViewModeChange('Day')}
-              className="h-8 px-3 text-xs"
-            >
-              日
-            </Button>
-            <Button
-              variant={viewMode === 'Week' ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => handleViewModeChange('Week')}
-              className="h-8 px-3 text-xs"
-            >
-              周
-            </Button>
-            <Button
-              variant={viewMode === 'Month' ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => handleViewModeChange('Month')}
-              className="h-8 px-3 text-xs"
-            >
-              月
-            </Button>
-          </div>
+          <Badge variant="outline" className="bg-slate-700/50 border-slate-600 text-slate-300">
+            周视图
+          </Badge>
         </div>
       </CardHeader>
 
