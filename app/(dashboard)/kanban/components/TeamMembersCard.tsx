@@ -141,8 +141,8 @@ export const TeamMembersCard = memo(function TeamMembersCard({
       </CardHeader>
 
       <CardContent>
-        <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
-          {members.slice(0, 6).map((member) => {
+        <div className="grid grid-cols-2 gap-3">
+          {members.map((member) => {
             const isExpanded = expandedMembers.has(member.userId);
             const hasTasks = member.tasks.length > 0;
 
@@ -152,9 +152,9 @@ export const TeamMembersCard = memo(function TeamMembersCard({
                 className="rounded-lg bg-white/5 overflow-hidden transition hover:bg-white/10"
               >
                 {/* 成员基础信息 */}
-                <div className="flex items-center gap-3 p-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-slate-200 truncate">
+                <div className="flex items-center justify-between p-2">
+                  <div>
+                    <div className="text-sm font-medium text-slate-200">
                       {member.name}
                     </div>
                     <div className="text-xs text-slate-400">
@@ -162,26 +162,28 @@ export const TeamMembersCard = memo(function TeamMembersCard({
                     </div>
                   </div>
 
-                  <Badge variant="outline" className="border-purple-400/40 text-purple-300">
-                    {member.taskCount} 任务
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-purple-400/40 text-purple-300">
+                      {member.taskCount} 任务
+                    </Badge>
 
-                  {/* 展开/折叠按钮（只有有任务时才显示） */}
-                  {hasTasks && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200"
-                      onClick={() => toggleMember(member.userId)}
-                      aria-label={isExpanded ? '折叠任务列表' : '展开任务列表'}
-                    >
-                      {isExpanded ? (
-                        <ChevronDown className="h-4 w-4" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4" />
-                      )}
-                    </Button>
-                  )}
+                    {/* 展开/折叠按钮（只有有任务时才显示） */}
+                    {hasTasks && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200"
+                        onClick={() => toggleMember(member.userId)}
+                        aria-label={isExpanded ? '折叠任务列表' : '展开任务列表'}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {/* 任务列表（展开时显示） */}
@@ -222,12 +224,6 @@ export const TeamMembersCard = memo(function TeamMembersCard({
               </div>
             );
           })}
-
-          {members.length > 6 && (
-            <div className="text-xs text-center text-slate-500 pt-2">
-              还有 {members.length - 6} 位成员…
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>
