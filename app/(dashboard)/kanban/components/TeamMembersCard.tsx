@@ -7,12 +7,22 @@
 
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Users, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+// 任务状态优先级映射（用于排序：待办→进行中→已完成）
+const TASK_STATUS_PRIORITY = {
+  planning: 0,   // 规划中（最高优先级，需要尽快开始）
+  todo: 1,       // 待办
+  in_progress: 2, // 进行中
+  blocked: 3,    // 受阻（在in_progress之后，需要解决障碍）
+  pending: 4,    // 待定
+  done: 5,       // 已完成（最低优先级）
+} as const;
 
 interface MemberTask {
   id: string;
@@ -112,6 +122,11 @@ export const TeamMembersCard = memo(function TeamMembersCard({
     });
   };
 
+  // 成员排序：按 taskCount 降序排列（任务多的排在前面）
+  const sortedMembers = useMemo(() => {
+    return [...members].sort((a, b) => b.taskCount - a.taskCount);
+  }, [members]);
+
   if (!members || members.length === 0) {
     return (
       <Card className={cn('bg-gradient-to-br from-card to-purple-500/5', className)}>
@@ -142,9 +157,18 @@ export const TeamMembersCard = memo(function TeamMembersCard({
 
       <CardContent>
         <div className="grid grid-cols-2 gap-3">
-          {members.map((member) => {
+          {sortedMembers.map((member) => {
             const isExpanded = expandedMembers.has(member.userId);
             const hasTasks = member.tasks.length > 0;
+
+            // 任务排序：按状态优先级排列（规划中→待办→进行中→受阻→待定→已完成）
+            const sortedTasks = useMemo(() => {
+              return [...member.tasks].sort(
+                (a, b) =>
+                  TASK_STATUS_PRIORITY[a.status] -
+                  TASK_STATUS_PRIORITY[b.status]
+              );
+            }, [member.tasks]);
 
             return (
               <div
@@ -189,7 +213,7 @@ export const TeamMembersCard = memo(function TeamMembersCard({
                 {/* 任务列表（展开时显示） */}
                 {isExpanded && hasTasks && (
                   <div className="px-2 pb-2 space-y-1">
-                    {member.tasks.map((task) => {
+                    {sortedTasks.map((task) => {
                       const statusConfig = TASK_STATUS_CONFIG[task.status];
                       const priorityConfig = PRIORITY_CONFIG[task.priority];
 
