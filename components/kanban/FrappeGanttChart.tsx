@@ -128,16 +128,20 @@ export function FrappeGanttChart({
       .filter((task): task is GanttTaskType => task !== null);
   }, [tasks, convertTaskToGantt]);
 
-  // 防抖的回调函数
-  const debouncedTaskChange = useMemo(
-    () => debounce(onTaskChange || (() => {}), 500),
-    [onTaskChange]
-  );
+  // 防抖的回调函数 - 使用useRef保持引用稳定
+  const debouncedTaskChangeRef = useRef<any>(null);
+  const debouncedProgressChangeRef = useRef<any>(null);
 
-  const debouncedProgressChange = useMemo(
-    () => debounce(onProgressChange || (() => {}), 500),
-    [onProgressChange]
-  );
+  // 初始化防抖函数
+  useEffect(() => {
+    debouncedTaskChangeRef.current = debounce(onTaskChange || (() => {}), 500);
+    debouncedProgressChangeRef.current = debounce(onProgressChange || (() => {}), 500);
+
+    return () => {
+      debouncedTaskChangeRef.current?.cancel();
+      debouncedProgressChangeRef.current?.cancel();
+    };
+  }, [onTaskChange, onProgressChange]);
 
 
   // 调试信息
@@ -150,18 +154,18 @@ export function FrappeGanttChart({
     console.log('=========================');
   }, [tasks, ganttTasks]);
 
-  // ✅ 修复3: 初始化 frappe-gantt（使用动态导入）
+  // ✅ 修复3: 优化甘特图初始化逻辑
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
     }
 
     const container = ganttContainerRef.current;
-
     if (!container) {
       return;
     }
 
+    // 无任务时清理
     if (ganttTasks.length === 0) {
       if (ganttInstanceRef.current) {
         try {
@@ -193,6 +197,7 @@ export function FrappeGanttChart({
           Gantt = await loadGanttModule();
         }
 
+        // 清理旧实例
         if (ganttInstanceRef.current) {
           try {
             ganttInstanceRef.current.clear();
@@ -202,9 +207,12 @@ export function FrappeGanttChart({
           ganttInstanceRef.current = null;
         }
 
-        // ✅ 修复4: 确保容器有足够高度
+        // ✅ 修复4: 确保容器有足够高度和动态尺寸
         if (container) {
           container.style.minHeight = '400px';
+          // 强制重新计算布局
+          container.style.width = '100%';
+          container.style.overflowX = 'auto';
         }
 
         const gantt = new (Gantt as any)(
@@ -219,14 +227,14 @@ export function FrappeGanttChart({
             },
             on_date_change: (task: any, start: Date, end: Date) => {
               console.log('日期变更:', task.id, start, end);
-              debouncedTaskChange(task.id!, {
+              debouncedTaskChangeRef.current?.(task.id!, {
                 start_date: format(start, 'yyyy-MM-dd'),
                 end_date: format(end, 'yyyy-MM-dd'),
               });
             },
             on_progress_change: (task: any, progress: number) => {
               console.log('进度变更:', task.id, progress);
-              debouncedProgressChange(task.id!, progress);
+              debouncedProgressChangeRef.current?.(task.id!, progress);
             },
           }
         );
@@ -255,17 +263,44 @@ export function FrappeGanttChart({
         }
         ganttInstanceRef.current = null;
       }
-      debouncedTaskChange.cancel();
-      debouncedProgressChange.cancel();
+      debouncedTaskChangeRef.current?.cancel();
+      debouncedProgressChangeRef.current?.cancel();
     };
-  }, [ganttTasks, viewMode, debouncedTaskChange, debouncedProgressChange, loadGanttModule]);
+  }, [ganttTasks, loadGanttModule]); // ✅ 移除不稳定依赖项
 
-  // 处理视图模式切换
+  // ✅ 修复5: 改进视图模式切换逻辑
   const handleViewModeChange = useCallback((mode: ViewMode) => {
+    console.log('🔄 切换视图模式:', mode);
     setViewMode(mode);
-    if (ganttInstanceRef.current) {
-      ganttInstanceRef.current.change_view_mode(mode);
-    }
+    setError(null);
+
+    // 使用微任务确保状态更新后执行
+    queueMicrotask(() => {
+      const gantt = ganttInstanceRef.current;
+      if (gantt && typeof gantt.change_view_mode === 'function') {
+        try {
+          console.log('✅ 执行视图切换:', mode);
+          gantt.change_view_mode(mode);
+
+          // ✅ 重新计算容器尺寸
+          const container = ganttContainerRef.current;
+          if (container) {
+            // 延迟执行确保DOM已更新
+            setTimeout(() => {
+              container.style.width = '100%';
+              container.style.overflowX = 'auto';
+              // 强制甘特图重新渲染
+              gantt.refresh && gantt.refresh();
+            }, 0);
+          }
+        } catch (error) {
+          console.error('❌ 视图切换失败:', error);
+          setError(`切换视图失败: ${error instanceof Error ? error.message : '未知错误'}`);
+        }
+      } else {
+        console.warn('⚠️ 甘特图实例不存在或无change_view_mode方法');
+      }
+    });
   }, []);
 
   // 过滤后的任务数量
