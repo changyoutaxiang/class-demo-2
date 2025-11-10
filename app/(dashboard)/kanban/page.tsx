@@ -46,14 +46,6 @@ const DynamicKanbanBoard = dynamic(
   }
 );
 
-const AIAssistantCard = dynamic(
-  () => import("./components/AIAssistantCard"),
-  {
-    ssr: false,
-    loading: () => <CardSkeleton className="h-64" />
-  }
-);
-
 // 使用useSearchParams的包装组件
 function KanbanDashboardWrapper() {
   const searchParams = useSearchParams();
@@ -214,13 +206,9 @@ function KanbanDashboardWrapper() {
         />
       </div>
 
-      {/* 底部：团队成员 + AI助手 */}
-      <div className="grid grid-cols-2 gap-6">
-        {/* 左下：团队成员 */}
+      {/* 底部：团队成员 */}
+      <div className="grid grid-cols-1">
         <TeamMembersCard members={data.members} />
-
-        {/* 右下：AI 助手 */}
-        <AIAssistantCard projectId={projectId} projectName={project.name} />
       </div>
     </div>
   );
