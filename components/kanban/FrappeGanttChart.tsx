@@ -144,7 +144,7 @@ export function FrappeGanttChart({
       ganttStart: format(start, 'yyyy-MM-dd'),
       ganttEnd: format(end, 'yyyy-MM-dd'),
     };
-  }, [ganttTasks]);
+  }, []); // 空依赖项，让日期始终基于当前时间
 
   // 防抖的回调函数 - 使用useRef保持引用稳定
   const debouncedTaskChangeRef = useRef<any>(null);
