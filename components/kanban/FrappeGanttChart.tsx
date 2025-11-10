@@ -129,6 +129,43 @@ export function FrappeGanttChart({
       .filter((task): task is GanttTaskType => task !== null);
   }, [tasks, convertTaskToGantt]);
 
+  // ✅ 优化：计算扩展的时间范围（向前1个月，向后3个月）
+  const { ganttStart, ganttEnd } = useMemo(() => {
+    if (ganttTasks.length === 0) {
+      const today = new Date();
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
+      const end = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate() + 14);
+      return {
+        ganttStart: format(start, 'yyyy-MM-dd'),
+        ganttEnd: format(end, 'yyyy-MM-dd'),
+      };
+    }
+
+    // 找到所有任务的最小和最大日期
+    const dates = ganttTasks.flatMap(task => [task.start, task.end]);
+    const minDate = new Date(Math.min(...dates.map(d => new Date(d).getTime())));
+    const maxDate = new Date(Math.max(...dates.map(d => new Date(d).getTime())));
+
+    // 向前扩展1个月
+    const extendedStart = new Date(
+      minDate.getFullYear(),
+      minDate.getMonth() - 1,
+      minDate.getDate()
+    );
+
+    // 向后扩展3个月
+    const extendedEnd = new Date(
+      maxDate.getFullYear(),
+      maxDate.getMonth() + 3,
+      maxDate.getDate()
+    );
+
+    return {
+      ganttStart: format(extendedStart, 'yyyy-MM-dd'),
+      ganttEnd: format(extendedEnd, 'yyyy-MM-dd'),
+    };
+  }, [ganttTasks]);
+
   // 防抖的回调函数 - 使用useRef保持引用稳定
   const debouncedTaskChangeRef = useRef<any>(null);
   const debouncedProgressChangeRef = useRef<any>(null);
@@ -216,6 +253,7 @@ export function FrappeGanttChart({
         }
 
         // ✅ 修复：禁用infinite_padding解决向左滑动回弹问题
+        // ✅ 优化：设置扩展时间范围（向前1个月，向后3个月）
         const gantt = new (Gantt as any)(
           ganttContainerRef.current,
           ganttTasks,
@@ -223,6 +261,8 @@ export function FrappeGanttChart({
             view_mode: 'Week',  // 固定周视图
             date_format: 'YYYY-MM-DD',
             infinite_padding: false,  // 🔧 禁用无限填充 → 解决向左滑动回弹
+            start_date: ganttStart,  // 📅 向前扩展1个月
+            end_date: ganttEnd,      // 📅 向后扩展3个月
             custom_popup_html: null,
             on_click: (task: any) => {
               console.log('点击任务:', task);
