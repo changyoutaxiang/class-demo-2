@@ -36,6 +36,16 @@ const loadGanttModule = async () => {
 // 类型别名 - 使用 frappe-gantt 内置类型
 type ViewMode = 'Day' | 'Week' | 'Month';
 
+// ✅ 定义甘特图任务类型（替代Gantt.Task）
+interface GanttTaskType {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
+  progress: number;
+  custom_class?: string;
+}
+
 interface FrappeGanttChartProps {
   tasks: Task[];
   projectId?: string; // 保留字段，未来可能用于项目特定配置
@@ -67,7 +77,7 @@ export function FrappeGanttChart({
   }, []);
 
   // 转换单个任务为 Gantt 格式
-  const convertTaskToGantt = useCallback((task: Task): Gantt.Task | null => {
+  const convertTaskToGantt = useCallback((task: Task): GanttTaskType | null => {
     if (!isTaskValid(task)) {
       return null;
     }
@@ -112,10 +122,10 @@ export function FrappeGanttChart({
   }, [isTaskValid]);
 
   // 转换任务数据为 frappe-gantt 格式（使用 useMemo 缓存）
-  const ganttTasks = useMemo<any[]>(() => {
+  const ganttTasks = useMemo<GanttTaskType[]>(() => {
     return tasks
       .map(convertTaskToGantt)
-      .filter((task): task is any => task !== null);
+      .filter((task): task is GanttTaskType => task !== null);
   }, [tasks, convertTaskToGantt]);
 
   // 防抖的回调函数
