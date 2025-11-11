@@ -4,13 +4,11 @@ import * as React from "react";
 import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
-// @ts-expect-error - react-day-picker 包为可选依赖
 import { DateRange } from "react-day-picker";
+import { DayPicker } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-// @ts-expect-error - calendar 组件缺失
-import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
@@ -63,7 +61,7 @@ export function DateRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
+          <DayPicker
             initialFocus
             mode="range"
             defaultMonth={selectedDate?.from}
