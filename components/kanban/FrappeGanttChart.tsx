@@ -117,8 +117,7 @@ export function FrappeGanttChart({
       end: task.due_date!,      // 使用数据库的 due_date 字段作为 end_date
       progress,
       custom_class: customClass,
-      // ✅ 修复：不传递color字段，防止frappe-gantt使用内联样式覆盖CSS
-      color: undefined,
+      // ✅ 不传递color字段（接口未定义），frappe-gantt不会使用内联样式覆盖CSS
     };
   }, [isTaskValid]);
 
