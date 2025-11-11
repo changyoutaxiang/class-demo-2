@@ -88,16 +88,13 @@ export function FrappeGanttChart({
 
     // 根据状态和优先级组合设置自定义样式类
     // 注意：frappe-gantt 的 custom_class 不支持空格分隔的多个类名
-    // ✅ 支持所有6种任务状态：todo/planning/in_progress/done/blocked/pending
+    // ✅ 简化为3种核心状态：待办(todo)、进行中(in_progress)、已完成(done)
+    //    其他状态(planning/blocked/pending)全部映射到todo
     const status = task.status || 'todo';
     const statusClass = {
-      'todo': 'gantt-task-todo',
-      'planning': 'gantt-task-planning',
-      'in_progress': 'gantt-task-in-progress',
-      'done': 'gantt-task-done',
-      'blocked': 'gantt-task-blocked',
-      'pending': 'gantt-task-pending',
-    }[status] || 'gantt-task-todo';
+      'in_progress': 'gantt-task-in-progress',  // 进行中 - 绿色
+      'done': 'gantt-task-done',                // 已完成 - 灰色
+    }[status] || 'gantt-task-todo';            // 其他所有状态都映射到todo - 浅蓝色
 
     // 优先级样式（使用下划线连接）
     const priority = task.priority || 'medium';
@@ -120,6 +117,8 @@ export function FrappeGanttChart({
       end: task.due_date!,      // 使用数据库的 due_date 字段作为 end_date
       progress,
       custom_class: customClass,
+      // ✅ 修复：不传递color字段，防止frappe-gantt使用内联样式覆盖CSS
+      color: undefined,
     };
   }, [isTaskValid]);
 
@@ -384,38 +383,26 @@ export function FrappeGanttChart({
             </div>
 
             {/* 图例说明 */}
-            <div className="mt-4 bg-slate-700/30 border border-slate-600/50 rounded-lg p-4">
-              <div className="text-sm font-medium text-slate-300 mb-2">任务状态说明</div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-sky-400/20 border-l-2 border-sky-400" />
-                  <span className="text-xs text-slate-400">未开始 (Todo)</span>
+              <div className="mt-4 bg-slate-700/30 border border-slate-600/50 rounded-lg p-4">
+                <div className="text-sm font-medium text-slate-300 mb-2">任务状态说明</div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-3 rounded bg-sky-400/20 border-l-2 border-sky-400" />
+                    <span className="text-xs text-slate-400">待办 (Todo/Planning/Blocked/Pending)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-3 rounded bg-emerald-500/20 border-l-2 border-emerald-500" />
+                    <span className="text-xs text-slate-400">进行中 (In Progress)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-3 rounded bg-slate-400/20 border-l-2 border-slate-400" />
+                    <span className="text-xs text-slate-400">已完成 (Done)</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-violet-500/20 border-l-2 border-violet-500" />
-                  <span className="text-xs text-slate-400">规划中 (Planning)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-sky-500/20 border-l-2 border-sky-500" />
-                  <span className="text-xs text-slate-400">进行中 (In Progress)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-emerald-500/20 border-l-2 border-emerald-500" />
-                  <span className="text-xs text-slate-400">已完成 (Done)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-rose-500/20 border-l-2 border-rose-500" />
-                  <span className="text-xs text-slate-400">已阻塞 (Blocked)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-3 rounded bg-amber-500/20 border-l-2 border-amber-500" />
-                  <span className="text-xs text-slate-400">待定 (Pending)</span>
+                <div className="mt-3 pt-3 border-t border-slate-600/50 text-xs text-slate-500">
+                  💡 提示：待办状态包含规划中、已阻塞、待定等多种状态
                 </div>
               </div>
-              <div className="mt-3 pt-3 border-t border-slate-600/50 text-xs text-slate-500">
-                💡 提示：可拖拽任务条调整时间，拖拽右侧调整条可修改进度
-              </div>
-            </div>
           </>
         )}
       </CardContent>
