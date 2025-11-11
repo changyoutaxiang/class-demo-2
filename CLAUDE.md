@@ -333,6 +333,16 @@ const { data } = supabase.storage
 
 All API routes follow consistent patterns:
 
+**Runtime Configuration**:
+```typescript
+// Add this if your route uses logger (which imports @sentry/nextjs)
+export const runtime = 'nodejs';
+
+// This prevents Edge Runtime warnings since @sentry/nextjs uses Node.js APIs
+// Affects ~96 API routes that import logger from '@/lib/utils/logger'
+```
+
+**Standard Pattern**:
 ```typescript
 // app/api/[resource]/route.ts
 import { createClient } from '@/lib/supabase/server'
