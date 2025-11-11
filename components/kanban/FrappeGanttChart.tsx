@@ -110,14 +110,17 @@ export function FrappeGanttChart({
       ? statusClass
       : `${statusClass}_${priorityClass}`;
 
+    // ✅ 修复：从任务对象中删除color字段，防止frappe-gantt使用内联样式覆盖CSS
+    //    数据库的tasks表有color字段，可能被设置为白色或空字符串
+    const { color, ...taskWithoutColor } = task as any;
+
     return {
-      id: task.id,
-      name: task.name,
-      start: task.start_date!,  // 使用数据库的 start_date 字段
-      end: task.due_date!,      // 使用数据库的 due_date 字段作为 end_date
+      id: taskWithoutColor.id,
+      name: taskWithoutColor.name,
+      start: taskWithoutColor.start_date!,  // 使用数据库的 start_date 字段
+      end: taskWithoutColor.due_date!,      // 使用数据库的 due_date 字段作为 end_date
       progress,
       custom_class: customClass,
-      // ✅ 不传递color字段（接口未定义），frappe-gantt不会使用内联样式覆盖CSS
     };
   }, [isTaskValid]);
 
