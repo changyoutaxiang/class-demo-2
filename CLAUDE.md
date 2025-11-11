@@ -476,6 +476,43 @@ NODE_ENV=development
 - Use middleware for server-side API key access
 - Add `.env.local` to `.gitignore` (already done)
 
+### Optional Feature Flags
+
+**AI & Embeddings Configuration**:
+```bash
+# Use high-performance embeddings from Aliyun DashScope
+# true: Aliyun text-embedding-v4 (1024 dims, higher quality)
+# false: Local lightweight model (faster, lower quality)
+USE_HIGH_PERFORMANCE_EMBEDDINGS=false
+
+# Aliyun embedding model identifier
+EMBEDDING_MODEL=text-embedding-v4
+
+# Vector dimension count (must match model output)
+EMBEDDING_DIMENSIONS=1024
+
+# Aliyun API key for embeddings
+DASHSCOPE_API_KEY=sk-...
+```
+
+**Editor Features**:
+```bash
+# Enable Tiptap rich text editor for notebooks
+# Alternative to Markdown editor with more formatting options
+# true: Tiptap WYSIWYG editor, false: Markdown editor
+NOTEBOOK_TIPTAP_ENABLED=false
+
+# Public flag for Tiptap editor (client-side)
+NEXT_PUBLIC_ENABLE_TIPTAP_EDITOR=true
+```
+
+**UI Component Flags**:
+```bash
+# Use new project card component (neo design)
+# true: New card design with better UX, false: Legacy design
+NEXT_PUBLIC_USE_PROJECT_CARD_NEO=true
+```
+
 ## Known Issues & Workarounds
 
 ### 1. TypeScript Build Configuration
