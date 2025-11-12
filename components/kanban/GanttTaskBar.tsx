@@ -22,6 +22,13 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
   // 计算任务在时间轴中的位置和宽度
   const { left, width } = calculateTaskPosition(task, timeRange);
 
+  // 调试：计算任务位置
+  console.log(`GanttTaskBar: 任务 "${task.name}" 位置计算:`);
+  console.log(`  开始日期: ${task.start_date}`);
+  console.log(`  结束日期: ${task.due_date}`);
+  console.log(`  相对位置 (left): ${(left * 100).toFixed(2)}%`);
+  console.log(`  相对宽度 (width): ${(width * 100).toFixed(2)}%`);
+
   // 获取状态颜色（主维度）
   const backgroundColor = getStatusColor(task.status);
 

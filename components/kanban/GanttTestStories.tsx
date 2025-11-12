@@ -12,93 +12,35 @@ const testTasks: GanttTask[] = [
   // 基础状态测试
   {
     id: '1',
-    name: '待办任务 - 普通优先级',
+    name: '当前任务 - 本月',
     start_date: '2025-11-01',
     due_date: '2025-11-15',
-    status: 'todo',
-    progress: 0
-  },
-  {
-    id: '2',
-    name: '进行中任务 - 普通优先级',
-    start_date: '2025-11-05',
-    due_date: '2025-11-20',
     status: 'in_progress',
     progress: 45
   },
   {
+    id: '2',
+    name: '下个月任务 - 12月',
+    start_date: '2025-12-01',
+    due_date: '2025-12-15',
+    status: 'todo',
+    progress: 0
+  },
+  {
     id: '3',
-    name: '已完成任务 - 普通优先级',
-    start_date: '2025-10-20',
-    due_date: '2025-11-10',
+    name: '上个月任务 - 10月',
+    start_date: '2025-10-15',
+    due_date: '2025-10-31',
     status: 'done',
     progress: 100
   },
   {
     id: '4',
-    name: '阻塞任务 - 普通优先级',
-    start_date: '2025-11-10',
-    due_date: '2025-11-25',
-    status: 'blocked',
-    progress: 20
-  },
-
-  // 优先级测试
-  {
-    id: '5',
-    name: '待办任务 - 紧急优先级',
-    start_date: '2025-11-08',
-    due_date: '2025-11-12',
-    status: 'todo',
-    progress: 0,
-    priority: 'urgent'
-  },
-  {
-    id: '6',
-    name: '进行中任务 - 高优先级',
-    start_date: '2025-11-12',
-    due_date: '2025-11-18',
+    name: '跨月任务 - 10-11月',
+    start_date: '2025-10-20',
+    due_date: '2025-11-10',
     status: 'in_progress',
-    progress: 60,
-    priority: 'high'
-  },
-  {
-    id: '7',
-    name: '已完成任务 - 紧急优先级',
-    start_date: '2025-11-01',
-    due_date: '2025-11-08',
-    status: 'done',
-    progress: 100,
-    priority: 'urgent'
-  },
-
-  // 复杂场景测试
-  {
-    id: '8',
-    name: '阻塞任务 - 高优先级',
-    start_date: '2025-11-15',
-    due_date: '2025-11-30',
-    status: 'blocked',
-    progress: 10,
-    priority: 'high'
-  },
-  {
-    id: '9',
-    name: '待办任务 - 高优先级 - 长周期',
-    start_date: '2025-11-01',
-    due_date: '2025-12-15',
-    status: 'todo',
-    progress: 0,
-    priority: 'high'
-  },
-  {
-    id: '10',
-    name: '进行中任务 - 紧急优先级 - 短周期',
-    start_date: '2025-11-20',
-    due_date: '2025-11-22',
-    status: 'in_progress',
-    progress: 30,
-    priority: 'urgent'
+    progress: 60
   }
 ];
 

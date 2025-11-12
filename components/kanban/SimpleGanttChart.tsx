@@ -27,19 +27,61 @@ export function SimpleGanttChart({
 
   // 计算时间范围和相关信息
   const { timeRange, monthLabels, todayPosition } = useMemo(() => {
+    // 调试：检查任务数据格式
+    console.log('=== 甘特图任务数据调试 ===');
+    console.log('原始任务数据:', tasks);
+    console.log('任务数量:', tasks.length);
+
+    if (tasks.length > 0) {
+      console.log('第一个任务样本:', {
+        id: tasks[0].id,
+        name: tasks[0].name,
+        start_date: tasks[0].start_date,
+        due_date: tasks[0].due_date,
+        status: tasks[0].status
+      });
+    }
+
     const range = calculateTimeRange(tasks);
     const labels = calculateMonthLabels(range);
     const today = calculateTodayPosition(range);
+
+    // 调试信息
+    console.log('=== 甘特图时间范围调试 ===');
+    console.log('任务数量:', tasks.length);
+    console.log('时间范围:');
+    console.log('  开始:', range.start.toISOString());
+    console.log('  结束:', range.end.toISOString());
+    console.log('  总天数:', range.totalDays);
+    console.log('  月份标签:', labels.map(l => ({ label: l.label, position: l.position })));
+    console.log('  今天位置:', today);
+
     return { timeRange: range, monthLabels: labels, todayPosition: today };
   }, [tasks]);
 
   // 过滤有效任务（有开始和结束日期）
   const validTasks = useMemo(() => {
-    return tasks.filter(task =>
+    const filtered = tasks.filter(task =>
       task.start_date &&
       task.due_date &&
       new Date(task.start_date) <= new Date(task.due_date)
     );
+
+    console.log('=== 有效任务过滤结果 ===');
+    console.log('原始任务数:', tasks.length);
+    console.log('有效任务数:', filtered.length);
+
+    if (filtered.length > 0) {
+      console.log('第一个有效任务:', {
+        id: filtered[0].id,
+        name: filtered[0].name,
+        start_date: filtered[0].start_date,
+        due_date: filtered[0].due_date,
+        status: filtered[0].status
+      });
+    }
+
+    return filtered;
   }, [tasks]);
 
   if (validTasks.length === 0) {
@@ -113,18 +155,20 @@ export function SimpleGanttChart({
           </div>
 
           {/* 任务条 */}
-          {validTasks.map((task) => (
-            <div
-              key={task.id}
-              className="relative h-10 border-b border-slate-700/50 flex items-center"
-            >
-              <GanttTaskBar
-                task={task}
-                timeRange={timeRange}
-                onTaskClick={onTaskClick}
-              />
-            </div>
-          ))}
+          {validTasks.map((task) => {
+            return (
+              <div
+                key={task.id}
+                className="relative h-10 border-b border-slate-700/50 flex items-center"
+              >
+                <GanttTaskBar
+                  task={task}
+                  timeRange={timeRange}
+                  onTaskClick={onTaskClick}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
