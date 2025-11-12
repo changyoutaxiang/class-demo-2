@@ -40,6 +40,7 @@ import { TeamMembersCard } from "./components/TeamMembersCard";
 // 新的简约甘特图组件（原生实现）
 import { SimpleGanttChart } from "@/components/kanban/SimpleGanttChart";
 import { GanttDebugPanel } from "@/components/kanban/GanttDebugPanel";
+import { filterGanttTasks, fixGanttTasks, getDataQualityReport } from "@/lib/utils/gantt-data-filter";
 
 // 动态导入大型或复杂组件（减少初始 bundle 大小）
 const DynamicKanbanBoard = dynamic(
@@ -181,20 +182,95 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
-      {/* 甘特图调试面板 - 用于排查部署问题 */}
-      <GanttDebugPanel
-        tasks={data?.project?.tasks || []}
-        title="甘特图时间计算调试信息"
-      />
+      {/* 甘特图数据质量检查和修复 */}
+      {(() => {
+        const originalTasks = data?.project?.tasks || [];
 
-      {/* 新的简约甘特图组件 */}
-      <SimpleGanttChart
-        tasks={data?.project?.tasks || []}
-        className="mb-6"
-        onTaskClick={(task) => {
-          // TODO: 实现任务详情查看
-        }}
-      />
+        if (originalTasks.length === 0) {
+          return null;
+        }
+
+        // 数据质量检查
+        const qualityReport = getDataQualityReport(originalTasks);
+
+        // 如果有过多的异常数据，显示警告
+        if (qualityReport.qualityScore < 80) {
+          console.log('=== 甘特图数据质量报告 ===');
+          console.log('原始任务数:', qualityReport.originalCount);
+          console.log('有效任务数:', qualityReport.validCount);
+          console.log('可修复任务数:', qualityReport.fixableCount);
+          console.log('无法修复任务数:', qualityReport.unfixableCount);
+          console.log('数据质量评分:', qualityReport.qualityScore.toFixed(1) + '%');
+          console.log('过滤原因:', qualityReport.filterReasons);
+          console.log('修复日志:', qualityReport.fixLog);
+        }
+
+        // 过滤异常数据
+        const filterResult = filterGanttTasks(originalTasks, {
+          minValidYear: 2024, // 设置合理的起始年份
+          maxValidYear: new Date().getFullYear() + 2, // 最多看到2年后
+          maxTimeSpanMonths: 12 // 最大12个月的时间跨度
+        });
+
+        // 尝试修复可修复的数据
+        const fixResult = fixGanttTasks(filterResult.invalidTasks);
+
+        // 最终用于显示的任务 = 有效任务 + 修复后的任务
+        const displayTasks = [...filterResult.validTasks, ...fixResult.fixedTasks];
+
+        console.log('=== 甘特图数据处理结果 ===');
+        console.log('原始任务数:', originalTasks.length);
+        console.log('过滤后有效任务:', filterResult.validTasks.length);
+        console.log('修复后任务:', fixResult.fixedTasks.length);
+        console.log('最终显示任务:', displayTasks.length);
+        console.log('被排除任务:', filterResult.invalidTasks.length - fixResult.fixedTasks.length);
+
+        return (
+          <>
+            {/* 数据质量警告 */}
+            {qualityReport.qualityScore < 80 && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <h4 className="text-yellow-800 font-semibold mb-2">⚠️ 数据质量警告</h4>
+                <p className="text-yellow-700 text-sm mb-2">
+                  检测到 {qualityReport.unfixableCount} 个异常任务数据，数据质量评分: {qualityReport.qualityScore.toFixed(1)}%
+                </p>
+                <div className="text-xs text-yellow-600">
+                  {Object.entries(qualityReport.filterReasons).map(([reason, count]) => (
+                    <div key={reason}>{reason}: {count}个</div>
+                  ))}
+                </div>
+                {fixResult.fixLog.length > 0 && (
+                  <details className="mt-2 text-xs">
+                    <summary className="cursor-pointer text-yellow-700">查看修复详情</summary>
+                    <div className="mt-2 space-y-1">
+                      {fixResult.fixLog.map((log, index) => (
+                        <div key={index} className="text-yellow-600">
+                          {log.taskName}: {log.issue} → {log.fix}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
+            )}
+
+            {/* 甘特图调试面板 - 用于排查部署问题 */}
+            <GanttDebugPanel
+              tasks={displayTasks}
+              title="甘特图时间计算调试信息（已过滤异常数据）"
+            />
+
+            {/* 新的简约甘特图组件 */}
+            <SimpleGanttChart
+              tasks={displayTasks}
+              className="mb-6"
+              onTaskClick={(task) => {
+                // TODO: 实现任务详情查看
+              }}
+            />
+          </>
+        );
+      })()}
 
       {/* 中：任务看板（占满全宽） */}
       <div>
