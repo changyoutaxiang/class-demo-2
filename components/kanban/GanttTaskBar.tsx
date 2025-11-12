@@ -38,41 +38,29 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
     onTaskClick?.(task);
   };
 
-  // 组合样式 - 简约设计，移除复杂的悬停效果
+  // 组合样式 - 使用Tailwind类适配深色主题
+  const taskBarClasses = [
+    'absolute h-7 rounded-md p-1 cursor-pointer transition-all duration-200',
+    'hover:scale-[1.02] hover:shadow-md'
+  ].join(' ');
+
   const taskBarStyle: React.CSSProperties = {
     position: 'absolute',
     left: `${left * 100}%`,
     width: `${width * 100}%`,
-    height: '28px',
     backgroundColor,
-    borderRadius: '6px',
-    padding: '4px',
-    cursor: 'pointer',
-    transition: 'all 0.2s ease',
     ...priorityDecoration
   };
 
   return (
     <div
-      className="gantt-task-bar"
+      className={taskBarClasses}
       style={taskBarStyle}
       onClick={handleClick}
       title={`${task.name} (${new Date(task.start_date).toLocaleDateString()} - ${new Date(task.due_date).toLocaleDateString()})`}
     >
       {/* 任务名称 */}
-      <div
-        className="gantt-task-name"
-        style={{
-          fontSize: '12px',
-          color: 'white',
-          fontWeight: '500',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          lineHeight: '20px',
-          height: '20px'
-        }}
-      >
+      <div className="text-xs font-medium text-white truncate leading-5">
         {task.name}
       </div>
 
@@ -86,18 +74,7 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
 
       {/* 优先级装饰 - 高优先级时的顶部条纹 */}
       {task.priority === 'high' && (
-        <div
-          className="gantt-priority-stripe"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '2px',
-            backgroundColor: '#f59e0b',
-            borderRadius: '6px 6px 0 0'
-          }}
-        />
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500 rounded-t-md" />
       )}
     </div>
   );

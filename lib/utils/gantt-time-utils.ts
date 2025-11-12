@@ -131,7 +131,7 @@ export function getStatusColor(status: GanttTask['status']): string {
 }
 
 /**
- * 优先级装饰样式计算
+ * 优先级装饰样式计算 - 适配深色主题
  */
 export function getPriorityDecoration(priority?: GanttTask['priority']) {
   if (!priority) return {};
@@ -139,11 +139,11 @@ export function getPriorityDecoration(priority?: GanttTask['priority']) {
   switch (priority) {
     case 'urgent':
       return {
-        borderLeft: '3px solid #dc2626' // 红色左边框
+        borderLeft: '3px solid #ef4444' // 更亮的红色左边框，适配深色背景
       };
     case 'high':
       return {
-        background: 'linear-gradient(to bottom, #f59e0b 0%, #f59e0b 2px, transparent 2px)' // 顶部橙色条纹
+        background: 'linear-gradient(to bottom, #fbbf24 0%, #fbbf24 2px, transparent 2px)' // 更亮的橙色条纹
       };
     default:
       return {};
