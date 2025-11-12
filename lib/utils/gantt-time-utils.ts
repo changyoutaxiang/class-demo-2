@@ -1,0 +1,182 @@
+/**
+ * 简约甘特图时间计算工具函数
+ * 提供时间范围计算、位置计算等基础功能
+ */
+
+import { format, differenceInDays, addWeeks, subWeeks, startOfMonth, endOfMonth, eachMonthOfInterval } from 'date-fns';
+
+export interface GanttTask {
+  id: string;
+  name: string;
+  start_date: string; // ISO date string
+  due_date: string;   // ISO date string
+  status: 'planning' | 'todo' | 'in_progress' | 'done' | 'blocked' | 'pending';
+  progress?: number;  // 0-100
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
+}
+
+export interface TimeRange {
+  start: Date;
+  end: Date;
+  totalDays: number;
+}
+
+export interface MonthLabel {
+  date: Date;
+  label: string;
+  position: number; // 0-1 相对位置
+}
+
+/**
+ * 计算甘特图时间范围
+ * 规则：项目时间前后各加1周，最小范围是当前日期前后1个月
+ */
+export function calculateTimeRange(tasks: GanttTask[]): TimeRange {
+  if (tasks.length === 0) {
+    const now = new Date();
+    return {
+      start: subWeeks(now, 4), // 当前日期前1个月
+      end: addWeeks(now, 4),   // 当前日期后1个月
+      totalDays: 56 // 8周
+    };
+  }
+
+  // 找出所有任务的最小开始日期和最大结束日期
+  const startDates = tasks.map(task => new Date(task.start_date));
+  const endDates = tasks.map(task => new Date(task.due_date));
+
+  const minStart = new Date(Math.min(...startDates.map(d => d.getTime())));
+  const maxEnd = new Date(Math.max(...endDates.map(d => d.getTime())));
+
+  // 前后各加1周缓冲
+  const start = subWeeks(minStart, 1);
+  const end = addWeeks(maxEnd, 1);
+
+  // 确保最小范围是当前日期前后1个月
+  const now = new Date();
+  const minStartRange = subWeeks(now, 4);
+  const maxEndRange = addWeeks(now, 4);
+
+  const finalStart = start < minStartRange ? start : minStartRange;
+  const finalEnd = end > maxEndRange ? end : maxEndRange;
+
+  return {
+    start: finalStart,
+    end: finalEnd,
+    totalDays: differenceInDays(finalEnd, finalStart)
+  };
+}
+
+/**
+ * 计算月份标签列表
+ * 用于时间轴顶部的月份显示
+ */
+export function calculateMonthLabels(timeRange: TimeRange): MonthLabel[] {
+  const months = eachMonthOfInterval({
+    start: timeRange.start,
+    end: timeRange.end
+  });
+
+  return months.map(month => ({
+    date: month,
+    label: format(month, 'yyyy年MM月'),
+    position: differenceInDays(month, timeRange.start) / timeRange.totalDays
+  }));
+}
+
+/**
+ * 计算任务在时间轴中的位置和宽度
+ * 返回相对位置（0-1）和宽度（0-1）
+ */
+export function calculateTaskPosition(
+  task: GanttTask,
+  timeRange: TimeRange
+): { left: number; width: number } {
+  const taskStart = new Date(task.start_date);
+  const taskEnd = new Date(task.due_date);
+
+  // 计算相对位置
+  const startOffset = differenceInDays(taskStart, timeRange.start);
+  const taskDuration = differenceInDays(taskEnd, taskStart) + 1; // 包含结束日期
+
+  const left = startOffset / timeRange.totalDays;
+  const width = taskDuration / timeRange.totalDays;
+
+  return { left, width };
+}
+
+/**
+ * 计算当前日期在时间轴中的位置
+ */
+export function calculateTodayPosition(timeRange: TimeRange): number {
+  const now = new Date();
+  const startOffset = differenceInDays(now, timeRange.start);
+  return startOffset / timeRange.totalDays;
+}
+
+/**
+ * 任务状态到颜色的映射
+ * 遵循双维度设计：状态用背景色，优先级用装饰
+ */
+export function getStatusColor(status: GanttTask['status']): string {
+  const colorMap = {
+    planning: '#60a5fa', // 蓝色 - 待办
+    todo: '#60a5fa',     // 蓝色 - 待办
+    in_progress: '#10b981', // 绿色 - 进行中
+    done: '#6b7280',     // 灰色 - 已完成
+    blocked: '#ef4444',  // 红色 - 阻塞
+    pending: '#f59e0b'   // 橙色 - 等待中
+  };
+  return colorMap[status];
+}
+
+/**
+ * 优先级装饰样式计算
+ */
+export function getPriorityDecoration(priority?: GanttTask['priority']) {
+  if (!priority) return {};
+
+  switch (priority) {
+    case 'urgent':
+      return {
+        borderLeft: '3px solid #dc2626' // 红色左边框
+      };
+    case 'high':
+      return {
+        background: 'linear-gradient(to bottom, #f59e0b 0%, #f59e0b 2px, transparent 2px)' // 顶部橙色条纹
+      };
+    default:
+      return {};
+  }
+}
+
+/**
+ * 计算进度条样式
+ */
+export function getProgressStyle(progress?: number) {
+  if (!progress || progress <= 0) return { display: 'none' };
+
+  return {
+    width: `${Math.min(100, Math.max(0, progress))}%`,
+    height: '3px',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    position: 'absolute' as const,
+    bottom: 0,
+    left: 0,
+    borderRadius: '0 0 6px 6px'
+  };
+}
+
+/**
+ * 格式化日期显示
+ */
+export function formatDateRange(startDate: string, endDate: string): string {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+    return `${format(start, 'MM月dd日')} - ${format(end, 'dd日')}`;
+  } else {
+    return `${format(start, 'MM月dd日')} - ${format(end, 'MM月dd日')}`;
+  }
+}

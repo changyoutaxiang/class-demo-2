@@ -7,8 +7,8 @@ import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useProjectDashboard } from "@/hooks/kanban/useProjectDashboard";
 import { useToggleKeyResult } from "@/hooks/kanban/useToggleKeyResult";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Loader2, GanttChart } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
 
 // 静态导入小型、总是可见的组件（提升初始渲染速度，减少网络请求）
 import { ProjectHeader } from "./components/ProjectHeader";
@@ -17,25 +17,28 @@ import { OKRCard } from "./components/OKRCard";
 import { KeyInfoCard } from "./components/KeyInfoCard";
 import { TeamMembersCard } from "./components/TeamMembersCard";
 
-// Skeleton 加载组件（用于动态导入的组件）
-const CardSkeleton = ({ className = "" }: { className?: string }) => (
-  <Card className={`bg-slate-800/50 border-slate-700/50 p-6 animate-pulse ${className}`}>
-    <div className="space-y-4">
-      <div className="h-6 bg-slate-700/50 rounded w-1/3" />
-      <div className="h-4 bg-slate-700/50 rounded w-2/3" />
-      <div className="h-4 bg-slate-700/50 rounded w-1/2" />
-    </div>
-  </Card>
-);
+// Skeleton 加载组件（用于动态导入的组件） - 暂时移除未使用的组件
+// const CardSkeleton = ({ className = "" }: { className?: string }) => (
+//   <Card className={`bg-slate-800/50 border-slate-700/50 p-6 animate-pulse ${className}`}>
+//     <div className="space-y-4">
+//       <div className="h-6 bg-slate-700/50 rounded w-1/3" />
+//       <div className="h-4 bg-slate-700/50 rounded w-2/3" />
+//       <div className="h-4 bg-slate-700/50 rounded w-1/2" />
+//     </div>
+//   </Card>
+// );
 
-// 动态导入甘特图组件（使用 frappe-gantt）
-const FrappeGanttChart = dynamic(
-  () => import("@/components/kanban/FrappeGanttChart").then((mod) => mod.FrappeGanttChart),
-  {
-    ssr: false,
-    loading: () => <CardSkeleton className="h-96" />
-  }
-);
+// 甘特图组件已移除（2025-11-12）
+// const FrappeGanttChart = dynamic(
+//   () => import("@/components/kanban/FrappeGanttChart").then((mod) => mod.FrappeGanttChart),
+//   {
+//     ssr: false,
+//     loading: () => <CardSkeleton className="h-96" />
+//   }
+// );
+
+// 新的简约甘特图组件（原生实现）
+import { SimpleGanttChart } from "@/components/kanban/SimpleGanttChart";
 
 // 动态导入大型或复杂组件（减少初始 bundle 大小）
 const DynamicKanbanBoard = dynamic(
@@ -52,14 +55,14 @@ function KanbanDashboardWrapper() {
   const projectId = searchParams.get('projectId');
 
   // 加载项目仪表板数据
-  const { data, isLoading, error, refetch, kanbanData, moveTask, reload } = useProjectDashboard(projectId);
+  const { data, isLoading, error, kanbanData, moveTask, reload } = useProjectDashboard(projectId);
 
   // 乐观更新关键任务的本地状态
   const [optimisticKeyTaskIds, setOptimisticKeyTaskIds] = useState<string[]>([]);
 
   // 处理关键任务更新的回调
   const handleKeyTaskUpdate = useCallback((newKeyTaskIds: string[]) => {
-    console.log('【页面回调】乐观更新关键任务:', newKeyTaskIds);
+    // 乐观更新关键任务列表
     setOptimisticKeyTaskIds(newKeyTaskIds);
   }, []);
 
@@ -93,7 +96,7 @@ function KanbanDashboardWrapper() {
         <div className="text-gray-400 space-y-4">
           <p className="text-xl">请选择一个项目来查看项目仪表板</p>
           <p className="text-sm">
-            从项目选择器中选择一个项目，或访问项目页面后点击"查看看板"
+            从项目选择器中选择一个项目，或访问项目页面后点击查看看板
           </p>
         </div>
       </Card>
@@ -177,17 +180,12 @@ function KanbanDashboardWrapper() {
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
 
-      {/* 甘特图 - 使用 frappe-gantt 开源库 */}
-      <FrappeGanttChart
+      {/* 新的简约甘特图组件 */}
+      <SimpleGanttChart
         tasks={data?.project?.tasks || []}
-        projectId={projectId}
-        onTaskChange={(taskId, changes) => {
-          console.log('任务变更:', taskId, changes);
-          // TODO: 实现任务更新逻辑
-        }}
-        onProgressChange={(taskId, progress) => {
-          console.log('进度变更:', taskId, progress);
-          // TODO: 实现进度更新逻辑
+        className="mb-6"
+        onTaskClick={(task) => {
+          // TODO: 实现任务详情查看
         }}
       />
 
