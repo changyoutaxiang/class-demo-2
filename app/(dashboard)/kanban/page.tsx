@@ -39,6 +39,7 @@ import { TeamMembersCard } from "./components/TeamMembersCard";
 
 // 新的简约甘特图组件（原生实现）
 import { SimpleGanttChart } from "@/components/kanban/SimpleGanttChart";
+import { GanttDebugPanel } from "@/components/kanban/GanttDebugPanel";
 
 // 动态导入大型或复杂组件（减少初始 bundle 大小）
 const DynamicKanbanBoard = dynamic(
@@ -179,6 +180,12 @@ function KanbanDashboardWrapper() {
 
       {/* 渐变分隔线 - 与项目标题下方样式一致 */}
       <div className="h-px bg-gradient-to-r from-transparent via-sky-400/30 to-transparent" />
+
+      {/* 甘特图调试面板 - 用于排查部署问题 */}
+      <GanttDebugPanel
+        tasks={data?.project?.tasks || []}
+        title="甘特图时间计算调试信息"
+      />
 
       {/* 新的简约甘特图组件 */}
       <SimpleGanttChart
