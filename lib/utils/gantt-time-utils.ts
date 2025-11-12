@@ -3,7 +3,7 @@
  * 提供时间范围计算、位置计算等基础功能
  */
 
-import { format, differenceInDays, addWeeks, subWeeks, startOfMonth, endOfMonth, eachMonthOfInterval } from 'date-fns';
+import { format, differenceInDays, addWeeks, subWeeks, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths, addMonths } from 'date-fns';
 
 export interface GanttTask {
   id: string;
@@ -29,15 +29,24 @@ export interface MonthLabel {
 
 /**
  * 计算甘特图时间范围
- * 规则：项目时间前后各加1周，最小范围是当前日期前后1个月
+ * 规则：以当前自然月为中轴，往前2个月，往后2个月
+ * 如果项目时间超出这个范围，则以项目时间为准并扩展边界
  */
 export function calculateTimeRange(tasks: GanttTask[]): TimeRange {
+  const now = new Date();
+
+  // 以当前自然月为中轴，往前2个月，往后2个月
+  const currentMonthStart = startOfMonth(now);
+  const currentMonthEnd = endOfMonth(now);
+
+  const baseStart = subMonths(currentMonthStart, 2); // 往前2个月
+  const baseEnd = addMonths(currentMonthEnd, 2);     // 往后2个月
+
   if (tasks.length === 0) {
-    const now = new Date();
     return {
-      start: subWeeks(now, 4), // 当前日期前1个月
-      end: addWeeks(now, 4),   // 当前日期后1个月
-      totalDays: 56 // 8周
+      start: baseStart,
+      end: baseEnd,
+      totalDays: differenceInDays(baseEnd, baseStart)
     };
   }
 
@@ -45,20 +54,12 @@ export function calculateTimeRange(tasks: GanttTask[]): TimeRange {
   const startDates = tasks.map(task => new Date(task.start_date));
   const endDates = tasks.map(task => new Date(task.due_date));
 
-  const minStart = new Date(Math.min(...startDates.map(d => d.getTime())));
-  const maxEnd = new Date(Math.max(...endDates.map(d => d.getTime())));
+  const minTaskStart = new Date(Math.min(...startDates.map(d => d.getTime())));
+  const maxTaskEnd = new Date(Math.max(...endDates.map(d => d.getTime())));
 
-  // 前后各加1周缓冲
-  const start = subWeeks(minStart, 1);
-  const end = addWeeks(maxEnd, 1);
-
-  // 确保最小范围是当前日期前后1个月
-  const now = new Date();
-  const minStartRange = subWeeks(now, 4);
-  const maxEndRange = addWeeks(now, 4);
-
-  const finalStart = start < minStartRange ? start : minStartRange;
-  const finalEnd = end > maxEndRange ? end : maxEndRange;
+  // 如果项目时间超出了基础范围，则扩展边界
+  const finalStart = minTaskStart < baseStart ? minTaskStart : baseStart;
+  const finalEnd = maxTaskEnd > baseEnd ? maxTaskEnd : baseEnd;
 
   return {
     start: finalStart,
