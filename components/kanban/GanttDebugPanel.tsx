@@ -35,7 +35,8 @@ export function GanttDebugPanel({ tasks, title = "甘特图调试信息" }: Gant
     return {
       hasData: true,
       taskCount: tasks.length,
-      timeRange: {
+      timeRange: timeRange, // 保存完整的timeRange对象
+      timeRangeString: {
         start: timeRange.start.toISOString(),
         end: timeRange.end.toISOString(),
         totalDays: timeRange.totalDays
@@ -77,7 +78,17 @@ export function GanttDebugPanel({ tasks, title = "甘特图调试信息" }: Gant
     );
   }
 
-  const { timeRange, taskTimeRange, currentMonth, analysis } = debugInfo;
+  const { timeRange, timeRangeString, taskTimeRange, currentMonth, analysis } = debugInfo;
+
+  // 安全检查 - 确保所有必需属性都存在
+  if (!timeRangeString || !taskTimeRange || !currentMonth || !analysis) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+        <h3 className="text-red-800 font-semibold mb-2">{title}</h3>
+        <p className="text-red-700">调试数据不完整，请检查控制台错误信息</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
@@ -94,7 +105,7 @@ export function GanttDebugPanel({ tasks, title = "甘特图调试信息" }: Gant
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">时间跨度:</span>
-              <span className="font-mono">{timeRange.totalDays}天</span>
+              <span className="font-mono">{timeRangeString.totalDays}天</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">范围扩展:</span>
@@ -111,11 +122,11 @@ export function GanttDebugPanel({ tasks, title = "甘特图调试信息" }: Gant
           <div className="space-y-1 text-xs">
             <div>
               <span className="text-slate-600">甘特图开始:</span>
-              <div className="font-mono text-slate-800">{timeRange.start.split('T')[0]}</div>
+              <div className="font-mono text-slate-800">{timeRangeString.start.split('T')[0]}</div>
             </div>
             <div>
               <span className="text-slate-600">甘特图结束:</span>
-              <div className="font-mono text-slate-800">{timeRange.end.split('T')[0]}</div>
+              <div className="font-mono text-slate-800">{timeRangeString.end.split('T')[0]}</div>
             </div>
             <div>
               <span className="text-slate-600">任务最早开始:</span>
