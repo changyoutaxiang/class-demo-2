@@ -42,7 +42,17 @@ export function calculateTimeRange(tasks: GanttTask[]): TimeRange {
   const baseStart = subMonths(currentMonthStart, 2); // 往前2个月
   const baseEnd = addMonths(currentMonthEnd, 2);     // 往后2个月
 
+  // 调试日志 - 用于排查部署环境问题
+  console.log('=== 甘特图时间范围计算调试 ===');
+  console.log('当前时间:', now.toISOString());
+  console.log('当前自然月开始:', currentMonthStart.toISOString());
+  console.log('当前自然月结束:', currentMonthEnd.toISOString());
+  console.log('基础开始时间:', baseStart.toISOString());
+  console.log('基础结束时间:', baseEnd.toISOString());
+  console.log('任务数量:', tasks.length);
+
   if (tasks.length === 0) {
+    console.log('无任务数据，使用基础时间范围');
     return {
       start: baseStart,
       end: baseEnd,
@@ -57,9 +67,18 @@ export function calculateTimeRange(tasks: GanttTask[]): TimeRange {
   const minTaskStart = new Date(Math.min(...startDates.map(d => d.getTime())));
   const maxTaskEnd = new Date(Math.max(...endDates.map(d => d.getTime())));
 
+  console.log('任务最小开始时间:', minTaskStart.toISOString());
+  console.log('任务最大结束时间:', maxTaskEnd.toISOString());
+  console.log('基础时间跨度:', differenceInDays(baseEnd, baseStart), '天');
+  console.log('任务时间跨度:', differenceInDays(maxTaskEnd, minTaskStart), '天');
+
   // 如果项目时间超出了基础范围，则扩展边界
   const finalStart = minTaskStart < baseStart ? minTaskStart : baseStart;
   const finalEnd = maxTaskEnd > baseEnd ? maxTaskEnd : baseEnd;
+
+  console.log('最终开始时间:', finalStart.toISOString());
+  console.log('最终结束时间:', finalEnd.toISOString());
+  console.log('最终时间跨度:', differenceInDays(finalEnd, finalStart), '天');
 
   return {
     start: finalStart,
