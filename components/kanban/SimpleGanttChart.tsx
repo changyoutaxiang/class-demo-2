@@ -59,7 +59,7 @@ export function SimpleGanttChart({
     return { timeRange: range, monthLabels: labels, todayPosition: today };
   }, [tasks]);
 
-  // 过滤有效任务（有开始和结束日期）
+  // 过滤有效任务（有开始和结束日期）并按状态排序
   const validTasks = useMemo(() => {
     const filtered = tasks.filter(task =>
       task.start_date &&
@@ -67,21 +67,38 @@ export function SimpleGanttChart({
       new Date(task.start_date) <= new Date(task.due_date)
     );
 
-    console.log('=== 有效任务过滤结果 ===');
+    // 定义状态排序优先级：自下而上顺序：进行中 → 待办 → 已完成
+    const statusPriority = {
+      'in_progress': 1,  // 进行中 - 最下面
+      'todo': 2,         // 待办 - 中间
+      'done': 3,         // 已完成 - 最上面
+      'planning': 4,     // 规划中 - 最上面
+      'blocked': 5,      // 阻塞 - 最上面
+      'pending': 6       // 等待中 - 最上面
+    };
+
+    // 按状态优先级排序，优先级小的在下，大的在上
+    const sorted = filtered.sort((a, b) => {
+      const priorityA = statusPriority[a.status] || 999;
+      const priorityB = statusPriority[b.status] || 999;
+      return priorityA - priorityB; // 升序排列，小的在下，大的在上
+    });
+
+    console.log('=== 有效任务过滤和排序结果 ===');
     console.log('原始任务数:', tasks.length);
-    console.log('有效任务数:', filtered.length);
+    console.log('有效任务数:', sorted.length);
+    console.log('任务状态分布:');
+    const statusCount = {};
+    sorted.forEach(task => {
+      statusCount[task.status] = (statusCount[task.status] || 0) + 1;
+    });
+    console.log('状态统计:', statusCount);
+    console.log('排序后顺序（自下而上）:');
+    sorted.forEach((task, index) => {
+      console.log(`  ${index + 1}. [${task.status}] ${task.name}`);
+    });
 
-    if (filtered.length > 0) {
-      console.log('第一个有效任务:', {
-        id: filtered[0].id,
-        name: filtered[0].name,
-        start_date: filtered[0].start_date,
-        due_date: filtered[0].due_date,
-        status: filtered[0].status
-      });
-    }
-
-    return filtered;
+    return sorted;
   }, [tasks]);
 
   if (validTasks.length === 0) {
@@ -120,15 +137,45 @@ export function SimpleGanttChart({
       <div className="flex" style={{ maxHeight: `${maxHeight}px`, overflowY: 'auto' }}>
         {/* 任务列表侧边栏 */}
         <div className="w-[200px] flex-shrink-0 border-r border-slate-700/50">
-          {validTasks.map((task) => (
-            <div key={task.id} className="h-10 p-2 border-b border-slate-700/50 flex flex-col justify-center"
-            >
-              <div className="text-xs font-medium text-slate-200 truncate">{task.name}</div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {new Date(task.start_date).toLocaleDateString()} - {new Date(task.due_date).toLocaleDateString()}
-              </div>
-            </div>
-          ))}
+          {validTasks.map((task, index) => {
+            // 检查是否需要显示状态分组标题
+            const prevTask = index > 0 ? validTasks[index - 1] : null;
+            const showStatusHeader = !prevTask || prevTask.status !== task.status;
+
+            // 获取状态中文名称
+            const statusNames = {
+              'in_progress': '进行中',
+              'todo': '待办',
+              'done': '已完成',
+              'planning': '规划中',
+              'blocked': '阻塞',
+              'pending': '等待中'
+            };
+
+            return (
+              <React.Fragment key={task.id}>
+                {/* 状态分组标题 */}
+                {showStatusHeader && (
+                  <div className="h-6 bg-slate-800/80 border-b border-slate-600/50 flex items-center px-2"
+                    style={{ borderLeft: `3px solid ${getStatusColor(task.status)}` }}
+                  >
+                    <span className="text-xs font-bold text-slate-300">
+                      {statusNames[task.status] || task.status}
+                    </span>
+                  </div>
+                )}
+
+                {/* 任务项 */}
+                <div className="h-10 p-2 border-b border-slate-700/50 flex flex-col justify-center hover:bg-slate-800/30 transition-colors"
+                >
+                  <div className="text-xs font-medium text-slate-200 truncate">{task.name}</div>
+                  <div className="text-[10px] text-slate-400 truncate">
+                    {new Date(task.start_date).toLocaleDateString()} - {new Date(task.due_date).toLocaleDateString()}
+                  </div>
+                </div>
+              </React.Fragment>
+            );
+          })}
         </div>
 
         {/* 时间轴区域 */}
@@ -155,18 +202,29 @@ export function SimpleGanttChart({
           </div>
 
           {/* 任务条 */}
-          {validTasks.map((task) => {
+          {validTasks.map((task, index) => {
+            // 检查是否需要显示状态分组分隔线
+            const prevTask = index > 0 ? validTasks[index - 1] : null;
+            const showStatusSeparator = !prevTask || prevTask.status !== task.status;
+
             return (
-              <div
-                key={task.id}
-                className="relative h-10 border-b border-slate-700/50 flex items-center"
-              >
-                <GanttTaskBar
-                  task={task}
-                  timeRange={timeRange}
-                  onTaskClick={onTaskClick}
-                />
-              </div>
+              <React.Fragment key={task.id}>
+                {/* 状态分组分隔线 */}
+                {showStatusSeparator && index > 0 && (
+                  <div className="h-px bg-slate-600/50" />
+                )}
+
+                {/* 任务条 */}
+                <div
+                  className="relative h-10 border-b border-slate-700/50 flex items-center hover:bg-slate-800/10 transition-colors"
+                >
+                  <GanttTaskBar
+                    task={task}
+                    timeRange={timeRange}
+                    onTaskClick={onTaskClick}
+                  />
+                </div>
+              </React.Fragment>
             );
           })}
         </div>

@@ -66,8 +66,27 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
       onClick={handleClick}
       title={`${task.name} (${new Date(task.start_date).toLocaleDateString()} - ${new Date(task.due_date).toLocaleDateString()})`}
     >
+      {/* 状态标识标签 */}
+      <div className="absolute -left-1 -top-1 flex items-center gap-1">
+        {/* 状态圆点 */}
+        <div
+          className="w-2 h-2 rounded-full border border-white/30"
+          style={{ backgroundColor }}
+        />
+
+        {/* 状态文字标签 */}
+        <span className="text-[9px] font-bold text-white bg-black/50 px-1 rounded-sm leading-none">
+          {task.status === 'in_progress' && '进行中'}
+          {task.status === 'todo' && '待办'}
+          {task.status === 'done' && '已完成'}
+          {task.status === 'planning' && '规划中'}
+          {task.status === 'blocked' && '阻塞'}
+          {task.status === 'pending' && '等待'}
+        </span>
+      </div>
+
       {/* 任务名称 */}
-      <div className="text-xs font-medium text-white truncate leading-5">
+      <div className="text-xs font-medium text-white truncate leading-5 mt-3">
         {task.name}
       </div>
 
