@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useState, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useState, useCallback, useMemo } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { KanbanLoadingSkeleton } from "@/components/common/LoadingSkeletons";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { useProjectDashboard } from "@/hooks/kanban/useProjectDashboard";
 import { useToggleKeyResult } from "@/hooks/kanban/useToggleKeyResult";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
 // 静态导入小型、总是可见的组件（提升初始渲染速度，减少网络请求）
@@ -54,7 +55,31 @@ const DynamicKanbanBoard = dynamic(
 // 使用useSearchParams的包装组件
 function KanbanDashboardWrapper() {
   const searchParams = useSearchParams();
-  const projectId = searchParams.get('projectId');
+  const router = useRouter();
+  const rawProjectId = searchParams.get('projectId');
+
+  // 验证和清理项目ID
+  const projectId = useMemo(() => {
+    if (!rawProjectId) return null;
+
+    // 如果是测试用的简单数字ID，转换为合法的UUID格式
+    if (/^\d+$/.test(rawProjectId)) {
+      // 为测试目的生成一个基于数字的UUID
+      // 格式：00000000-0000-0000-0000-000000000001
+      const paddedId = rawProjectId.padStart(12, '0');
+      return `00000000-0000-0000-0000-${paddedId}`;
+    }
+
+    // 验证UUID格式
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (uuidRegex.test(rawProjectId)) {
+      return rawProjectId;
+    }
+
+    // 如果都不是有效格式，返回null
+    console.warn('【看板页面】无效的项目ID格式:', rawProjectId);
+    return null;
+  }, [rawProjectId]);
 
   // 加载项目仪表板数据
   const { data, isLoading, error, kanbanData, moveTask, reload } = useProjectDashboard(projectId);
@@ -91,15 +116,27 @@ function KanbanDashboardWrapper() {
     });
   };
 
-  // 无项目时显示提示
+  // 无项目或项目ID无效时显示提示
   if (!projectId) {
     return (
       <Card className="bg-[#1e293b] border-[#475569] p-8 text-center">
         <div className="text-gray-400 space-y-4">
-          <p className="text-xl">请选择一个项目来查看项目仪表板</p>
-          <p className="text-sm">
-            从项目选择器中选择一个项目，或访问项目页面后点击查看看板
+          <p className="text-xl">
+            {rawProjectId ? '项目ID格式无效' : '请选择一个项目来查看项目仪表板'}
           </p>
+          <p className="text-sm">
+            {rawProjectId
+              ? `项目ID "${rawProjectId}" 不是有效的UUID格式，请选择正确的项目`
+              : '从项目列表中选择一个项目，或创建新项目'
+            }
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => router.push('/projects')}
+            className="mt-4"
+          >
+            返回项目列表
+          </Button>
         </div>
       </Card>
     );
@@ -125,13 +162,39 @@ function KanbanDashboardWrapper() {
     );
   }
 
-  // 错误状态
-  if (error || !data || !data.project) {
+  // 错误状态 - 只在项目ID有效但数据加载失败时显示
+  if (error) {
     return (
-      <Card className="bg-[#1e293b] border-red-500/50 p-8 text-center">
-        <div className="text-red-400 space-y-4">
-          <p className="text-xl">加载失败</p>
-          <p className="text-sm">{error?.message || '未知错误'}</p>
+      <Card className="bg-red-50 border-red-200 p-8 text-center">
+        <div className="text-red-600 space-y-4">
+          <h3 className="text-xl font-semibold">数据加载失败</h3>
+          <p className="text-sm">{error.message}</p>
+          <div className="flex justify-center gap-4 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => window.location.reload()}
+            >
+              刷新页面
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => router.push('/projects')}
+            >
+              返回项目列表
+            </Button>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  // 数据为空或不完整时显示提示
+  if (!data || !data.project) {
+    return (
+      <Card className="bg-[#1e293b] border-[#475569] p-8 text-center">
+        <div className="text-gray-400 space-y-4">
+          <p className="text-xl">项目数据不完整</p>
+          <p className="text-sm">请刷新页面重试</p>
         </div>
       </Card>
     );

@@ -111,6 +111,7 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const isRefreshing = useRef(false);  // 防止并发刷新
+  const errorCount = useRef(0); // 错误重试计数器
 
   const fetchProjectData = useCallback(async () => {
     // 防抖：如果正在刷新，等待当前刷新完成
@@ -314,6 +315,8 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
       };
 
       setData(dashboardData);
+      setError(null); // 清除错误状态
+      errorCount.current = 0; // 重置错误计数器
     } catch (err) {
       console.error('【USE-PROJECT-DASHBOARD】加载项目仪表板数据失败:', err);
       console.error('【USE-PROJECT-DASHBOARD】错误详情', {
@@ -323,16 +326,33 @@ export function useProjectDashboard(projectId: string | null): UseProjectDashboa
         name: err instanceof Error ? err.name : undefined
       });
       setError(err instanceof Error ? err : new Error('未知错误'));
+      errorCount.current += 1; // 增加错误计数
     } finally {
       setIsLoading(false);
       isRefreshing.current = false;  // 释放锁
     }
   }, [projectId]);
 
-  // 初始加载
+  // 初始加载 - 添加错误重试限制
   useEffect(() => {
+    // 只有有效的projectId才尝试加载数据
+    if (!projectId) {
+      console.log('【USE-PROJECT-DASHBOARD】无效的项目ID，跳过数据加载');
+      setData(null);
+      setIsLoading(false);
+      return;
+    }
+
+    // 如果上次请求失败且重试次数过多，停止重试
+    if (error && errorCount.current >= 3) {
+      console.log('【USE-PROJECT-DASHBOARD】重试次数过多（3次），停止加载');
+      setIsLoading(false); // 确保加载状态被重置
+      return;
+    }
+
+    // 只有在没有错误或者错误次数未达上限时才加载数据
     fetchProjectData();
-  }, [fetchProjectData]);
+  }, [projectId, error]); // 添加error依赖以响应错误状态变化
 
   // 按状态分组的看板数据（只显示3列）
   const kanbanData = useMemo(() => {
