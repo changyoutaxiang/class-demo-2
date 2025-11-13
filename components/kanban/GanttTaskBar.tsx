@@ -45,10 +45,10 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
     onTaskClick?.(task);
   };
 
-  // 组合样式 - 使用Tailwind类适配深色主题
+  // 组合样式 - 使用Tailwind类适配深色主题，更简洁现代
   const taskBarClasses = [
-    'absolute h-7 rounded-md p-1 cursor-pointer transition-all duration-200',
-    'hover:scale-[1.02] hover:shadow-md'
+    'absolute h-7 rounded-lg p-1 cursor-pointer transition-all duration-200',
+    'hover:shadow-lg hover:brightness-110'
   ].join(' ');
 
   const taskBarStyle: React.CSSProperties = {
@@ -66,27 +66,18 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
       onClick={handleClick}
       title={`${task.name} (${new Date(task.start_date).toLocaleDateString()} - ${new Date(task.due_date).toLocaleDateString()})`}
     >
-      {/* 状态标识标签 */}
-      <div className="absolute -left-1 -top-1 flex items-center gap-1">
+      {/* 状态标识 - 仅用颜色圆点表达状态 */}
+      <div className="absolute -left-1 -top-1">
         {/* 状态圆点 */}
         <div
-          className="w-2 h-2 rounded-full border border-white/30"
+          className="w-2 h-2 rounded-full border border-white/30 shadow-sm"
           style={{ backgroundColor }}
+          title={task.status} // 鼠标悬停时显示状态
         />
-
-        {/* 状态文字标签 */}
-        <span className="text-[9px] font-bold text-white bg-black/50 px-1 rounded-sm leading-none">
-          {task.status === 'in_progress' && '进行中'}
-          {task.status === 'todo' && '待办'}
-          {task.status === 'done' && '已完成'}
-          {task.status === 'planning' && '规划中'}
-          {task.status === 'blocked' && '阻塞'}
-          {task.status === 'pending' && '等待'}
-        </span>
       </div>
 
       {/* 任务名称 */}
-      <div className="text-xs font-medium text-white truncate leading-5 mt-3">
+      <div className="text-xs font-medium text-white truncate leading-5 flex items-center h-full px-1">
         {task.name}
       </div>
 
