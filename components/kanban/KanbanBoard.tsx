@@ -245,8 +245,9 @@ export function KanbanBoard({
         `任务 "${task.name}" 已移动到 ${columns.find((c) => c.id === targetColumn)?.title}`
       );
 
-      // 手动刷新数据
-      await reload();
+      // ✅ 优化：移除手动刷新，依赖乐观更新和自动同步
+      // 使用 TanStack Query 的自动缓存更新，避免页面刷新
+      // await reload(); // ← 移除这行，防止页面刷新
     }
 
     setActiveId(null);
@@ -302,7 +303,8 @@ export function KanbanBoard({
       toast.success("任务创建成功");
       closeCreateDialog();
       resetFormData();
-      reload();
+      // ✅ 优化：移除手动刷新，依赖自动同步
+      // reload();
     } catch (error) {
       console.error("创建任务失败:", error);
       toast.error("创建任务失败，请重试");
@@ -348,7 +350,8 @@ export function KanbanBoard({
       closeEditDialog();
       setSelectedTask(null);
       resetFormData();
-      await reload();
+      // ✅ 优化：移除手动刷新，依赖自动同步
+      // await reload();
     } catch (error) {
       console.error("更新任务失败:", error);
       toast.error("更新任务失败，请重试");
@@ -366,12 +369,13 @@ export function KanbanBoard({
     try {
       await taskService.deleteTask(taskId);
       toast.success("任务删除成功");
-      reload();
+      // ✅ 优化：移除手动刷新，依赖自动同步
+      // reload();
     } catch (error) {
       console.error("删除任务失败:", error);
       toast.error("删除任务失败，请重试");
     }
-  }, [reload]);
+  }, []); // ✅ 优化：移除 reload 依赖，避免不必要的重新创建
 
   // ✅ 处理任务点击 - 使用useCallback缓存
   const handleTaskClick = useCallback((taskId: string) => {
@@ -456,8 +460,8 @@ export function KanbanBoard({
       }
 
       // ✅ 成功：不主动清除乐观状态，让页面自然同步
-      // 刷新任务列表（可选，会在后台更新缓存）
-      reload();
+      // 优化：移除手动刷新，依赖后台自动同步
+      // reload();
     } catch (error) {
       // ✅ 错误回滚：清除乐观状态
       console.error('标记关键任务失败:', error);
@@ -469,7 +473,7 @@ export function KanbanBoard({
       // ✅ 释放加载状态
       setIsTogglingKeyTask(false);
     }
-  }, [projectId, keyTaskIds, isTogglingKeyTask, kanbanData, reload, onKeyTaskUpdate, onKeyTaskSuccess]);
+  }, [projectId, keyTaskIds, isTogglingKeyTask, kanbanData, onKeyTaskUpdate, onKeyTaskSuccess]); // ✅ 优化：移除 reload 依赖
 
   // ✅ 打开编辑对话框 - 使用useCallback缓存
   const handleOpenEditDialog = useCallback((task: any) => {
@@ -584,7 +588,8 @@ export function KanbanBoard({
             onOpenChange={(open) => !open && closeDetailDialog()}
             taskId={detailTaskId}
             onTaskUpdate={() => {
-              reload();
+              // ✅ 优化：移除手动刷新，依赖自动同步
+              // reload();
             }}
           />
         )}
