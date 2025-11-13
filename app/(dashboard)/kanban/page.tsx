@@ -40,7 +40,6 @@ import { TeamMembersCard } from "./components/TeamMembersCard";
 
 // 新的简约甘特图组件（原生实现）
 import { SimpleGanttChart } from "@/components/kanban/SimpleGanttChart";
-import { GanttDebugPanel } from "@/components/kanban/GanttDebugPanel";
 import { filterGanttTasks, fixGanttTasks, getDataQualityReport } from "@/lib/utils/gantt-data-filter";
 
 // 动态导入大型或复杂组件（减少初始 bundle 大小）
@@ -316,12 +315,6 @@ function KanbanDashboardWrapper() {
                 )}
               </div>
             )}
-
-            {/* 甘特图调试面板 - 用于排查部署问题 */}
-            <GanttDebugPanel
-              tasks={displayTasks}
-              title="甘特图时间计算调试信息（已过滤异常数据）"
-            />
 
             {/* 新的简约甘特图组件 */}
             <SimpleGanttChart

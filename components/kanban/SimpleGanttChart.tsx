@@ -27,34 +27,9 @@ export function SimpleGanttChart({
 
   // 计算时间范围和相关信息
   const { timeRange, monthLabels, todayPosition } = useMemo(() => {
-    // 调试：检查任务数据格式
-    console.log('=== 甘特图任务数据调试 ===');
-    console.log('原始任务数据:', tasks);
-    console.log('任务数量:', tasks.length);
-
-    if (tasks.length > 0) {
-      console.log('第一个任务样本:', {
-        id: tasks[0].id,
-        name: tasks[0].name,
-        start_date: tasks[0].start_date,
-        due_date: tasks[0].due_date,
-        status: tasks[0].status
-      });
-    }
-
     const range = calculateTimeRange(tasks);
     const labels = calculateMonthLabels(range);
     const today = calculateTodayPosition(range);
-
-    // 调试信息
-    console.log('=== 甘特图时间范围调试 ===');
-    console.log('任务数量:', tasks.length);
-    console.log('时间范围:');
-    console.log('  开始:', range.start.toISOString());
-    console.log('  结束:', range.end.toISOString());
-    console.log('  总天数:', range.totalDays);
-    console.log('  月份标签:', labels.map(l => ({ label: l.label, position: l.position })));
-    console.log('  今天位置:', today);
 
     return { timeRange: range, monthLabels: labels, todayPosition: today };
   }, [tasks]);
@@ -82,20 +57,6 @@ export function SimpleGanttChart({
       const priorityA = statusPriority[a.status] || 999;
       const priorityB = statusPriority[b.status] || 999;
       return priorityA - priorityB; // 升序排列，小的在下，大的在上
-    });
-
-    console.log('=== 有效任务过滤和排序结果 ===');
-    console.log('原始任务数:', tasks.length);
-    console.log('有效任务数:', sorted.length);
-    console.log('任务状态分布:');
-    const statusCount: Record<string, number> = {};
-    sorted.forEach(task => {
-      statusCount[task.status] = (statusCount[task.status] || 0) + 1;
-    });
-    console.log('状态统计:', statusCount);
-    console.log('排序后顺序（自下而上）:');
-    sorted.forEach((task, index) => {
-      console.log(`  ${index + 1}. [${task.status}] ${task.name}`);
     });
 
     return sorted;
