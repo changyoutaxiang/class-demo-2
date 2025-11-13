@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { GanttTask, calculateTimeRange, calculateMonthLabels, calculateTodayPosition } from '@/lib/utils/gantt-time-utils';
+import { GanttTask, calculateTimeRange, calculateMonthLabels, calculateTodayPosition, getStatusColor } from '@/lib/utils/gantt-time-utils';
 import { GanttTaskBar } from './GanttTaskBar';
 
 interface SimpleGanttChartProps {
@@ -88,7 +88,7 @@ export function SimpleGanttChart({
     console.log('原始任务数:', tasks.length);
     console.log('有效任务数:', sorted.length);
     console.log('任务状态分布:');
-    const statusCount = {};
+    const statusCount: Record<string, number> = {};
     sorted.forEach(task => {
       statusCount[task.status] = (statusCount[task.status] || 0) + 1;
     });
