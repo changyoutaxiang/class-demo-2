@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
-import { ClientProviders } from "./client-providers";
+import { ClientProviders } from "@/components/providers/client-providers";
 import { GlobalAIAssistant } from "@/components/ai/global-ai-assistant";
 import { ReactNode } from "react";
 

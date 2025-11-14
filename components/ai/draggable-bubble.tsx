@@ -16,11 +16,8 @@ export function DraggableBubble({
 }: DraggableBubbleProps) {
   // 使用百分比定位，更适应缩放
   const getDefaultPosition = () => {
-    if (typeof window === 'undefined') return { x: 20, y: 20 };
-    return defaultPosition || {
-      x: window.innerWidth - 100,
-      y: window.innerHeight - 100
-    };
+    // 为避免水合不一致，初始位置在服务端与客户端一致
+    return { x: 20, y: 20 };
   };
 
   const [position, setPosition] = useState(getDefaultPosition);
@@ -66,12 +63,21 @@ export function DraggableBubble({
     if (savedPosition) {
       try {
         const parsed = JSON.parse(savedPosition);
-        // 确保加载的位置在当前视口内
         setPosition(ensureInViewport(parsed));
+        return;
       } catch (e) {
         console.error('Failed to parse saved position:', e);
       }
     }
+
+    // 无本地记录时，使用基于视口的默认位置
+    const fallback = ensureInViewport(
+      defaultPosition || {
+        x: window.innerWidth - 100,
+        y: window.innerHeight - 100,
+      }
+    );
+    setPosition(fallback);
   }, []);
 
   // 监听窗口大小变化和缩放
@@ -149,8 +155,7 @@ export function DraggableBubble({
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 9999, // 确保始终在最顶层
-        transform: isDragging ? 'scale(1.05)' : undefined,
+        zIndex: 9999,
       }}
       onMouseDown={handleMouseDown}
     >

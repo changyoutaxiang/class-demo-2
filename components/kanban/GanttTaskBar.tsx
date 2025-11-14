@@ -1,5 +1,6 @@
 import React from 'react';
 import { GanttTask, calculateTaskPosition, getStatusColor, getPriorityDecoration, getProgressStyle } from '@/lib/utils/gantt-time-utils';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
 interface GanttTaskBarProps {
   task: GanttTask;
@@ -22,12 +23,6 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
   // 计算任务在时间轴中的位置和宽度
   const { left, width } = calculateTaskPosition(task, timeRange);
 
-  // 调试：计算任务位置
-  console.log(`GanttTaskBar: 任务 "${task.name}" 位置计算:`);
-  console.log(`  开始日期: ${task.start_date}`);
-  console.log(`  结束日期: ${task.due_date}`);
-  console.log(`  相对位置 (left): ${(left * 100).toFixed(2)}%`);
-  console.log(`  相对宽度 (width): ${(width * 100).toFixed(2)}%`);
 
   // 获取状态颜色（主维度）
   const backgroundColor = getStatusColor(task.status);
@@ -60,40 +55,42 @@ export function GanttTaskBar({ task, timeRange, onTaskClick }: GanttTaskBarProps
   };
 
   return (
-    <div
-      className={taskBarClasses}
-      style={taskBarStyle}
-      onClick={handleClick}
-      title={`${task.name} (${new Date(task.start_date).toLocaleDateString()} - ${new Date(task.due_date).toLocaleDateString()})`}
-    >
-      {/* 状态标识 - 仅用颜色圆点表达状态 */}
-      <div className="absolute -left-1 -top-1">
-        {/* 状态圆点 */}
-        <div
-          className="w-2 h-2 rounded-full border border-white/30 shadow-sm"
-          style={{ backgroundColor }}
-          title={task.status} // 鼠标悬停时显示状态
-        />
-      </div>
-
-      {/* 任务名称 */}
-      <div className="text-xs font-medium text-white truncate leading-5 flex items-center h-full px-1">
-        {task.name}
-      </div>
-
-      {/* 进度条 */}
-      {task.progress && task.progress > 0 && (
-        <div
-          className="gantt-task-progress"
-          style={progressStyle}
-        />
-      )}
-
-      {/* 优先级装饰 - 高优先级时的顶部条纹 */}
-      {task.priority === 'high' && (
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500 rounded-t-md" />
-      )}
-    </div>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div
+            className={taskBarClasses}
+            style={taskBarStyle}
+            onClick={handleClick}
+            aria-label={`${task.name} ${new Date(task.start_date).toLocaleDateString()} - ${new Date(task.due_date).toLocaleDateString()}`}
+          >
+            <div className="absolute -left-1 -top-1">
+              <div
+                className="w-2 h-2 rounded-full border border-white/30 shadow-sm"
+                style={{ backgroundColor }}
+              />
+            </div>
+            <div className="text-xs font-medium text-white truncate leading-5 flex items-center h-full px-1">
+              {task.name}
+            </div>
+            {task.progress && task.progress > 0 && (
+              <div className="gantt-task-progress" style={progressStyle} />
+            )}
+            
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          <div className="space-y-1">
+            <div className="font-semibold">{task.name}</div>
+            <div className="text-xs">开始：{new Date(task.start_date).toLocaleDateString()}</div>
+            <div className="text-xs">结束：{new Date(task.due_date).toLocaleDateString()}</div>
+            {typeof task.progress === 'number' && (
+              <div className="text-xs">进度：{task.progress}%</div>
+            )}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

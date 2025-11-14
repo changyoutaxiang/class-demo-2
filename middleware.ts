@@ -10,7 +10,7 @@ import type { Database } from '@/lib/supabase/database.types'
  */
 
 // 公开路径配置（不需要认证）
-const PUBLIC_PATHS = ['/login', '/register', '/auth', '/debug-auth']
+const PUBLIC_PATHS = ['/login', '/register', '/auth', '/debug-auth', '/test-gantt', '/@vite', '/_next']
 const PUBLIC_API_PATHS = ['/api/auth', '/api/health']
 
 /**
@@ -55,6 +55,11 @@ export async function middleware(req: NextRequest) {
         'Access-Control-Max-Age': '86400',
       },
     })
+  }
+
+  // 开发环境的客户端与 HMR 资源直接放行
+  if (path.startsWith('/@vite') || path.startsWith('/_next')) {
+    return NextResponse.next()
   }
 
   // 提前返回：公开路径不需要认证检查
@@ -157,6 +162,6 @@ export const config = {
      * - public 文件夹中的文件
      * - .well-known (认证相关)
      */
-    '/((?!_next/static|_next/image|favicon.ico|public|.well-known).*)',
+    '/((?!_next|_next/static|_next/image|_next/webpack-hmr|favicon.ico|public|.well-known|@vite).*)',
   ],
 }

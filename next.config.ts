@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
 
   // ✅ 启用包导入优化 - 性能优化阶段一
   experimental: {
-    optimizePackageImports: [
+    optimizePackageImports: process.env.NODE_ENV === 'production' ? [
       // UI组件库
       'lucide-react',
       '@radix-ui/react-dialog',
@@ -45,9 +45,8 @@ const nextConfig: NextConfig = {
       // - rehype-highlight (作为 react-markdown 依赖)
       // 注意：@tiptap/* 库未添加到此列表(不兼容 optimizePackageImports)
       // - 通过 LazyTiptapEditor 懒加载优化
-      'date-fns',
       'zustand',
-    ],
+    ] : undefined,
 
     // 启用 Web Vitals 监控
     webVitalsAttribution: ['CLS', 'LCP', 'FID', 'FCP', 'TTFB'],
@@ -123,10 +122,11 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          {
-            key: 'X-Frame-Options',
-            value: 'DENY',
-          },
+          ...(
+            process.env.NODE_ENV === 'production'
+              ? [{ key: 'X-Frame-Options', value: 'DENY' }]
+              : []
+          ),
           {
             key: 'X-Content-Type-Options',
             value: 'nosniff',
@@ -158,7 +158,7 @@ const nextConfig: NextConfig = {
     };
 
     // ✅ 客户端代码分割优化 - 减少chunk数量
-    if (!isServer) {
+    if (!isServer && process.env.NODE_ENV === 'production') {
       config.optimization = {
         ...config.optimization,
         splitChunks: {

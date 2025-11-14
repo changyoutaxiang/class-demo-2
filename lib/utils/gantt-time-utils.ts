@@ -2,8 +2,20 @@
  * 简约甘特图时间计算工具函数
  * 提供时间范围计算、位置计算等基础功能
  */
-
-import { format, differenceInDays, addWeeks, subWeeks, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths, addMonths } from 'date-fns';
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+function differenceInDays(a: Date, b: Date) { return Math.floor((a.getTime() - b.getTime()) / MS_PER_DAY); }
+function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+function endOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+function addMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth() + n, d.getDate()); }
+function subMonths(d: Date, n: number) { return new Date(d.getFullYear(), d.getMonth() - n, d.getDate()); }
+function eachMonthOfInterval({ start, end }: { start: Date; end: Date; }) {
+  const res: Date[] = [];
+  let cur = startOfMonth(start);
+  while (cur <= end) { res.push(cur); cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1); }
+  return res;
+}
+function formatYYYYMM(d: Date) { const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, '0'); return `${y}年${m}月`; }
+function formatMMDD(d: Date) { const m = String(d.getMonth() + 1).padStart(2, '0'); const day = String(d.getDate()).padStart(2, '0'); return `${m}月${day}日`; }
 
 export interface GanttTask {
   id: string;
@@ -80,7 +92,7 @@ export function calculateMonthLabels(timeRange: TimeRange): MonthLabel[] {
 
   return months.map(month => ({
     date: month,
-    label: format(month, 'yyyy年MM月'),
+    label: formatYYYYMM(month),
     position: differenceInDays(month, timeRange.start) / timeRange.totalDays
   }));
 }
@@ -121,34 +133,21 @@ export function calculateTodayPosition(timeRange: TimeRange): number {
  */
 export function getStatusColor(status: GanttTask['status']): string {
   const colorMap = {
-    planning: '#60a5fa', // 蓝色 - 待办
-    todo: '#60a5fa',     // 蓝色 - 待办
-    in_progress: '#10b981', // 绿色 - 进行中
-    done: '#6b7280',     // 灰色 - 已完成
-    blocked: '#ef4444',  // 红色 - 阻塞
-    pending: '#f59e0b'   // 橙色 - 等待中
-  };
-  return colorMap[status];
+    todo: '#60a5fa',
+    planning: '#60a5fa',
+    blocked: '#60a5fa',
+    pending: '#60a5fa',
+    in_progress: '#10b981',
+    done: '#6b7280'
+  } as const;
+  return colorMap[status] ?? colorMap.todo;
 }
 
 /**
  * 优先级装饰样式计算 - 适配深色主题
  */
 export function getPriorityDecoration(priority?: GanttTask['priority']) {
-  if (!priority) return {};
-
-  switch (priority) {
-    case 'urgent':
-      return {
-        borderLeft: '3px solid #ef4444' // 更亮的红色左边框，适配深色背景
-      };
-    case 'high':
-      return {
-        background: 'linear-gradient(to bottom, #fbbf24 0%, #fbbf24 2px, transparent 2px)' // 更亮的橙色条纹
-      };
-    default:
-      return {};
-  }
+  return {};
 }
 
 /**
@@ -176,8 +175,8 @@ export function formatDateRange(startDate: string, endDate: string): string {
   const end = new Date(endDate);
 
   if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-    return `${format(start, 'MM月dd日')} - ${format(end, 'dd日')}`;
+    return `${formatMMDD(start)} - ${String(end.getDate()).padStart(2, '0')}日`;
   } else {
-    return `${format(start, 'MM月dd日')} - ${format(end, 'MM月dd日')}`;
+    return `${formatMMDD(start)} - ${formatMMDD(end)}`;
   }
 }

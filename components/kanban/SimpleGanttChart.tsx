@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { GanttTask, calculateTimeRange, calculateMonthLabels, calculateTodayPosition, getStatusColor } from '@/lib/utils/gantt-time-utils';
+import { GanttTask, calculateTimeRange, calculateMonthLabels, calculateTodayPosition, getStatusColor, formatDateRange } from '@/lib/utils/gantt-time-utils';
 import { GanttTaskBar } from './GanttTaskBar';
 
 interface SimpleGanttChartProps {
@@ -7,6 +7,7 @@ interface SimpleGanttChartProps {
   className?: string;
   onTaskClick?: (task: GanttTask) => void;
   maxHeight?: number;
+  rowHeight?: number;
 }
 
 /**
@@ -22,7 +23,8 @@ export function SimpleGanttChart({
   tasks,
   className = '',
   onTaskClick,
-  maxHeight = 400
+  maxHeight = 400,
+  rowHeight = 40
 }: SimpleGanttChartProps) {
 
   // 计算时间范围和相关信息
@@ -126,13 +128,10 @@ export function SimpleGanttChart({
                   </div>
                 )}
 
-                {/* 任务项 */}
-                <div className="h-10 p-2 border-b border-slate-700/50 flex flex-col justify-center hover:bg-slate-800/30 transition-colors"
+                <div className="p-2 border-b border-slate-700/50 flex flex-col justify-center hover:bg-slate-800/30 transition-colors"
+                  style={{ height: `${rowHeight}px` }}
                 >
                   <div className="text-xs font-medium text-slate-200 truncate">{task.name}</div>
-                  <div className="text-[10px] text-slate-400 truncate">
-                    {new Date(task.start_date).toLocaleDateString()} - {new Date(task.due_date).toLocaleDateString()}
-                  </div>
                 </div>
               </React.Fragment>
             );
@@ -148,19 +147,9 @@ export function SimpleGanttChart({
               left: `${todayPosition * 100}%`
             }}
           />
+          
 
-          {/* 时间网格线 */}
-          <div className="absolute inset-0">
-            {Array.from({ length: Math.ceil(timeRange.totalDays / 7) }, (_, i) => (
-              <div
-                key={i}
-                className={`absolute top-0 bottom-0 w-px ${i % 4 === 0 ? 'bg-slate-600/50' : 'bg-slate-700/30'}`}
-                style={{
-                  left: `${(i * 7) / timeRange.totalDays * 100}%`
-                }}
-              />
-            ))}
-          </div>
+          
 
           {/* 任务条 */}
           {validTasks.map((task, index) => {
@@ -177,7 +166,8 @@ export function SimpleGanttChart({
 
                 {/* 任务条 */}
                 <div
-                  className="relative h-10 border-b border-slate-700/50 flex items-center hover:bg-slate-800/10 transition-colors"
+                  className="relative border-b border-slate-700/50 flex items-center hover:bg-slate-800/10 transition-colors"
+                  style={{ height: `${rowHeight}px` }}
                 >
                   <GanttTaskBar
                     task={task}
